@@ -18,6 +18,7 @@ Keys: as for the desk, the Alpaca keys come from the cloud proxy (network secret
 | `run_card36_46.py` | Cards 36 and 46 on QQQ |
 | `compare_desk.py` | runs the desk's index book on the same data, checks it against `index_engine.py`, and measures Card 2 / Card 46 agreement |
 | `card46_variants.py` | 1,080 Card 46 variants (filters known before entry, incl. a Card 2 confirmation) with a 2023-2026 hold-out and a walk-forward selector that re-learns the settings each year |
+| `card46_preconditions.py` | meta-labeling, first pass: 12 conditions measured before each Card 46 entry, cut into thirds on 2016-2022, checked on the 2023-2026 hold-out |
 | `build_universe.py` | full-Nasdaq universe from Alpaca asset lists (delisted names included) |
 | `stage1_daily.py` .. `stage5_ticks.py` | Card 3 (stocks in play) on the full Nasdaq: daily bars, the opening 5-minute bar, the top 20 by relative volume, 1-minute bars, and the trade tape for minutes that 1-minute bars cannot settle |
 | `stage4_sim.py` | the Card 3 simulation (run it again after stage 5 for the tape-settled numbers) |

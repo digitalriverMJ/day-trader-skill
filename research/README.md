@@ -23,6 +23,7 @@ Keys: as for the desk, the Alpaca keys come from the cloud proxy (network secret
 | `walkforward_learn.py` | the learning loop replayed over 2016-2026 on Cards 2 and 46: records every trade with no-peek conditions, re-learns each year from all earlier trades (skip rules, logistic regression), applies to the next year |
 | `fomc_dates.py` | scheduled Fed (FOMC) statement days 2016-2026 from the Federal Reserve's own calendar pages |
 | `run_qqq_more.py` | more QQQ cards: Fed-day reversal, Fed-morning drift, Cards 41, 37, 38, 39 |
+| `run_fvg_orb.py` | 5-minute range + fair-value-gap breakout from a YouTube transcript (Casper Trading), on QQQ 2016-2026 |
 | `run_stock_daily.py` | long-only stock baskets on daily open/close: low-beta basket, Card 8; on the desk's 97 names, all Nasdaq, and the no-hindsight daily top-100 list |
 | `stock5_fetch.py` | 5-minute bars: the desk's 97 names (2016-2026) or every name in the no-hindsight top-100 list (Nov 2021-2026) |
 | `run_stock_5min.py` | stock cards on 5-minute bars, long only, no-hindsight top-100 list: Cards 28, 44, 39, fade extreme drops, half-hour pattern |

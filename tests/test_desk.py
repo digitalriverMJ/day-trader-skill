@@ -183,6 +183,27 @@ class Families(unittest.TestCase):
         ctx = self.ctx([100] * 3 + [101.5] * 75)
         self.assertEqual(strat.card_picks(c, [ctx], regime_at=lambda ts: reg), [])
 
+    def test_orb_stocks_in_play_ranks_by_relative_volume_and_buys_the_break(self):
+        hist = {}
+        for k in range(14):
+            d = self.day - datetime.timedelta(days=k + 1)
+            hist[d] = synth(d, [100 + (1 if j % 2 else -1) for j in range(78)], vol=1000000, spread=1.0)
+        def mk(sym, first_vol, closes):
+            bars = synth(self.day, closes, vol=1000000)
+            bars[0]["v"] = first_vol
+            bars[0]["o"] = 100.5                          # a green first bar
+            return strat.Ctx(sym, self.day, bars, desk_core.ts_at(self.day, "16:00"), hist, None)
+        hot = mk("HOT", 3000000, [101, 101, 101.5, 102] + [102] * 74)
+        warm = mk("WRM", 1500000, [101, 101, 101.5, 102] + [102] * 74)
+        cold = mk("CLD", 500000, [101, 101, 101.5, 102] + [102] * 74)
+        picks = strat.card_picks(card("s", "orb_sip", top_n=1, min_stop_pct=0.05), [cold, warm, hot])
+        self.assertEqual([p["symbol"] for p in picks], ["HOT"])
+        p = picks[0]
+        self.assertEqual(p["entry"], 101.06)              # first bar high 101.05 + a cent
+        self.assertIsNone(p["target"])
+        self.assertEqual(p["time"], "09:40")              # filled inside the bar that broke out
+        self.assertGreater(p["entry"] - p["stop"], 0)
+
     def test_value_area(self):
         bars = synth(self.day, [100] * 60 + [110] * 2)
         poc, val, vah = strat.value_area(bars)
@@ -365,9 +386,9 @@ class DeskRisk(Tmp):
 class CardsAndData(Tmp):
     def test_shipped_cards(self):
         cards = strat.load_cards()
-        self.assertEqual(len(cards), 28)
+        self.assertEqual(len(cards), 29)
         runnable = [c for c in cards if c["status"] in strat.RUNNABLE]
-        self.assertEqual(len(runnable), 9)
+        self.assertEqual(len(runnable), 10)
         self.assertTrue(all(c["status"] == "draft" for c in runnable))     # nothing approved for Jose
         self.assertEqual(len([c for c in cards if c["status"] == "needs_card_text"]), 18)
         self.assertEqual([c["id"] for c in cards if c["status"] == "not_buildable"], ["f6-footprint"])

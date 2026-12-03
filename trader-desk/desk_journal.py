@@ -214,8 +214,9 @@ def by_field(rows, field):
 
 def agreement(rows, window_minutes=30):
     """Picks of the same stock on the same day by different cards, within the window
-    of each other, form a cluster. Returns the clusters and results by cluster size,
-    plus every pair of cards that picked together and how those shared picks did."""
+    of each other, form a cluster (descriptive). by_agreement and pairs are TRADABLE:
+    each pick is grouped by how many cards had already agreed when it fired, and
+    scored at its own entry; a pair's result is the later (confirming) pick."""
     by_key = {}
     for r in rows:
         by_key.setdefault((r["date"], r["symbol"]), []).append(r)
@@ -232,11 +233,17 @@ def agreement(rows, window_minutes=30):
                 avg = sum(x["r"] for x in cur) / len(cur)
                 clusters.append({"date": d, "symbol": sym, "cards": cards, "size": len(cards),
                                  "first": cur[0]["time"], "avg_r": round(avg, 3)})
-                size_r.setdefault(len(cards), []).append(cur[0]["r"])
-                for a in range(len(cards)):
-                    for b in range(a + 1, len(cards)):
-                        pairs.setdefault((cards[a], cards[b]), []).append(cur[0]["r"])
             cur = [r] if r is not None else []
+        # TRADABLE agreement: each pick counts only the cards that had ALREADY picked this
+        # stock within the window when it fired, and is scored at its OWN entry. Scoring a
+        # cluster at its first pick would use a confirmation that only arrives later.
+        for k, r in enumerate(group):
+            before = [x for x in group[:k] if r["signal_ts"] - x["signal_ts"] <= window_minutes * 60
+                      and x["card"] != r["card"]]
+            n = len({x["card"] for x in before}) + 1
+            size_r.setdefault(n, []).append(r["r"])
+            for c in sorted({x["card"] for x in before}):
+                pairs.setdefault(tuple(sorted((c, r["card"]))), []).append(r["r"])
     picks_per_card = {}
     for r in rows:
         picks_per_card[r["card"]] = picks_per_card.get(r["card"], 0) + 1

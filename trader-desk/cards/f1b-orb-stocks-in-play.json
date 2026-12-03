@@ -1,0 +1,27 @@
+{
+  "id": "f1b-orb-stocks-in-play",
+  "name": "Opening range breakout, stocks in play (published version)",
+  "family": "orb_sip",
+  "status": "draft",
+  "side": "long",
+  "source": "Zarattini, Barbon and Aziz, A Profitable Day Trading Strategy for the U.S. Equity Market (SSRN 4729284), long side only",
+  "rule": "Rank the universe by the first 5 minutes' volume against each stock's own last 14 days. Keep the top 5 with relative volume 1.0+, price over $5, 1M+ average daily volume, ATR over $0.50 and a green first bar. Buy the first trade above the first bar's high (buy-stop). Stop 0.10 x ATR(14) under the entry. No target: exit at 15:55.",
+  "params": {
+    "entries_from": "09:35",
+    "entries_until": "15:30",
+    "time_exit": "15:55",
+    "lookback_days": 14,
+    "min_rvol": 1.0,
+    "top_n": 5,
+    "min_price": 5,
+    "min_avg_volume": 1000000,
+    "min_atr": 0.5,
+    "atr_stop": 0.1,
+    "target": "none",
+    "max_stop_pct": 3.0,
+    "min_stop_pct": 0.05
+  },
+  "picks_per_day": 5,
+  "approved_by": null,
+  "approved_on": null
+}

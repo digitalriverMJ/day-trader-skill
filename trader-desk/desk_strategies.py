@@ -395,6 +395,7 @@ FAMILIES = {
     "trend_continuation": fam_trend_continuation, "liquidity_sweep": fam_liquidity_sweep,
     "volume_profile": fam_volume_profile, "noise_band": fam_noise_band, "window30": fam_window30,
     "basket": None,   # cross-sectional, below
+    "orb_sip": None,  # cross-sectional, below
 }
 
 
@@ -426,6 +427,74 @@ def fam_basket(ctxs, p):
     return out
 
 
+# ---------------------------------------------------------------- ORB on stocks in play
+
+def daily_atr(history, day, n=14):
+    """Average true range over the last n prior days, from intraday bars."""
+    prior = sorted(d for d in history if d < day and history[d])[-(n + 1):]
+    trs, prev_c = [], None
+    for d in prior:
+        b = history[d]
+        h, l, c = max(x["h"] for x in b), min(x["l"] for x in b), b[-1]["c"]
+        if prev_c is not None:
+            trs.append(max(h, prev_c) - min(l, prev_c))
+        prev_c = c
+    trs = trs[-n:]
+    return sum(trs) / len(trs) if len(trs) >= max(5, n // 2) else None
+
+
+def fam_orb_sip(ctxs, p):
+    """Zarattini, Barbon and Aziz (SSRN 4729284), long side: rank the stocks by the
+    first 5 minutes' volume against their own last 14 days (relative volume), keep
+    the top ones whose first bar is green, buy the moment price trades above that
+    bar's high (a buy-stop), stop 0.10 x ATR(14) under the entry, hold to the close."""
+    n = int(p.get("lookback_days", 14))
+    cands = []
+    for ctx in ctxs:
+        if not ctx.bars:
+            continue
+        first = ctx.bars[0]
+        if first["t"] != core.ts_at(ctx.day, core.OPEN) or ctx.end(0) > ctx.now_ts:
+            continue
+        prior = sorted(d for d in ctx.history if d < ctx.day and ctx.history[d])[-n:]
+        if len(prior) < max(5, n // 2):
+            continue
+        firsts = [ctx.history[d][0]["v"] for d in prior]
+        avg_first = sum(firsts) / float(len(firsts))
+        daily_vol = sum(sum(x["v"] for x in ctx.history[d]) for d in prior) / float(len(prior))
+        atr = daily_atr(ctx.history, ctx.day, n)
+        if not avg_first or atr is None:
+            continue
+        rvol = first["v"] / avg_first
+        if (first["o"] < float(p.get("min_price", 5)) or daily_vol < float(p.get("min_avg_volume", 1e6))
+                or atr < float(p.get("min_atr", 0.5)) or rvol < float(p.get("min_rvol", 1.0))
+                or first["c"] <= first["o"]):
+            continue
+        cands.append((rvol, ctx, atr))
+    cands.sort(key=lambda x: (-x[0], x[1].symbol))
+    out = []
+    for rvol, ctx, atr in cands[:int(p.get("top_n", 5))]:
+        level = ctx.bars[0]["h"]
+        for i in range(1, len(ctx.bars)):
+            b = ctx.bars[i]
+            if not ctx.in_window(i, dict(p, entries_from=p.get("entries_from", "09:35"))):
+                if ctx.end(i) > core.ts_at(ctx.day, p.get("entries_until", "15:30")):
+                    break
+                continue
+            if b["h"] > level:
+                entry = max(level + 0.01, b["o"])          # a gap over the level fills at the open
+                pk = _pick(ctx, i, entry, entry - float(p.get("atr_stop", 0.10)) * atr, rvol,
+                           "in play: first 5 minutes at %.1fx usual volume, green; broke %.2f; "
+                           "stop 0.10 x ATR %.2f" % (rvol, level, atr),
+                           dict(p, stop="natural", target=p.get("target", "none")))
+                if pk:
+                    pk["signal_ts"] = b["t"]              # filled inside this bar, not at its close
+                    pk["time"] = core.hm(b["t"])
+                    out.append(pk)
+                break
+    return out
+
+
 # ---------------------------------------------------------------- the picker
 
 def card_picks(card, ctxs, picks_per_card=3, regime_at=None):
@@ -436,6 +505,8 @@ def card_picks(card, ctxs, picks_per_card=3, regime_at=None):
     fam = card["family"]
     if fam == "basket":
         found = fam_basket(ctxs, p)
+    elif fam == "orb_sip":
+        found = fam_orb_sip(ctxs, p)
     else:
         f = FAMILIES[fam]
         found = [x for x in (f(c, p) for c in ctxs) if x]

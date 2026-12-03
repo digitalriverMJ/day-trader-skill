@@ -101,7 +101,8 @@ python3 desk.py backtest --start 2024-01-02 --end 2024-12-31 --split 2024-09-01
 ```
 
 Needs Alpaca keys in the environment (`APCA_API_KEY_ID`, `APCA_API_SECRET_KEY`;
-paper keys work). Never ask for keys in the chat. The free plan serves the full
+paper keys work), or, in a cloud session whose proxy adds the keys (network secrets for
+`data.alpaca.markets`), `ALPACA_KEYS_VIA_PROXY=1`. Never ask for keys in the chat. The free plan serves the full
 market for anything older than 15 minutes. Backtests write their own journal under
 `trader/desk/backtest/` and never mix with the live one. Known gaps: delisted
 stocks are missing unless added to the universe, and bars hide the order inside a bar.

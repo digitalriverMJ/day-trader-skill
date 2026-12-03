@@ -82,6 +82,11 @@ def yahoo_bars(symbol, days=5, seconds=300):
 # ---------------------------------------------------------------- Alpaca
 
 def alpaca_keys():
+    """The keys from the environment. In a cloud session whose network proxy adds the
+    keys itself (saved as network secrets for data.alpaca.markets), set
+    ALPACA_KEYS_VIA_PROXY=1: placeholders are sent and the proxy replaces them."""
+    if os.environ.get("ALPACA_KEYS_VIA_PROXY") == "1":
+        return "via-proxy", "via-proxy"
     kid = os.environ.get("APCA_API_KEY_ID") or os.environ.get("ALPACA_API_KEY")
     sec = os.environ.get("APCA_API_SECRET_KEY") or os.environ.get("ALPACA_SECRET_KEY")
     if not kid or not sec:

@@ -18,6 +18,9 @@
     python3 desk.py backtest --start 2024-01-02 --end 2024-12-31 --split 2024-09-01
     python3 desk.py index cards | now | eod [--date D] | status | clear CARD [--restart]
     python3 desk.py index backtest --start 2016-01-04 --end 2026-12-02 [--fetch]   # QQQ index book
+    python3 desk.py learn forecast                          # log the Time Machine's odds BEFORE the entry
+    python3 desk.py learn eod [--date D]                    # the learning loop: score cards and forecasts
+    python3 desk.py learn status [--json]                   # the latest running record
 
 Nothing here places an order. Shadow picks are logged and scored only. A pick
 from an APPROVED card can be handed to trader-budget -> trader-risk ->
@@ -37,6 +40,7 @@ import desk_risk as drisk  # noqa: E402
 import desk_strategies as strat  # noqa: E402
 import desk_backtest as bt  # noqa: E402
 import desk_index as dix  # noqa: E402
+import desk_learn as learn  # noqa: E402
 
 
 def out(text):
@@ -432,6 +436,45 @@ def cmd_index(a, cfg):
     raise core.DeskError("unknown index action %r" % a.action)
 
 
+def cmd_learn(a, cfg):
+    """The learning loop (shadow only): scores cards against their backtests and the Time Machine's odds."""
+    if a.action == "forecast":
+        rec = learn.log_forecast(a.tm, a.forecasts, core.parse_now(a.now) if a.now else None)
+        if rec is None:
+            out("already logged: this plan's forecast is in %s" % a.forecasts)
+            return 0
+        out("logged %s %s: target first %.0f%%, stop first %.0f%%, neither %.0f%%%s" % (
+            rec["symbol"], rec["date"], 100 * rec["p_target"], 100 * rec["p_stop"], 100 * rec["p_neither"],
+            "" if rec["on_time"] else "  -- LATE (after the entry time): kept, never counted"))
+        return 0
+    if a.action == "status":
+        rec = core.read_json(a.record, None)
+        if not rec:
+            out("no record yet: run desk.py learn eod")
+            return 0
+        out(learn.json_dumps(rec) if a.json else learn.report(rec)[1])
+        return 0
+    day = journal.iso_day(a.date)
+    fcs = [r for r in core.read_jsonl(a.forecasts) if r.get("kind") == "forecast" and r["date"] == day.isoformat()]
+    bars = {}
+    for s in sorted({r["symbol"] for r in fcs}):
+        if a.offline:
+            b = _offline_bars(a.offline, s)
+        elif a.source == "alpaca":
+            b = data.alpaca_bars([s], day, day, 300).get(s, [])
+        else:
+            b = data.yahoo_bars(s, 5, 300)
+        bars[s] = core.regular(b, day)
+    rec = learn.run(day, a.journal, a.index_journal, a.baselines, a.forecasts, bars, a.record)
+    path, text = learn.report(rec)
+    out(text)
+    out("report: %s" % path)
+    drift = [c for c, v in rec["cards"].items() if v["verdict"].startswith("DRIFT")]
+    if drift:
+        out("\nDRIFT for Jose and Major to review (no card was changed): %s" % ", ".join(drift))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="trader-desk: the strategy desk (shadow picks, journal, robot).")
     ap.add_argument("--config", help="desk config (default trader/desk/config.json over desk.example.json)")
@@ -508,6 +551,18 @@ def main(argv=None):
     p.add_argument("--state")
     p.add_argument("--index-journal", default=dix.JOURNAL)
     p.add_argument("--index-cards", default=dix.CARD_DIR)
+    p = sub.add_parser("learn", help="the learning loop (shadow only)")
+    p.add_argument("action", choices=["forecast", "eod", "status"])
+    p.add_argument("--date")
+    p.add_argument("--now", help='"YYYY-MM-DD HH:MM" New York (forecast: when it was logged)')
+    p.add_argument("--tm", default=learn.TM_FILE)
+    p.add_argument("--forecasts", default=learn.FORECASTS)
+    p.add_argument("--record", default=learn.RECORD)
+    p.add_argument("--baselines", default=learn.BASELINES)
+    p.add_argument("--index-journal", default=dix.JOURNAL)
+    p.add_argument("--offline", metavar="DIR")
+    p.add_argument("--source", choices=["yahoo", "alpaca"], default="alpaca")
+    p.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if not a.cmd:
         ap.print_help()
@@ -516,7 +571,7 @@ def main(argv=None):
     fn = {"cards": cmd_cards, "scan": cmd_scan, "picks": cmd_picks, "recommend": cmd_recommend,
           "choose": cmd_choose, "hand": cmd_hand, "fill": cmd_fill, "risk": cmd_risk, "kill": cmd_kill,
           "eod": cmd_eod, "stats": cmd_stats, "clear-flag": cmd_clear, "fetch": cmd_fetch,
-          "backtest": cmd_backtest, "index": cmd_index}[a.cmd]
+          "backtest": cmd_backtest, "index": cmd_index, "learn": cmd_learn}[a.cmd]
     try:
         return fn(a, cfg) or 0
     except core.DeskError as e:

@@ -141,6 +141,25 @@ drawdown and STOPPED at 10%; a stopped card is never just cleared, only restarte
 change restarts the count. Because every decision uses only closed bars, scoring after the
 close gives the same trades as watching live.
 
+## The learning loop (approved by Jose on 3 Dec 2026, shadow only)
+
+Every evening, after `desk.py eod` and `desk.py index eod`, run `desk.py learn eod`. It reads the
+journals and writes `trader/desk/learn/record.json` and `trader/desk/reports/learn-DATE.md`. It
+never changes a card, a rule, a flag or an order.
+
+- **Cards against their backtest.** Each card's shadow results are compared with what its backtest
+  expects (`learn_baselines.json`; cards without a line are compared with break-even). From 20
+  trades on, it reports a z-score for the average, the win rate and the last 20 trades. A z-score
+  of -2 or worse reads **DRIFT**: Jose and Major review it. Changing a baseline is a rule change.
+- **Conditions that keep losing.** Any card + market mood or card + hour with 20+ trades in the last
+  60 trading days averaging -0.3R or worse is listed as a suggestion. Nothing is blocked.
+- **The Time Machine's odds.** Right after `/trader-timemachine run --write`, and BEFORE the entry
+  time, run `desk.py learn forecast`. After the close, `learn eod` checks what happened (target
+  first, stop first or neither) and keeps the Brier score (lower is better), a know-nothing guess's
+  score for comparison, and a calibration table (said 40%: happened how often?). A forecast logged
+  after the entry time is kept, marked LATE, and never counted.
+- `desk.py learn status` shows the latest record.
+
 ## Rules Jose approved on 3 Dec 2026
 
 - **Universe:** the Nasdaq-100, frozen on 3 Dec 2026, kept only if the price is above $5 and the

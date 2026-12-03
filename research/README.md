@@ -20,6 +20,7 @@ Keys: as for the desk, the Alpaca keys come from the cloud proxy (network secret
 | `card46_variants.py` | 1,080 Card 46 variants (filters known before entry, incl. a Card 2 confirmation) with a 2023-2026 hold-out and a walk-forward selector that re-learns the settings each year |
 | `card46_preconditions.py` | meta-labeling, first pass: 12 conditions measured before each Card 46 entry, cut into thirds on 2016-2022, checked on the 2023-2026 hold-out |
 | `combo_2_46.py` | Cards 2 and 46 in one account (50/50 split, stacked, split + agreement filter) from the desk journal, with a 2023-2026 hold-out and QQQ for reference |
+| `walkforward_learn.py` | the learning loop replayed over 2016-2026 on Cards 2 and 46: records every trade with no-peek conditions, re-learns each year from all earlier trades (skip rules, logistic regression), applies to the next year |
 | `fomc_dates.py` | scheduled Fed (FOMC) statement days 2016-2026 from the Federal Reserve's own calendar pages |
 | `run_qqq_more.py` | more QQQ cards: Fed-day reversal, Fed-morning drift, Cards 41, 37, 38, 39 |
 | `run_stock_daily.py` | long-only stock baskets on daily open/close: low-beta basket, Card 8; on the desk's 97 names, all Nasdaq, and the no-hindsight daily top-100 list |

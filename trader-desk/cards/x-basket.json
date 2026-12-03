@@ -1,0 +1,22 @@
+{
+  "id": "x-basket",
+  "name": "Basket relative strength (idea family template)",
+  "family": "basket",
+  "status": "draft",
+  "side": "long",
+  "source": "idea family template",
+  "rule": "At 10:00, the stocks most ahead of QQQ since the open (0.5%+), above VWAP. Stop at the 30-minute range low. Template for the basket cards.",
+  "params": {
+    "entries_from": "09:45",
+    "entries_until": "15:30",
+    "time_exit": "15:55",
+    "decide_at": "10:00",
+    "min_rel_pct": 0.5,
+    "or_minutes": 30,
+    "stop": "natural",
+    "target": "2R"
+  },
+  "picks_per_day": 3,
+  "approved_by": null,
+  "approved_on": null
+}

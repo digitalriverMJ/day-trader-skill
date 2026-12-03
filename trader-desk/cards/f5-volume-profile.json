@@ -1,0 +1,19 @@
+{
+  "id": "f5-volume-profile",
+  "name": "Value-area high breakout (volume profile)",
+  "family": "volume_profile",
+  "status": "draft",
+  "side": "long",
+  "source": "foundation strategy (from the ChatGPT list, unconfirmed)",
+  "rule": "Opens below yesterday's value-area high and closes above it. Stop at yesterday's point of control. APPROXIMATED from 5-minute bars, not ticks.",
+  "params": {
+    "entries_from": "09:45",
+    "entries_until": "15:30",
+    "time_exit": "15:55",
+    "stop": "natural",
+    "target": "2R"
+  },
+  "picks_per_day": 3,
+  "approved_by": null,
+  "approved_on": null
+}

@@ -1,0 +1,24 @@
+{
+  "note": "Desk settings for Project Digital River. Copy to trader/desk/config.json to change them. Paper only.",
+  "universe_note": "STARTER list of liquid Nasdaq-listed stocks. Jose to confirm what counts as Nasdaq (listed on Nasdaq, or the Nasdaq-100) and edit this list.",
+  "universe": ["AAPL", "MSFT", "NVDA", "AMZN", "META", "GOOGL", "TSLA", "AVGO", "AMD", "NFLX",
+               "COST", "ADBE", "CSCO", "PEP", "QCOM", "INTC", "AMAT", "MU", "PYPL", "SBUX"],
+  "index_symbol": "QQQ",
+  "history_days": 20,
+  "picks_per_card": 3,
+  "agreement_minutes": 30,
+  "flag_after_losses_in_a_row": 3,
+  "flat_by": "15:55",
+  "risk_usd_per_trade": 50,
+  "costs": {
+    "slippage_cents": 1,
+    "commission_per_share": 0.0
+  },
+  "desk_risk": {
+    "max_open_positions": 3,
+    "max_open_risk_usd": 150,
+    "max_realized_loss_day_usd": 150,
+    "max_realized_loss_week_usd": 300,
+    "one_position_per_symbol": true
+  }
+}

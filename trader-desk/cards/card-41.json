@@ -1,0 +1,12 @@
+{
+  "id": "card-41",
+  "name": "Library card 41",
+  "family": "unknown",
+  "status": "needs_card_text",
+  "side": "long",
+  "source": "Digital River 46-card library",
+  "rule": "Paste the card's text. It is written for QQQ; the stock version is rewritten here, mapped to a family (orb, vwap_reclaim, noise_band, window30, basket, ...) with params, and runs in shadow mode as a draft until Jose approves it.",
+  "params": {},
+  "approved_by": null,
+  "approved_on": null
+}

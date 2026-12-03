@@ -1,0 +1,22 @@
+{
+  "id": "f1-orb",
+  "name": "Opening range breakout (stocks)",
+  "family": "orb",
+  "status": "draft",
+  "side": "long",
+  "source": "foundation strategy (from the ChatGPT list, unconfirmed)",
+  "rule": "Same rule as trader-entry and trader-exit: first 5-minute close above the 15-minute range, stop at the range midpoint, 2R target.",
+  "params": {
+    "entries_from": "09:45",
+    "entries_until": "15:30",
+    "time_exit": "15:55",
+    "or_minutes": 15,
+    "min_break_pct": 0.0,
+    "volume_mult": 0,
+    "stop": "or_mid",
+    "target": "2R"
+  },
+  "picks_per_day": 3,
+  "approved_by": null,
+  "approved_on": null
+}

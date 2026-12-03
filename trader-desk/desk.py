@@ -1,0 +1,386 @@
+#!/usr/bin/env python3
+"""trader-desk: the strategy desk for Project Digital River. Standard library only.
+
+    python3 desk.py cards                                   # every rule card and its status
+    python3 desk.py scan                                    # today's picks so far, all runnable cards
+    python3 desk.py scan --write                            # ... and log them to the journal
+    python3 desk.py picks [--date D]                        # the journal's picks for a day
+    python3 desk.py recommend p-1a2b3c --by instinct --note "cleanest chart"
+    python3 desk.py choose p-1a2b3c [--recommended-by instinct]
+    python3 desk.py hand p-1a2b3c                           # -> trader/plan.json for trader-budget
+    python3 desk.py fill p-1a2b3c --side buy --qty 8 --price 364.30
+    python3 desk.py risk                                    # desk-level check of trader/orders.json
+    python3 desk.py kill                                    # kill-switch tickets (never placed here)
+    python3 desk.py eod [--date D]                          # the end-of-day robot
+    python3 desk.py stats [--split 2025-01-01]              # results, agreement, pairs
+    python3 desk.py clear-flag CARD                         # after Jose and Major review a flagged card
+    python3 desk.py fetch --start 2024-01-02 --end 2024-12-31        # Alpaca history -> cache
+    python3 desk.py backtest --start 2024-01-02 --end 2024-12-31 --split 2024-09-01
+
+Nothing here places an order. Shadow picks are logged and scored only. A pick
+from an APPROVED card can be handed to trader-budget -> trader-risk ->
+trader-broker, where Jose's YES is still required.
+"""
+
+import argparse
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import desk_core as core  # noqa: E402
+import desk_data as data  # noqa: E402
+import desk_journal as journal  # noqa: E402
+import desk_risk as drisk  # noqa: E402
+import desk_strategies as strat  # noqa: E402
+import desk_backtest as bt  # noqa: E402
+
+
+def out(text):
+    sys.stdout.write(text + "\n")
+
+
+# ---------------------------------------------------------------- bars
+
+def _offline_bars(folder, sym):
+    for name in (sym + ".json", sym.upper() + ".json"):
+        path = os.path.join(folder, name)
+        if os.path.exists(path):
+            doc = core.read_json(path)
+            return doc if isinstance(doc, list) else data.parse_yahoo(doc)
+    return []
+
+
+def live_bars(symbols, cfg, offline=None):
+    days = min(int(cfg.get("history_days", 20)) + 2, 59)
+    got, errors = {}, []
+    for s in symbols:
+        try:
+            got[s] = _offline_bars(offline, s) if offline else data.yahoo_bars(s, days, 300)
+        except core.DeskError as e:
+            errors.append("%s: %s" % (s, e))
+            got[s] = []
+    return got, errors
+
+
+def split_days(bars, day):
+    by = {}
+    for d in core.days_in(bars):
+        by[d] = core.regular(bars, d)
+    today = by.pop(day, [])
+    return today, {d: b for d, b in by.items() if d < day}
+
+
+def picks_at(cfg, cards, day, now_ts, bars):
+    idx_sym = cfg["index_symbol"]
+    idx_today, idx_hist = split_days(bars.get(idx_sym, []), day)
+    pc = idx_hist[max(idx_hist)][-1]["c"] if idx_hist else None
+    ctxs = []
+    for s in cfg["universe"]:
+        today, hist = split_days(bars.get(s, []), day)
+        if today:
+            ctxs.append(strat.Ctx(s, day, today, now_ts, hist, idx_today))
+    sec = core.interval_of(idx_today) if len(idx_today) > 1 else 300
+    return strat.run_cards(cards, ctxs, int(cfg.get("picks_per_card", 3)),
+                           lambda ts: strat.regime(idx_today, day, ts, pc, sec))
+
+
+# ---------------------------------------------------------------- commands
+
+def cmd_cards(a, cfg):
+    cards = strat.load_cards(a.cards)
+    out("%-24s %-16s %-20s %s" % ("card", "status", "family", "name"))
+    for c in cards:
+        out("%-24s %-16s %-20s %s" % (c["id"], c["status"], c.get("family", ""), c["name"]))
+    n = sum(1 for c in cards if c["status"] in strat.RUNNABLE)
+    out("\n%d runnable (draft = shadow only, approved = may be offered). Approve a card by setting "
+        "status \"approved\", approved_by and approved_on in its file." % n)
+
+
+def cmd_scan(a, cfg):
+    now = core.parse_now(a.now)
+    day = now.date()
+    if not a.offline and core.session(day) is None:
+        out("Market closed on %s: nothing to scan." % day)
+        return 0
+    cards = strat.load_cards(a.cards, only_runnable=True)
+    bars, errors = live_bars(cfg["universe"] + [cfg["index_symbol"]], cfg, a.offline)
+    now_ts = core.ts_of(core.eastern_to_utc(now))
+    picks = picks_at(cfg, cards, day, now_ts, bars)
+    for e in errors:
+        out("data: " + e)
+    if a.write:
+        new = journal.log_picks(picks, day, a.journal, now)
+        out("logged %d new pick(s) to %s" % (len(new), a.journal))
+        picks = [p for p in journal.records(a.journal, "pick", day.isoformat())]
+    if a.json:
+        out(journal.json_dumps(picks))
+        return 0
+    out("Desk scan %s %s New York, %d cards, %d stocks. Data: %s, can lag." % (
+        day, now.strftime("%H:%M"), len(cards), len(cfg["universe"]), "offline" if a.offline else "Yahoo 5-minute"))
+    show_picks(picks)
+    return 0
+
+
+def show_picks(picks):
+    if not picks:
+        out("No picks yet.")
+        return
+    cur = None
+    for p in sorted(picks, key=lambda x: (x["card"], x["signal_ts"])):
+        if p["card"] != cur:
+            cur = p["card"]
+            out("\n%s (%s, %s)" % (p["card"], p.get("card_name", ""), p["mode"].upper()))
+        tgt = "%.2f" % p["target"] if p.get("target") is not None else "close"
+        mood = (p.get("regime") or {}).get("label", "")
+        out("  %s %-6s entry %.2f stop %.2f target %s  %s  %s%s" % (
+            p["time"], p["symbol"], p["entry"], p["stop"], tgt, mood, p.get("why", ""),
+            ("  [%s]" % p["id"]) if p.get("id") else ""))
+
+
+def cmd_picks(a, cfg):
+    day = journal.iso_day(a.date)
+    show_picks(journal.records(a.journal, "pick", day.isoformat()))
+
+
+def cmd_recommend(a, cfg):
+    r = journal.recommend(a.id, a.by, a.note or "", a.journal)
+    out("recorded: %s recommended %s" % (r["by"], r["id"]))
+
+
+def cmd_choose(a, cfg):
+    r = journal.choose(a.id, a.by, a.recommended_by, a.note or "", a.journal)
+    out("recorded: %s chose %s %s (pick %d of card %s), recommended by %s"
+        % (r["chosen_by"], r["symbol"], r["id"], r["rank_in_card"], r["card"], r["recommended_by"]))
+
+
+def cmd_hand(a, cfg):
+    p = journal._find_pick(a.journal, a.id)
+    cards = {c["id"]: c for c in strat.load_cards(a.cards)}
+    card = cards.get(p["card"])
+    if not card or card["status"] != "approved":
+        raise core.DeskError("card %s is %s: only an APPROVED card's picks go to the order path. Its picks "
+                             "stay in shadow mode." % (p["card"], card["status"] if card else "missing"))
+    st = core.read_json(journal.STREAKS, {}) or {}
+    if st.get(p["card"], {}).get("flagged"):
+        raise core.DeskError("card %s is flagged: Jose and Major clear it first (clear-flag)" % p["card"])
+    plan = drisk.plan_from_pick(p, cfg.get("flat_by", "15:55"))
+    core.write_json(a.plan, plan)
+    out("wrote %s for %s (%s). Next: trader-timemachine (optional), trader-budget, trader-risk, "
+        "desk.py risk, trader-broker. Nothing is placed without Jose's YES." % (a.plan, p["symbol"], p["card"]))
+
+
+def cmd_fill(a, cfg):
+    r = journal.fill(a.id, a.side, a.qty, a.price, a.journal)
+    out("recorded fill: %s %g %s at %.2f" % (r["side"], r["qty"], r["symbol"], r["price"]))
+
+
+def cmd_risk(a, cfg):
+    doc = core.read_json(a.orders, None)
+    if not doc:
+        raise core.DeskError("no %s: run trader-budget first" % a.orders)
+    orders = doc.get("orders", [])
+    plan = core.read_json(a.plan, {}) or {}
+    for o in orders:
+        if plan.get("desk_card") and str(o.get("symbol", "")).upper() == str(plan.get("symbol", "")).upper():
+            o.setdefault("desk_card", plan["desk_card"])
+    day = core.parse_now(a.now).date()
+    res = drisk.check(orders, cfg, day, core.read_json(a.portfolio, None), core.read_json(a.state, None),
+                      core.read_jsonl(a.journal), core.read_json(journal.STREAKS, {}))
+    bad = 0
+    for o, verdict, reasons in res:
+        out("%s  %s %s %s" % (verdict, o.get("side", ""), o.get("qty", ""), o.get("symbol", "")))
+        for r in reasons:
+            out("      " + r)
+        bad += verdict == "BLOCK"
+    out("\nDesk check only. trader-risk still checks each order; trader-broker still needs Jose's YES.")
+    return 1 if bad else 0
+
+
+def cmd_kill(a, cfg):
+    doc = drisk.kill_tickets(core.read_json(a.portfolio, None))
+    core.write_json(drisk.KILL, doc)
+    out("KILL SWITCH tickets written to %s. Nothing placed." % drisk.KILL)
+    for t in doc["tickets"]:
+        out("  %d. %s  (%s)" % (t["step"], t["plain"], t["tool"]))
+    out(doc["note"])
+
+
+def cmd_eod(a, cfg):
+    day = journal.iso_day(a.date)
+    picks = journal.records(a.journal, "pick", day.isoformat())
+    syms = sorted({p["symbol"] for p in picks})
+    bars = {}
+    for s in syms:
+        if a.offline:
+            b = _offline_bars(a.offline, s)
+        elif a.source == "alpaca":
+            b = data.alpaca_bars([s], day, day, 300).get(s, [])
+        else:
+            b = data.yahoo_bars(s, 5, 300)
+        bars[s] = core.regular(b, day)
+    outs = journal.score_day(day, bars, cfg.get("costs", {}), a.journal, cfg.get("risk_usd_per_trade"))
+    st, flagged = journal.update_streaks(day, outs, int(cfg.get("flag_after_losses_in_a_row", 3)), journal.STREAKS)
+    path, text = journal.day_report(day, a.journal, journal.STREAKS, flagged, int(cfg.get("agreement_minutes", 30)))
+    out(text)
+    out("report: %s" % path)
+    if flagged:
+        out("\nFLAG for Jose and Major: %s" % ", ".join(flagged))
+    return 0
+
+
+def cmd_stats(a, cfg):
+    s = journal.stats(a.journal, a.start, a.end, int(cfg.get("agreement_minutes", 30)), a.source, a.split)
+    if a.json:
+        out(journal.json_dumps(s))
+        return 0
+    al = s["all"]
+    out("All picks: %s" % _line(al))
+    out("\nBy card (edge = average R shrunk toward zero for small samples):")
+    for k, v in s["by_card"].items():
+        out("  %-24s %s  edge %+.3fR" % (k, _line(v), v.get("edge_estimate_r", 0)))
+    for title, key in (("By market mood", "by_mood"), ("By hour", "by_time")):
+        out("\n%s:" % title)
+        for k, v in s[key].items():
+            out("  %-12s %s" % (k, _line(v)))
+    ag = s["agreement"]
+    out("\nBy how many cards agreed (same stock, same day, within %s minutes):" % cfg.get("agreement_minutes", 30))
+    for k, v in ag["by_agreement"].items():
+        out("  %s card(s): %s" % (k, _line(v)))
+    out("\nPairs that picked together most:")
+    for p in ag["pairs"][:15]:
+        out("  %-40s together %3d, overlap %.0f%%, %s" % (" + ".join(p["cards"]), p["together"],
+                                                            p["overlap"] * 100, _line(p)))
+    if a.split:
+        out("\nOut of sample (from %s), the only numbers to judge by:" % a.split)
+        for k, v in s["out_of_sample"].items():
+            out("  %-24s %s" % (k, _line(v)))
+    out("\nA few cards will look good by luck alone. Trust out-of-sample results with many trades.")
+
+
+def _line(v):
+    if not v.get("trades"):
+        return "no trades"
+    return "%4d trades, win %.0f%%, avg %+.2fR, total %+.1fR, PF %s, max DD %.1fR" % (
+        v["trades"], v["win_rate"] * 100, v["avg_r"], v["total_r"],
+        "%.2f" % v["profit_factor"] if v.get("profit_factor") else "n/a", v["max_drawdown_r"])
+
+
+def cmd_clear(a, cfg):
+    journal.clear_flag(a.card, journal.STREAKS)
+    out("cleared the flag on %s" % a.card)
+
+
+def cmd_fetch(a, cfg):
+    cache = data.Cache(a.cache)
+    syms = cfg["universe"] + [cfg["index_symbol"]]
+    n = data.ensure_history(cache, syms, core.parse_date(a.start), core.parse_date(a.end))
+    out("cache up to date (%d symbol-days fetched) in %s" % (n, a.cache))
+
+
+def cmd_backtest(a, cfg):
+    cache = data.Cache(a.cache)
+    syms = a.symbols.split(",") if a.symbols else cfg["universe"]
+    start, end = core.parse_date(a.start), core.parse_date(a.end)
+    if a.fetch:
+        data.ensure_history(cache, syms + [cfg["index_symbol"]], start, end)
+    cards = strat.load_cards(a.cards, only_runnable=True)
+    days = list(data.date_range(start, end))
+    path = os.path.join("trader", "desk", "backtest", (a.name or "%s_%s" % (a.start, a.end)) + ".jsonl")
+    if os.path.exists(path) and not a.append:
+        os.remove(path)
+
+    def bars_for(s, d):
+        return cache.day(s, d) or []
+
+    def prog(n, total, d, k):
+        if n % 20 == 0 or n == total:
+            sys.stderr.write("  %d/%d days (%s), %d picks\n" % (n, total, d, k))
+
+    picks, outs = bt.run(cards, syms, cfg["index_symbol"], bars_for, days, cfg, path, progress=prog)
+    out("backtest: %d picks, %d scored, journal %s\n" % (len(picks), len(outs), path))
+    a.journal, a.source, a.json = path, None, False
+    a.start = a.end = None
+    return cmd_stats(a, cfg)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="trader-desk: the strategy desk (shadow picks, journal, robot).")
+    ap.add_argument("--config", help="desk config (default trader/desk/config.json over desk.example.json)")
+    ap.add_argument("--journal", default=journal.JOURNAL)
+    ap.add_argument("--cards", default=strat.CARD_DIR)
+    sub = ap.add_subparsers(dest="cmd")
+    sub.add_parser("cards")
+    p = sub.add_parser("scan")
+    p.add_argument("--now", help='"YYYY-MM-DD HH:MM" New York')
+    p.add_argument("--offline", metavar="DIR", help="folder of SYMBOL.json bars (Yahoo chart JSON or a list)")
+    p.add_argument("--write", action="store_true")
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("picks")
+    p.add_argument("--date")
+    p = sub.add_parser("recommend")
+    p.add_argument("id")
+    p.add_argument("--by", required=True, choices=journal.WHO)
+    p.add_argument("--note")
+    p = sub.add_parser("choose")
+    p.add_argument("id")
+    p.add_argument("--by", default="jose", choices=journal.WHO)
+    p.add_argument("--recommended-by", choices=journal.WHO)
+    p.add_argument("--note")
+    p = sub.add_parser("hand")
+    p.add_argument("id")
+    p.add_argument("--plan", default=os.path.join("trader", "plan.json"))
+    p = sub.add_parser("fill")
+    p.add_argument("id")
+    p.add_argument("--side", required=True, choices=["buy", "sell"])
+    p.add_argument("--qty", required=True, type=float)
+    p.add_argument("--price", required=True, type=float)
+    p = sub.add_parser("risk")
+    p.add_argument("--orders", default=os.path.join("trader", "orders.json"))
+    p.add_argument("--plan", default=os.path.join("trader", "plan.json"))
+    p.add_argument("--portfolio", default=drisk.PORTFOLIO)
+    p.add_argument("--state", default=drisk.BROKER_STATE)
+    p.add_argument("--now")
+    p = sub.add_parser("kill")
+    p.add_argument("--portfolio", default=drisk.PORTFOLIO)
+    p = sub.add_parser("eod")
+    p.add_argument("--date")
+    p.add_argument("--offline", metavar="DIR")
+    p.add_argument("--source", choices=["yahoo", "alpaca"], default="alpaca",
+                   help="alpaca (full market, needs keys; default) or yahoo")
+    p = sub.add_parser("stats")
+    p.add_argument("--start")
+    p.add_argument("--end")
+    p.add_argument("--split", help="out-of-sample from this date")
+    p.add_argument("--source", choices=["live", "backtest"])
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("clear-flag")
+    p.add_argument("card")
+    for name in ("fetch", "backtest"):
+        p = sub.add_parser(name)
+        p.add_argument("--start", required=True)
+        p.add_argument("--end", required=True)
+        p.add_argument("--cache", default=os.path.join("trader", "desk", "cache"))
+        if name == "backtest":
+            p.add_argument("--symbols", help="comma list (default: the universe)")
+            p.add_argument("--fetch", action="store_true", help="fill the cache from Alpaca first")
+            p.add_argument("--split", help="out-of-sample from this date")
+            p.add_argument("--name")
+            p.add_argument("--append", action="store_true")
+    a = ap.parse_args(argv)
+    if not a.cmd:
+        ap.print_help()
+        return 2
+    cfg = core.load_config(a.config)
+    fn = {"cards": cmd_cards, "scan": cmd_scan, "picks": cmd_picks, "recommend": cmd_recommend,
+          "choose": cmd_choose, "hand": cmd_hand, "fill": cmd_fill, "risk": cmd_risk, "kill": cmd_kill,
+          "eod": cmd_eod, "stats": cmd_stats, "clear-flag": cmd_clear, "fetch": cmd_fetch,
+          "backtest": cmd_backtest}[a.cmd]
+    try:
+        return fn(a, cfg) or 0
+    except core.DeskError as e:
+        sys.stderr.write("trader-desk: %s\n" % e)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

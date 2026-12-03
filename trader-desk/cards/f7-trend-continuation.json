@@ -1,0 +1,23 @@
+{
+  "id": "f7-trend-continuation",
+  "name": "Trend-day continuation",
+  "family": "trend_continuation",
+  "status": "draft",
+  "side": "long",
+  "source": "foundation strategy (from the ChatGPT list, unconfirmed)",
+  "rule": "After 11:00, if 90%+ of bars since 10:00 closed above VWAP and the stock is up 1%+, buy a close at a new high of day. Stop at VWAP.",
+  "params": {
+    "entries_from": "09:45",
+    "entries_until": "15:30",
+    "time_exit": "15:55",
+    "after": "11:00",
+    "count_from": "10:00",
+    "min_share_above_vwap": 0.9,
+    "min_gain_pct": 1.0,
+    "stop": "vwap",
+    "target": "2R"
+  },
+  "picks_per_day": 3,
+  "approved_by": null,
+  "approved_on": null
+}

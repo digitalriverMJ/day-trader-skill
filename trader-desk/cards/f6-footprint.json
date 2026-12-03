@@ -1,0 +1,12 @@
+{
+  "id": "f6-footprint",
+  "name": "Footprint (order flow)",
+  "family": "footprint",
+  "status": "not_buildable",
+  "side": "long",
+  "source": "foundation strategy (from the ChatGPT list, unconfirmed)",
+  "rule": "Needs bid/ask volume at every price (order flow). Free Yahoo bars and Alpaca's free IEX feed do not carry it. Revisit with a paid trades-and-quotes feed.",
+  "params": {},
+  "approved_by": null,
+  "approved_on": null
+}

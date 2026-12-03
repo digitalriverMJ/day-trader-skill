@@ -1,0 +1,21 @@
+{
+  "id": "f3-liquidity-sweep",
+  "name": "Liquidity sweep of yesterday's low",
+  "family": "liquidity_sweep",
+  "status": "draft",
+  "side": "long",
+  "source": "foundation strategy (from the ChatGPT list, unconfirmed)",
+  "rule": "Price trades under yesterday's low, then closes back above it within 2 bars. Stop under the sweep low.",
+  "params": {
+    "entries_from": "09:45",
+    "entries_until": "14:30",
+    "time_exit": "15:55",
+    "reference": "prev_low",
+    "reclaim_bars": 2,
+    "stop": "natural",
+    "target": "2R"
+  },
+  "picks_per_day": 3,
+  "approved_by": null,
+  "approved_on": null
+}

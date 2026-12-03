@@ -1,0 +1,20 @@
+{
+  "id": "f2-vwap-reclaim",
+  "name": "VWAP reclaim",
+  "family": "vwap_reclaim",
+  "status": "draft",
+  "side": "long",
+  "source": "foundation strategy (from the ChatGPT list, unconfirmed)",
+  "rule": "At least 3 closes below VWAP, then a green bar closing back above it. Stop under the low of the run below VWAP.",
+  "params": {
+    "entries_from": "10:00",
+    "entries_until": "14:30",
+    "time_exit": "15:55",
+    "min_bars_below": 3,
+    "stop": "natural",
+    "target": "2R"
+  },
+  "picks_per_day": 3,
+  "approved_by": null,
+  "approved_on": null
+}

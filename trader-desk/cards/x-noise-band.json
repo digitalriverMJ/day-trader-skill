@@ -1,0 +1,22 @@
+{
+  "id": "x-noise-band",
+  "name": "Noise-band momentum (idea family template)",
+  "family": "noise_band",
+  "status": "draft",
+  "side": "long",
+  "source": "idea family template",
+  "rule": "Checked every 30 minutes: a close above max(open, yesterday's close) x (1 + the stock's usual move by that time of day over 14 days). Exit at the close. Template for the noise-band cards in the library.",
+  "params": {
+    "entries_from": "09:45",
+    "entries_until": "15:30",
+    "time_exit": "15:55",
+    "lookback_days": 14,
+    "band_mult": 1.0,
+    "check_every_minutes": 30,
+    "stop": "natural",
+    "target": "none"
+  },
+  "picks_per_day": 3,
+  "approved_by": null,
+  "approved_on": null
+}

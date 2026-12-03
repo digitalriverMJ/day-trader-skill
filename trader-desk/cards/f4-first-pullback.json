@@ -1,0 +1,21 @@
+{
+  "id": "f4-first-pullback",
+  "name": "First pullback",
+  "family": "first_pullback",
+  "status": "draft",
+  "side": "long",
+  "source": "foundation strategy (from the ChatGPT list, unconfirmed)",
+  "rule": "Up 2% or more from the open, the first pullback of 2+ bars holds above VWAP, entry on a close above the prior bar's high.",
+  "params": {
+    "entries_from": "09:45",
+    "entries_until": "15:30",
+    "time_exit": "15:55",
+    "min_gain_pct": 2.0,
+    "pullback_bars": 2,
+    "stop": "natural",
+    "target": "2R"
+  },
+  "picks_per_day": 3,
+  "approved_by": null,
+  "approved_on": null
+}

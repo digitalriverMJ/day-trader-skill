@@ -1,0 +1,4 @@
+# Working files: the journal, reports, data cache, plans and orders stay local (the repo is public)
+trader/
+__pycache__/
+*.pyc

@@ -1,0 +1,22 @@
+{
+  "id": "x-window30",
+  "name": "30-minute windows (idea family template)",
+  "family": "window30",
+  "status": "draft",
+  "side": "long",
+  "source": "idea family template",
+  "rule": "Up 0.5%+ from yesterday's close by 10:00, buy at 15:30 and exit at 15:55. Template for the 30-minute-window cards. Note: trader-risk's no_entries_after is 15:30 too.",
+  "params": {
+    "entries_from": "09:45",
+    "entries_until": "15:30",
+    "time_exit": "15:55",
+    "first_until": "10:00",
+    "enter_at": "15:30",
+    "min_first_pct": 0.5,
+    "stop": "pct:1",
+    "target": "none"
+  },
+  "picks_per_day": 3,
+  "approved_by": null,
+  "approved_on": null
+}

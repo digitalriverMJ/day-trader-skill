@@ -17,6 +17,7 @@ ORDER_PATH = ["trader-scanner", "trader-entry", "trader-exit", "trader-timemachi
 V1_ONLY = ["trader-copycat", "trader-screener", "trader-tax", "trader-rebalance"]
 # Project Digital River's additions, kept beside the eleven (the eleven are unchanged)
 DESK = ["trader-desk"]
+RESEARCH = ["research"]   # research scripts only; data and results stay out of git
 
 
 def frontmatter(path):
@@ -42,7 +43,7 @@ class Repo(unittest.TestCase):
 
     def test_root_matches_the_reel(self):
         root = sorted(d for d in os.listdir(ROOT) if not d.startswith(".git") and d != "trader")
-        self.assertEqual(root, sorted([".claude-plugin", "LICENSE", "README.md", "tests"] + SKILLS + DESK))
+        self.assertEqual(root, sorted([".claude-plugin", "LICENSE", "README.md", "tests"] + SKILLS + DESK + RESEARCH))
 
     def test_frontmatter_name_and_description(self):
         for s in SKILLS:

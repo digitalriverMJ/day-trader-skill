@@ -12,10 +12,12 @@ description: >
   keeps each card's win/loss run, flags a card after 3 losses in a row for Jose and
   Major, and shows which cards agreed on the same trade. Also a desk-level risk check
   (open positions, open risk, real losses today and this week), kill-switch tickets
-  and a backtester on Alpaca history. Use when the user says "run the desk", "scan
+  and a backtester on Alpaca history. Also the INDEX BOOK: library Cards 2 and 46 on QQQ,
+  long and short, as a shadow forward test (never offered, never placed). Use when the user says "run the desk", "scan
   the strategies", "what did the cards pick", "log my pick", "I choose pick 2",
   "end of day", "which strategies agree", "strategy stats", "backtest the cards",
-  "kill switch", "flatten everything", or "is the desk over its limits".
+  "kill switch", "flatten everything", "is the desk over its limits", "index book", "how
+  is Card 2 doing", or "QQQ cards".
 ---
 
 # trader-desk: the Strategy Desk
@@ -107,6 +109,51 @@ market for anything older than 15 minutes. Backtests write their own journal und
 `trader/desk/backtest/` and never mix with the live one. Known gaps: delisted
 stocks are missing unless added to the universe, and bars hide the order inside a bar.
 
+## The index book (QQQ, shadow only)
+
+Approved by Jose on 3 Dec 2026 as a shadow forward test. `index_cards/*.json`:
+
+| card | what it is | role |
+| --- | --- | --- |
+| `i2-noise-band-qqq` | Library Card 2: noise band + VWAP, checks at :00 and :30 from 10:00 | candidate |
+| `i2c-noise-band-qqq-control` | the same rule with checks at :15 and :45 | control |
+| `i46-narrow-range-orb-qqq` | Library Card 46: narrow-range day, opening band breakout, 1R trailing stop | candidate |
+
+One instrument (QQQ), long AND short: shorts exist only here, on paper, in shadow. The
+control tells us if Card 2's clock effect is real: if the :00/:30 line stops beating it,
+the backtest edge was luck. Scored on Alpaca full-market 1-minute bars with costs (1 cent
+slippage each side, $0.0035 a share). The rules are in `desk_index.py`; a test checks
+them on synthetic bars, and the engine was checked against the research run trade by trade.
+
+```bash
+python3 desk.py index cards                 # the three cards
+python3 desk.py index now                   # positions so far today (Yahoo 1-minute, can lag)
+python3 desk.py index eod [--date D]        # after the close: score the day, log it, report
+python3 desk.py index status                # days, trades, result, drawdown, graduation
+python3 desk.py index clear CARD            # after Jose and Major review a flag
+python3 desk.py index clear CARD --restart  # start a stopped card again from zero
+python3 desk.py index backtest --start 2016-01-04 --end 2026-12-02 --fetch
+```
+
+The index journal is `trader/desk/index/journal.jsonl` (append-only, one record per card per
+day) and the running accounts are in `trader/desk/index/state.json`. A card is FLAGGED at a 5%
+drawdown and STOPPED at 10%; a stopped card is never just cleared, only restarted, and a rule
+change restarts the count. Because every decision uses only closed bars, scoring after the
+close gives the same trades as watching live.
+
+## Rules Jose approved on 3 Dec 2026
+
+- **Universe:** the Nasdaq-100, frozen on 3 Dec 2026, kept only if the price is above $5 and the
+  average volume above 1 million shares (97 of 101). Reviewed once a quarter, never mid-test.
+- **Rule 5, stock cards:** flagged for Jose and Major after 3 losses in a row; a win resets the
+  count. A flag means review, not stop.
+- **Index cards:** flagged at a 5% drawdown, stopped at 10%.
+- **Daily loss:** $75, matching the rulebook ($50 a trade, $75 a day, 3 trades a day).
+- **Approval:** YES per order, always. A card can be offered only after its shadow test meets the
+  graduation bar (60+ trading days, 100+ trades, positive after costs) AND Jose approves it by
+  name. `desk.py stats` and `desk.py index status` say where each card stands.
+- **Shorts:** index cards on QQQ only, on paper, in shadow. Stock cards stay long only.
+
 ## Desk risk and the kill switch
 
 `desk.py risk` checks `trader/orders.json` against `desk_risk` in the desk config:
@@ -121,10 +168,10 @@ again. Then check the broker that the account is flat.
 
 ## Settings
 
-`desk.example.json`, overridden by `trader/desk/config.json`: the universe (a
-starter list of liquid Nasdaq stocks until Jose confirms what counts as Nasdaq),
+`desk.example.json`, overridden by `trader/desk/config.json`: the universe (the frozen
+Nasdaq-100 list and its rules),
 the index (QQQ), picks per card (3), the agreement window, the flag rule (3
-losses in a row), costs, and the desk limits.
+losses in a row), costs, the desk limits and the index book (`index_book`).
 
 ## Rules
 

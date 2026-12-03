@@ -1,0 +1,14 @@
+{
+  "id": "i46-narrow-range-orb-qqq",
+  "name": "Card 46: narrow-range opening breakout on QQQ (long and short)",
+  "book": "index",
+  "library_card": "46",
+  "family": "narrow_range_orb",
+  "status": "draft",
+  "role": "candidate",
+  "symbol": "QQQ",
+  "params": {"stretch_days": 10, "entry_until": "10:30", "flat_at": "15:59", "sizing": "risk_1pct_4x"},
+  "source": "Crabel narrow range; Ewan Li rule (ewanli.com/trading/strategies/syseq.intra.crabel); NorthTape numbers.",
+  "backtest": "Claude, 3 Dec 2026, Alpaca SIP 1-minute 2016-2026, $0.0035/share + 1 cent each side: 759 trades, win 54%, +0.14R, +168%, t 3.25, max drawdown 12.4%. About 70 trades a year.",
+  "approved_for": "shadow forward test only (Jose, 3 Dec 2026). Never offered as a trade."
+}

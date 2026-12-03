@@ -129,6 +129,51 @@ def alpaca_bars(symbols, start, end, seconds=300, feed="sip"):
     return out
 
 
+def alpaca_daily(symbol, start, end, feed="sip"):
+    """{iso date: {o, h, l, c, div}} official daily bars, with the cash dividend that went
+    ex on each date (worked out from Alpaca's raw and dividend-adjusted closes)."""
+    kid, sec = alpaca_keys()
+    headers = {"APCA-API-KEY-ID": kid, "APCA-API-SECRET-KEY": sec, "Accept": "application/json"}
+    rows = {}
+    for adj in ("raw", "dividend"):
+        token = None
+        while True:
+            params = {"symbols": symbol, "timeframe": "1Day", "start": start.isoformat(),
+                      "end": end.isoformat(), "limit": 10000, "adjustment": adj, "feed": feed}
+            if token:
+                params["page_token"] = token
+            doc = _get(ALPACA_DATA + "?" + urllib.parse.urlencode(params), headers)
+            for r in (doc.get("bars") or {}).get(symbol, []):
+                d = rows.setdefault(r["t"][:10], {})
+                if adj == "raw":
+                    d.update(o=float(r["o"]), h=float(r["h"]), l=float(r["l"]), c=float(r["c"]))
+                else:
+                    d["adj_c"] = float(r["c"])
+            token = doc.get("next_page_token")
+            if not token:
+                break
+            time.sleep(PAUSE)
+    return with_dividends(rows)
+
+
+def with_dividends(rows):
+    """Add "div" to each day from the raw/adjusted close ratios (0.0 when nothing went ex)."""
+    keys = sorted(k for k in rows if "c" in rows[k])
+    out = {}
+    for i, k in enumerate(keys):
+        r = dict(rows[k])
+        r["div"] = 0.0
+        if i:
+            p = rows[keys[i - 1]]
+            if p.get("adj_c") and r.get("adj_c"):
+                f = (p["adj_c"] / p["c"]) / (r["adj_c"] / r["c"])
+                if f < 0.9999:
+                    r["div"] = round(p["c"] * (1 - f), 4)
+        r.pop("adj_c", None)
+        out[k] = r
+    return out
+
+
 # ---------------------------------------------------------------- cache
 
 class Cache(object):

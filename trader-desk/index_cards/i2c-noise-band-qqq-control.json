@@ -1,0 +1,14 @@
+{
+  "id": "i2c-noise-band-qqq-control",
+  "name": "Card 2 CONTROL: same rule, checks at :15 and :45",
+  "book": "index",
+  "library_card": "2",
+  "family": "noise_band",
+  "status": "draft",
+  "role": "control",
+  "symbol": "QQQ",
+  "params": {"check_every_min": 30, "check_offset_min": 15, "sigma_days": 14, "sigma_min_days": 10, "sizing": "1x"},
+  "source": "Control for Card 2: if the :00/:30 version does not keep beating this one, the clock effect in the backtest was luck.",
+  "backtest": "Claude, 3 Dec 2026, same data and costs: +95%, Sharpe 0.77, t 2.53.",
+  "approved_for": "shadow forward test only (Jose, 3 Dec 2026). Never offered as a trade."
+}

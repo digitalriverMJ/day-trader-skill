@@ -1,0 +1,280 @@
+"""trader-desk index book tests (Cards 2 and 46 on QQQ, shadow only). Offline.
+Every bar here is SYNTHETIC, built in this file, not market data."""
+
+import datetime
+import io
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+
+from _load import load, ROOT
+
+sys.path.insert(0, os.path.join(ROOT, "trader-desk"))
+load("trader-desk", "desk_core")
+import desk_core as core  # noqa: E402
+import desk_data as data  # noqa: E402
+import desk_index as dix  # noqa: E402
+import desk_strategies as strat  # noqa: E402
+import desk as cli  # noqa: E402
+
+DAY = datetime.date(2026, 10, 20)
+CARDS = {c["id"]: c for c in dix.load_cards()}
+
+
+def minutes(day, path, vol=1000, wick=0.02):
+    """SYNTHETIC 1-minute session: path[i] is the close of minute i; each bar opens at the last close."""
+    t0 = core.ts_at(day, "09:30")
+    out, last = [], path[0]
+    for i, c in enumerate(path):
+        o = last
+        out.append({"t": t0 + 60 * i, "o": o, "h": max(o, c) + wick, "l": min(o, c) - wick, "c": c, "v": vol})
+        last = c
+    return out
+
+
+def flat_history(n=14, move=0.001):
+    return [{m: move for m in range(1, 391)} for _ in range(n)]
+
+
+def trend(start, end, n=390):
+    return [round(start + (end - start) * i / (n - 1), 4) for i in range(n)]
+
+
+class TestIndexCards(unittest.TestCase):
+    def test_three_shadow_cards_qqq_only(self):
+        self.assertEqual(sorted(CARDS), ["i2-noise-band-qqq", "i2c-noise-band-qqq-control", "i46-narrow-range-orb-qqq"])
+        for c in CARDS.values():
+            self.assertEqual(c["status"], "draft")          # nothing approved: shadow only
+            self.assertEqual(c["symbol"], "QQQ")
+            self.assertEqual(c["book"], "index")
+        self.assertEqual(CARDS["i2c-noise-band-qqq-control"]["role"], "control")
+        # the stock desk is untouched by the index book
+        self.assertEqual(len(strat.load_cards()), 29)
+
+    def test_validation(self):
+        bad = dict(CARDS["i2-noise-band-qqq"], status="approved")
+        self.assertTrue(any("approved_by" in p for p in dix.validate(bad)))
+        self.assertTrue(dix.validate(dict(CARDS["i2-noise-band-qqq"], family="x")))
+        self.assertTrue(dix.validate(dict(CARDS["i2-noise-band-qqq"], book="stock")))
+
+    def test_early_closes(self):
+        for d in (datetime.date(2025, 11, 28), datetime.date(2024, 12, 24), datetime.date(2026, 11, 27),
+                  datetime.date(2019, 7, 3)):
+            self.assertTrue(dix.is_early_close(d), d)
+        for d in (DAY, datetime.date(2021, 12, 24), datetime.date(2026, 7, 2)):
+            self.assertFalse(dix.is_early_close(d), d)
+
+
+class TestNoiseBand(unittest.TestCase):
+    def test_long_at_ten_next_minute_open_flat_at_close(self):
+        bars = minutes(DAY, trend(100, 103))
+        trades, open_pos, checks = dix.noise_band_day(CARDS["i2-noise-band-qqq"], bars, flat_history(), 100.0)
+        self.assertEqual(len(trades), 1)
+        t = trades[0]
+        self.assertEqual(t["side"], 1)
+        self.assertEqual(core.hm(t["entry_t"]), "10:00")        # decided at the 10:00 close, filled next open
+        self.assertEqual(t["entry"], bars[30]["o"])
+        self.assertEqual(t["exit"], bars[-1]["c"])
+        self.assertEqual(t["why_exit"], "close")
+        self.assertIsNone(open_pos)
+        self.assertEqual(len(checks), 13)       # 10:00 ... 16:00 (the 16:00 check cannot trade: flat at the close)
+
+    def test_short_side_and_long_only(self):
+        bars = minutes(DAY, trend(100, 97))
+        trades, _, _ = dix.noise_band_day(CARDS["i2-noise-band-qqq"], bars, flat_history(), 100.0)
+        self.assertEqual([t["side"] for t in trades], [-1])
+        lo = dict(CARDS["i2-noise-band-qqq"], long_only=True)
+        self.assertEqual(dix.noise_band_day(lo, bars, flat_history(), 100.0)[0], [])
+
+    def test_control_checks_fifteen_minutes_later(self):
+        bars = minutes(DAY, trend(100, 103))
+        trades, _, checks = dix.noise_band_day(CARDS["i2c-noise-band-qqq-control"], bars, flat_history(), 100.0)
+        self.assertEqual(core.hm(trades[0]["entry_t"]), "10:15")
+        self.assertEqual(core.hm(checks[0]["t"]), "10:15")
+
+    def test_needs_fourteen_days_and_a_band_break(self):
+        bars = minutes(DAY, trend(100, 103))
+        self.assertEqual(dix.noise_band_day(CARDS["i2-noise-band-qqq"], bars, flat_history(13), 100.0)[0], [])
+        quiet = minutes(DAY, [100.0] * 390, wick=0.0)
+        self.assertEqual(dix.noise_band_day(CARDS["i2-noise-band-qqq"], quiet, flat_history(), 100.0)[0], [])
+
+    def test_dividend_lowers_the_anchor(self):
+        # open 100.5, prev close 101 but a $1 dividend: the anchor is max(100.5, 100) = 100.5
+        bars = minutes(DAY, [100.5] + trend(100.5, 101.0, 389))
+        _, _, checks = dix.noise_band_day(CARDS["i2-noise-band-qqq"], bars, flat_history(), 101.0, dividend=1.0)
+        self.assertAlmostEqual(checks[0]["upper"], round(100.5 * 1.001, 4))
+
+    def test_live_keeps_the_position_open(self):
+        bars = minutes(DAY, trend(100, 103))[:200]
+        trades, open_pos, _ = dix.noise_band_day(CARDS["i2-noise-band-qqq"], bars, flat_history(), 100.0, final=False)
+        self.assertEqual(trades, [])
+        self.assertEqual(open_pos["side"], 1)
+
+    def test_vwap_must_agree(self):
+        # far above the band but below VWAP (a spike at the open on huge volume, then a fade)
+        path = [100.0] * 5 + [110.0] * 5 + trend(110, 101, 380)
+        bars = minutes(DAY, path)
+        for i in range(5, 10):
+            bars[i].update(o=110.0, h=110.0, l=110.0, c=110.0, v=10 ** 7)
+        trades, _, checks = dix.noise_band_day(CARDS["i2-noise-band-qqq"], bars, flat_history(), 100.0)
+        self.assertEqual(checks[0]["position"], 0)
+        self.assertTrue(checks[0]["close"] > checks[0]["upper"] and checks[0]["close"] < checks[0]["vwap"])
+
+
+def daily_rows(n=12, r=1.0):
+    return [{"o": 100.0, "h": 100.0 + r, "l": 100.0 - r, "c": 100.0} for _ in range(n)]
+
+
+class TestNarrowRange(unittest.TestCase):
+    def test_armed(self):
+        ok, why = dix.armed(daily_rows())
+        self.assertTrue(ok)
+        self.assertIn("NR4", why)
+        wide = daily_rows()
+        wide[-1] = {"o": 100, "h": 103, "l": 97, "c": 100}
+        self.assertFalse(dix.armed(wide)[0])
+        inside = [{"o": 100, "h": 100 + 3 - 0.1 * i, "l": 100 - 3 + 0.1 * i, "c": 100} for i in range(10)]
+        inside += [{"o": 100, "h": 105, "l": 95, "c": 100}, {"o": 100, "h": 104, "l": 96, "c": 100}]
+        ok, why = dix.armed(inside)
+        self.assertEqual(why, ["inside day"])
+
+    def test_breakout_trails_one_r_behind_the_best_price(self):
+        # stretch 1.0: bands 101 / 99, 1R = 2. Up to 104 (1R made), then back down through 102.
+        path = [100.0] * 10 + trend(100.0, 101.2, 2)[1:] + trend(101.2, 104.0, 10)[1:] + trend(104.0, 101.0, 30)[1:]
+        path += [101.0] * (390 - len(path))
+        bars = minutes(DAY, path, wick=0.0)
+        trades, _, info = dix.narrow_range_day(CARDS["i46-narrow-range-orb-qqq"], bars, daily_rows(), DAY)
+        self.assertTrue(info["armed"])
+        self.assertEqual((info["upper"], info["lower"]), (101.0, 99.0))
+        t = trades[0]
+        self.assertEqual((t["side"], t["entry"], t["stop"]), (1, 101.0, 99.0))
+        self.assertEqual((t["exit"], t["why_exit"]), (102.0, "stop"))
+
+    def test_stop_at_the_other_band_and_window(self):
+        path = [100.0] * 10 + [101.5] + trend(101.5, 98.0, 20)[1:]
+        path += [98.0] * (390 - len(path))
+        bars = minutes(DAY, path, wick=0.0)
+        t = dix.narrow_range_day(CARDS["i46-narrow-range-orb-qqq"], bars, daily_rows(), DAY)[0][0]
+        self.assertEqual((t["exit"], t["why_exit"]), (99.0, "stop"))
+        late = [100.0] * 70 + [101.5] * 320                       # first touch at 10:40: too late
+        self.assertEqual(dix.narrow_range_day(CARDS["i46-narrow-range-orb-qqq"],
+                                              minutes(DAY, late, wick=0.0), daily_rows(), DAY)[0], [])
+
+    def test_both_bands_in_one_minute_is_skipped(self):
+        bars = minutes(DAY, [100.0] * 390, wick=0.0)
+        bars[3]["h"], bars[3]["l"] = 101.5, 98.5
+        trades, _, info = dix.narrow_range_day(CARDS["i46-narrow-range-orb-qqq"], bars, daily_rows(), DAY)
+        self.assertEqual(trades, [])
+        self.assertIn("both", info["skipped"])
+
+
+class TestBook(unittest.TestCase):
+    def test_trade_return_with_costs(self):
+        tr = {"side": 1, "entry": 100.0, "exit": 101.0}
+        r = dix.trade_return(tr, "1x", dix.DEFAULT_BOOK["costs"], 100000.0)
+        shares = 100000.0 / 100.01
+        self.assertAlmostEqual(r, (0.98 * shares - 2 * 0.0035 * shares) / 100000.0, 9)
+        short = dix.trade_return({"side": -1, "entry": 100.0, "exit": 99.0}, "1x", dix.DEFAULT_BOOK["costs"], 1e5)
+        self.assertGreater(short, 0)
+        risk = dix.trade_return({"side": 1, "entry": 100.0, "exit": 98.0, "stop": 98.0}, "risk_1pct_4x",
+                                {"slippage_cents": 0, "commission_per_share": 0, "min_commission": 0}, 1e5)
+        self.assertAlmostEqual(risk, -0.01, 9)                   # risk 1% at the stop
+
+    def test_flag_at_five_stop_at_ten_and_graduation(self):
+        book = dix.book_cfg({})
+        st = {}
+
+        def res(d, r, n=1):
+            return {"card": "x", "date": d, "trades": [{}] * n, "ret": r}
+        self.assertIsNone(dix.apply(st, res("2026-12-01", 0.01), book))
+        self.assertIsNone(dix.apply(st, res("2026-12-01", 0.5), book))   # the same day twice: ignored
+        self.assertEqual(st["x"]["days"], 1)
+        self.assertIn("FLAGGED", dix.apply(st, res("2026-12-02", -0.06), book))
+        self.assertIn("too early", dix.graduation(st["x"], book))
+        self.assertIn("STOPPED", dix.apply(st, res("2026-12-03", -0.05), book))
+        self.assertEqual(st["x"]["status"], "stopped")
+        self.assertIn("failed", dix.graduation(st["x"], book))
+        ok = {"status": "running", "days": 60, "trades": 120, "equity": 101000.0}
+        self.assertIn("Jose decides", dix.graduation(ok, book))
+        self.assertIn("not positive", dix.graduation(dict(ok, equity=99000.0), book))
+
+    def test_stock_card_graduation_bar(self):
+        import desk_journal as journal
+        self.assertIn("too early", journal.graduation({"trading_days": 59, "trades": 300, "total_r": 9}))
+        self.assertIn("not positive", journal.graduation({"trading_days": 60, "trades": 100, "total_r": 0}))
+        self.assertIn("Jose decides", journal.graduation({"trading_days": 60, "trades": 100, "total_r": 0.5}))
+
+    def test_dividends_from_adjusted_closes(self):
+        rows = {"2026-09-21": {"o": 1, "h": 1, "l": 1, "c": 100.0, "adj_c": 99.0},
+                "2026-09-22": {"o": 1, "h": 1, "l": 1, "c": 100.0, "adj_c": 100.0}}
+        out = data.with_dividends(rows)
+        self.assertEqual(out["2026-09-21"]["div"], 0.0)
+        self.assertEqual(out["2026-09-22"]["div"], 1.0)
+        self.assertNotIn("adj_c", out["2026-09-22"])
+
+
+class TestCli(unittest.TestCase):
+    def setUp(self):
+        self.old = os.getcwd()
+        self.tmp = tempfile.mkdtemp()
+        os.chdir(self.tmp)
+        days, d = [], DAY - datetime.timedelta(days=30)
+        while d <= DAY:
+            if d.weekday() < 5:
+                days.append(d)
+            d += datetime.timedelta(days=1)
+        minute, daily = [], {}
+        for i, d in enumerate(days):
+            path = trend(100, 103) if d == DAY else [100.0 + 0.01 * (k % 3) for k in range(390)]
+            minute += minutes(d, path)
+            daily[d.isoformat()] = {"o": 100.0, "h": 100.5, "l": 99.5, "c": 100.0, "div": 0.0}
+        os.makedirs("fx")
+        core.write_json(os.path.join("fx", "QQQ-index.json"), {"minute": minute, "daily": daily})
+
+    def tearDown(self):
+        os.chdir(self.old)
+        shutil.rmtree(self.tmp)
+
+    def run_cli(self, *args):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = cli.main(["index"] + list(args))
+        return rc, buf.getvalue()
+
+    def test_eod_scores_logs_once_and_reports(self):
+        rc, text = self.run_cli("eod", "--date", DAY.isoformat(), "--offline", "fx")
+        self.assertEqual(rc, 0)
+        self.assertIn("SHADOW", text)
+        self.assertIn("LONG 10:00", text)
+        rows = core.read_jsonl(dix.JOURNAL)
+        self.assertEqual(len(rows), 3)
+        self.assertTrue(all(r["mode"] == "shadow" for r in rows))
+        rc, text = self.run_cli("eod", "--date", DAY.isoformat(), "--offline", "fx")
+        self.assertIn("already scored", text)
+        self.assertEqual(len(core.read_jsonl(dix.JOURNAL)), 3)   # append-only, never twice
+        rc, text = self.run_cli("status")
+        self.assertIn("too early", text)
+        self.assertTrue(os.path.exists(os.path.join("trader", "desk", "reports", "index-2026-10-20.md")))
+
+    def test_clear_rules(self):
+        core.write_json(dix.STATE, {"i2-noise-band-qqq": {"status": "stopped", "equity": 89000.0, "days": 9,
+                                                          "trades": 9, "dates": [], "peak": 1e5, "max_dd_pct": 11}})
+        rc, text = self.run_cli("clear", "i2-noise-band-qqq")
+        self.assertIn("never just cleared", text)
+        rc, text = self.run_cli("clear", "i2-noise-band-qqq", "--restart")
+        self.assertIn("restarted", text)
+        self.assertEqual(core.read_json(dix.STATE), {})
+        self.assertEqual(core.read_jsonl(dix.JOURNAL)[0]["kind"], "index_restart")
+
+    def test_backtest_offline(self):
+        rc, text = self.run_cli("backtest", "--start", "2026-09-21", "--end", DAY.isoformat(), "--offline", "fx")
+        self.assertEqual(rc, 0)
+        self.assertIn("i2-noise-band-qqq", text)
+        self.assertIn("luck", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

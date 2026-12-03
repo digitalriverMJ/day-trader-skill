@@ -16,6 +16,8 @@
     python3 desk.py clear-flag CARD                         # after Jose and Major review a flagged card
     python3 desk.py fetch --start 2024-01-02 --end 2024-12-31        # Alpaca history -> cache
     python3 desk.py backtest --start 2024-01-02 --end 2024-12-31 --split 2024-09-01
+    python3 desk.py index cards | now | eod [--date D] | status | clear CARD [--restart]
+    python3 desk.py index backtest --start 2016-01-04 --end 2026-12-02 [--fetch]   # QQQ index book
 
 Nothing here places an order. Shadow picks are logged and scored only. A pick
 from an APPROVED card can be handed to trader-budget -> trader-risk ->
@@ -23,6 +25,7 @@ trader-broker, where Jose's YES is still required.
 """
 
 import argparse
+import datetime
 import os
 import sys
 
@@ -33,6 +36,7 @@ import desk_journal as journal  # noqa: E402
 import desk_risk as drisk  # noqa: E402
 import desk_strategies as strat  # noqa: E402
 import desk_backtest as bt  # noqa: E402
+import desk_index as dix  # noqa: E402
 
 
 def out(text):
@@ -237,7 +241,7 @@ def cmd_stats(a, cfg):
     out("All picks: %s" % _line(al))
     out("\nBy card (edge = average R shrunk toward zero for small samples):")
     for k, v in s["by_card"].items():
-        out("  %-24s %s  edge %+.3fR" % (k, _line(v), v.get("edge_estimate_r", 0)))
+        out("  %-24s %s  edge %+.3fR  [%s]" % (k, _line(v), v.get("edge_estimate_r", 0), v.get("graduation", "")))
     for title, key in (("By market mood", "by_mood"), ("By hour", "by_time")):
         out("\n%s:" % title)
         for k, v in s[key].items():
@@ -303,6 +307,131 @@ def cmd_backtest(a, cfg):
     return cmd_stats(a, cfg)
 
 
+# ---------------------------------------------------------------- the index book (QQQ, shadow only)
+
+def _index_series(book, start, end, cache_root, fetch=True, offline=None):
+    sym = book["symbol"]
+    if offline:
+        doc = core.read_json(os.path.join(offline, sym + "-index.json"))
+        minute, daily = doc["minute"], doc["daily"]
+        by = {}
+        for b in minute:
+            by.setdefault(core.ny_of_ts(b["t"]).date(), []).append(b)
+        days = sorted(d for d in by if start <= d <= end)
+        return dix.Series(days, lambda d: by.get(d, []), daily)
+    cache = data.Cache(cache_root, 60)
+    if fetch:
+        data.ensure_history(cache, [sym], start, end)
+    daily = data.alpaca_daily(sym, start - datetime.timedelta(days=30), end)
+    days = [core.parse_date(k) for k in sorted(daily) if start.isoformat() <= k <= end.isoformat()]
+    return dix.Series(days, lambda d: cache.day(sym, d) or [], daily)
+
+
+def cmd_index(a, cfg):
+    book = dix.book_cfg(cfg)
+    state_path = a.state or dix.STATE
+    state = core.read_json(state_path, {}) or {}
+    if a.action == "cards":
+        out("%-30s %-8s %-10s %-18s %s" % ("card", "status", "role", "family", "name"))
+        for c in dix.load_cards(a.index_cards):
+            out("%-30s %-8s %-10s %-18s %s" % (c["id"], c["status"], c.get("role", ""), c["family"], c["name"]))
+        out("\nIndex book: %s only, long and short, SHADOW ONLY (never offered, never placed)." % book["symbol"])
+        return 0
+    if a.action == "status":
+        out("Index book status (shadow). Flag at %s%% drawdown, stop at %s%%. Graduation: %s+ trading days, "
+            "%s+ trades, positive after costs; then Jose decides." % (
+                book["flag_drawdown_pct"], book["stop_drawdown_pct"], book["graduation"]["min_trading_days"],
+                book["graduation"]["min_trades"]))
+        for c in dix.load_cards(a.index_cards):
+            s = state.get(c["id"])
+            if not s:
+                out("  %-30s not started" % c["id"])
+                continue
+            out("  %-30s %-8s %3d days %4d trades %+6.2f%%  drawdown %.1f%% (worst %.1f%%)  %s" % (
+                c["id"], s["status"], s["days"], s["trades"], (s["equity"] / float(book["start_equity"]) - 1) * 100,
+                s.get("dd_pct", 0), s["max_dd_pct"], dix.graduation(s, book)))
+        return 0
+    if a.action == "clear":
+        if not a.card or a.card not in state:
+            raise core.DeskError("no running record for %r" % a.card)
+        s = state[a.card]
+        if a.restart:
+            core.append_jsonl(a.index_journal, {"kind": "index_restart", "card": a.card, "at": journal.stamp(),
+                                                "old": {k: s[k] for k in ("equity", "days", "trades", "status")}})
+            del state[a.card]
+            out("%s restarted from zero (the old record stays in the journal)." % a.card)
+        elif s["status"] == "flagged":
+            s["status"] = "running"
+            out("%s: flag cleared after review." % a.card)
+        else:
+            out("%s is %s: a stopped card is only restarted (--restart), never just cleared." % (a.card, s["status"]))
+            return 0
+        core.write_json(state_path, state)
+        return 0
+    cards = dix.load_cards(a.index_cards, only_running=True)
+    if a.action == "backtest":
+        if not (a.start and a.end):
+            raise core.DeskError("index backtest needs --start and --end")
+        start, end = core.parse_date(a.start), core.parse_date(a.end)
+        series = _index_series(book, start, end, a.cache, a.fetch, a.offline)
+        path = os.path.join(dix.BOOK_DIR, "backtest-%s_%s.jsonl" % (a.start, a.end))
+        if os.path.exists(path):
+            os.remove(path)
+        res, st = dix.run_days(cards, series, book, path)
+        out("Index book backtest %s to %s, %s 1-minute bars, costs %s cent(s) + $%s a share. Journal %s" % (
+            a.start, a.end, book["symbol"], book["costs"]["slippage_cents"], book["costs"]["commission_per_share"], path))
+        for c in cards:
+            r, d = res[c["id"]]
+            s = dix.stats(r, d)
+            out("  %-30s trades %4d  total %+.1f%%  Sharpe %s  t %s  max DD %s%%  (%s)" % (
+                c["id"], st.get(c["id"], {}).get("trades", 0), s.get("total_pct", 0), s.get("sharpe"), s.get("t"),
+                s.get("max_dd_pct"), c.get("role", "")))
+            out("      by year: %s" % s.get("by_year"))
+        out("Simulated results on past data. Many variants have been tried: luck alone can reach t near 3.")
+        return 0
+    day = journal.iso_day(a.date)
+    start = day - datetime.timedelta(days=40)
+    if a.action == "now":
+        series = _index_series(book, start, day - datetime.timedelta(days=1), a.cache, not a.offline, a.offline)
+        series.days = [d for d in series.days if d < day]
+        today = [] if a.offline else data.yahoo_bars(book["symbol"], 1, 60)
+        res, n = dix.score_one_day(cards, series, day, book, state, today_bars=today, final=False)
+        out("Index book NOW (%d one-minute bars today, Yahoo, can lag). SHADOW ONLY." % n)
+        for r in res:
+            pos = r["open"]
+            out("  %-30s %s  closed today: %d trade(s) %+.2f%%" % (
+                r["card"], ("%s since %s at %.2f" % ("LONG" if pos["side"] > 0 else "SHORT", core.hm(pos["entry_t"]),
+                                                    pos["entry"])) if pos else "flat", len(r["trades"]), r["ret"] * 100))
+        return 0
+    if a.action == "eod":
+        series = _index_series(book, start, day, a.cache, not a.offline, a.offline)
+        if day not in series.days:
+            out("No %s session in the data for %s (closed day, or the data is not out yet)." % (book["symbol"], day))
+            return 0
+        res, n = dix.score_one_day(cards, series, day, book, state)
+        if n < (150 if dix.is_early_close(day) else 300):
+            out("Only %d one-minute bars for %s: the session is not complete yet. Nothing scored." % (n, day))
+            return 0
+        flags = []
+        for r in res:
+            if r["date"] in (state.get(r["card"]) or {}).get("dates", []):
+                out("%s already scored for %s: skipped." % (r["card"], r["date"]))
+                continue
+            change = dix.apply(state, r, book)
+            if change:
+                r["status_change"] = change
+                flags.append("%s %s" % (r["card"], change))
+            core.append_jsonl(a.index_journal, r)
+        core.write_json(state_path, state)
+        path, text = dix.report(day, res, state, book)
+        out(text)
+        out("report: %s" % path)
+        if flags:
+            out("\nFOR JOSE AND MAJOR: " + "; ".join(flags))
+        return 0
+    raise core.DeskError("unknown index action %r" % a.action)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="trader-desk: the strategy desk (shadow picks, journal, robot).")
     ap.add_argument("--config", help="desk config (default trader/desk/config.json over desk.example.json)")
@@ -366,6 +495,19 @@ def main(argv=None):
             p.add_argument("--split", help="out-of-sample from this date")
             p.add_argument("--name")
             p.add_argument("--append", action="store_true")
+    p = sub.add_parser("index", help="the QQQ index book (shadow only)")
+    p.add_argument("action", choices=["cards", "now", "eod", "status", "clear", "backtest"])
+    p.add_argument("card", nargs="?")
+    p.add_argument("--restart", action="store_true")
+    p.add_argument("--date")
+    p.add_argument("--start")
+    p.add_argument("--end")
+    p.add_argument("--fetch", action="store_true")
+    p.add_argument("--offline", metavar="DIR", help="folder with SYMBOL-index.json {minute, daily}")
+    p.add_argument("--cache", default=os.path.join("trader", "desk", "cache"))
+    p.add_argument("--state")
+    p.add_argument("--index-journal", default=dix.JOURNAL)
+    p.add_argument("--index-cards", default=dix.CARD_DIR)
     a = ap.parse_args(argv)
     if not a.cmd:
         ap.print_help()
@@ -374,7 +516,7 @@ def main(argv=None):
     fn = {"cards": cmd_cards, "scan": cmd_scan, "picks": cmd_picks, "recommend": cmd_recommend,
           "choose": cmd_choose, "hand": cmd_hand, "fill": cmd_fill, "risk": cmd_risk, "kill": cmd_kill,
           "eod": cmd_eod, "stats": cmd_stats, "clear-flag": cmd_clear, "fetch": cmd_fetch,
-          "backtest": cmd_backtest}[a.cmd]
+          "backtest": cmd_backtest, "index": cmd_index}[a.cmd]
     try:
         return fn(a, cfg) or 0
     except core.DeskError as e:

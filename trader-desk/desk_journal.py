@@ -275,12 +275,29 @@ def stats(path=JOURNAL, start=None, end=None, window_minutes=30, source=None, sp
            "agreement": agreement(rows, window_minutes)}
     for k, s in out["by_card"].items():
         s["edge_estimate_r"] = edge_estimate(s)
+        s["trading_days"] = len({r["date"] for r in rows if r["card"] == k})
+        s["graduation"] = graduation(s)
     if split:
         a = [r for r in rows if r["date"] < split]
         b = [r for r in rows if r["date"] >= split]
         out["in_sample"] = by_card(a)
         out["out_of_sample"] = by_card(b)
     return out
+
+
+def graduation(s, min_days=60, min_trades=100):
+    """The shadow-test bar Jose approved on 3 Dec 2026: 60+ trading days, 100+ trades,
+    positive after costs. Meeting it only means Jose may decide; nothing is approved here."""
+    need = []
+    if s.get("trading_days", 0) < min_days:
+        need.append("%d more trading days" % (min_days - s.get("trading_days", 0)))
+    if s.get("trades", 0) < min_trades:
+        need.append("%d more trades" % (min_trades - s.get("trades", 0)))
+    if need:
+        return "too early (%s)" % ", ".join(need)
+    if s.get("total_r", 0) <= 0:
+        return "not positive after costs"
+    return "meets the graduation bar: Jose decides"
 
 
 # ---------------------------------------------------------------- the daily report

@@ -73,14 +73,14 @@ class TestIndexCards(unittest.TestCase):
 class TestVariants(unittest.TestCase):
     V1 = "v-qqq-mauricio-v1"
 
-    def test_variants_live_in_their_own_folder_and_are_shadow_only(self):
+    def test_variants_live_in_their_own_folder(self):
         originals = {c["id"] for c in dix.load_cards(dix.CARD_DIR)}
         variants = dix.load_cards(dix.VARIANT_DIR)
         self.assertNotIn(self.V1, originals)
         self.assertEqual([c["id"] for c in variants], [self.V1])
         v = variants[0]
         self.assertEqual((v["role"], v["variant_of"], v["status"]), ("variant", "i2-noise-band-qqq", "draft"))
-        self.assertIn("shadow", v["approved_for"])
+        self.assertIn("YES", v["approved_for"])                              # paper only with Jose's YES
         self.assertNotIn("exit", CARDS["i2-noise-band-qqq"]["params"])     # Card 2 keeps its own exits
 
     def test_mauricio_v1_takes_the_2_percent_target_then_re_enters(self):

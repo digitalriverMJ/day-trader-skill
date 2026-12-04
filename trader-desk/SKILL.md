@@ -121,8 +121,9 @@ Approved by Jose on 3 Dec 2026 as a shadow forward test. `index_cards/*.json`:
 | `i46c-narrow-range-orb-qqq-reentry` | Card 46 with re-entries before 10:30 after a stop | candidate |
 
 **Variants (`variant_cards/*.json`).** Jose's altered versions of a card live in their own folder,
-so the original cards never change. The desk loads them next to the originals and scores them as
-shadow lines only: never offered, never placed. Each says which card it varies (`variant_of`).
+so the original cards never change. The desk loads them next to the originals and scores them every
+evening. A variant is shadow only unless its `approved_for` says Jose put it on paper; then its orders
+go through tickets and his YES like any paper card. Each says which card it varies (`variant_of`).
 
 | variant | what it is |
 | --- | --- |

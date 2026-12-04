@@ -20,5 +20,5 @@
   "rules": "Entries exactly as Card 2 (noise band + VWAP at 10:00, 10:30, ... 15:30, long or short, at the next minute's open). Every entry gets a 1% stop and a 2% target from the entry price (2:1). The half-hour checks do NOT close the trade: it exits only at the stop, the target or the close (15:59). After an exit, a later check may enter again.",
   "source": "Jose and Mauricio, 4 Dec 2026 (variant of Card 2).",
   "backtest": "Claude, 4 Dec 2026 (research/card2_stop_target.py, version J2), Alpaca SIP 1-minute 2016-2026, $0.0035/share + 1 cent each side: +180%, t 3.49, max drawdown 15.7%; 2023+ +58%, t 2.74. Card 2 as tested: +191%, t 3.90, max drawdown 11.5%. The 2% target is hit on about 4% of trades.",
-  "approved_for": "shadow forward test only (Jose, 4 Dec 2026). Never offered as a trade."
+  "approved_for": "paper forward test from 4 Dec 2026, next to Card 2 (Jose, 4 Dec 2026: \"put it to work\"). Every order needs Jose's YES. 74 shares, bracket order (1% stop, 2% target), flat by 15:59. Status stays draft until Jose decides."
 }

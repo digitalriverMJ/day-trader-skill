@@ -155,5 +155,10 @@
       "min_trading_days": 60,
       "min_trades": 100
     }
+  },
+  "paper": {
+    "note": "Paper lines. Card 2's last exit may be a market-on-close order (approved by Jose 4 Dec 2026): shown 15:31-15:50, needs Jose's YES, simulated at the official close while the connector refuses orders. Not for lines with stop or target orders working.",
+    "symbol": "QQQ",
+    "moc_exit_cards": ["i2-noise-band-qqq"]
   }
 }

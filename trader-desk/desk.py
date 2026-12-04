@@ -18,6 +18,9 @@
     python3 desk.py backtest --start 2024-01-02 --end 2024-12-31 --split 2024-09-01
     python3 desk.py index cards | now | eod [--date D] | status | clear CARD [--restart]
     python3 desk.py index backtest --start 2016-01-04 --end 2026-12-02 [--fetch]   # QQQ index book
+    python3 desk.py paper status | moc [--now "YYYY-MM-DD HH:MM"]   # Card 2's paper trades, MOC exit ticket
+    python3 desk.py paper moc-yes i2-noise-band-qqq --yes "YES"     # record Jose's YES to the MOC ticket
+    python3 desk.py paper moc-fill [--date D]               # after 16:15: fill approved MOCs at the official close
     python3 desk.py learn forecast                          # log the Time Machine's odds BEFORE the entry
     python3 desk.py learn eod [--date D]                    # the learning loop: score cards and forecasts
     python3 desk.py learn status [--json]                   # the latest running record
@@ -41,6 +44,7 @@ import desk_strategies as strat  # noqa: E402
 import desk_backtest as bt  # noqa: E402
 import desk_index as dix  # noqa: E402
 import desk_learn as learn  # noqa: E402
+import desk_paper as paper  # noqa: E402
 
 
 def out(text):
@@ -436,6 +440,63 @@ def cmd_index(a, cfg):
     raise core.DeskError("unknown index action %r" % a.action)
 
 
+def cmd_paper(a, cfg):
+    """Paper lines (Jose's YES on every order): Card 2's market-on-close exit, approved 4 Dec 2026."""
+    pc = paper.paper_cfg(cfg)
+    doc = paper.read(a.paper)
+    now = core.parse_now(a.now)
+    day = journal.iso_day(a.date) if a.date else now.date()
+    early = dix.is_early_close(day)
+    if a.action == "status":
+        rows = [t for t in doc.get("trades", []) if t.get("date") == day.isoformat()]
+        out("Paper trades %s (%s): %d" % (day, paper.SIM_SOURCE, len(rows)))
+        for t in rows:
+            x = t.get("exit")
+            out("  %-24s %-5s %s at %s %.2f -> %s" % (
+                t["card"], t["side"].upper(), t["shares"], t["sim_entry"]["time"], float(t["sim_entry"]["price"]),
+                ("%s %.2f (%s) %+.2f USD" % (x["time"], float(x["price"]), x.get("reason", ""), x.get("pnl_usd", 0)))
+                if x else ("open, MOC approved at %s" % t["exit_order"].get("yes_at") if t.get("exit_order") else "open")))
+        return 0
+    if a.action == "moc":
+        if core.session(now.date()) is None:
+            out("No session today (%s): no MOC ticket." % now.date())
+            return 0
+        lines = paper.moc_lines(doc, now, pc, dix.is_early_close(now.date()))
+        out("\n".join(lines) if lines else "No open paper trade of %s today: no MOC ticket." % ", ".join(pc["moc_exit_cards"]))
+        return 0
+    if a.action == "moc-yes":
+        t = paper.approve(doc, a.card, now, a.yes, pc, dix.is_early_close(now.date()))
+        core.write_json(a.paper, doc)
+        o = t["exit_order"]["order"]
+        out("Recorded Jose's YES at %s: %s %s %s market-on-close for %s. SIMULATED while the connector refuses "
+            "orders; filled at the official close after 16:15 (desk.py paper moc-fill)." % (
+                t["exit_order"]["yes_at"], o["side"].upper(), o["qty"], o["symbol"], t["card"]))
+        return 0
+    if a.action == "moc-fill":
+        todo = paper.pending(doc, day)
+        if not todo:
+            out("No approved MOC exits waiting for %s." % day)
+            return 0
+        if day == now.date() and not paper.is_after_close(now, early):
+            out("The closing auction for %s has not happened yet: nothing filled." % day)
+            return 0
+        try:
+            px = paper.official_close(pc["symbol"], day, a.offline)
+        except core.DeskError as e:
+            out("Official close for %s not available yet (%s): nothing filled; try again after 16:15." % (day, e))
+            return 0
+        if px is None:
+            out("Official close for %s not out yet: nothing filled; try again after 16:15." % day)
+            return 0
+        done = paper.fill(doc, day, px, "13:00" if early else "16:00")
+        core.write_json(a.paper, doc)
+        for t in done:
+            out("%s %s %s: MOC filled at the official close %.2f, %+.2f USD (%s)." % (
+                t["card"], t["side"].upper(), t["shares"], px, t["exit"]["pnl_usd"], paper.SIM_SOURCE))
+        return 0
+    raise core.DeskError("unknown paper action %r" % a.action)
+
+
 def cmd_learn(a, cfg):
     """The learning loop (shadow only): scores cards against their backtests and the Time Machine's odds."""
     if a.action == "forecast":
@@ -551,6 +612,14 @@ def main(argv=None):
     p.add_argument("--state")
     p.add_argument("--index-journal", default=dix.JOURNAL)
     p.add_argument("--index-cards", default=None, help="index card folder (default: index_cards plus variant_cards)")
+    p = sub.add_parser("paper", help="paper lines: Card 2's market-on-close exit (Jose's YES on every order)")
+    p.add_argument("action", choices=["status", "moc", "moc-yes", "moc-fill"])
+    p.add_argument("card", nargs="?")
+    p.add_argument("--yes", help="Jose's own words, quoted (moc-yes)")
+    p.add_argument("--now", help='"YYYY-MM-DD HH:MM" New York (default: the clock)')
+    p.add_argument("--date")
+    p.add_argument("--paper", default=paper.PAPER_SIM)
+    p.add_argument("--offline", metavar="DIR", help="folder with SYMBOL-index.json {minute, daily}")
     p = sub.add_parser("learn", help="the learning loop (shadow only)")
     p.add_argument("action", choices=["forecast", "eod", "status"])
     p.add_argument("--date")
@@ -571,7 +640,8 @@ def main(argv=None):
     fn = {"cards": cmd_cards, "scan": cmd_scan, "picks": cmd_picks, "recommend": cmd_recommend,
           "choose": cmd_choose, "hand": cmd_hand, "fill": cmd_fill, "risk": cmd_risk, "kill": cmd_kill,
           "eod": cmd_eod, "stats": cmd_stats, "clear-flag": cmd_clear, "fetch": cmd_fetch,
-          "backtest": cmd_backtest, "index": cmd_index, "learn": cmd_learn}[a.cmd]
+          "backtest": cmd_backtest, "index": cmd_index, "learn": cmd_learn,
+          "paper": cmd_paper}[a.cmd]
     try:
         return fn(a, cfg) or 0
     except core.DeskError as e:

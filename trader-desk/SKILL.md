@@ -152,6 +152,29 @@ drawdown and STOPPED at 10%; a stopped card is never just cleared, only restarte
 change restarts the count. Because every decision uses only closed bars, scoring after the
 close gives the same trades as watching live.
 
+## Card 2's market-on-close exit (paper, approved by Jose on 4 Dec 2026)
+
+Card 2's paper trade that is still open after the 15:30 check may close in the 16:00 closing
+auction instead of with a market order at about 15:54. Research batch 29 found this no worse
+than the close Card 2 was tested on (mostly the saved cent plus noise). It also gives the exact
+closing price the backtest uses, and one YES any time from 15:31 to 15:50. Card 2's rule and
+card file do not change; this is only how its last exit is filled.
+
+```bash
+python3 desk.py paper moc                    # 15:31-15:50: the MOC exit ticket, if Card 2 is open
+python3 desk.py paper moc-yes i2-noise-band-qqq --yes "YES"   # Jose's own words, quoted
+python3 desk.py paper moc-fill [--date D]    # after 16:15: fill approved MOCs at the official close
+python3 desk.py paper status [--date D]      # the day's paper trades
+```
+
+- Every MOC still needs Jose's YES. Without a YES by 15:50 (Alpaca rejects `cls` orders after
+  3:50 pm ET), the 15:54 flat-by check closes the position at market as before.
+- Card 2 only (`paper.moc_exit_cards`). Never for a line with stop or target orders working
+  (Mauricio v1, O1): a stop and an MOC could both fill and leave an unplanned position.
+- While the Alpaca connector refuses orders, an approved MOC is simulated: it fills at the
+  official close (Alpaca's daily bar), no slippage, logged in `trader/desk/paper_sim.json` as
+  "simulated, not a broker fill". Early closes use 12:31-12:50 and the 13:00 close.
+
 ## The learning loop (approved by Jose on 3 Dec 2026, shadow only)
 
 Every evening, after `desk.py eod` and `desk.py index eod`, run `desk.py learn eod`. It reads the

@@ -51,6 +51,7 @@ Keys: as for the desk, the Alpaca keys come from the cloud proxy (network secret
 | `run_batch13.py` | strategy batch 13, rules committed before the first run: breadth of the ten biggest Nasdaq-100 stocks of 2016 at 10:00 driving QQQ/SPY, and as a filter on the 5-minute opening range (fetch INTC, GILD, CMCSA, CSCO, AMGN first) |
 | `run_batch14.py` | strategy batch 14, rules committed before the first run: same half-hour seasonality on QQQ (Heston, Korajczyk & Sadka 2010) with 20- and 60-day look-backs and a coin-flip control |
 | `run_batch15.py` | strategy batch 15, rules committed before the first run: Card 2 unchanged, long only, on the big five stocks as a basket, against buying their opens |
+| `run_batch16.py` | library Card 27 (Iwanaga & Sakemoto, overnight return reversal in the first half-hour) on QQQ and SPY: against the gap at three sizes, long side only, one-minute-late fills, VIX split, with-the-gap and always-long controls |
 | `run_stock_daily.py` | long-only stock baskets on daily open/close: low-beta basket, Card 8; on the desk's 97 names, all Nasdaq, and the no-hindsight daily top-100 list |
 | `stock5_fetch.py` | 5-minute bars: the desk's 97 names (2016-2026) or every name in the no-hindsight top-100 list (Nov 2021-2026) |
 | `run_stock_5min.py` | stock cards on 5-minute bars, long only, no-hindsight top-100 list: Cards 28, 44, 39, fade extreme drops, half-hour pattern |

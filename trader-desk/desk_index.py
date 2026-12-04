@@ -204,6 +204,8 @@ def noise_band_day(card, bars, history, prev_close, dividend=0.0, final=True):
     pc = prev_close - (dividend or 0.0)
     up, lo = max(o, pc), min(o, pc)
     vw = vwap_line(bars)
+    if p.get("exit") == "band_stop_target":
+        return band_stop_target_day(bars, sig, up, lo, vw, p, final)
     target, cur, checks = [], 0, []
     for i, b in enumerate(bars):
         m = minute_of(b, t0)
@@ -266,6 +268,70 @@ def stop_target_trades(bars, sig, sp, tp, final=True):
         if done[2] == "close":
             break
     return trades, None
+
+
+def band_stop_target_day(bars, sig, up, lo, vw, p, final=True):
+    """Variant exit (O1, research batches 23-24): at each check from minute 30 to 360 (10:00 ... 15:30)
+    a close above UB goes long, below LB short (VWAP only if p["vwap"]), at the next minute's open.
+    Stop = the band line -/+ stop_sigma x sigma, never farther than stop_cap_pct of the entry; target =
+    entry +/- target_sigma x sigma. Exits ONLY at the stop, the target or the close of the minute before
+    15:59 (12:59 on early closes). A minute touching both counts as the stop; a minute opening through
+    the stop exits at its open. A later check may enter again; no new entry after max_losses losers."""
+    sk, tk = float(p.get("stop_sigma", 0.24)), float(p.get("target_sigma", 1.5))
+    cap = float(p.get("stop_cap_pct", 0.3)) / 100.0
+    max_losses, last_check = int(p.get("max_losses", 4)), int(p.get("last_check_min", 360))
+    use_vwap = bool(p.get("vwap", False))
+    t0, n = bars[0]["t"], len(bars)
+    day = core.ny_of_ts(t0).date()
+    end_ts = core.ts_at(day, "12:59" if is_early_close(day) else "15:59")
+    end = max([k for k in range(n) if bars[k]["t"] < end_ts] or [0])
+    day_done = final or bars[end]["t"] >= end_ts - 60          # the minute before 15:59 is here
+    trades, checks, losses, i = [], [], 0, 0
+    while i < end:
+        b = bars[i]
+        m = minute_of(b, t0)
+        s = sig.get(m)
+        if losses < max_losses and 30 <= m <= last_check and m % 30 == 0 and s:
+            ub, lb = up * (1 + s), lo * (1 - s)
+            side = 1 if b["c"] > ub else -1 if b["c"] < lb else 0
+            if side and use_vwap and not ((side > 0 and b["c"] > vw[i]) or (side < 0 and b["c"] < vw[i])):
+                side = 0
+            checks.append({"t": b["t"] + 60, "close": b["c"], "upper": round(ub, 4), "lower": round(lb, 4),
+                           "vwap": round(vw[i], 4), "position": side})
+            if side:
+                ke = i + 1
+                entry, et = bars[ke]["o"], bars[ke]["t"]
+                stop = (ub if side > 0 else lb) * (1 - side * sk * s)
+                if (entry - stop) * side > cap * entry:
+                    stop = entry - side * cap * entry
+                if (entry - stop) * side > 0.01:
+                    target = entry * (1 + side * tk * s)
+                    done = None
+                    for k in range(ke, end + 1):
+                        x = bars[k]
+                        if k > ke and ((side > 0 and x["o"] <= stop) or (side < 0 and x["o"] >= stop)):
+                            done = (x["o"], x["t"], "stop", k)
+                        elif (side > 0 and x["l"] <= stop) or (side < 0 and x["h"] >= stop):
+                            done = (stop, x["t"], "stop", k)
+                        elif (side > 0 and x["h"] >= target) or (side < 0 and x["l"] <= target):
+                            done = (target, x["t"], "target", k)
+                        if done:
+                            break
+                    if done is None:
+                        lvl = {"side": side, "entry_t": et, "entry": entry, "stop": round(stop, 4),
+                               "target": round(target, 4)}
+                        if not day_done:
+                            return trades, lvl, checks
+                        done = (bars[end]["c"], bars[end]["t"] + 60, "close", end)
+                    trades.append({"side": side, "entry_t": et, "entry": entry, "stop": round(stop, 4),
+                                   "target": round(target, 4), "exit_t": done[1], "exit": done[0],
+                                   "why_exit": done[2]})
+                    if (done[0] - entry) * side < 0:
+                        losses += 1
+                    i = done[3] + 1
+                    continue
+        i += 1
+    return trades, None, checks
 
 
 # ---------------------------------------------------------------- Card 46

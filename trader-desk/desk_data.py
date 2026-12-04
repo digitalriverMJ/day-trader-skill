@@ -138,8 +138,12 @@ def alpaca_daily(symbol, start, end, feed="sip"):
     for adj in ("raw", "dividend"):
         token = None
         while True:
-            params = {"symbols": symbol, "timeframe": "1Day", "start": start.isoformat(),
-                      "end": end.isoformat(), "limit": 10000, "adjustment": adj, "feed": feed}
+            # Exact times, not bare dates: a bare end date on the same day reads as "now" and the
+            # free plan refuses SIP data from the last 15 minutes (HTTP 403).
+            s = core.eastern_to_utc(datetime.datetime.combine(start, datetime.time(0, 0)))
+            e = core.eastern_to_utc(datetime.datetime.combine(end, core.CLOSE))
+            params = {"symbols": symbol, "timeframe": "1Day", "start": _rfc(s),
+                      "end": _rfc(e), "limit": 10000, "adjustment": adj, "feed": feed}
             if token:
                 params["page_token"] = token
             doc = _get(ALPACA_DATA + "?" + urllib.parse.urlencode(params), headers)

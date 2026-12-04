@@ -432,6 +432,23 @@ class CardsAndData(Tmp):
         finally:
             data._get, data.alpaca_keys, data.time.sleep = orig, origk, origs
 
+    def test_alpaca_daily_sends_exact_times(self):
+        """A bare end date on the same day reads as "now" and the free plan answers 403."""
+        seen = []
+        orig, origk, origs = data._get, data.alpaca_keys, data.time.sleep
+        data._get = lambda url, h: (seen.append(url), {"bars": {"QQQ": [
+            {"t": "2026-12-03T05:00:00Z", "o": 1, "h": 2, "l": 0.5, "c": 1.5}]}, "next_page_token": None})[1]
+        data.alpaca_keys = lambda: ("k", "s")
+        data.time.sleep = lambda s: None
+        try:
+            got = data.alpaca_daily("QQQ", datetime.date(2026, 11, 3), datetime.date(2026, 12, 3))
+            self.assertIn("2026-12-03", got)
+            for url in seen:
+                self.assertIn("end=2026-12-03T21%3A00%3A00Z", url)      # 16:00 New York in December
+                self.assertIn("start=2026-11-03T05%3A00%3A00Z", url)
+        finally:
+            data._get, data.alpaca_keys, data.time.sleep = orig, origk, origs
+
     def test_desk_code_is_python_3_8_and_has_no_em_dashes(self):
         folder = os.path.join(ROOT, "trader-desk")
         for base, dirs, files in os.walk(folder):

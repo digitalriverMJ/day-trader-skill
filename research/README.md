@@ -27,6 +27,7 @@ Keys: as for the desk, the Alpaca keys come from the cloud proxy (network secret
 | `stress_2_46.py` | stress tests for Cards 2 and 46: late fills (1-3 minutes), wild vs calm days (hindsight, explains only), and Cards 37/38/2/46 on volatile mornings known before the open |
 | `run_pat_orb.py` | 15-minute opening range, 5-minute break and close, pullback entry with partial and break-even, EMA and daily-bias filters (YouTube transcript: Trade with Pat), QQQ 2016-2026 |
 | `run_profile_models.py` | volume-profile skeleton of two order-flow models (YouTube transcript: Fabio Valentino): value-area breakout with retest, and failed auction back to the point of control; the order-flow trigger itself is not testable on bars |
+| `run_fabio_bootcamp.py` | Fabio Valentino's bootcamp and "value migration" model (YouTube transcripts): locked-value trades at yesterday's VAH/POC/VAL with a value-migration bias, stacked profiles (open outside the merged value area), and per-5-minute-candle value migration with 1:1 targets; order flow not testable |
 | `run_stock_daily.py` | long-only stock baskets on daily open/close: low-beta basket, Card 8; on the desk's 97 names, all Nasdaq, and the no-hindsight daily top-100 list |
 | `stock5_fetch.py` | 5-minute bars: the desk's 97 names (2016-2026) or every name in the no-hindsight top-100 list (Nov 2021-2026) |
 | `run_stock_5min.py` | stock cards on 5-minute bars, long only, no-hindsight top-100 list: Cards 28, 44, 39, fade extreme drops, half-hour pattern |

@@ -45,6 +45,7 @@ Keys: as for the desk, the Alpaca keys come from the cloud proxy (network secret
 | `run_batch7.py` | strategy batch 7, rules committed before the first run: big-five agreement as a filter on Cards 2 and 46; plus a post-hoc combination of batch 6's two near misses, labelled as having no clean hold-out |
 | `run_batch8.py` | strategy batch 8, rules committed before the first run: do batch 6/7's opening-range ideas travel? Unchanged on SPY, and long only on the big five stocks |
 | `run_batch9.py` | strategy batch 9, rules committed before the first run: Card 46 and the Mauricio v1/v2 lines unchanged on SPY (trust check), and yesterday's range break on QQQ and SPY with a coin-flip control |
+| `run_batch10.py` | strategy batch 10, rules committed before the first run: Card 2 by entry check time and Cards 2/46 by weekday (filter only if the removed part loses in both periods), big-five rotation at 10:00 (long only), pre-holiday long |
 | `run_stock_daily.py` | long-only stock baskets on daily open/close: low-beta basket, Card 8; on the desk's 97 names, all Nasdaq, and the no-hindsight daily top-100 list |
 | `stock5_fetch.py` | 5-minute bars: the desk's 97 names (2016-2026) or every name in the no-hindsight top-100 list (Nov 2021-2026) |
 | `run_stock_5min.py` | stock cards on 5-minute bars, long only, no-hindsight top-100 list: Cards 28, 44, 39, fade extreme drops, half-hour pattern |

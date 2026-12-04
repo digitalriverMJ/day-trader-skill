@@ -70,3 +70,4 @@ filter, fills at the breakout level are assumed (real fills on fast breakouts ar
 | run_batch19.py | "Look everywhere" sweep, price levels: R-Breaker (China), Oops (Williams), 80-20 (Raschke), Camarilla pivots, prior-day last-hour extreme; QQQ and SPY with controls |
 | run_batch20.py | "Look everywhere" sweep, stocks: tug-of-war intraday momentum, intraday betting against beta, stock-minus-QQQ residual reversal, 1-minute shock reversal; 13 Nasdaq stocks with controls |
 | run_batch21.py | "Look everywhere" sweep, QQQ timing: smoothed overnight-return terciles, hourly reversal after down hours (VIX-scaled), narrow-CPR breakout, Holy Grail ADX/EMA pullback, QQQ-vs-SPY spread reversal, three lower hourly bars; QQQ and SPY with controls |
+| run_batch22.py | Follow-up of a post-hoc finding (batch 21 control T5m: follow QQQ's divergence from SPY): late fills, long/short legs, thresholds, SPY travel, own-momentum control, overlap with Card 2 |

@@ -41,6 +41,8 @@ Keys: as for the desk, the Alpaca keys come from the cloud proxy (network secret
 | `run_batch3.py` | strategy batch 3, rules committed before the first run: 5-minute opening range on QQQ (Zarattini & Aziz, SSRN 4416622) with a coin-flip control, VWAP stretch fade, 200/50-day trend filter on Cards 2/46 |
 | `run_batch4.py` | strategy batch 4, rules committed before the first run: quiet first hour then breakout, strong opening drive, quiet midday then breakout, each with an every-day control |
 | `run_batch5.py` | strategy batch 5, rules committed before the first run: yesterday's big move reversed today (open to close), big-five breadth at 10:00 driving a QQQ trade, with controls |
+| `run_batch6.py` | strategy batch 6, rules committed before the first run: the 5-minute opening range on high-volume opens, with a stop at 10% of the 14-day range (Zarattini, Barbon & Aziz 2024), and with big-five agreement, each with a control |
+| `run_batch7.py` | strategy batch 7, rules committed before the first run: big-five agreement as a filter on Cards 2 and 46; plus a post-hoc combination of batch 6's two near misses, labelled as having no clean hold-out |
 | `run_stock_daily.py` | long-only stock baskets on daily open/close: low-beta basket, Card 8; on the desk's 97 names, all Nasdaq, and the no-hindsight daily top-100 list |
 | `stock5_fetch.py` | 5-minute bars: the desk's 97 names (2016-2026) or every name in the no-hindsight top-100 list (Nov 2021-2026) |
 | `run_stock_5min.py` | stock cards on 5-minute bars, long only, no-hindsight top-100 list: Cards 28, 44, 39, fade extreme drops, half-hour pattern |

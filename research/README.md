@@ -39,6 +39,8 @@ Keys: as for the desk, the Alpaca keys come from the cloud proxy (network secret
 | `run_batch1.py` | strategy batch 1, rules committed before the first run: market intraday momentum (Gao et al. 2018), hedging-demand momentum (Baltussen et al. 2021), leveraged-ETF close, gap fade / gap-and-go, and a VIX filter on Cards 2 and 46 (needs `vix_daily.json` from Yahoo ^VIX) |
 | `run_batch2.py` | strategy batch 2, rules committed before the first run: big-drop bounce on QQQ, calendar days for Cards 2/46, Card 46 long-only on the five biggest Nasdaq stocks of 2016 (fetch them with `SYM=AAPL python3 qqq_fetch.py` etc.) |
 | `run_batch3.py` | strategy batch 3, rules committed before the first run: 5-minute opening range on QQQ (Zarattini & Aziz, SSRN 4416622) with a coin-flip control, VWAP stretch fade, 200/50-day trend filter on Cards 2/46 |
+| `run_batch4.py` | strategy batch 4, rules committed before the first run: quiet first hour then breakout, strong opening drive, quiet midday then breakout, each with an every-day control |
+| `run_batch5.py` | strategy batch 5, rules committed before the first run: yesterday's big move reversed today (open to close), big-five breadth at 10:00 driving a QQQ trade, with controls |
 | `run_stock_daily.py` | long-only stock baskets on daily open/close: low-beta basket, Card 8; on the desk's 97 names, all Nasdaq, and the no-hindsight daily top-100 list |
 | `stock5_fetch.py` | 5-minute bars: the desk's 97 names (2016-2026) or every name in the no-hindsight top-100 list (Nov 2021-2026) |
 | `run_stock_5min.py` | stock cards on 5-minute bars, long only, no-hindsight top-100 list: Cards 28, 44, 39, fade extreme drops, half-hour pattern |

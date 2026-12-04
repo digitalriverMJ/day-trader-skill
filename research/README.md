@@ -21,7 +21,7 @@ Keys: as for the desk, the Alpaca keys come from the cloud proxy (network secret
 | `card46_preconditions.py` | meta-labeling, first pass: 12 conditions measured before each Card 46 entry, cut into thirds on 2016-2022, checked on the 2023-2026 hold-out |
 | `combo_2_46.py` | Cards 2 and 46 in one account (50/50 split, stacked, split + agreement filter) from the desk journal, with a 2023-2026 hold-out and QQQ for reference |
 | `walkforward_learn.py` | the learning loop replayed over 2016-2026 on Cards 2 and 46: records every trade with no-peek conditions, re-learns each year from all earlier trades (skip rules, logistic regression), applies to the next year |
-| `fomc_dates.py` | scheduled Fed (FOMC) statement days 2016-2026 from the Federal Reserve's own calendar pages |
+| `fomc_dates.py` | scheduled Fed (FOMC) statement days 2016-2026 (or `--since 1999`) from the Federal Reserve's own calendar pages |
 | `run_qqq_more.py` | more QQQ cards: Fed-day reversal, Fed-morning drift, Cards 41, 37, 38, 39 |
 | `run_fvg_orb.py` | 5-minute range + fair-value-gap breakout from a YouTube transcript (Casper Trading), on QQQ 2016-2026 |
 | `stress_2_46.py` | stress tests for Cards 2 and 46: late fills (1-3 minutes), wild vs calm days (hindsight, explains only), and Cards 37/38/2/46 on volatile mornings known before the open |
@@ -80,3 +80,4 @@ filter, fills at the breakout level are assumed (real fills on fast breakouts ar
 | run_batch28.py | QQQ the morning after a Nasdaq giant reports: follow the giant's own earnings gap (2% or more) with QQQ from the open to the close, 2005-2026; giant count and threshold neighbours, 09:31 fills, SPY travel, plain gap-and-go, coin and always-long controls, power check |
 | run_batch29.py | Card 2's execution on QQQ, signal unchanged: entries late (1-10 minutes) with exits on time, every order late, limit entries at the check bar's close (skip or chase), market-on-close for the final exit, slippage 0-5 cents and the break-even; decision rules D1-D4 written first |
 | run_batch29_posthoc.py | POST-HOC information for batch 29 (written after its first run): is Yahoo's close the official close, does the closing auction move with Card 2's side, and a final exit at 15:50 / 15:55 instead of the close |
+| run_batch30.py | The FOMC cycle on QQQ (Cieslak, Morse & Vissing-Jorgensen 2019, as reported): long open to close in even weeks of FOMC cycle time (weeks 0, 2, 4, 6), 1999-2026 daily data with scheduled FOMC days from `fomc_dates.py --since 1999 --out fomc_1999.json`; weeks 2/4/6 only, 09:31 fills, SPY travel, every-day / odd-week / random controls, by-week and overnight information, power check |

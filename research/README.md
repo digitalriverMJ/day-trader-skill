@@ -33,6 +33,7 @@ Keys: as for the desk, the Alpaca keys come from the cloud proxy (network secret
 | `sec_earnings_fetch.py` | earnings release dates (8-K Item 2.02) from SEC EDGAR for the no-hindsight stock list; the SEC contact comes from the SEC_USER_AGENT environment variable and is never stored |
 | `run_earnings_orb.py` | 30-minute opening-range break on the first session after earnings, long only, on the no-hindsight list, with gap, volume and market filters and a non-earnings control (YouTube transcript: TheOneLanceB) |
 | `card46_reentry.py` | Card 46 with re-entries after its trade closes: one, any number before 10:30, or any until 15:00, against the one-trade card (asked by Jose) |
+| `run_nvda_cards.py` | Card 2 and Card 46/46C on NVIDIA 1-minute bars 2016-2026 (split-adjusted look-backs), long only per the stock rule, against holding NVDA and buying the open on armed days (asked by Jose). Fetch the bars with `SYM=NVDA python3 qqq_fetch.py` |
 | `run_stock_daily.py` | long-only stock baskets on daily open/close: low-beta basket, Card 8; on the desk's 97 names, all Nasdaq, and the no-hindsight daily top-100 list |
 | `stock5_fetch.py` | 5-minute bars: the desk's 97 names (2016-2026) or every name in the no-hindsight top-100 list (Nov 2021-2026) |
 | `run_stock_5min.py` | stock cards on 5-minute bars, long only, no-hindsight top-100 list: Cards 28, 44, 39, fade extreme drops, half-hour pattern |

@@ -170,7 +170,7 @@ def card45(days, target_r=None, coin=False, seed=9):
                 k = fb[j + 1]["i0"]
                 entry = bars[k][1]
                 stop = ext + 0.01 if up else ext - 0.01
-                if (entry - stop) * side >= -0.01:
+                if (entry - stop) * side <= 0.01:
                     break
                 if coin:
                     dist = abs(entry - stop)

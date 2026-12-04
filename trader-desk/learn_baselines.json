@@ -45,6 +45,15 @@
    "trades": 1740,
    "unit": "ret",
    "win_rate": 0.527
+  },
+  "v-qqq-o1": {
+   "avg": 0.000339,
+   "period": "2016-01-04 to 2026-12-02",
+   "sd": 0.004007,
+   "source": "desk index backtest of the variant card on Alpaca SIP 1-minute bars, desk default costs (matches research/run_batch24.py R4, 1x); added 4 Dec 2026 with Jose's yes",
+   "trades": 3447,
+   "unit": "ret",
+   "win_rate": 0.386
   }
  },
  "made": "2026-12-03"

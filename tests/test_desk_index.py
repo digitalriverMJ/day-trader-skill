@@ -46,7 +46,8 @@ def trend(start, end, n=390):
 class TestIndexCards(unittest.TestCase):
     def test_three_shadow_cards_qqq_only(self):
         self.assertEqual(sorted(CARDS), ["i2-noise-band-qqq", "i2c-noise-band-qqq-control",
-                                         "i46-narrow-range-orb-qqq", "i46c-narrow-range-orb-qqq-reentry"])
+                                         "i46-narrow-range-orb-qqq", "i46c-narrow-range-orb-qqq-reentry",
+                                         "v-qqq-mauricio-v1"])
         for c in CARDS.values():
             self.assertEqual(c["status"], "draft")          # nothing approved: shadow only
             self.assertEqual(c["symbol"], "QQQ")
@@ -67,6 +68,51 @@ class TestIndexCards(unittest.TestCase):
             self.assertTrue(dix.is_early_close(d), d)
         for d in (DAY, datetime.date(2021, 12, 24), datetime.date(2026, 7, 2)):
             self.assertFalse(dix.is_early_close(d), d)
+
+
+class TestVariants(unittest.TestCase):
+    V1 = "v-qqq-mauricio-v1"
+
+    def test_variants_live_in_their_own_folder_and_are_shadow_only(self):
+        originals = {c["id"] for c in dix.load_cards(dix.CARD_DIR)}
+        variants = dix.load_cards(dix.VARIANT_DIR)
+        self.assertNotIn(self.V1, originals)
+        self.assertEqual([c["id"] for c in variants], [self.V1])
+        v = variants[0]
+        self.assertEqual((v["role"], v["variant_of"], v["status"]), ("variant", "i2-noise-band-qqq", "draft"))
+        self.assertIn("shadow", v["approved_for"])
+        self.assertNotIn("exit", CARDS["i2-noise-band-qqq"]["params"])     # Card 2 keeps its own exits
+
+    def test_mauricio_v1_takes_the_2_percent_target_then_re_enters(self):
+        bars = minutes(DAY, trend(100, 103))
+        trades, open_pos, _ = dix.noise_band_day(CARDS[self.V1], bars, flat_history(), 100.0)
+        t = trades[0]
+        self.assertEqual((t["side"], t["entry"]), (1, bars[30]["o"]))       # same entry as Card 2
+        self.assertEqual(t["why_exit"], "target")
+        self.assertAlmostEqual(t["exit"], t["entry"] * 1.02, 9)
+        self.assertEqual(t["stop"], round(t["entry"] * 0.99, 4))
+        self.assertEqual(len(trades), 2)                                     # a later check enters again
+        self.assertGreater(trades[1]["entry_t"], t["exit_t"])
+        self.assertEqual(trades[1]["why_exit"], "close")
+        self.assertIsNone(open_pos)
+
+    def test_mauricio_v1_ignores_the_half_hour_exit_and_waits_for_its_stop(self):
+        path = trend(100, 101, 31) + trend(101, 98, 360)[1:]
+        bars = minutes(DAY, path, wick=0.0)
+        card2 = dix.noise_band_day(CARDS["i2-noise-band-qqq"], bars, flat_history(), 100.0)[0]
+        v1 = dix.noise_band_day(CARDS[self.V1], bars, flat_history(), 100.0)[0]
+        self.assertEqual(card2[0]["entry"], v1[0]["entry"])
+        self.assertEqual(card2[0]["why_exit"], "signal")                     # Card 2 leaves at a check
+        self.assertEqual(v1[0]["why_exit"], "stop")                          # v1 holds to its 1% stop
+        self.assertAlmostEqual(v1[0]["exit"], v1[0]["entry"] * 0.99, 9)
+        self.assertGreater(v1[0]["exit_t"], card2[0]["exit_t"])
+
+    def test_mauricio_v1_open_position_carries_its_levels(self):
+        bars = minutes(DAY, trend(100, 101))[:200]
+        trades, open_pos, _ = dix.noise_band_day(CARDS[self.V1], bars, flat_history(), 100.0, final=False)
+        self.assertEqual(trades, [])
+        self.assertEqual(open_pos["side"], 1)
+        self.assertEqual(open_pos["target"], round(open_pos["entry"] * 1.02, 4))
 
 
 class TestNoiseBand(unittest.TestCase):
@@ -268,11 +314,11 @@ class TestCli(unittest.TestCase):
         self.assertIn("SHADOW", text)
         self.assertIn("LONG 10:00", text)
         rows = core.read_jsonl(dix.JOURNAL)
-        self.assertEqual(len(rows), 4)                          # one row per card
+        self.assertEqual(len(rows), 5)                          # one row per card (4 cards + 1 variant)
         self.assertTrue(all(r["mode"] == "shadow" for r in rows))
         rc, text = self.run_cli("eod", "--date", DAY.isoformat(), "--offline", "fx")
         self.assertIn("already scored", text)
-        self.assertEqual(len(core.read_jsonl(dix.JOURNAL)), 4)   # append-only, never twice
+        self.assertEqual(len(core.read_jsonl(dix.JOURNAL)), 5)   # append-only, never twice
         rc, text = self.run_cli("status")
         self.assertIn("too early", text)
         self.assertTrue(os.path.exists(os.path.join("trader", "desk", "reports", "index-2026-10-20.md")))

@@ -1,42 +1,51 @@
 {
-  "about": "What each card's BACKTEST says to expect per trade. The learning loop (desk_learn.py) compares shadow results with these. Numbers come from research runs; changing them is a rule change and needs Jose's yes. Cards without a line here are compared with break-even.",
-  "cards": {
-    "i2-noise-band-qqq": {
-      "avg": 0.000475,
-      "period": "2016-01-04 to 2026-12-02",
-      "sd": 0.006021,
-      "source": "desk index backtest on Alpaca SIP 1-minute bars, desk default costs (research/compare_desk.py)",
-      "trades": 2338,
-      "unit": "ret",
-      "win_rate": 0.396
-    },
-    "i2c-noise-band-qqq-control": {
-      "avg": 0.000313,
-      "period": "2016-01-04 to 2026-12-02",
-      "sd": 0.005933,
-      "source": "desk index backtest on Alpaca SIP 1-minute bars, desk default costs (research/compare_desk.py)",
-      "trades": 2263,
-      "unit": "ret",
-      "win_rate": 0.376
-    },
-    "i46-narrow-range-orb-qqq": {
-      "avg": 0.001367,
-      "period": "2016-01-04 to 2026-12-02",
-      "sd": 0.011535,
-      "source": "desk index backtest on Alpaca SIP 1-minute bars, desk default costs (research/compare_desk.py)",
-      "trades": 759,
-      "unit": "ret",
-      "win_rate": 0.54
-    },
-    "i46c-narrow-range-orb-qqq-reentry": {
-      "avg": 0.001336,
-      "period": "2016-01-29 to 2026-12-01",
-      "sd": 0.011556,
-      "source": "research/card46_reentry.py version C, $0.0035 a share + 1 cent each side, 1% risk a trade",
-      "trades": 945,
-      "unit": "ret",
-      "win_rate": 0.546
-    }
+ "about": "What each card's BACKTEST says to expect per trade. The learning loop (desk_learn.py) compares shadow results with these. Numbers come from research runs; changing them is a rule change and needs Jose's yes. Cards without a line here are compared with break-even.",
+ "cards": {
+  "i2-noise-band-qqq": {
+   "avg": 0.000475,
+   "period": "2016-01-04 to 2026-12-02",
+   "sd": 0.006021,
+   "source": "desk index backtest on Alpaca SIP 1-minute bars, desk default costs (research/compare_desk.py)",
+   "trades": 2338,
+   "unit": "ret",
+   "win_rate": 0.396
   },
-  "made": "2026-12-03"
+  "i2c-noise-band-qqq-control": {
+   "avg": 0.000313,
+   "period": "2016-01-04 to 2026-12-02",
+   "sd": 0.005933,
+   "source": "desk index backtest on Alpaca SIP 1-minute bars, desk default costs (research/compare_desk.py)",
+   "trades": 2263,
+   "unit": "ret",
+   "win_rate": 0.376
+  },
+  "i46-narrow-range-orb-qqq": {
+   "avg": 0.001367,
+   "period": "2016-01-04 to 2026-12-02",
+   "sd": 0.011535,
+   "source": "desk index backtest on Alpaca SIP 1-minute bars, desk default costs (research/compare_desk.py)",
+   "trades": 759,
+   "unit": "ret",
+   "win_rate": 0.54
+  },
+  "i46c-narrow-range-orb-qqq-reentry": {
+   "avg": 0.001336,
+   "period": "2016-01-29 to 2026-12-01",
+   "sd": 0.011556,
+   "source": "research/card46_reentry.py version C, $0.0035 a share + 1 cent each side, 1% risk a trade",
+   "trades": 945,
+   "unit": "ret",
+   "win_rate": 0.546
+  },
+  "v-qqq-mauricio-v1": {
+   "avg": 0.000619,
+   "period": "2016-01-04 to 2026-12-02",
+   "sd": 0.007603,
+   "source": "desk index backtest of the variant card on Alpaca SIP 1-minute bars, desk default costs (matches research/card2_stop_target.py J2)",
+   "trades": 1740,
+   "unit": "ret",
+   "win_rate": 0.527
+  }
+ },
+ "made": "2026-12-03"
 }

@@ -41,6 +41,7 @@ import desk_core as core  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CARD_DIR = os.path.join(HERE, "index_cards")
+VARIANT_DIR = os.path.join(HERE, "variant_cards")   # Jose's altered versions: shadow only, never traded
 BOOK_DIR = os.path.join("trader", "desk", "index")
 JOURNAL = os.path.join(BOOK_DIR, "journal.jsonl")
 STATE = os.path.join(BOOK_DIR, "state.json")
@@ -115,8 +116,11 @@ def validate(card):
 
 
 def load_cards(folder=None, only_running=False):
+    """The cards in folder; by default the original cards plus the variants (variant_cards/)."""
     out = []
-    for path in sorted(glob.glob(os.path.join(folder or CARD_DIR, "*.json"))):
+    folders = [folder] if folder else [CARD_DIR, VARIANT_DIR]
+    paths = [p for f in folders for p in sorted(glob.glob(os.path.join(f, "*.json")))]
+    for path in paths:
         card = core.read_json(path)
         bad = validate(card)
         if bad:
@@ -215,8 +219,53 @@ def noise_band_day(card, bars, history, prev_close, dividend=0.0, final=True):
                 checks.append({"t": b["t"] + 60, "close": b["c"], "upper": round(ub, 4), "lower": round(lb, 4),
                                "vwap": round(vw[i], 4), "position": cur})
         target.append(cur)
+    if p.get("exit") == "stop_target":
+        at_check = {c["t"] - 60: c["position"] for c in checks}
+        sig = {i: at_check[bars[i]["t"]] for i in range(len(bars)) if bars[i]["t"] in at_check}
+        trades, open_pos = stop_target_trades(bars, sig, float(p.get("stop_pct", 1.0)) / 100.0,
+                                              float(p.get("target_pct", 2.0)) / 100.0, final)
+        return trades, open_pos, checks
     trades, open_pos = positions_to_trades(bars, target, final)
     return trades, open_pos, checks
+
+
+def stop_target_trades(bars, sig, sp, tp, final=True):
+    """Variant exit (Mauricio v1): enter on the noise-band signal at a check (next minute's open); exit
+    ONLY at the stop (entry -/+ sp), the target (entry +/- tp) or the close. After an exit, a later check
+    may enter again. A minute touching both levels counts as the stop; a gap through a level fills at
+    the open. sig = {minute index of a check: wanted position (1, -1, 0)}."""
+    trades, n, k = [], len(bars), 0
+    for i in sorted(sig):
+        if i < k or sig[i] == 0:
+            continue
+        if i + 1 >= n:
+            break
+        side, j0 = sig[i], i + 1
+        entry, et = bars[j0]["o"], bars[j0]["t"]
+        st, tg = entry * (1 - side * sp), entry * (1 + side * tp)
+        done = None
+        for j in range(j0, n):
+            b = bars[j]
+            if j > j0 and ((side > 0 and b["o"] <= st) or (side < 0 and b["o"] >= st)):
+                done = (b["o"], b["t"], "stop")
+            elif j > j0 and ((side > 0 and b["o"] >= tg) or (side < 0 and b["o"] <= tg)):
+                done = (b["o"], b["t"], "target")
+            elif (side > 0 and b["l"] <= st) or (side < 0 and b["h"] >= st):
+                done = (st, b["t"], "stop")
+            elif (side > 0 and b["h"] >= tg) or (side < 0 and b["l"] <= tg):
+                done = (tg, b["t"], "target")
+            elif j == n - 1 and final:
+                done = (b["c"], b["t"] + 60, "close")
+            if done:
+                trades.append({"side": side, "entry_t": et, "entry": entry, "stop": round(st, 4),
+                               "target": round(tg, 4), "exit_t": done[1], "exit": done[0], "why_exit": done[2]})
+                k = j + 1
+                break
+        if not done:
+            return trades, {"side": side, "entry_t": et, "entry": entry, "stop": round(st, 4), "target": round(tg, 4)}
+        if done[2] == "close":
+            break
+    return trades, None
 
 
 # ---------------------------------------------------------------- Card 46

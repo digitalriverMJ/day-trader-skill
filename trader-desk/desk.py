@@ -550,7 +550,7 @@ def main(argv=None):
     p.add_argument("--cache", default=os.path.join("trader", "desk", "cache"))
     p.add_argument("--state")
     p.add_argument("--index-journal", default=dix.JOURNAL)
-    p.add_argument("--index-cards", default=dix.CARD_DIR)
+    p.add_argument("--index-cards", default=None, help="index card folder (default: index_cards plus variant_cards)")
     p = sub.add_parser("learn", help="the learning loop (shadow only)")
     p.add_argument("action", choices=["forecast", "eod", "status"])
     p.add_argument("--date")

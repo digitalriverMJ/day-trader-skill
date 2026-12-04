@@ -118,6 +118,15 @@ Approved by Jose on 3 Dec 2026 as a shadow forward test. `index_cards/*.json`:
 | `i2-noise-band-qqq` | Library Card 2: noise band + VWAP, checks at :00 and :30 from 10:00 | candidate |
 | `i2c-noise-band-qqq-control` | the same rule with checks at :15 and :45 | control |
 | `i46-narrow-range-orb-qqq` | Library Card 46: narrow-range day, opening band breakout, 1R trailing stop | candidate |
+| `i46c-narrow-range-orb-qqq-reentry` | Card 46 with re-entries before 10:30 after a stop | candidate |
+
+**Variants (`variant_cards/*.json`).** Jose's altered versions of a card live in their own folder,
+so the original cards never change. The desk loads them next to the originals and scores them as
+shadow lines only: never offered, never placed. Each says which card it varies (`variant_of`).
+
+| variant | what it is |
+| --- | --- |
+| `v-qqq-mauricio-v1` | QQQ Mauricio version 1: Card 2's entries; every entry gets a 1% stop and a 2% target (2:1); exits only at the stop, the target or the close; a later check may enter again |
 
 One instrument (QQQ), long AND short: shorts exist only here, on paper, in shadow. The
 control tells us if Card 2's clock effect is real: if the :00/:30 line stops beating it,

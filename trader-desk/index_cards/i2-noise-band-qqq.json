@@ -7,8 +7,14 @@
   "status": "draft",
   "role": "candidate",
   "symbol": "QQQ",
-  "params": {"check_every_min": 30, "check_offset_min": 0, "sigma_days": 14, "sigma_min_days": 10, "sizing": "1x"},
+  "params": {
+    "check_every_min": 30,
+    "check_offset_min": 0,
+    "sigma_days": 14,
+    "sigma_min_days": 10,
+    "sizing": "1x"
+  },
   "source": "Zarattini, Aziz and Barbon, Beat the Market (SSRN 4824172).",
   "backtest": "Claude, 3 Dec 2026, Alpaca SIP 1-minute 2016-2026, $0.0035/share + 1 cent each side: +191%, Sharpe 1.18, t 3.90, max drawdown 11.5%. Moving the checks 15 minutes halves it. Fails on SPY.",
-  "approved_for": "shadow forward test only (Jose, 3 Dec 2026). Never offered as a trade."
+  "approved_for": "paper forward test from 4 Dec 2026 (Jose, 3 Dec 2026). Every order needs Jose's YES. Status stays draft until Jose decides after the test."
 }

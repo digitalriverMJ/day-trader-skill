@@ -45,7 +45,8 @@ def trend(start, end, n=390):
 
 class TestIndexCards(unittest.TestCase):
     def test_three_shadow_cards_qqq_only(self):
-        self.assertEqual(sorted(CARDS), ["i2-noise-band-qqq", "i2c-noise-band-qqq-control", "i46-narrow-range-orb-qqq"])
+        self.assertEqual(sorted(CARDS), ["i2-noise-band-qqq", "i2c-noise-band-qqq-control",
+                                         "i46-narrow-range-orb-qqq", "i46c-narrow-range-orb-qqq-reentry"])
         for c in CARDS.values():
             self.assertEqual(c["status"], "draft")          # nothing approved: shadow only
             self.assertEqual(c["symbol"], "QQQ")
@@ -163,6 +164,23 @@ class TestNarrowRange(unittest.TestCase):
         self.assertEqual(dix.narrow_range_day(CARDS["i46-narrow-range-orb-qqq"],
                                               minutes(DAY, late, wick=0.0), daily_rows(), DAY)[0], [])
 
+    def test_card_46c_re_enters_after_a_stop_before_10_30(self):
+        # long at 101, stopped at 99 (the lower band), then the next minute is short at 99; down to 95.
+        path = [100.0] * 10 + [101.5] + trend(101.5, 98.5, 5)[1:] + trend(98.5, 95.0, 30)[1:]
+        path += [95.0] * (390 - len(path))
+        bars = minutes(DAY, path, wick=0.0)
+        one = dix.narrow_range_day(CARDS["i46-narrow-range-orb-qqq"], bars, daily_rows(), DAY)[0]
+        two = dix.narrow_range_day(CARDS["i46c-narrow-range-orb-qqq-reentry"], bars, daily_rows(), DAY)[0]
+        self.assertEqual(len(one), 1)                             # the original card stops after one trade
+        self.assertEqual(one[0]["why_exit"], "stop")
+        self.assertEqual(two[0], one[0])                          # same first trade
+        self.assertEqual(len(two), 2)
+        self.assertEqual((two[1]["side"], two[1]["stop"]), (-1, 101.0))
+        self.assertGreater(two[1]["entry_t"], two[0]["exit_t"])
+        late = [100.0] * 10 + [101.5] + trend(101.5, 100.0, 5)[1:] + [100.0] * 50 + [98.5] * 324
+        lb = minutes(DAY, late, wick=0.0)                         # a second touch after 10:30 is ignored
+        self.assertEqual(len(dix.narrow_range_day(CARDS["i46c-narrow-range-orb-qqq-reentry"], lb, daily_rows(), DAY)[0]), 1)
+
     def test_both_bands_in_one_minute_is_skipped(self):
         bars = minutes(DAY, [100.0] * 390, wick=0.0)
         bars[3]["h"], bars[3]["l"] = 101.5, 98.5
@@ -250,11 +268,11 @@ class TestCli(unittest.TestCase):
         self.assertIn("SHADOW", text)
         self.assertIn("LONG 10:00", text)
         rows = core.read_jsonl(dix.JOURNAL)
-        self.assertEqual(len(rows), 3)
+        self.assertEqual(len(rows), 4)                          # one row per card
         self.assertTrue(all(r["mode"] == "shadow" for r in rows))
         rc, text = self.run_cli("eod", "--date", DAY.isoformat(), "--offline", "fx")
         self.assertIn("already scored", text)
-        self.assertEqual(len(core.read_jsonl(dix.JOURNAL)), 3)   # append-only, never twice
+        self.assertEqual(len(core.read_jsonl(dix.JOURNAL)), 4)   # append-only, never twice
         rc, text = self.run_cli("status")
         self.assertIn("too early", text)
         self.assertTrue(os.path.exists(os.path.join("trader", "desk", "reports", "index-2026-10-20.md")))

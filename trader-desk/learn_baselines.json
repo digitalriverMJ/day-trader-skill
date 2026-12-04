@@ -27,6 +27,15 @@
       "trades": 759,
       "unit": "ret",
       "win_rate": 0.54
+    },
+    "i46c-narrow-range-orb-qqq-reentry": {
+      "avg": 0.001336,
+      "period": "2016-01-29 to 2026-12-01",
+      "sd": 0.011556,
+      "source": "research/card46_reentry.py version C, $0.0035 a share + 1 cent each side, 1% risk a trade",
+      "trades": 945,
+      "unit": "ret",
+      "win_rate": 0.546
     }
   },
   "made": "2026-12-03"

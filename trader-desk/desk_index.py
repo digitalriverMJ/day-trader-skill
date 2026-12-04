@@ -274,7 +274,10 @@ def narrow_range_day(card, bars, daily_prev, day, final=True):
     last = len(bars) - 1
     while last > 0 and bars[last]["t"] >= flat:
         last -= 1
-    for k, b in enumerate(bars):
+    max_trades = int(p.get("max_trades", 1))      # 1 = Card 46 as tested; more = re-entries (Card 46C)
+    trades, k = [], 0
+    while k < len(bars) and len(trades) < max_trades:
+        b = bars[k]
         if b["t"] >= end_entry:
             break
         hu, hd = b["h"] >= up, b["l"] <= dn
@@ -282,6 +285,7 @@ def narrow_range_day(card, bars, daily_prev, day, final=True):
             info["skipped"] = "both bands in one minute"
             break
         if not (hu or hd):
+            k += 1
             continue
         side = 1 if hu else -1
         if card.get("long_only") and side < 0:
@@ -294,13 +298,15 @@ def narrow_range_day(card, bars, daily_prev, day, final=True):
             # live: report the open position, exit decided later
             px, t, how = walk(bars, k, side, entry, stop, trail=True, last=len(bars) - 1)
             if how == "close":
-                return [], {"side": side, "entry_t": b["t"], "entry": entry, "stop": stop}, info
-            return [{"side": side, "entry_t": b["t"], "entry": entry, "stop": stop, "exit_t": t,
-                     "exit": px, "why_exit": how}], None, info
-        px, t, how = walk(bars, k, side, entry, stop, trail=True, last=last)
-        return [{"side": side, "entry_t": b["t"], "entry": entry, "stop": stop, "exit_t": t, "exit": px,
-                 "why_exit": how}], None, info
-    return [], None, info
+                return trades, {"side": side, "entry_t": b["t"], "entry": entry, "stop": stop}, info
+        else:
+            px, t, how = walk(bars, k, side, entry, stop, trail=True, last=last)
+        trades.append({"side": side, "entry_t": b["t"], "entry": entry, "stop": stop, "exit_t": t,
+                       "exit": px, "why_exit": how})
+        if how == "close":
+            break
+        k = next((i for i in range(k + 1, len(bars)) if bars[i]["t"] > t), len(bars))
+    return trades, None, info
 
 
 # ---------------------------------------------------------------- scoring

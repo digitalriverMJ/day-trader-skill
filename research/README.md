@@ -69,3 +69,4 @@ Known limits: Alpaca's delisted list is not complete (some survivorship bias), n
 filter, fills at the breakout level are assumed (real fills on fast breakouts are often worse).
 | run_batch19.py | "Look everywhere" sweep, price levels: R-Breaker (China), Oops (Williams), 80-20 (Raschke), Camarilla pivots, prior-day last-hour extreme; QQQ and SPY with controls |
 | run_batch20.py | "Look everywhere" sweep, stocks: tug-of-war intraday momentum, intraday betting against beta, stock-minus-QQQ residual reversal, 1-minute shock reversal; 13 Nasdaq stocks with controls |
+| run_batch21.py | "Look everywhere" sweep, QQQ timing: smoothed overnight-return terciles, hourly reversal after down hours (VIX-scaled), narrow-CPR breakout, Holy Grail ADX/EMA pullback, QQQ-vs-SPY spread reversal, three lower hourly bars; QQQ and SPY with controls |

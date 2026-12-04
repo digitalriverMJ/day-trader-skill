@@ -50,7 +50,7 @@ def timed_positions(bars, target):
 
 def bucket(bars, i):
     hm = cm.ny_hm(bars[i][0] + 60)
-    return "morning" if hm <= "11:30" else "midday" if hm <= "13:30" else "afternoon"
+    return "morning" if hm <= 1130 else "midday" if hm <= 1330 else "afternoon"
 
 
 def rotation(pick):

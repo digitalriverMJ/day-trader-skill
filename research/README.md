@@ -48,6 +48,7 @@ Keys: as for the desk, the Alpaca keys come from the cloud proxy (network secret
 | `run_batch10.py` | strategy batch 10, rules committed before the first run: Card 2 by entry check time and Cards 2/46 by weekday (filter only if the removed part loses in both periods), big-five rotation at 10:00 (long only), pre-holiday long |
 | `run_batch11.py` | strategy batch 11, rules committed before the first run: leveraged single-stock ETF rebalancing into the close on NVDA, TSLA, AMD, AAPL, MSFT, GOOGL, AMZN, META (long only, 15:45 to the close), 2016-2022 as a placebo (fetch TSLA and AMD with `qqq_fetch.py` first) |
 | `run_batch12.py` | what 8 weeks of the paper book can look like in today's dollars: Card 2 and Mauricio v1 at 74 shares, Card 46/46C at $500 risk; worst days, days past the $1,000 limit, every 40-day window |
+| `run_batch13.py` | strategy batch 13, rules committed before the first run: breadth of the ten biggest Nasdaq-100 stocks of 2016 at 10:00 driving QQQ/SPY, and as a filter on the 5-minute opening range (fetch INTC, GILD, CMCSA, CSCO, AMGN first) |
 | `run_stock_daily.py` | long-only stock baskets on daily open/close: low-beta basket, Card 8; on the desk's 97 names, all Nasdaq, and the no-hindsight daily top-100 list |
 | `stock5_fetch.py` | 5-minute bars: the desk's 97 names (2016-2026) or every name in the no-hindsight top-100 list (Nov 2021-2026) |
 | `run_stock_5min.py` | stock cards on 5-minute bars, long only, no-hindsight top-100 list: Cards 28, 44, 39, fade extreme drops, half-hour pattern |

@@ -334,6 +334,13 @@ From Jose (5 Dec 2026):
 - Regime switch: follow the trend on wild days, fade on calm days (one rule whose side depends on a
   volatility state known before the entry). NEW. Nearest: the VIX and trend filters on Cards 2 and 46
   (no filter earned a place) and the wild-versus-calm stress test; a side switch is not tested
+- Order flow / "whale" candles as a signal filter (Jose, 5 Dec 2026: "yes order flow", then "YES OF"):
+  step 1 from 1-minute bars (bulk volume classification, Easley, Lopez de Prado and O'Hara 2012).
+  OF-1 Card 46 + net flow agreeing; OF-2 Card 46 + a big-volume minute agreeing; OF-3 Card 2 + 30-minute
+  net flow agreeing; each against a flipped control and the plain card. Rules in run_batch48.py,
+  committed before the run. Step 2 (real trade data) only if one passes
+- Camarilla breakout on 5-minute closes (CAM5): the bar-size audit (5 Dec 2026) found batch 19's P4b
+  used 1-minute closes where the source's ES test used 5-minute bars. Re-test in batch 48
 - Mirror images of losing QQQ lines and mixes of weak lines: TESTED (batch 40). MIX-A (whole pool,
   8 members chosen on 2016-2022 only): D1, built as a desk line (mix_cards/m-qqq-mix-a.json), paper from 8 Dec 2026. MIX-N (near
   misses only, 6 members): D2 near miss, did not beat Card 2 alone. Mirrors: one was chosen and the

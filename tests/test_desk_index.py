@@ -324,6 +324,28 @@ class TestMix(unittest.TestCase):
         self.assertEqual((res["trades"], res["ret"], res["mode"]), ([], 0.0, "shadow"))
 
 
+class TestMixLive(unittest.TestCase):
+    MIX = "m-qqq-mix-a"
+
+    def test_only_closed_minutes_count(self):
+        bars = minutes(DAY, [100.0, 100.1, 100.2])
+        self.assertEqual(len(dix.mixm.closed(bars, bars[2]["t"])), 2)        # the minute starting now is open
+        self.assertEqual(len(dix.mixm.closed(bars, bars[2]["t"] + 60)), 3)
+
+    def test_open_to_close_tickets_from_yesterday(self):
+        fri = datetime.date(2026, 10, 16)
+        rows = [{"date": "2026-10-14", "o": 100, "h": 101, "l": 99, "c": 100.0, "div": 0.0},
+                {"date": "2026-10-15", "o": 100, "h": 100.2, "l": 97.5, "c": 97.6, "div": 0.0},   # bear day, -2.4%
+                {"date": None}]
+        ctx = {"day": fri, "daily_rows": rows}
+        got = {e["member"]: e for e in dix.mixm.open_tickets(CARDS[self.MIX], ctx, dix)}
+        self.assertEqual(got["bd_mirror"]["side"], 1)        # the mirror buys after a bear day
+        self.assertEqual(got["card42"]["side"], -1)          # third Friday short
+        self.assertEqual(got["m2l"]["side"], 1)              # long after a -2% day
+        w = {m["id"]: m["weight"] for m in CARDS[self.MIX]["params"]["members"]}
+        self.assertEqual(got["card42"]["shares"], int(w["card42"] * 100000 / 97.6))
+
+
 class TestBook(unittest.TestCase):
     def test_trade_return_with_costs(self):
         tr = {"side": 1, "entry": 100.0, "exit": 101.0}
@@ -420,6 +442,14 @@ class TestCli(unittest.TestCase):
         rows = core.read_jsonl(dix.JOURNAL)
         self.assertEqual([r["card"] for r in rows], ["m-qqq-mix-a"])
         self.assertTrue(any("SPY" in x for x in rows[0]["info"]["skipped"]))   # missing data is said, not guessed
+
+    def test_mix_now_offline(self):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = cli.main(["mix", "now", "--date", DAY.isoformat(), "--now", "%s 11:00" % DAY, "--offline", "fx"])
+        self.assertEqual(rc, 0)
+        self.assertIn("Paper tickets need Jose's YES", buf.getvalue())
+        self.assertFalse(os.path.exists(os.path.join("trader", "desk", "mix_alerts.json")))   # now marks nothing
 
     def test_clear_rules(self):
         core.write_json(dix.STATE, {"i2-noise-band-qqq": {"status": "stopped", "equity": 89000.0, "days": 9,

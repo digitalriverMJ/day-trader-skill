@@ -260,7 +260,7 @@ def m_n3_big5(ctx, dix):
             px, xt, how = tg, b["t"], "target"
             break
     return [{"entry": entry, "entry_t": bars[i5]["t"], "exit": px, "exit_t": xt, "why_exit": how, "stop": stop,
-             "size": side * risk_size(entry, stop)}]
+             "target": tg, "size": side * risk_size(entry, stop)}]
 
 
 def day_type(r):
@@ -425,3 +425,115 @@ class MixData(object):
                 "daily_prev": daily_prev, "daily_rows": rows, "rsi": rsi, "early": self.dix.is_early_close(day),
                 "spy": self._session("SPY", day), "big5": {s: self._session(s, day) for s in BIG5},
                 "oc_hist": self.oc_history(day)}
+
+
+# ---------------------------------------------------------------- live (the minute watcher)
+# At time T (New York, on a minute) the bars that have CLOSED are those with t + 60 <= T. Each intraday
+# member runs its own rule on those bars plus a placeholder for the minute starting at T (its open is
+# unknown, so the placeholder repeats the last close). Only events dated T or earlier count: an entry at
+# the open of the minute starting at T means "enter now"; a rule exit dated T means "exit now"; a
+# "close" exit is not an event before the close (the 15:54 flatten handles the close). research/
+# compare_mix_live.py replays past days minute by minute and checks these events match the full-day rule.
+
+INTRADAY = ("o1_cap25", "f1_div15", "card40", "card46", "n3_big5")
+AT_OPEN = ("bd_mirror", "card42", "m2l")
+BROKER_EXITS = ("o1_cap25", "card46", "n3_big5")     # exits are the bracket / stop legs at the broker
+EQUITY = 100000.0
+
+
+def closed(bars, t_now):
+    return [b for b in (bars or []) if b["t"] + 60 <= t_now]
+
+
+def shares_for(mid, weight, size_abs, price):
+    """Whole shares for a member trade: |size| x weight x $100,000 / price, at least 1."""
+    return max(1, int(size_abs * weight * EQUITY / price))
+
+
+def _event(mid, w, kind, t, tr, note=""):
+    side = 1 if tr["size"] > 0 else -1
+    price = tr["entry"] if kind == "enter" else tr["exit"]
+    ev = {"member": mid, "kind": kind, "t": t, "time": core.hm(t), "side": side,
+          "shares": shares_for(mid, w, abs(tr["size"]), tr["entry"]), "rule_price": round(price, 4),
+          "how": tr.get("why_exit", ""), "note": note}
+    if tr.get("stop") is not None:
+        ev["stop"] = round(tr["stop"], 2)
+    if tr.get("target") is not None:
+        ev["target"] = round(tr["target"], 2)
+    ev["key"] = "%s|%s|%s|%d" % (mid, kind, t, side)
+    return ev
+
+
+def live_events(card, ctx, dix, t_now):
+    """Events of the intraday members up to t_now. ctx: as MixData.context, with today's bars so far
+    (any bar not yet closed is dropped here)."""
+    weights = {m["id"]: float(m["weight"]) for m in (card.get("params") or {}).get("members") or []}
+    bars = closed(ctx["bars"], t_now)
+    if not bars:
+        return []
+    ph = {"t": bars[-1]["t"] + 60, "o": bars[-1]["c"], "h": bars[-1]["c"], "l": bars[-1]["c"], "c": bars[-1]["c"],
+          "v": 0}
+    def with_ph(bs):
+        bs = closed(bs, t_now)
+        return bs + [dict(bs[-1], t=bs[-1]["t"] + 60, o=bs[-1]["c"], h=bs[-1]["c"], l=bs[-1]["c"], v=0)] if bs else bs
+    lctx = dict(ctx, bars=bars + [ph], spy=closed(ctx.get("spy"), t_now),
+                big5={s: with_ph(b) for s, b in (ctx.get("big5") or {}).items()})
+    out = []
+    for mid in INTRADAY:
+        if mid not in weights:
+            continue
+        if mid == "n3_big5" and not all(lctx["big5"].get(s) for s in BIG5):
+            continue
+        if mid == "f1_div15" and not lctx["spy"]:
+            continue
+        for tr in FUNCS[mid](lctx, dix):
+            if tr["entry_t"] <= ph["t"] and (mid != "card46" or tr["entry_t"] + 60 <= ph["t"]):
+                out.append(_event(mid, weights[mid], "enter", tr["entry_t"], tr))
+            if tr["exit_t"] + (60 if mid in BROKER_EXITS else 0) <= ph["t"] and not tr["why_exit"].endswith("close"):
+                out.append(_event(mid, weights[mid], "exit", tr["exit_t"], tr,
+                                  "broker leg" if mid in BROKER_EXITS else "market order"))
+    return sorted(out, key=lambda e: (e["t"], e["member"]))
+
+
+def open_tickets(card, ctx, dix):
+    """Before the open: the open-to-close members due today (market-on-open entry, market-on-close exit),
+    from yesterday's official bar (today's open is not needed to decide). Prices are known only after."""
+    weights = {m["id"]: float(m["weight"]) for m in (card.get("params") or {}).get("members") or []}
+    rows = [r for r in ctx["daily_rows"] if r.get("date") and r["date"] < ctx["day"].isoformat()]
+    day, out = ctx["day"], []
+    ref = rows[-1]["c"] if rows else None
+    if not ref:
+        return out
+    sides = {}
+    if len(rows) >= 1 and day_type(rows[-1]):
+        sides["bd_mirror"] = -day_type(rows[-1])
+    if day.weekday() == 4 and 15 <= day.day <= 21:
+        sides["card42"] = -1
+    if len(rows) >= 2 and rows[-1]["c"] / (rows[-2]["c"] - (rows[-1].get("div") or 0.0)) - 1 <= -0.02:
+        sides["m2l"] = 1
+    for mid in AT_OPEN:
+        if mid in sides and mid in weights:
+            out.append({"member": mid, "kind": "open_to_close", "side": sides[mid], "time": "09:30",
+                        "shares": shares_for(mid, weights[mid], 1.0, ref), "ref_price": ref,
+                        "key": "%s|open_to_close|%s" % (mid, day.isoformat())})
+    return out
+
+
+def card46_setup(card, ctx, dix, t_now):
+    """After the first minute: Card 46's bands for the mix's own small Card 46 member (stop orders)."""
+    w = {m["id"]: float(m["weight"]) for m in (card.get("params") or {}).get("members") or []}.get("card46")
+    bars = closed(ctx["bars"], t_now)
+    if not w or not bars or len(ctx["daily_rows"]) < 13:
+        return None
+    ok, why = dix.armed(ctx["daily_prev"])
+    if not ok:
+        return None
+    stretch = sum(min(r["h"] - r["o"], r["o"] - r["l"]) for r in ctx["daily_prev"][-10:]) / 10
+    if stretch <= 0:
+        return None
+    o = bars[0]["o"]
+    up, dn = o + stretch, o - stretch
+    size = min(LEV, RISK * up / (up - dn))
+    return {"member": "card46", "kind": "setup", "why": why, "upper": round(up, 2), "lower": round(dn, 2),
+            "shares": shares_for("card46", w, size, up), "until": "10:29",
+            "key": "card46|setup|%s" % ctx["day"].isoformat()}

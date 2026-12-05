@@ -141,6 +141,17 @@ five largest stocks (AAPL, GOOGL, MSFT, AMZN, META) from Alpaca and the official
 whose data is missing is skipped and named in the report, never guessed. `index now` lists it as
 "scored after the close". The weights and members never change during the test.
 
+**MIX-A on paper (from 8 Dec 2026, Jose's YES on every order).** `desk.py mix now` lists the paper
+tickets due at this minute; `desk.py mix watch` checks every minute (Yahoo 1-minute bars, only minutes
+that have closed) and stops as soon as a new ticket is due, so it can be shown to Jose at once. Before
+the open: the open-to-close members (bull/bear mirror, third-Friday short, long after a -2% day) as
+market-on-open entries with market-on-close exits. At 09:31: the small Card 46 member's stop orders.
+During the day: O1 (bracket), the divergence follow and Card 40 (exits by the rule, market orders) and
+the big-five breakout (bracket). Share counts are each member's size x weight x $100,000; the YES on an
+entry covers its exit. `research/compare_mix_live.py` replays past days minute by minute and checks the
+watcher sees exactly the rule's entries and exits, never earlier. Seen tickets are kept in
+`trader/desk/mix_alerts.json`.
+
 One instrument (QQQ), long AND short: shorts exist only here, on paper, in shadow. The
 control tells us if Card 2's clock effect is real: if the :00/:30 line stops beating it,
 the backtest edge was luck. Scored on Alpaca full-market 1-minute bars with costs (1 cent

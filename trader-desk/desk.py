@@ -34,6 +34,7 @@ import argparse
 import datetime
 import os
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import desk_core as core  # noqa: E402
@@ -526,6 +527,105 @@ def cmd_paper(a, cfg):
     raise core.DeskError("unknown paper action %r" % a.action)
 
 
+# ---------------------------------------------------------------- MIX-A on paper: the minute watcher
+
+MIX_ALERTS = os.path.join("trader", "desk", "mix_alerts.json")
+ACTION = {("enter", 1): "BUY", ("enter", -1): "SELL SHORT", ("exit", 1): "SELL", ("exit", -1): "BUY TO COVER"}
+
+
+def _mix_today(a, sym, day):
+    if a.offline:
+        return [b for b in _offline_minutes(a.offline, sym)[0].get(day, [])]
+    return [b for b in data.yahoo_bars(sym, 1, 60) if core.ny_of_ts(b["t"]).date() == day]
+
+
+def _mix_setup(a, cfg, day):
+    book = dix.book_cfg(cfg)
+    card = [c for c in dix.load_cards(dix.MIX_DIR) if c["id"] == a.card][0]
+    series = _index_series(book, day - datetime.timedelta(days=130), day - datetime.timedelta(days=1), a.cache,
+                           not a.offline, a.offline, list(dix.mixm.OTHER_SYMBOLS))
+    series.days = [d for d in series.days if d < day]
+    hist = dix.history_before(series, day)
+    prev = [k for k in series.dkeys if k < day.isoformat()]
+    prev_close = series.daily[prev[-1]]["c"] if prev else None
+    daily_prev = [series.daily[k] for k in prev[-12:]]
+    return book, card, series, hist, prev_close, daily_prev
+
+
+def _mix_events(a, setup, day, t_now):
+    book, card, series, hist, prev_close, daily_prev = setup
+    bars = dix.session_bars(_mix_today(a, book["symbol"], day), day)
+    others = {s: dix.session_bars(_mix_today(a, s, day), day) for s in dix.mixm.OTHER_SYMBOLS}
+    md = dix.mixm.MixData(series, dix)
+    ctx = md.context(day, bars, hist, prev_close, 0.0, daily_prev)
+    ctx["spy"], ctx["big5"] = others.get("SPY") or None, {s: others.get(s) or None for s in dix.mixm.BIG5}
+    evs = dix.mixm.open_tickets(card, ctx, dix)
+    setup46 = dix.mixm.card46_setup(card, ctx, dix, t_now) if t_now >= core.ts_at(day, "09:31") else None
+    if setup46:
+        evs.append(setup46)
+    if t_now >= core.ts_at(day, "09:31"):
+        evs += dix.mixm.live_events(card, ctx, dix, t_now)
+    return evs, len(dix.mixm.closed(bars, t_now))
+
+
+def _mix_line(e):
+    if e["kind"] == "open_to_close":
+        return ("%s: %s %d QQQ market-on-open, out market-on-close (yesterday's close %.2f). The YES covers "
+                "both orders." % (e["member"], "BUY" if e["side"] > 0 else "SELL SHORT", e["shares"], e["ref_price"]))
+    if e["kind"] == "setup":
+        return ("%s: armed (%s). Buy-stop %d QQQ at %.2f and sell-short-stop %d at %.2f, each with its stop at the "
+                "other band, entries until 10:29, cancel the other side on a fill, 1R trailing stop, flat by 15:59."
+                % (e["member"], ", ".join(e["why"]), e["shares"], e["upper"], e["shares"], e["lower"]))
+    act = ACTION[(e["kind"], e["side"])]
+    lv = ""
+    if e["kind"] == "enter" and e.get("stop") is not None:
+        lv = ", stop %.2f" % e["stop"] + (", target %.2f" % e["target"] if e.get("target") is not None else "")
+    note = " [%s]" % e["note"] if e.get("note") else ""
+    if e["kind"] == "enter":
+        note = (" [the YES covers its exit: %s, and flat by 15:59]" % (
+            "the bracket legs" if e["member"] in dix.mixm.BROKER_EXITS else "the rule's exit at a later minute"))
+    return "%s %s: %s %d QQQ (rule price %.2f%s)%s" % (e["time"], e["member"], act, e["shares"], e["rule_price"], lv, note)
+
+
+def cmd_mix(a, cfg):
+    now = core.parse_now(a.now)
+    day = core.parse_date(a.date) if a.date else now.date()
+    setup = _mix_setup(a, cfg, day)
+    alerts = core.read_json(a.alerts, {}) or {}
+    seen = set(alerts.get(day.isoformat(), []))
+    errors = 0
+    while True:
+        now = core.parse_now(a.now)
+        t_now = core.ts_at(day, now.strftime("%H:%M"))
+        try:
+            evs, n = _mix_events(a, setup, day, t_now)
+            errors = 0
+        except core.DeskError as e:
+            errors += 1
+            out("mix: data problem (%s)%s" % (e, "; giving up" if errors >= 5 else "; trying again next minute"))
+            if a.action != "watch" or errors >= 5:
+                return 1
+            evs, n = [], 0
+        new = [e for e in evs if e["key"] not in seen]
+        if a.action == "now" or new:
+            out("MIX-A %s %s (%d closed 1-minute bars). Paper tickets need Jose's YES each; $750 daily loss limit "
+                "across all paper lines." % (day, now.strftime("%H:%M"), n))
+            for e in (evs if a.action == "now" else new):
+                out("  %s%s" % ("NEW  " if e["key"] not in seen else "seen ", _mix_line(e)))
+            if not evs:
+                out("  nothing due")
+        if new and (a.action == "watch" or a.mark):
+            seen |= {e["key"] for e in new}
+            alerts[day.isoformat()] = sorted(seen)
+            core.write_json(a.alerts, alerts)
+        if a.action == "now" or new:
+            return 0
+        if now.strftime("%H:%M") >= a.until or a.now:
+            out("mix watch: ended at %s, nothing new." % now.strftime("%H:%M"))
+            return 0
+        time.sleep(max(5, 80 - now.second))
+
+
 def cmd_learn(a, cfg):
     """The learning loop (shadow only): scores cards against their backtests and the Time Machine's odds."""
     if a.action == "forecast":
@@ -649,6 +749,16 @@ def main(argv=None):
     p.add_argument("--date")
     p.add_argument("--paper", default=paper.PAPER_SIM)
     p.add_argument("--offline", metavar="DIR", help="folder with SYMBOL-index.json {minute, daily}")
+    p = sub.add_parser("mix", help="MIX-A on paper: tickets due now (now) or wait for the next one (watch)")
+    p.add_argument("action", choices=["now", "watch"])
+    p.add_argument("--card", default="m-qqq-mix-a")
+    p.add_argument("--date")
+    p.add_argument("--now", help='"YYYY-MM-DD HH:MM" New York (default: the clock)')
+    p.add_argument("--until", default="15:55", help="watch: stop at this New York time")
+    p.add_argument("--mark", action="store_true", help="now: record the events as seen")
+    p.add_argument("--alerts", default=MIX_ALERTS)
+    p.add_argument("--cache", default=os.path.join("trader", "desk", "cache"))
+    p.add_argument("--offline", metavar="DIR", help="folder with SYMBOL-index.json {minute, daily}")
     p = sub.add_parser("learn", help="the learning loop (shadow only)")
     p.add_argument("action", choices=["forecast", "eod", "status"])
     p.add_argument("--date")
@@ -669,7 +779,7 @@ def main(argv=None):
     fn = {"cards": cmd_cards, "scan": cmd_scan, "picks": cmd_picks, "recommend": cmd_recommend,
           "choose": cmd_choose, "hand": cmd_hand, "fill": cmd_fill, "risk": cmd_risk, "kill": cmd_kill,
           "eod": cmd_eod, "stats": cmd_stats, "clear-flag": cmd_clear, "fetch": cmd_fetch,
-          "backtest": cmd_backtest, "index": cmd_index, "learn": cmd_learn,
+          "backtest": cmd_backtest, "index": cmd_index, "mix": cmd_mix, "learn": cmd_learn,
           "paper": cmd_paper}[a.cmd]
     try:
         return fn(a, cfg) or 0

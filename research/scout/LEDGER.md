@@ -45,6 +45,7 @@ QQQ / SPY timing and levels:
 - Smoothed past overnight returns as a slow day-session filter (Lou, Polk and Skouras) (37)
 - Buying after the Rule 201 short-sale circuit breaker (-10% from the prior close) (36)
 - Prior-day midpoint holds or fails after an open beyond it (The Architect, 1911) (38)
+- Bull or bear day persists into the next session (The Architect, 1911) (39)
 - Order-flow and pattern ideas tested on bars: volume-profile models (Fabio), CRT 3-candle, SMC change
   of character with FVG
 
@@ -157,7 +158,9 @@ helper; fractions in 1911 texts OCR uncertain; our rules Judgment):
   far worse than random lines near it), and trading the break to the mirrored target lost too; every
   threshold in the light sweep lost; the long legs on the 13 stocks lost
 - S2-2 A bull or bear day persists into the next session, open to close (Architect, Jan and Oct 1911;
-  Bower, Sept 1911): QQQ both sides, stocks long; daily bars back to 1999. NEW
+  Bower, Sept 1911): QQQ both sides, stocks long; daily bars back to 1999. TESTED (batch 39): D3.
+  Cause of death: day types do not persist in QQQ or SPY (1999-2026); if anything they reverse a
+  little, but that fade is weak, dies at 2 cents and is flat since 2023
 - S2-3 Reversal day after a four- to five-day slide, buy at the next open (Architect, Oct 1911): NEW
 - S2-4 Three-day run closing at its extreme, then a gap the same way: fade the gap (Architect, Oct
   1911; Tubbs 1913 as quoted in 1914, Reported): NEW (a filter on the batch 1 gap fade)

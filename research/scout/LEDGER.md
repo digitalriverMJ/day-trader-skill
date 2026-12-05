@@ -50,6 +50,7 @@ QQQ / SPY timing and levels:
 - Gap fade after a three-day run closing at its extreme (The Architect, 1911) (42)
 - One o'clock, below yesterday's close and dull: buy (The Architect, 1911) (43)
 - Fade a sharp first hour from 10:30 to the close (The Ticker, 1911) (44)
+- Strong last hour on a trendless day carries into the next morning (Schabacker 1930) (45)
 - Order-flow and pattern ideas tested on bars: volume-profile models (Fabio), CRT 3-candle, SMC change
   of character with FVG
 
@@ -182,7 +183,9 @@ helper; fractions in 1911 texts OCR uncertain; our rules Judgment):
   weakly positive): D3. Cause of death: a sharp first hour tends to continue, not reverse, so the fade
   loses on both legs; the mirror (follow it) was positive but below t 3 (post-hoc, not proposed)
 - S2-7 A strong last hour on a trendless day carries into the next morning (Schabacker 1930,
-  pp. 526-528): NEW
+  pp. 526-528): TESTED (batch 45): D3. Cause of death: yesterday's strong last hour says nothing about
+  this morning in QQQ, SPY or the 13 stocks (all near zero, no better than a coin); the Architect's
+  contrary "closed at the bottom, rally next day" was flat too
 - S2-8 After a long weekend, short from 10:30 if the pre-holiday session closed strong (Schabacker
   1930, pp. 524-526): NEW (few events)
 - S2-9 Volume above versus below the day's midpoint, traded the next day, signal days Monday to

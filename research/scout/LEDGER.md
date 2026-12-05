@@ -203,5 +203,7 @@ From Jose (5 Dec 2026):
 - Regime switch: follow the trend on wild days, fade on calm days (one rule whose side depends on a
   volatility state known before the entry). NEW. Nearest: the VIX and trend filters on Cards 2 and 46
   (no filter earned a place) and the wild-versus-calm stress test; a side switch is not tested
-- Mirror images of losing QQQ lines and mixes of weak lines: being tested in batch 40 (chosen on
-  2016-2022 only, judged on 2023-2026)
+- Mirror images of losing QQQ lines and mixes of weak lines: TESTED (batch 40). MIX-A (whole pool,
+  8 members chosen on 2016-2022 only): D1, proposed to Jose as a shadow mix, nothing built. MIX-N (near
+  misses only, 6 members): D2 near miss, did not beat Card 2 alone. Mirrors: one was chosen and the
+  mixes without mirrors did better after 2022, so reversing added nothing here

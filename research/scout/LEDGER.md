@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **2** (free old books). Runs so far: 1.
+Next slot of the rotation: **3** (practitioner sites). Runs so far: 2.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -70,6 +70,13 @@ Stocks (long only, no-hindsight list unless noted):
   (momentum, auctions, overnight vs day, 0DTE, time of day, macro release days, factor zoo, opening
   volume, Rule 201, Monday effects, off-exchange flow); hosts seen: RePEc/IDEAS, MDPI, FMG/LSE, AFA,
   OFR, NY Fed. No full text read (www3.nd.edu, fmg.ac.uk and personal.lse.ac.uk refused here)
+- Scout run 2 (slot 2, 5 Dec 2026): The Ticker / Magazine of Wall Street, about 170 issues (Nov 1907-
+  Dec 1912, Jan-Apr 1913, 1914-1915, Jan 1919-Sep 1920, Mar-Jun 1925, Oct 1927-Apr 1928) and its 46
+  volume indexes 1907-1931; Schabacker 1930 (ch. 20-21); Dice 1926; keyword reads of Pratt, Van
+  Antwerp, Meeker, Huebner, Carret, Van Riper, Keyes, Scientific Stock Speculation, Osborne, Bean,
+  Scribner Browne, C. W. Morgan, Watts; Gutenberg: Butler 1922, Harper 1926, Brandenburg 1901. Not
+  read: The Ticker 1916-1918, late 1920-1924, 1926-1927, 1928-1930 issues. archive.org page images
+  and download links are refused here (only /stream/ text works), so 1911 fractions are OCR uncertain
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -140,3 +147,31 @@ Judgment):
 Skipped as already tested: end-of-day reversal (Card 28), Haendler et al. 2025 periodicity (half-hour
 seasonality), Baule, Schlie and Zhou 2025 (residual and shock reversal), Iwanaga and Sakemoto (Card 27),
 Barbon, Zarattini and Aziz (Card 2). Out of scope: overnight-drift holds and multi-day holds.
+
+From scout run 2 (slot 2, old books and The Ticker; rules read in the scanned texts, Verified by the
+helper; fractions in 1911 texts OCR uncertain; our rules Judgment):
+- S2-1 Prior-day midpoint holds or fails, with a mirrored target ("The Architect", The Ticker, Oct and
+  Nov 1911): QQQ both sides, stocks long. QUEUED (batch 38)
+- S2-2 A bull or bear day persists into the next session, open to close (Architect, Jan and Oct 1911;
+  Bower, Sept 1911): QQQ both sides, stocks long; daily bars back to 1999. NEW
+- S2-3 Reversal day after a four- to five-day slide, buy at the next open (Architect, Oct 1911): NEW
+- S2-4 Three-day run closing at its extreme, then a gap the same way: fade the gap (Architect, Oct
+  1911; Tubbs 1913 as quoted in 1914, Reported): NEW (a filter on the batch 1 gap fade)
+- S2-5 At 1 p.m., below yesterday's close and a dull session: buy (Architect, Oct 1911): QQQ and stocks
+  long. NEW
+- S2-6 Fade the first hour from 10:30 to the close (unsigned, The Ticker, Apr 1911): NEW, but check
+  batch 1's intraday-momentum data first (it may already answer it)
+- S2-7 A strong last hour on a trendless day carries into the next morning (Schabacker 1930,
+  pp. 526-528): NEW
+- S2-8 After a long weekend, short from 10:30 if the pre-holiday session closed strong (Schabacker
+  1930, pp. 524-526): NEW (few events)
+- S2-9 Volume above versus below the day's midpoint, traded the next day, signal days Monday to
+  Wednesday only (Architect, "Belt Line Rules", Nov 1911): NEW
+- S2-10 The old fixed-clock "tides of the day" (Schabacker 1930, p. 528; Dice 1926, pp. 194-195): NEW
+  (low prior: Schabacker doubted it himself)
+- Card 46 variant idea (not a change to Card 46): an "open equals close" day as an extra setup day
+  (Architect, Oct 1911). NEW
+Seen and skipped as close to tested items: the 11 o'clock check (Card 2 check times), the small-gap
+scalp (gap fade), Wyckoff's hourly cycle (queue #3), last-15-minute tight stops (batch 32), buying the
+open after bad news (gap fade, fade extreme drops). Out of scope: "A Successful Scalper" (overnight).
+Humphrey Neill 1931: not public domain until January 2027.

@@ -41,6 +41,10 @@ Decision rules:
  D2  Positive at 1 cent but missing a gate: near miss, recorded, not proposed.
  D3  Not positive at 1 cent, or not above C-gap per trade: failed, kept with its cause.
  One idea in the tally.
+FIX NOTE (5 Dec 2026, after the first run): the prior-close table is keyed by ISO date text, and the
+first run looked it up with date objects, so the overnight dividend was never subtracted from the prior
+close (about four ex-dividend days a year). No rule changed; the batch was
+rerun with the lookup fixed and both runs are reported.
 """
 import os
 import sys
@@ -114,7 +118,7 @@ def run(days, prev, mode="gf3", want=None, gap=GAP, tubbs=False, size=1.0, guard
         if d in cm.EARLY:
             continue
         t = rows[j - 1]
-        c0 = t[4] - ((prev.get(d) or (None, 0.0))[1] or 0.0)
+        c0 = t[4] - ((prev.get(d.isoformat()) or (None, 0.0))[1] or 0.0)
         o = bars[0][1]
         if guard and not 0.6 < o / t[4] < 1.6:
             continue

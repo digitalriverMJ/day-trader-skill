@@ -50,6 +50,10 @@ Decision rules:
  D2  Positive at 1 cent but missing a gate: near miss, recorded, not proposed.
  D3  Not positive at 1 cent, or not above C-line: failed, kept with its cause.
  One idea in the tally.
+FIX NOTE (5 Dec 2026, after the first run): the prior-close table is keyed by ISO date text, and the
+first run looked it up with date objects, so the overnight dividend was never subtracted from M (about four
+ex-dividend days a year). No rule changed; the batch was
+rerun with the lookup fixed and both runs are reported.
 """
 import os
 import random
@@ -136,7 +140,7 @@ def run(days, prev, g=G0, bb=B0, legs=("hold", "fail"), line_fn=None, long_only=
             continue
         pd_, pbars = days[j - 1]
         hi, lo = max(b[2] for b in pbars), min(b[3] for b in pbars)
-        div = prev.get(d, (None, 0.0))[1] or 0.0
+        div = prev.get(d.isoformat(), (None, 0.0))[1] or 0.0
         m = (hi + lo) / 2 - div
         o = bars[0][1]
         if guard and not 0.6 < o / pbars[-1][4] < 1.6:

@@ -33,6 +33,9 @@ Decision rules:
  D2  Positive at 1 cent but missing a gate: near miss, recorded, not proposed.
  D3  Not positive at 1 cent, or not above C-any per trade: failed, kept with its cause.
  One idea in the tally.
+FIX NOTE (5 Dec 2026, after the first run): the prior-close table is keyed by ISO date text, and the
+first run looked it up with date objects, so no prior close was found and the run made no trades. No rule changed; the batch was
+rerun with the lookup fixed and both runs are reported.
 """
 import os
 import sys
@@ -67,7 +70,7 @@ def run(days, prev, entry="13:00", win="11:00", mode="oc", use_stop=True, size=1
         te, tw = cm.ts_at(d, entry), cm.ts_at(d, win)
         wbars = [b for b in bars if tw <= b[0] < te]
         ib = [i for i, b in enumerate(bars) if b[0] >= te]
-        pc = prev.get(d)
+        pc = prev.get(d.isoformat())
         ok = bool(wbars) and bool(ib) and ib[0] > 0 and pc is not None
         if ok:
             vol = sum(b[5] for b in wbars)

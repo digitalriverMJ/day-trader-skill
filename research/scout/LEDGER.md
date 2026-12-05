@@ -338,9 +338,14 @@ From Jose (5 Dec 2026):
   step 1 from 1-minute bars (bulk volume classification, Easley, Lopez de Prado and O'Hara 2012).
   OF-1 Card 46 + net flow agreeing; OF-2 Card 46 + a big-volume minute agreeing; OF-3 Card 2 + 30-minute
   net flow agreeing; each against a flipped control and the plain card. Rules in run_batch48.py,
-  committed before the run. Step 2 (real trade data) only if one passes
+  committed before the run. TESTED (batch 48): OF-1 D2 near miss (weak after 2022); OF-2 passed G1-G4
+  and G6 on only 66 trades, then FAILED the shuffle test G5 (p 0.134, 200 shuffles): D2 near miss, a
+  big minute placed at random did about as well; OF-3 D2 near miss (below plain Card 2). Flipped
+  controls made almost nothing, but this flow estimate is built from price moves, so it largely
+  restates price. Step 2 (real trade data) not triggered
 - Camarilla breakout on 5-minute closes (CAM5): the bar-size audit (5 Dec 2026) found batch 19's P4b
-  used 1-minute closes where the source's ES test used 5-minute bars. Re-test in batch 48
+  used 1-minute closes where the source's ES test used 5-minute bars. TESTED (batch 48): D2 near miss,
+  t well below 3 and weaker than the 1-minute version; the original failure was not a bar-size mistake
 - Mirror images of losing QQQ lines and mixes of weak lines: TESTED (batch 40). MIX-A (whole pool,
   8 members chosen on 2016-2022 only): D1, built as a desk line (mix_cards/m-qqq-mix-a.json), paper from 8 Dec 2026. MIX-N (near
   misses only, 6 members): D2 near miss, did not beat Card 2 alone. Mirrors: one was chosen and the

@@ -182,3 +182,10 @@ Seen and skipped as close to tested items: the 11 o'clock check (Card 2 check ti
 scalp (gap fade), Wyckoff's hourly cycle (queue #3), last-15-minute tight stops (batch 32), buying the
 open after bad news (gap fade, fade extreme drops). Out of scope: "A Successful Scalper" (overnight).
 Humphrey Neill 1931: not public domain until January 2027.
+
+From Jose (5 Dec 2026):
+- Regime switch: follow the trend on wild days, fade on calm days (one rule whose side depends on a
+  volatility state known before the entry). NEW. Nearest: the VIX and trend filters on Cards 2 and 46
+  (no filter earned a place) and the wild-versus-calm stress test; a side switch is not tested
+- Mirror images of losing QQQ lines and mixes of weak lines: being tested in batch 40 (chosen on
+  2016-2022 only, judged on 2023-2026)

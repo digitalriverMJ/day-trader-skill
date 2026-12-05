@@ -48,6 +48,7 @@ QQQ / SPY timing and levels:
 - Bull or bear day persists into the next session (The Architect, 1911) (39)
 - Reversal day after a four-day slide, next day open to close (The Architect, 1911) (41)
 - Gap fade after a three-day run closing at its extreme (The Architect, 1911) (42)
+- One o'clock, below yesterday's close and dull: buy (The Architect, 1911) (43)
 - Order-flow and pattern ideas tested on bars: volume-profile models (Fabio), CRT 3-candle, SMC change
   of character with FVG
 
@@ -172,7 +173,9 @@ helper; fractions in 1911 texts OCR uncertain; our rules Judgment):
   leaves few trades (86 in eleven years) and they are about flat; the unfiltered gap fade loses too;
   Tubbs's last-hour bulge, bigger gaps and the literal long rule did not help
 - S2-5 At 1 p.m., below yesterday's close and a dull session: buy (Architect, Oct 1911): QQQ and stocks
-  long. NEW
+  long. TESTED (batch 43): D3. Cause of death: buying a quiet weak afternoon loses about as much per
+  trade as buying every weak afternoon; neither the volume nor the range test helps, and the 13 stocks
+  lost too
 - S2-6 Fade the first hour from 10:30 to the close (unsigned, The Ticker, Apr 1911): NEW, but check
   batch 1's intraday-momentum data first (it may already answer it)
 - S2-7 A strong last hour on a trendless day carries into the next morning (Schabacker 1930,

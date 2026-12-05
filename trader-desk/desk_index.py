@@ -18,6 +18,7 @@ Families
                     10:29 the first touch of a band enters (long upper, short lower; a minute that
                     touches both is skipped). Stop at the other band (1R). Once 1R in profit the stop
                     trails 1R behind the best price. Flat at 15:59.
+  mix               a frozen mix of already-tested lines in one account (desk_mix.py; research batch 40).
 
 Scoring: 1-minute bars, costs (commission per share with a minimum, slippage per share each
 side), a bar touching the stop counts as stopped, a minute opening through the stop exits at
@@ -38,15 +39,17 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import desk_core as core  # noqa: E402
+import desk_mix as mixm  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CARD_DIR = os.path.join(HERE, "index_cards")
 VARIANT_DIR = os.path.join(HERE, "variant_cards")   # Jose's altered versions: shadow only, never traded
+MIX_DIR = os.path.join(HERE, "mix_cards")           # shadow mixes of tested lines (research batch 40)
 BOOK_DIR = os.path.join("trader", "desk", "index")
 JOURNAL = os.path.join(BOOK_DIR, "journal.jsonl")
 STATE = os.path.join(BOOK_DIR, "state.json")
 REPORTS = os.path.join("trader", "desk", "reports")
-FAMILIES = ("noise_band", "narrow_range_orb")
+FAMILIES = ("noise_band", "narrow_range_orb", "mix")
 STATUSES = ("draft", "approved", "retired")
 SIZING = ("1x", "risk_1pct_4x")
 
@@ -110,6 +113,12 @@ def validate(card):
         p.append("status must be one of %s" % ", ".join(STATUSES))
     if card.get("status") == "approved" and not card.get("approved_by"):
         p.append("an approved card names who approved it (approved_by) and when (approved_on)")
+    if card.get("family") == "mix":
+        ms = (card.get("params") or {}).get("members") or []
+        if not ms or any(m.get("id") not in mixm.MEMBERS for m in ms):
+            p.append("a mix lists its members, each one of %s" % ", ".join(mixm.MEMBERS))
+        elif abs(sum(float(m.get("weight", 0)) for m in ms) - 1.0) > 1e-6:
+            p.append("a mix's weights add up to 1")
     if (card.get("params") or {}).get("sizing", "1x") not in SIZING:
         p.append("sizing must be one of %s" % ", ".join(SIZING))
     return p
@@ -118,7 +127,7 @@ def validate(card):
 def load_cards(folder=None, only_running=False):
     """The cards in folder; by default the original cards plus the variants (variant_cards/)."""
     out = []
-    folders = [folder] if folder else [CARD_DIR, VARIANT_DIR]
+    folders = [folder] if folder else [CARD_DIR, VARIANT_DIR, MIX_DIR]
     paths = [p for f in folders for p in sorted(glob.glob(os.path.join(f, "*.json")))]
     for path in paths:
         card = core.read_json(path)
@@ -443,9 +452,12 @@ def trade_return(tr, sizing, costs, equity):
     return (gross - cost) / equity
 
 
-def day_result(card, day, bars, history, prev_close, dividend, daily_prev, book, equity, final=True):
-    """{card, date, trades, open, ret, info} for one card on one day."""
+def day_result(card, day, bars, history, prev_close, dividend, daily_prev, book, equity, final=True, mix=None):
+    """{card, date, trades, open, ret, info} for one card on one day. mix: a desk_mix.MixData (mix cards)."""
     fam = card["family"]
+    if fam == "mix":
+        ctx = mix.context(day, bars, history, prev_close, dividend, daily_prev)
+        return mixm.mix_day(card, ctx, sys.modules[__name__], book, equity, final)
     if fam == "noise_band":
         trades, open_pos, info = noise_band_day(card, bars, history, prev_close, dividend, final)
         info = {"checks": info}
@@ -544,13 +556,15 @@ def stats(rets, dates):
 
 class Series(object):
     """Everything the cards need, built day by day from 1-minute bars and daily bars.
-    minute_bars_for(day) -> that day's bars; daily: {iso: {o,h,l,c,div}} (official daily bars)."""
+    minute_bars_for(day) -> that day's bars; daily: {iso: {o,h,l,c,div}} (official daily bars);
+    others: {symbol: function(day) -> bars} for the other symbols a mix needs (SPY, the big five)."""
 
-    def __init__(self, days, minute_bars_for, daily):
+    def __init__(self, days, minute_bars_for, daily, others=None):
         self.days = list(days)
         self.minute_bars_for = minute_bars_for
         self.daily = daily
         self.dkeys = sorted(daily)
+        self.others = others or {}
 
     def context(self, i, history):
         day = self.days[i]
@@ -566,6 +580,7 @@ def run_days(cards, series, book, journal_path=None, state=None, progress=None):
     """Score every card on every day in order. Returns {card: (rets, dates)} and the state."""
     state = {} if state is None else state
     out = {c["id"]: ([], []) for c in cards}
+    mix = mixm.MixData(series, sys.modules[__name__]) if any(c["family"] == "mix" for c in cards) else None
     history = []
     for i, day in enumerate(series.days):
         bars = session_bars(series.minute_bars_for(day), day)
@@ -575,7 +590,7 @@ def run_days(cards, series, book, journal_path=None, state=None, progress=None):
         for c in cards:
             st = state.get(c["id"])
             eq = st["equity"] if st else float(book["start_equity"])
-            res = day_result(c, day, bars, history, prev_close, div, daily_prev, book, eq)
+            res = day_result(c, day, bars, history, prev_close, div, daily_prev, book, eq, mix=mix)
             change = apply(state, res, book)
             if change:
                 res["status_change"] = change
@@ -611,11 +626,12 @@ def score_one_day(cards, series, day, book, state, today_bars=None, final=True):
     prev_close = series.daily[prev[-1]]["c"] if prev else None
     div = (series.daily.get(iso) or {}).get("div", 0.0)
     daily_prev = [series.daily[k] for k in prev[-12:]]
+    mix = mixm.MixData(series, sys.modules[__name__]) if any(c["family"] == "mix" for c in cards) else None
     out = []
     for c in cards:
         st = state.get(c["id"])
         eq = st["equity"] if st else float(book["start_equity"])
-        out.append(day_result(c, day, bars, hist, prev_close, div, daily_prev, book, eq, final))
+        out.append(day_result(c, day, bars, hist, prev_close, div, daily_prev, book, eq, final, mix=mix))
     return out, len(bars)
 
 

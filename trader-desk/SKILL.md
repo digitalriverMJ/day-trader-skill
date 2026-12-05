@@ -130,6 +130,17 @@ go through tickets and his YES like any paper card. Each says which card it vari
 | `v-qqq-mauricio-v1` | QQQ Mauricio version 1: Card 2's entries; every entry gets a 1% stop and a 2% target (2:1); exits only at the stop, the target or the close; a later check may enter again |
 | `v-qqq-o1` | QQQ O1 (shadow only): Card 2's noise band without the VWAP rule; stop 0.24 sigma past the band line, never more than 0.3% from the entry; target 1.5 sigma; exits only at the stop, the target or the close; re-entries allowed, none after 4 losing trades; 1x. Research batches 23 and 24 |
 
+**The shadow mix (`mix_cards/*.json`, Jose said yes on 5 Dec 2026).** `m-qqq-mix-a` runs eight
+lines we already tested in ONE account, each at its own size times a frozen weight: O1 with a 0.25%
+stop cap, the QQQ-vs-SPY divergence follow, Card 40 (VWAP rebound after a weak day), Card 46, the
+5-minute opening breakout on days the big five agree, the MIRROR of "bull/bear day persists", Card 42
+(third-Friday short) and the long after a -2% day. Research batch 40 chose them on 2016-2022 only;
+`desk_mix.py` holds the rules, and `research/compare_mix.py` checks they reproduce the research run.
+Shadow only, no orders. It is scored after the close only (`index eod`), because it needs SPY and the
+five largest stocks (AAPL, GOOGL, MSFT, AMZN, META) from Alpaca and the official daily bar; a member
+whose data is missing is skipped and named in the report, never guessed. `index now` lists it as
+"scored after the close". The weights and members never change during the test.
+
 One instrument (QQQ), long AND short: shorts exist only here, on paper, in shadow. The
 control tells us if Card 2's clock effect is real: if the :00/:30 line stops beating it,
 the backtest edge was luck. Scored on Alpaca full-market 1-minute bars with costs (1 cent

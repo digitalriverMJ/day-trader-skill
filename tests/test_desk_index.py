@@ -47,7 +47,7 @@ class TestIndexCards(unittest.TestCase):
     def test_three_shadow_cards_qqq_only(self):
         self.assertEqual(sorted(CARDS), ["i2-noise-band-qqq", "i2c-noise-band-qqq-control",
                                          "i46-narrow-range-orb-qqq", "i46c-narrow-range-orb-qqq-reentry",
-                                         "v-qqq-mauricio-v1", "v-qqq-o1"])
+                                         "m-qqq-mix-a", "v-qqq-mauricio-v1", "v-qqq-o1"])
         for c in CARDS.values():
             self.assertEqual(c["status"], "draft")          # nothing approved: shadow only
             self.assertEqual(c["symbol"], "QQQ")
@@ -280,6 +280,50 @@ class TestNarrowRange(unittest.TestCase):
         self.assertIn("both", info["skipped"])
 
 
+class TestMix(unittest.TestCase):
+    MIX = "m-qqq-mix-a"
+
+    def ctx(self, day, path, rows, spy=None, big5=None):
+        return {"day": day, "bars": minutes(day, path), "history": [], "prev_close": None, "div": 0.0,
+                "daily_prev": [], "daily_rows": rows, "rsi": [None] * len(rows), "early": False,
+                "spy": spy, "big5": big5 or {}, "oc_hist": []}
+
+    def test_frozen_members_and_weights(self):
+        c = CARDS[self.MIX]
+        self.assertEqual((c["family"], c["role"], c["status"]), ("mix", "shadow_mix", "draft"))
+        self.assertEqual([m["id"] for m in c["params"]["members"]], list(dix.mixm.MEMBERS))
+        self.assertAlmostEqual(sum(m["weight"] for m in c["params"]["members"]), 1.0, places=9)
+        self.assertTrue(dix.validate(dict(c, params={"members": [{"id": "card42", "weight": 0.5}]})))
+        self.assertTrue(dix.validate(dict(c, params={"members": [{"id": "made_up", "weight": 1.0}]})))
+
+    def test_third_friday_short_and_long_after_a_two_percent_drop(self):
+        fri = datetime.date(2026, 10, 16)                       # the third Friday of October 2026
+        rows = [{"date": "x", "o": 100, "h": 101, "l": 99, "c": c, "div": 0.0} for c in (100, 100, 100, 100, 97.9)]
+        rows.append({"date": fri.isoformat(), "o": 98, "h": 99, "l": 97, "c": 98, "div": 0.0})
+        ctx = self.ctx(fri, trend(98, 99), rows)
+        self.assertEqual(dix.mixm.m_card42(ctx, dix)[0]["size"], -1.0)
+        self.assertEqual(dix.mixm.m_m2l(ctx, dix)[0]["size"], 1.0)                  # -2.1% yesterday
+        self.assertEqual(dix.mixm.m_card42(self.ctx(DAY, trend(98, 99), rows), dix), [])   # a Tuesday
+        rows[-2]["c"] = 98.5                                                          # only -1.5%
+        self.assertEqual(dix.mixm.m_m2l(ctx, dix), [])
+
+    def test_bull_bear_mirror_fades_yesterday_at_the_official_prices(self):
+        rows = [{"date": "y", "o": 100, "h": 102, "l": 99.5, "c": 101.8},       # a bull day
+                {"date": DAY.isoformat(), "o": 101, "h": 102, "l": 100, "c": 100.5}]
+        t = dix.mixm.m_bd_mirror(self.ctx(DAY, trend(101, 100.5), rows), dix)[0]
+        self.assertEqual((t["size"], t["entry"], t["exit"]), (-1.0, 101, 100.5))
+        rows[-1]["date"] = None                                                       # today's bar not in
+        self.assertEqual(dix.mixm.m_bd_mirror(self.ctx(DAY, trend(101, 100.5), rows), dix), [])
+
+    def test_costs_like_the_research_engine_and_scored_after_the_close(self):
+        costs = dix.DEFAULT_BOOK["costs"]
+        r = dix.mixm.member_return(100.0, 101.0, -0.2, costs, 100000.0)          # short 200 shares, lost $1 each
+        self.assertAlmostEqual(r, (-200.0 - 2 * 0.70 - 2 * 0.01 * 200) / 100000.0)
+        res = dix.mixm.mix_day(CARDS[self.MIX], self.ctx(DAY, trend(100, 101), []), dix, dix.DEFAULT_BOOK, 1e5,
+                               final=False)
+        self.assertEqual((res["trades"], res["ret"], res["mode"]), ([], 0.0, "shadow"))
+
+
 class TestBook(unittest.TestCase):
     def test_trade_return_with_costs(self):
         tr = {"side": 1, "entry": 100.0, "exit": 101.0}
@@ -359,11 +403,13 @@ class TestCli(unittest.TestCase):
         self.assertIn("SHADOW", text)
         self.assertIn("LONG 10:00", text)
         rows = core.read_jsonl(dix.JOURNAL)
-        self.assertEqual(len(rows), 6)                          # one row per card (4 cards + 2 variants)
+        self.assertEqual(len(rows), 7)                          # one row per card (4 cards + 2 variants + mix)
         self.assertTrue(all(r["mode"] == "shadow" for r in rows))
         rc, text = self.run_cli("eod", "--date", DAY.isoformat(), "--offline", "fx")
         self.assertIn("already scored", text)
-        self.assertEqual(len(core.read_jsonl(dix.JOURNAL)), 6)   # append-only, never twice
+        self.assertEqual(len(core.read_jsonl(dix.JOURNAL)), 7)   # append-only, never twice
+        mix = [r for r in rows if r["card"] == "m-qqq-mix-a"][0]
+        self.assertTrue(any("SPY" in x for x in mix["info"]["skipped"]))   # missing data is said, not guessed
         rc, text = self.run_cli("status")
         self.assertIn("too early", text)
         self.assertTrue(os.path.exists(os.path.join("trader", "desk", "reports", "index-2026-10-20.md")))

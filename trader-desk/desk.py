@@ -317,22 +317,42 @@ def cmd_backtest(a, cfg):
 
 # ---------------------------------------------------------------- the index book (QQQ, shadow only)
 
-def _index_series(book, start, end, cache_root, fetch=True, offline=None):
+def _offline_minutes(offline, sym):
+    path = os.path.join(offline, sym + "-index.json")
+    if not os.path.exists(path):
+        return {}, {}
+    doc = core.read_json(path)
+    by = {}
+    for b in doc["minute"]:
+        by.setdefault(core.ny_of_ts(b["t"]).date(), []).append(b)
+    return by, doc.get("daily") or {}
+
+
+def _index_series(book, start, end, cache_root, fetch=True, offline=None, others=()):
+    """others: the extra symbols a mix card needs (SPY, the big five), minute bars only."""
     sym = book["symbol"]
     if offline:
-        doc = core.read_json(os.path.join(offline, sym + "-index.json"))
-        minute, daily = doc["minute"], doc["daily"]
-        by = {}
-        for b in minute:
-            by.setdefault(core.ny_of_ts(b["t"]).date(), []).append(b)
+        by, daily = _offline_minutes(offline, sym)
+        if not by:
+            raise core.DeskError("no %s-index.json in %s" % (sym, offline))
+        extra = {o: _offline_minutes(offline, o)[0] for o in others}
         days = sorted(d for d in by if start <= d <= end)
-        return dix.Series(days, lambda d: by.get(d, []), daily)
+        return dix.Series(days, lambda d: by.get(d, []), daily,
+                          {o: (lambda d, m=m: m.get(d, [])) for o, m in extra.items()})
     cache = data.Cache(cache_root, 60)
     if fetch:
-        data.ensure_history(cache, [sym], start, end)
+        data.ensure_history(cache, [sym] + list(others), start, end)
     daily = data.alpaca_daily(sym, start - datetime.timedelta(days=30), end)
     days = [core.parse_date(k) for k in sorted(daily) if start.isoformat() <= k <= end.isoformat()]
-    return dix.Series(days, lambda d: cache.day(sym, d) or [], daily)
+    return dix.Series(days, lambda d: cache.day(sym, d) or [], daily,
+                      {o: (lambda d, o=o: cache.day(o, d) or []) for o in others})
+
+
+def _mix_needs(cards):
+    """Extra symbols and history (calendar days) the loaded mix cards need, if any."""
+    if any(c["family"] == "mix" for c in cards):
+        return list(dix.mixm.OTHER_SYMBOLS), 130
+    return [], 40
 
 
 def cmd_index(a, cfg):
@@ -377,11 +397,13 @@ def cmd_index(a, cfg):
         core.write_json(state_path, state)
         return 0
     cards = dix.load_cards(a.index_cards, only_running=True)
+    others, lookback = _mix_needs(cards)
     if a.action == "backtest":
         if not (a.start and a.end):
             raise core.DeskError("index backtest needs --start and --end")
         start, end = core.parse_date(a.start), core.parse_date(a.end)
-        series = _index_series(book, start, end, a.cache, a.fetch, a.offline)
+        # a mix warms up inside the window (F1 needs 60 sessions first), as in the research run
+        series = _index_series(book, start, end, a.cache, a.fetch, a.offline, others)
         path = os.path.join(dix.BOOK_DIR, "backtest-%s_%s.jsonl" % (a.start, a.end))
         if os.path.exists(path):
             os.remove(path)
@@ -398,7 +420,7 @@ def cmd_index(a, cfg):
         out("Simulated results on past data. Many variants have been tried: luck alone can reach t near 3.")
         return 0
     day = journal.iso_day(a.date)
-    start = day - datetime.timedelta(days=40)
+    start = day - datetime.timedelta(days=lookback if a.action == "eod" else 40)
     if a.action == "now":
         series = _index_series(book, start, day - datetime.timedelta(days=1), a.cache, not a.offline, a.offline)
         series.days = [d for d in series.days if d < day]
@@ -412,7 +434,7 @@ def cmd_index(a, cfg):
                                                     pos["entry"])) if pos else "flat", len(r["trades"]), r["ret"] * 100))
         return 0
     if a.action == "eod":
-        series = _index_series(book, start, day, a.cache, not a.offline, a.offline)
+        series = _index_series(book, start, day, a.cache, not a.offline, a.offline, others)
         if day not in series.days:
             out("No %s session in the data for %s (closed day, or the data is not out yet)." % (book["symbol"], day))
             return 0

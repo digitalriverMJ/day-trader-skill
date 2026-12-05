@@ -32,6 +32,7 @@ trader-broker, where Jose's YES is still required.
 
 import argparse
 import datetime
+import json
 import os
 import sys
 import time
@@ -45,6 +46,7 @@ import desk_strategies as strat  # noqa: E402
 import desk_backtest as bt  # noqa: E402
 import desk_index as dix  # noqa: E402
 import desk_learn as learn  # noqa: E402
+import desk_guard as guard  # noqa: E402
 import desk_paper as paper  # noqa: E402
 
 
@@ -665,6 +667,42 @@ def cmd_learn(a, cfg):
     return 0
 
 
+def cmd_guard(a, cfg):
+    """Jose's YES bound to the exact ticket, the approval log and the HALT file (approved 5 Dec 2026)."""
+    if a.action == "status":
+        h = guard.halted()
+        out("HALTED since %s: %s. No new entry tickets; exits and flattening still work." % (h.get("at"), h.get("reason"))
+            if h else "Not halted.")
+        ok, n = guard.verify_chain()
+        out("Approval log: %s (%d records)." % ("intact" if ok else "BROKEN at line %d" % n, n if ok else 0))
+        return 0 if ok else 1
+    if a.action == "halt":
+        h = guard.halt(a.reason)
+        out("HALTED at %s: %s. No new entry tickets until Jose lifts it (desk.py guard resume --words ...)."
+            % (h["at"], h["reason"]))
+        return 0
+    if a.action == "resume":
+        out("HALT lifted on Jose's words %r." % a.words if guard.resume(a.words) else "The desk was not halted.")
+        return 0
+    if a.action == "verify":
+        ok, n = guard.verify_chain()
+        out("Approval log intact: %d records." % n if ok else "Approval log BROKEN at line %d: tell Jose." % n)
+        return 0 if ok else 1
+    order = json.loads(a.order)
+    snap = {"price": a.price, "position": a.position, "cash": a.cash}
+    if a.action == "yes":
+        r = guard.record_yes(order, snap, a.yes, card=a.card or "")
+        out("Recorded Jose's YES (#%d) to ticket %s... (%s). Before sending, run: desk.py guard check with the same "
+            "ticket and a fresh price and position." % (r["seq"], r["ticket_sha256"][:12], "opening" if r["opening"] else "closing"))
+        return 0
+    ok, reasons, rec = guard.check_send(order, snap)
+    if ok:
+        out("OK to send: this exact ticket has Jose's YES (#%d at %s)." % (rec["seq"], rec["at"]))
+        return 0
+    out("DO NOT SEND. Ask Jose again: " + "; ".join(reasons))
+    return 3
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="trader-desk: the strategy desk (shadow picks, journal, robot).")
     ap.add_argument("--config", help="desk config (default trader/desk/config.json over desk.example.json)")
@@ -771,6 +809,16 @@ def main(argv=None):
     p.add_argument("--offline", metavar="DIR")
     p.add_argument("--source", choices=["yahoo", "alpaca"], default="alpaca")
     p.add_argument("--json", action="store_true")
+    p = sub.add_parser("guard", help="YES bound to the exact ticket, approval log, HALT file")
+    p.add_argument("action", choices=["status", "halt", "resume", "verify", "yes", "check"])
+    p.add_argument("--reason", help="halt: why")
+    p.add_argument("--words", help="resume: Jose's own words, quoted")
+    p.add_argument("--order", help='yes/check: the ticket as JSON (Alpaca place_stock_order fields)')
+    p.add_argument("--price", type=float, help="yes/check: the price now")
+    p.add_argument("--position", type=float, default=0.0, help="yes/check: shares held now (short negative)")
+    p.add_argument("--cash", type=float, help="yes/check: cash now")
+    p.add_argument("--yes", help="yes: Jose's own words, quoted")
+    p.add_argument("--card")
     a = ap.parse_args(argv)
     if not a.cmd:
         ap.print_help()
@@ -780,7 +828,11 @@ def main(argv=None):
           "choose": cmd_choose, "hand": cmd_hand, "fill": cmd_fill, "risk": cmd_risk, "kill": cmd_kill,
           "eod": cmd_eod, "stats": cmd_stats, "clear-flag": cmd_clear, "fetch": cmd_fetch,
           "backtest": cmd_backtest, "index": cmd_index, "mix": cmd_mix, "learn": cmd_learn,
-          "paper": cmd_paper}[a.cmd]
+          "paper": cmd_paper, "guard": cmd_guard}[a.cmd]
+    h = guard.halted() if a.cmd in ("index", "paper", "mix", "hand", "choose") else None
+    if h:
+        out("*** DESK HALTED since %s: %s. Show NO new entry tickets; exits and flattening only. ***"
+            % (h.get("at"), h.get("reason")))
     try:
         return fn(a, cfg) or 0
     except core.DeskError as e:

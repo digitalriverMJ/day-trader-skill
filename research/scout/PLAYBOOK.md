@@ -38,7 +38,11 @@ Fits (only these):
    `research/permutation_test.py`: the line's mean daily return must beat at least 95% of 200 or more
    copies of the same days with the order of the 1-minute bars scrambled inside each day (p <= 0.05).
    G5 runs only for a line that passed the other gates, on a weekend or overnight, never in market
-   hours. Passing ideas are only PROPOSED to Jose.
+   hours. G6 (from 5 Dec 2026, Jose's yes): the cost stress, `research/cost_stress.py`: still positive
+   at 2x commission with 2 cents slippage, and the break-even slippage is reported (under 2 cents =
+   fragile). Passing ideas are only PROPOSED to Jose, and every proposal has three short parts:
+   what the line does, what would prove it wrong (the one result or market change that would make
+   us drop it), and what is unknown (data we lack is written as unknown, never guessed).
 5. Report to Jose in at most 10 short lines: the slot, what was found, what was tested and the
    verdict, what is next. Numbers go in the chat and local reports, never into git.
 

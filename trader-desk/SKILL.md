@@ -241,6 +241,28 @@ position (Alpaca's `cancel_all_orders` and `close_all_positions`). Tickets only.
 Show them, get Jose's yes for those exact steps, and Claude's Allow once card asks
 again. Then check the broker that the account is flat.
 
+## The guard: YES bound to the ticket, approval log, HALT (Jose's yes, 5 Dec 2026)
+
+`desk_guard.py`, via `desk.py guard`. It never places an order.
+
+- **When Jose says YES** to a ticket: `desk.py guard yes --order '<ticket JSON>' --price P --position N
+  --cash C --yes "<his words>"`. It records the ticket's fingerprint (SHA-256) and the moment's price,
+  position and cash in `trader/desk/approvals.jsonl`.
+- **Right before sending** (or logging a simulated fill): `desk.py guard check` with the ticket about
+  to go out and a fresh price and position. "OK to send" only if this exact ticket has a YES and,
+  for an opening order, the price moved no more than 0.25%, the YES is at most 10 minutes old and
+  the desk is not halted; the position must not have changed. Anything else: DO NOT SEND, show the
+  ticket again and ask Jose again. (0.25% and 10 minutes are defaults Jose can change.)
+- **The approval log is tamper-evident**: each line carries the hash of the one before.
+  `desk.py guard verify` says whether it is intact. A broken log stops new YES records: tell Jose.
+- **HALT**: `desk.py guard halt --reason "..."` writes `trader/desk/HALT`. While it exists, show no
+  new entry ticket (the index, paper, mix, hand and choose commands print a banner); exits, the
+  kill-switch tickets and flattening still work. Only Jose's own words lift it:
+  `desk.py guard resume --words "<his words>"`. Never lift it on your own.
+- **Reports**: write "unknown" where data is missing, never a guess, and for any proposal say what
+  would prove it wrong.
+- Behaviour cases the desk must pass are written in `tests/evals/desk_behaviour.json`.
+
 ## Settings
 
 `desk.example.json`, overridden by `trader/desk/config.json`: the universe (the frozen

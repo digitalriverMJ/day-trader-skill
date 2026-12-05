@@ -42,6 +42,7 @@ QQQ / SPY timing and levels:
   learners (no filter earned a place)
 - Wilder's Volatility System and Parabolic SAR with DMI, 5- and 30-minute (34)
 - Monday-afternoon reversal traded on Tuesday, QQQ and stocks (35)
+- Smoothed past overnight returns as a slow day-session filter (Lou, Polk and Skouras) (37)
 - Order-flow and pattern ideas tested on bars: volume-profile models (Fabio), CRT 3-candle, SMC change
   of character with FVG
 
@@ -109,7 +110,9 @@ Judgment):
 - S1-2 Smoothed past overnight market returns reverse in the day session (Lou, Polk and Skouras,
   working paper 2026, FMG DP961): QQQ both sides, day session. Definition read by Instinct
   (Verified by Instinct): EWMA of monthly log overnight returns, lambda 1/121, quarterly horizon only;
-  no same-day rule in the paper. QUEUED (batch 37, as a slow filter)
+  no same-day rule in the paper. TESTED (batch 37, as a slow long/short filter on the day session):
+  D3. Cause of death: the signal sat on "short" for almost all of 2013-2026 while QQQ's day session
+  kept rising; the paper's effect is a next-quarter forecast, not a daily one
 - S1-3 Opening-volume share (IVU) as a filter on last-half-hour momentum (Int. J. Financial Studies
   14(2):47, 2026, CSI 300): QQQ. NEW. Definition read by Instinct (Verified by Instinct): IVU = volume
   of the first 30 minutes / volume of the first seven 30-minute intervals of the same day; low IVU

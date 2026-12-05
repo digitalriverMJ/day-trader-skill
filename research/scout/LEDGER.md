@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **1** (academic papers). Runs so far: 0.
+Next slot of the rotation: **2** (free old books). Runs so far: 1.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -63,9 +63,14 @@ Stocks (long only, no-hindsight list unless noted):
   1978; Bollinger's methods pages; Crabel, Williams, Raschke and Connors, Fisher, Velez, Haggerty,
   Brooks, Shannon, Aziz (summaries); the academic record on technical rules after costs
 - MIT 18.S096 (Fall 2013) lecture summaries from Instinct: math background, no entry rules
+- Scout run 1 (slot 1, 5 Dec 2026): web search of intraday return-predictability papers 2022-2026
+  (momentum, auctions, overnight vs day, 0DTE, time of day, macro release days, factor zoo, opening
+  volume, Rule 201, Monday effects, off-exchange flow); hosts seen: RePEc/IDEAS, MDPI, FMG/LSE, AFA,
+  OFR, NY Fed. No full text read (www3.nd.edu, fmg.ac.uk and personal.lse.ac.uk refused here)
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
-substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com.
+substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
+www3.nd.edu, fmg.ac.uk, personal.lse.ac.uk; alphaarchitect.com did not resolve.
 
 ## Candidate queue (NEW unless marked)
 
@@ -92,3 +97,30 @@ From the MIT 18.S096 lectures (Judgment: our own translations; the course gives 
   30 minutes (lecture 9's subordinated "volume time")
 - Kelly / half-Kelly sizing for the live account (sizing, not an entry; for Jose and Major later)
 - Kalman-filtered trend (lecture 12) as a QQQ trend signal (expect the same fate as moving averages)
+
+From scout run 1 (slot 1, academic papers; sources Reported from abstracts and snippets, our rules
+Judgment):
+- S1-1 Monday-afternoon reversal (Pigorsch and Schaefer, Finance Research Letters 2024; Ulku and
+  Andonov, Quantitative Finance 2016): QQQ both sides and stocks long on Tuesday. QUEUED (batch 35)
+- S1-2 Smoothed past overnight market returns reverse in the day session (Lou, Polk and Skouras,
+  working paper 2026, FMG DP961): QQQ both sides, 10:00 to close. NEW; the smoothing method and
+  window were not found: ask Instinct to read the paper before the rules are written
+- S1-3 Opening-volume share (IVU) as a filter on last-half-hour momentum (Int. J. Financial Studies
+  2026, China): QQQ. NEW (the IVU denominator was not found)
+- S1-4 Lunch hour on quiet days, and post-Fed days, predicting the last 30 minutes (Zhang and Hua,
+  Risks 2024): QQQ. NEW (signs and the quiet-day definition were not found)
+- S1-5 Buy after a Rule 201 short-sale circuit breaker trigger at -10% (Barardehi, Bird, Karolyi and
+  Ruchti, Management Science 2025): stocks long. NEW (count triggers in large caps first)
+- S1-6 ISM pre-announcement drift, the 09:30-09:54 leg (Hu, Pan, Wang and Zhu, Journal of Financial
+  Economics; year not confirmed): QQQ long. NEEDS DATA (a list of ISM release dates; minor)
+- S1-7 Last-half-hour momentum only on days with "discrete" information (Li, Sakkas and Urquhart,
+  Journal of Financial Markets 2022): QQQ. NEW (filter variant of batch 1 A)
+- S1-8 Factor-zoo intraday market timing (Aleti, Bollerslev and Siggaard, Management Science 2025).
+  NEEDS DATA (intraday factor returns for the whole cross-section)
+- S1-9 Option order imbalance in the first 10 minutes (Kang, Kang and Lee, Journal of Futures
+  Markets 2022). NEEDS DATA (signed intraday index-option trades)
+- S1-10 Off-exchange order-flow reversal after the opening auction (AFA-hosted paper, title not
+  found): stocks long. NEEDS DATA (daily off-exchange buy/sell imbalance by stock)
+Skipped as already tested: end-of-day reversal (Card 28), Haendler et al. 2025 periodicity (half-hour
+seasonality), Baule, Schlie and Zhou 2025 (residual and shock reversal), Iwanaga and Sakemoto (Card 27),
+Barbon, Zarattini and Aziz (Card 2). Out of scope: overnight-drift holds and multi-day holds.

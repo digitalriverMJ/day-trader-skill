@@ -116,7 +116,7 @@ Approved by Jose on 3 Dec 2026 as a shadow forward test. `index_cards/*.json`:
 | card | what it is | role |
 | --- | --- | --- |
 | `i2-noise-band-qqq` | Library Card 2: noise band + VWAP, checks at :00 and :30 from 10:00 | candidate |
-| `i2c-noise-band-qqq-control` | the same rule with checks at :15 and :45 | control |
+| `i2c-noise-band-qqq-control` | the same rule with checks at :15 and :45 (paper from 7 Dec 2026, Jose's YES on every order) | control |
 | `i46-narrow-range-orb-qqq` | Library Card 46: narrow-range day, opening band breakout, 1R trailing stop | candidate |
 | `i46c-narrow-range-orb-qqq-reentry` | Card 46 with re-entries before 10:30 after a stop | candidate |
 
@@ -128,7 +128,7 @@ go through tickets and his YES like any paper card. Each says which card it vari
 | variant | what it is |
 | --- | --- |
 | `v-qqq-mauricio-v1` | QQQ Mauricio version 1: Card 2's entries; every entry gets a 1% stop and a 2% target (2:1); exits only at the stop, the target or the close; a later check may enter again |
-| `v-qqq-o1` | QQQ O1 (shadow only): Card 2's noise band without the VWAP rule; stop 0.24 sigma past the band line, never more than 0.3% from the entry; target 1.5 sigma; exits only at the stop, the target or the close; re-entries allowed, none after 4 losing trades; 1x. Research batches 23 and 24 |
+| `v-qqq-o1` | QQQ O1 (paper from 7 Dec 2026, Jose's YES on every order): Card 2's noise band without the VWAP rule; stop 0.24 sigma past the band line, never more than 0.3% from the entry; target 1.5 sigma; exits only at the stop, the target or the close; re-entries allowed, none after 4 losing trades; 1x. Research batches 23 and 24 |
 
 **The shadow mix (`mix_cards/*.json`, Jose said yes on 5 Dec 2026).** `m-qqq-mix-a` runs eight
 lines we already tested in ONE account, each at its own size times a frozen weight: O1 with a 0.25%

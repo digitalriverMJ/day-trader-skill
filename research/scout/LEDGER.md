@@ -107,12 +107,17 @@ Judgment):
   no reliable Tuesday reversal after 2023, and the paper's afternoon-versus-morning split did not
   show in our data
 - S1-2 Smoothed past overnight market returns reverse in the day session (Lou, Polk and Skouras,
-  working paper 2026, FMG DP961): QQQ both sides, 10:00 to close. NEW; the smoothing method and
-  window were not found: ask Instinct to read the paper before the rules are written
+  working paper 2026, FMG DP961): QQQ both sides, day session. Definition read by Instinct
+  (Verified by Instinct): EWMA of monthly log overnight returns, lambda 1/121, quarterly horizon only;
+  no same-day rule in the paper. QUEUED (batch 37, as a slow filter)
 - S1-3 Opening-volume share (IVU) as a filter on last-half-hour momentum (Int. J. Financial Studies
-  2026, China): QQQ. NEW (the IVU denominator was not found)
-- S1-4 Lunch hour on quiet days, and post-Fed days, predicting the last 30 minutes (Zhang and Hua,
-  Risks 2024): QQQ. NEW (signs and the quiet-day definition were not found)
+  14(2):47, 2026, CSI 300): QQQ. NEW. Definition read by Instinct (Verified by Instinct): IVU = volume
+  of the first 30 minutes / volume of the first seven 30-minute intervals of the same day; low IVU
+  means stronger last-half-hour momentum
+- S1-4 Pre-lunch return predicting the last 30 minutes on "boring" days, and post-Fed days (Zhang and
+  Hua, Risks 12(11):180, 2024): QQQ. NEW. Read by Instinct (Verified by Instinct): positive momentum;
+  a boring day has a previous overnight return below the median (full-sample median in the paper: we
+  would use an expanding median); the exact pre-lunch window is not yet pinned down
 - S1-5 Buy after a Rule 201 short-sale circuit breaker trigger at -10% (Barardehi, Bird, Karolyi and
   Ruchti, Management Science 2025): stocks long. NEW (count triggers in large caps first)
 - S1-6 ISM pre-announcement drift, the 09:30-09:54 leg (Hu, Pan, Wang and Zhu, Journal of Financial

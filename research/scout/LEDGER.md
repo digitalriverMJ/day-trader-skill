@@ -41,6 +41,7 @@ QQQ / SPY timing and levels:
 - Filters on Cards 2/46: VIX (1), 200/50-day trend (3), 12 pre-entry conditions, walk-forward
   learners (no filter earned a place)
 - Wilder's Volatility System and Parabolic SAR with DMI, 5- and 30-minute (34)
+- Monday-afternoon reversal traded on Tuesday, QQQ and stocks (35)
 - Order-flow and pattern ideas tested on bars: volume-profile models (Fabio), CRT 3-candle, SMC change
   of character with FVG
 
@@ -101,7 +102,10 @@ From the MIT 18.S096 lectures (Judgment: our own translations; the course gives 
 From scout run 1 (slot 1, academic papers; sources Reported from abstracts and snippets, our rules
 Judgment):
 - S1-1 Monday-afternoon reversal (Pigorsch and Schaefer, Finance Research Letters 2024; Ulku and
-  Andonov, Quantitative Finance 2016): QQQ both sides and stocks long on Tuesday. QUEUED (batch 35)
+  Andonov, Quantitative Finance 2016): QQQ both sides and stocks long on Tuesday. TESTED (batch 35):
+  QQQ D2 weak (2023+ negative), 13 stocks D2 weak (negative at 2 cents), top-100 D3. Cause of death:
+  no reliable Tuesday reversal after 2023, and the paper's afternoon-versus-morning split did not
+  show in our data
 - S1-2 Smoothed past overnight market returns reverse in the day session (Lou, Polk and Skouras,
   working paper 2026, FMG DP961): QQQ both sides, 10:00 to close. NEW; the smoothing method and
   window were not found: ask Instinct to read the paper before the rules are written

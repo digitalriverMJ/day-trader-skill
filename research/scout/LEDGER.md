@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **3** (practitioner sites). Runs so far: 2.
+Next slot of the rotation: **4**. Runs so far: 3.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -84,6 +84,13 @@ Stocks (long only, no-hindsight list unless noted):
   Scribner Browne, C. W. Morgan, Watts; Gutenberg: Butler 1922, Harper 1926, Brandenburg 1901. Not
   read: The Ticker 1916-1918, late 1920-1924, 1926-1927, 1928-1930 issues. archive.org page images
   and download links are refused here (only /stream/ text works), so 1911 fractions are OCR uncertain
+
+- Scout run 3 (slot 3, 5 Dec 2026): web search snippets of Quantified Strategies (site, Substack, X
+  thread), CXO Advisory, QuantRocket, Price Action Lab, Robot Wealth, TradingMarkets/Connors,
+  Quantocracy, Jonathan Kinlay, QuantConnect forum, layquant, backtest.substack, Wealth-Lab. Page reads
+  refused here (host did not resolve): quantifiedstrategies.com, robotwealth.com, quantconnect.com. Not
+  reached: QuantStart, Allocate Smartly, CSS Analytics, Hanno, Return Sources, Relative Value Arb,
+  Factor Research
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -199,11 +206,37 @@ scalp (gap fade), Wyckoff's hourly cycle (queue #3), last-15-minute tight stops 
 open after bad news (gap fade, fade extreme drops). Out of scope: "A Successful Scalper" (overnight).
 Humphrey Neill 1931: not public domain until January 2027.
 
+From scout run 3 (slot 3, practitioner sites, 5 Dec 2026). Rules come from search snippets only (no
+page could be read here), so each needs a page read before it is coded:
+- P3-1 QQQ morning gap failure short (Quantified Strategies, x.com/QuantifiedStrat thread and
+  quantifiedstrategies.substack.com/p/gap-trading-strategies): prior day up, open 0.20% or more above
+  yesterday's close, bearish 09:35 bar; at 10:00 the close is at or below the open and within 0.20% of
+  yesterday's close; short the next bar. Exit not seen (sister rules exit at the close). NEW (waits for
+  a failed gap, unlike the batch 1 gap fade and Card 45)
+- P3-2 QQQ strong trend day after a weak session (same thread): prior close-to-close -0.30% or worse,
+  gap +0.50% or more; at 15:00 price 0.50% or more above the open and in the top 30% of the day's range;
+  buy the next 5-minute bar, exit at the close. NEW filters on the tested late-day momentum (batches 1,
+  11); few trades expected
+- P3-3 QQQ late reversal short (same thread and .../p/mean-reversion-trading-strategies): prior day up,
+  gap 0.20% or more, cover after 12:55. Entry signal not seen. NEEDS DATA (the page)
+- P3-4 First-hour high/low touch fade (CXO Advisory 2023, cxoadvisory.com/technical-trading/use-first-
+  hour-high-low-to-guide-spy-rest-of-day-trading): from 10:31 short a touch of the first-hour high or
+  buy a touch of its low, close at 16:00. NEW (first-touch fade, not Card 38 or Card 45); batch 44
+  argues against it
+- P3-5 Gap down of 0.20 x ATR(20) or more: buy the open, sell 60 minutes later, variant with yesterday's
+  RSI(5) above 70 (Quantified Strategies, NQ futures, .../p/day-trading-strategies). Mostly the tested
+  gap fade; only the RSI filter is new. Low priority
+- P3-6 SPY early-afternoon momentum into the close, three conditions at 13:15 (Quantified Strategies,
+  .../p/an-intraday-strategy-with-28-years). Thresholds paywalled. NEEDS DATA (the rules)
+Paywalled, rules unknown: QQQ Oversold Day Reversal, "A Rare Day Trading Strategy for the Short Side"
+(QQQ), QQQ Collapse #13. Seen and skipped as tested: the QQQ VWAP rebound (Card 40), third-Friday short
+(Card 42), three lower hourly bars (batch 21), QuantRocket trend day (leveraged-ETF close), ORB write-ups.
+
 From Jose (5 Dec 2026):
 - Regime switch: follow the trend on wild days, fade on calm days (one rule whose side depends on a
   volatility state known before the entry). NEW. Nearest: the VIX and trend filters on Cards 2 and 46
   (no filter earned a place) and the wild-versus-calm stress test; a side switch is not tested
 - Mirror images of losing QQQ lines and mixes of weak lines: TESTED (batch 40). MIX-A (whole pool,
-  8 members chosen on 2016-2022 only): D1, proposed to Jose as a shadow mix, nothing built. MIX-N (near
+  8 members chosen on 2016-2022 only): D1, built as a desk line (mix_cards/m-qqq-mix-a.json), paper from 8 Dec 2026. MIX-N (near
   misses only, 6 members): D2 near miss, did not beat Card 2 alone. Mirrors: one was chosen and the
   mixes without mirrors did better after 2022, so reversing added nothing here

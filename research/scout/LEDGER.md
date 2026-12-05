@@ -309,6 +309,21 @@ Seen and skipped: Nikkei VWAP slope (TradingView), BOJ ETF morning-drop rebound 
 S2-5), DAX/CAC/Taiwan ORBs, stock3 paywalled DAX rules, Bank Nifty gap fade, China last hour (18),
 Supertrend and EMA crossovers.
 
+From Oxford Strat (5 Dec 2026; Jose asked; public test pages at oxfordstrat.com/trading-strategies/, 98
+graded: none A, 5 B; all daily bars on 42 futures since 1980, multi-day holds, charts before costs):
+- OX-1 Card 46 with a price-channel filter ("ORBP with Price Channel Filter", graded C there): Card 46's
+  stretch bands, but take the long only if price is also above the prior N-day high and the short only
+  if below the prior N-day low (N chosen on 2016-2022 only). NEW filter; a separate variant, Card 46
+  stays unchanged
+- OX-2 Stretch breakout after wide-range days ("Volatility Clustering Part 3", oxfordstrat.com/data/
+  volatility-clustering-3/, ungraded data study): the opposite of Card 46's narrow-range gate; same-day
+  QQQ, out at the close. NEW (card46_preconditions.py only looked inside Card 46's own trades)
+- OX-3 Smash Day, same-day QQQ (Larry Williams; "Smash Day Pattern Type B", graded B there): after a
+  day that closes below the prior day's low, buy stop one tick above yesterday's high, out at the
+  close; mirror short after a close above the prior day's high (index card, so shorts allowed). NEW
+Seen and skipped: Gap Pattern Type A and Ross Hook (graded B, but multi-day holds; no same-day port),
+ORB exits, weekly ORB, ORBP counter-trend and Friday momentum (graded D); members' pages locked.
+
 From Jose (5 Dec 2026):
 - Regime switch: follow the trend on wild days, fade on calm days (one rule whose side depends on a
   volatility state known before the entry). NEW. Nearest: the VIX and trend filters on Cards 2 and 46

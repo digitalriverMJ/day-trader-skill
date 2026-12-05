@@ -43,6 +43,7 @@ QQQ / SPY timing and levels:
 - Wilder's Volatility System and Parabolic SAR with DMI, 5- and 30-minute (34)
 - Monday-afternoon reversal traded on Tuesday, QQQ and stocks (35)
 - Smoothed past overnight returns as a slow day-session filter (Lou, Polk and Skouras) (37)
+- Buying after the Rule 201 short-sale circuit breaker (-10% from the prior close) (36)
 - Order-flow and pattern ideas tested on bars: volume-profile models (Fabio), CRT 3-candle, SMC change
   of character with FVG
 
@@ -122,7 +123,10 @@ Judgment):
   a boring day has a previous overnight return below the median (full-sample median in the paper: we
   would use an expanding median); the exact pre-lunch window is not yet pinned down
 - S1-5 Buy after a Rule 201 short-sale circuit breaker trigger at -10% (Barardehi, Bird, Karolyi and
-  Ruchti, Management Science 2025): stocks long. NEW (count triggers in large caps first)
+  Ruchti, Management Science 2025): stocks long. TESTED (batch 36): D3. Cause of death: on the top-100
+  list a stock that has fallen 10% keeps falling into the close (mostly the morning triggers), no
+  better than buying at -8%, and far worse than a random stock bought at the same moment; on the 13
+  mega caps it was small and weak
 - S1-6 ISM pre-announcement drift, the 09:30-09:54 leg (Hu, Pan, Wang and Zhu, Journal of Financial
   Economics; year not confirmed): QQQ long. NEEDS DATA (a list of ISM release dates; minor)
 - S1-7 Last-half-hour momentum only on days with "discrete" information (Li, Sakkas and Urquhart,

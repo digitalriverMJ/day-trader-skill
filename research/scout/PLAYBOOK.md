@@ -34,7 +34,11 @@ Fits (only these):
    rules, gates, controls and decision rules into `research/run_batchNN.py` and commit them BEFORE
    the first run (as every batch so far). Gates: costs $0.0035 a share + 1 cent each side (also
    2 cents); t >= 3 over the full period; 2023+ positive with t >= 2; beats its control; does not
-   fail on SPY (stocks: on the other stock list). Passing ideas are only PROPOSED to Jose.
+   fail on SPY (stocks: on the other stock list); G5 (from 5 Dec 2026, Jose's yes): the shuffle test,
+   `research/permutation_test.py`: the line's mean daily return must beat at least 95% of 200 or more
+   copies of the same days with the order of the 1-minute bars scrambled inside each day (p <= 0.05).
+   G5 runs only for a line that passed the other gates, on a weekend or overnight, never in market
+   hours. Passing ideas are only PROPOSED to Jose.
 5. Report to Jose in at most 10 short lines: the slot, what was found, what was tested and the
    verdict, what is next. Numbers go in the chat and local reports, never into git.
 

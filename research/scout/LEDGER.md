@@ -346,6 +346,14 @@ From Jose (5 Dec 2026):
 - Camarilla breakout on 5-minute closes (CAM5): the bar-size audit (5 Dec 2026) found batch 19's P4b
   used 1-minute closes where the source's ES test used 5-minute bars. TESTED (batch 48): D2 near miss,
   t well below 3 and weaker than the 1-minute version; the original failure was not a bar-size mistake
+- Overnight drift on NQ futures (Instagram reel, NinjaTrader "Pure Overnight Drift", 5 Dec 2026): long
+  at the 17:00 Central reopen, out at 03:00 Central, every night or only after a red day; the creator's
+  own backtest (Reported). Academic support: Boyarchenko, Larsen and Whelan, "The Overnight Drift" (New
+  York Fed staff report). OUT OF SCOPE (holds overnight; futures). Information run only, not gated
+  (5 Dec 2026, QQQ and SPY daily, close to next open, our costs): the overnight effect shows up and beats
+  the day session, but below our t bar; the red-day filter did not keep most of the gain as claimed, and
+  2022 was not positive on QQQ. Put on the agenda for Jose and Major as a possible later rule change
+  (overnight holds), not for the current test
 - Mirror images of losing QQQ lines and mixes of weak lines: TESTED (batch 40). MIX-A (whole pool,
   8 members chosen on 2016-2022 only): D1, built as a desk line (mix_cards/m-qqq-mix-a.json), paper from 8 Dec 2026. MIX-N (near
   misses only, 6 members): D2 near miss, did not beat Card 2 alone. Mirrors: one was chosen and the

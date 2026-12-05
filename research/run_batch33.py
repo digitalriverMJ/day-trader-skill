@@ -51,6 +51,11 @@ Decision rules:
  D2  A1 positive at 1 cent but missing a gate: near miss, recorded, not proposed.
  D3  A1 not positive at 1 cent, or below either control per trade: failed, kept with its cause.
  Counts as one idea in the tally.
+
+POST-HOC NOTE (written after the first run; no rule changed): control C2 is NOT a valid control. Its
+stock-days are the days on which A1 triggered, and A1 often triggers after 10:00, so choosing them uses
+price action from later in the day (hindsight). Its large result cannot be traded. C3 (every eligible
+window day, bought at 10:00) is the clean baseline.
 """
 import collections
 import json

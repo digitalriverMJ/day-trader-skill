@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **5**. Runs so far: 4.
+Next slot of the rotation: **6**. Runs so far: 5.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -98,6 +98,13 @@ Stocks (long only, no-hindsight list unless noted):
   range, intraday reversal/seasonality/anomaly, crabel, raschke, red to green, power hour, last 30
   minutes, first hour, lead lag, day trading rules); about 35 repos read (README and rule files only).
   Refused here: github.com/topics pages and GitHub code search (needs sign-in)
+
+- Scout run 5 (slot 5, 5 Dec 2026): web search snippets of Japanese (Osaka U., Nihon U., NDL, kabu.com,
+  matsui, monex, Hitotsubashi), Chinese (TEDE, SJTU, CFRI, RePEc), Taiwanese (NTU, NCCU, NYCU, NCKU,
+  TKU theses, wantgoo, histock, cnyes), Indian (marketcalls, Angel One, Kotak, Groww, TradingQnA,
+  QuantInsti, IIMA, MPRA), Brazilian (Awake Trader, InfoMoney, Toro, UFMG), German (kagels-trading,
+  stock3, lynxbroker, Unger), French (ProRealCode, Boursorama) and Spanish (Estrategias de Inversion,
+  university repositories) sources. Refused here: awaketrader.com, jstage.jst.go.jp
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -276,6 +283,31 @@ run):
 Skipped as tested: opening-volume ORB filter (LudwigJMarx/quant-research), NVDA-QQQ spread z-score
 (residual reversal), ORB variants, Lean gap fade, lunch break and leveraged-ETF close, about 15 Card 2
 replications, QuantRocket first-last.
+
+From scout run 5 (slot 5, other markets and languages, 5 Dec 2026). Search snippets only (no page could
+be read here), so each needs a page read before it is coded:
+- S5-1 Fade yesterday's afternoon (Xiang, Luo and Yu, Technological and Economic Development of Economy
+  31(4), 2025, doi 10.3846/tede.2025.22634; CSI 300 ETF): today's last-three-hour return reverses
+  yesterday's same window (also last 2 hours and last hour); stronger on volatile, high-volume days.
+  QQQ port: at 13:00 (or about 11:40, the proportional window) take the side opposite to yesterday's
+  same window, out at the close. NEW (the ledger has same-window persistence, not a reversal)
+- S5-2 First-30 to last-30 momentum only on Fridays and after long holidays (Osaka University
+  discussion paper 2311, TOPIX): NEW filter on the tested momentum (batches 1, 11)
+- S5-3 Long-only first-half-hour momentum with a volume and gap gate (NTU master's thesis 2019,
+  tdr.lib.ntu.edu.tw/handle/123456789/21539, TAIEX futures): buy at 15:30 to the close when the first
+  30 minutes are up, their volume is above the 20-day median and the gap is positive. Partly NEW
+- S5-4 Open equals low, large stocks long (Indian practitioner sites, angelone.in, tradingqna.com):
+  buy a break of the prior-day high while the day's open is still its low, stop at the day low. NEW
+  combination next to Card 39 and Card 36
+- S5-5 Full-gap 15-minute ORB (marketcalls.in, Bank Nifty): trade only when the open is outside
+  yesterday's range; exit 15 minutes before the close or after 2 hours. Low novelty (Card 37)
+- S5-6 Setup 9.1, the EMA(9) turn (Brazil, awaketrader.com, after Larry Williams): enter on a break of
+  the bar that turns the EMA(9), stop at its other end; exit not seen. NEW, low priority
+- S5-7 Fade the bar before the B3 cash open (lilys.ai summary of a Portuguese video): weak port, needs
+  pre-market bars or becomes the inverse of Card 36. NEEDS DATA
+Seen and skipped: Nikkei VWAP slope (TradingView), BOJ ETF morning-drop rebound (ended 2024; Card 43,
+S2-5), DAX/CAC/Taiwan ORBs, stock3 paywalled DAX rules, Bank Nifty gap fade, China last hour (18),
+Supertrend and EMA crossovers.
 
 From Jose (5 Dec 2026):
 - Regime switch: follow the trend on wild days, fade on calm days (one rule whose side depends on a

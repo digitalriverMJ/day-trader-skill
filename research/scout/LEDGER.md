@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **4**. Runs so far: 3.
+Next slot of the rotation: **5**. Runs so far: 4.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -91,6 +91,11 @@ Stocks (long only, no-hindsight list unless noted):
   refused here (host did not resolve): quantifiedstrategies.com, robotwealth.com, quantconnect.com. Not
   reached: QuantStart, Allocate Smartly, CSS Analytics, Hanno, Return Sources, Relative Value Arb,
   Factor Research
+
+- Scout run 4 (slot 4, 5 Dec 2026): GitHub repository search (intraday QQQ/SPY, zarattini, opening
+  range, intraday reversal/seasonality/anomaly, crabel, raschke, red to green, power hour, last 30
+  minutes, first hour, lead lag, day trading rules); about 35 repos read (README and rule files only).
+  Refused here: github.com/topics pages and GitHub code search (needs sign-in)
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -231,6 +236,42 @@ page could be read here), so each needs a page read before it is coded:
 Paywalled, rules unknown: QQQ Oversold Day Reversal, "A Rare Day Trading Strategy for the Short Side"
 (QQQ), QQQ Collapse #13. Seen and skipped as tested: the QQQ VWAP rebound (Card 40), third-Friday short
 (Card 42), three lower hourly bars (batch 21), QuantRocket trend day (leveraged-ETF close), ORB write-ups.
+
+From scout run 4 (slot 4, public GitHub repositories, 5 Dec 2026; README and rule files read, no code
+run):
+- P4-1 Big-cap lead-lag catch-up (github.com/AldoEZ/nasdaq100-lead-lag-backtest, configs/strategy.yaml):
+  same-sector pairs by 60-day correlation, leader is the larger company; buy the follower when the
+  leader is above its 15-bar SMA x 1.006 and the follower still below its SMA x 1.002; exit when the
+  leader falls back below its SMA or at the close. NEW (stock-to-stock catch-up); small pair set with
+  the big five
+- P4-2 QQQ 1-minute MACD(12,26,9) histogram turns positive with RSI(14) above 50 and volume above 1.5x
+  its 20-minute average, long only, 10:00-15:00, at most 3 a day; R = max(2 ATR, 0.1% of price), stop
+  -1R, target +1.8R, also out on RSI below 40/45, after 180 minutes or at 15:55
+  (github.com/richard00ai-ui/qqq-intraday-momentum-strategy). NEW as a rule; the repo itself reports
+  every version lost money, so low priority
+- P4-3 15-minute opening-range break, then a limit entry on the pullback to a volume-profile level
+  (VAH long, POC short), stop at the far range edge, target 1R, 09:46-15:40
+  (github.com/dws-data/nas-orb-backtester, docs/NQ_ORB_15m_backtest_analysis_final.md; NQ). NEW entry on
+  the tested ORB; break threshold base and value-area percent not stated
+- P4-4 Opening drive (first 30 minutes at least 0.2x prior-day ATR), then three 15-minute bars inside
+  0.25x ATR, enter on a close beyond the box with the drive, stop at the far side, target 2x, flat at
+  the close (github.com/aprameyak/spy-algo, docs/approaches/trend_pullback.md). Combination of the tested
+  opening drive and quiet-range breakout; low priority
+- P4-5 Morning sell-off capitulation buy: on a weak pre-market, a volume-climax bar at the session low
+  between 09:30 and 11:00, buy when price closes back above that bar, ATR stop and trail, out at 15:55
+  (github.com/a5jiao/chasing-alpha, README; strategy.py not read). Near the tested extreme-drop fade;
+  low priority
+- P4-6 Dual Thrust (github.com/je-suis-tm/quant-trading; QuantConnect Lean VIXDualThrustAlpha): range =
+  max(HH-LC, HC-LL) over 5 days, lines at open +/- 0.5x range, stop and reverse, flat at the close.
+  Range-measure variant of Card 46 (sister of the tested R-Breaker), not a new card
+- P4-7 Silver Bullet sweep reversal (github.com/hindsight-finance/Silver-Bullet-AM-Session, strategy.md).
+  Mostly renamed (Card 45, SMC/FVG, Turtle Soup); NEEDS DATA (09:00 pre-market bars)
+- Lead outside GitHub (snippet only): Momentum Pinball (Raschke and Connors), RSI(3) of the daily change
+  below 30, buy a break of the next day's first-hour high, stop at the first-hour low; a same-day
+  version would be NEW
+Skipped as tested: opening-volume ORB filter (LudwigJMarx/quant-research), NVDA-QQQ spread z-score
+(residual reversal), ORB variants, Lean gap fade, lunch break and leveraged-ETF close, about 15 Card 2
+replications, QuantRocket first-last.
 
 From Jose (5 Dec 2026):
 - Regime switch: follow the trend on wild days, fade on calm days (one rule whose side depends on a

@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **6**. Runs so far: 5.
+Next slot of the rotation: **7**. Runs so far: 6.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -107,6 +107,13 @@ Stocks (long only, no-hindsight list unless noted):
   QuantInsti, IIMA, MPRA), Brazilian (Awake Trader, InfoMoney, Toro, UFMG), German (kagels-trading,
   stock3, lynxbroker, Unger), French (ProRealCode, Boursorama) and Spanish (Estrategias de Inversion,
   university repositories) sources. Refused here: awaketrader.com, jstage.jst.go.jp
+
+- Scout run 6 (slot 6, 5 Dec 2026): web search snippets of futures day-trader material: futures.io /
+  NexusFi, edgeful (blog, help center), nqstats-based scripts, Tradeify and MetroTrade market-profile
+  pages, Kevin Davey, Build Alpha, Tomas Nesnidal, Automated Trading Strategies, Algorithmic Futures,
+  Rogue Quant, Serious Alpha, NinjaTrader blog and forum, Optimus Futures, StoneX, CME Group education,
+  Elite Trader journals. Refused here (host did not resolve): nexusfi.com, edgeful.com, tradeify.co,
+  metrotrade.com, prorealcode.com
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -310,6 +317,29 @@ be read here), so each needs a page read before it is coded:
 Seen and skipped: Nikkei VWAP slope (TradingView), BOJ ETF morning-drop rebound (ended 2024; Card 43,
 S2-5), DAX/CAC/Taiwan ORBs, stock3 paywalled DAX rules, Bank Nifty gap fade, China last hour (18),
 Supertrend and EMA crossovers.
+
+From scout run 6 (slot 6, futures day-trader material, 5 Dec 2026). Search snippets only (no page could
+be opened): every rule Reported, every QQQ translation Judgment.
+- S6-1 First-hour midpoint / 75% pullback (edgeful IB 50 "Mr Zinc" and IB75): after 10:30 a limit entry
+  at the first-hour midpoint (or the 75% level) toward the favoured edge, target that edge, stop at the
+  other edge (or the midpoint). Partly NEW (a pullback entry; Cards 38, 45 and P4-3 are breaks)
+- S6-2 First hour by rejection (edgeful): the side of the first hour formed FIRST predicts which edge
+  breaks first. Stat only, no trade rule. Partly NEW, likely first-hour momentum (batch 18) again
+- S6-3 Afternoon range (edgeful): 14:00-15:00 range, breaks counted 15:00-16:00. No entry rule given.
+  Partly NEW (late-day momentum family)
+- S6-4 Hourly-open sweep and return (nqstats-based TradingView scripts, NQ 1-minute 2013-2025): an hour
+  that opens inside the prior hour's range and sweeps its high or low tends to return to the hour's
+  open; odds by 20-minute bucket. Probabilities only, no trade rule, no costs. NEW. Tested in batch 49
+- S6-5 Market Profile 80% rule (Dalton): open outside yesterday's value area, two 30-minute periods back
+  inside, target the far edge. Published re-tests disagree (a near-base-rate result vs about 62%).
+  Partly NEW (volume-profile models tested, this rule not)
+- S6-6 VIX expected-move channel with first-window bias (TradingView script): targets sized by VIX/15.87.
+  Partly NEW (the bias is Card 36); faithful version NEEDS DATA (VIX or VXN at the open)
+- S6-7 Naked point-of-control magnet (informal ES sampling): weak, low priority
+Seen and skipped: Nesnidal 10-hour Nasdaq breakout (Card 46 family, overnight exit), edgeful opening
+candle and outside days (Card 36, Card 39), Rogue Quant first hour, Fisher ACD (Card 46), SMT divergence
+(batches 21, 22, 31), MNQ volatility-volume-gap classifier (batch 23), order-flow reversals (needs data),
+paywalled systems.
 
 From Oxford Strat (5 Dec 2026; Jose asked; public test pages at oxfordstrat.com/trading-strategies/, 98
 graded: none A, 5 B; all daily bars on 42 futures since 1980, multi-day holds, charts before costs):

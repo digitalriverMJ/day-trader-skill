@@ -429,9 +429,14 @@ def cmd_index(a, cfg):
         out("Index book NOW (%d one-minute bars today, Yahoo, can lag). SHADOW ONLY." % n)
         for r in res:
             pos = r["open"]
+            lv = ""
+            if pos and pos.get("stop") is not None and pos.get("target") is not None:
+                lv = " (stop %.2f, target %.2f)" % (pos["stop"], pos["target"])
             out("  %-30s %s  closed today: %d trade(s) %+.2f%%" % (
-                r["card"], ("%s since %s at %.2f" % ("LONG" if pos["side"] > 0 else "SHORT", core.hm(pos["entry_t"]),
-                                                    pos["entry"])) if pos else "flat", len(r["trades"]), r["ret"] * 100))
+                r["card"], ("%s since %s at %.2f%s" % ("LONG" if pos["side"] > 0 else "SHORT", core.hm(pos["entry_t"]),
+                                                      pos["entry"], lv)) if pos else "flat", len(r["trades"]), r["ret"] * 100))
+            if r.get("info", {}).get("note"):
+                out("  %-30s %s" % ("", r["info"]["note"]))
         return 0
     if a.action == "eod":
         series = _index_series(book, start, day, a.cache, not a.offline, a.offline, others)

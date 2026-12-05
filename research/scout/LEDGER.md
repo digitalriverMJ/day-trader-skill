@@ -53,6 +53,8 @@ QQQ / SPY timing and levels:
 - Strong last hour on a trendless day carries into the next morning (Schabacker 1930) (45)
 - QQQ gap-failure short at 10:00; 15-minute ORB pullback entry at the volume-profile level; big-cap
   lead-lag catch-up on 13 stocks (46)
+- Oxford Strat ports: Card 46 with an N-day price-channel filter, stretch breakout after wide-range
+  days, Larry Williams' Smash Day same day on QQQ (47)
 - Order-flow and pattern ideas tested on bars: volume-profile models (Fabio), CRT 3-candle, SMC change
   of character with FVG
 
@@ -314,13 +316,17 @@ graded: none A, 5 B; all daily bars on 42 futures since 1980, multi-day holds, c
 - OX-1 Card 46 with a price-channel filter ("ORBP with Price Channel Filter", graded C there): Card 46's
   stretch bands, but take the long only if price is also above the prior N-day high and the short only
   if below the prior N-day low (N chosen on 2016-2022 only). NEW filter; a separate variant, Card 46
-  stays unchanged
+  stays unchanged. TESTED (batch 47): D3 FAIL, the filter cut Card 46's trades and its result; the
+  chosen N was flat after 2022
 - OX-2 Stretch breakout after wide-range days ("Volatility Clustering Part 3", oxfordstrat.com/data/
   volatility-clustering-3/, ungraded data study): the opposite of Card 46's narrow-range gate; same-day
-  QQQ, out at the close. NEW (card46_preconditions.py only looked inside Card 46's own trades)
+  QQQ, out at the close. TESTED (batch 47): D3 FAIL, negative on QQQ in both periods and both scenarios
 - OX-3 Smash Day, same-day QQQ (Larry Williams; "Smash Day Pattern Type B", graded B there): after a
   day that closes below the prior day's low, buy stop one tick above yesterday's high, out at the
-  close; mirror short after a close above the prior day's high (index card, so shorts allowed). NEW
+  close; mirror short after a close above the prior day's high (index card, so shorts allowed).
+  TESTED (batch 47): D2 near miss, positive and beat its control, but t below 3 and flat after 2022.
+  Information line with Williams' 20-day trend filter looked better; a separate idea, not tested as a
+  gated line (SMASH-T, needs Jose's yes)
 Seen and skipped: Gap Pattern Type A and Ross Hook (graded B, but multi-day holds; no same-day port),
 ORB exits, weekly ORB, ORBP counter-trend and Friday momentum (graded D); members' pages locked.
 

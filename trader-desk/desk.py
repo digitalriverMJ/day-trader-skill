@@ -438,6 +438,8 @@ def cmd_index(a, cfg):
         if day not in series.days:
             out("No %s session in the data for %s (closed day, or the data is not out yet)." % (book["symbol"], day))
             return 0
+        # a card's forward test starts on its "forward_from" date (if it has one), never earlier
+        cards = [c for c in cards if c.get("forward_from", "") <= day.isoformat()]
         res, n = dix.score_one_day(cards, series, day, book, state)
         if n < (150 if dix.is_early_close(day) else 300):
             out("Only %d one-minute bars for %s: the session is not complete yet. Nothing scored." % (n, day))

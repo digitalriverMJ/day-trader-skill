@@ -403,16 +403,23 @@ class TestCli(unittest.TestCase):
         self.assertIn("SHADOW", text)
         self.assertIn("LONG 10:00", text)
         rows = core.read_jsonl(dix.JOURNAL)
-        self.assertEqual(len(rows), 7)                          # one row per card (4 cards + 2 variants + mix)
+        self.assertEqual(len(rows), 6)                          # 4 cards + 2 variants; the mix starts 7 Dec 2026
         self.assertTrue(all(r["mode"] == "shadow" for r in rows))
         rc, text = self.run_cli("eod", "--date", DAY.isoformat(), "--offline", "fx")
         self.assertIn("already scored", text)
-        self.assertEqual(len(core.read_jsonl(dix.JOURNAL)), 7)   # append-only, never twice
-        mix = [r for r in rows if r["card"] == "m-qqq-mix-a"][0]
-        self.assertTrue(any("SPY" in x for x in mix["info"]["skipped"]))   # missing data is said, not guessed
+        self.assertEqual(len(core.read_jsonl(dix.JOURNAL)), 6)   # append-only, never twice
         rc, text = self.run_cli("status")
         self.assertIn("too early", text)
         self.assertTrue(os.path.exists(os.path.join("trader", "desk", "reports", "index-2026-10-20.md")))
+
+    def test_mix_scored_from_its_start_date_and_names_missing_data(self):
+        self.assertEqual(CARDS["m-qqq-mix-a"]["forward_from"], "2026-12-07")
+        os.makedirs("mix")
+        core.write_json(os.path.join("mix", "m.json"), dict(CARDS["m-qqq-mix-a"], forward_from="2026-10-01"))
+        rc, text = self.run_cli("eod", "--date", DAY.isoformat(), "--offline", "fx", "--index-cards", "mix")
+        rows = core.read_jsonl(dix.JOURNAL)
+        self.assertEqual([r["card"] for r in rows], ["m-qqq-mix-a"])
+        self.assertTrue(any("SPY" in x for x in rows[0]["info"]["skipped"]))   # missing data is said, not guessed
 
     def test_clear_rules(self):
         core.write_json(dix.STATE, {"i2-noise-band-qqq": {"status": "stopped", "equity": 89000.0, "days": 9,

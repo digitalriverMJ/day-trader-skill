@@ -6,6 +6,7 @@
   "status": "draft",
   "role": "shadow_mix",
   "symbol": "QQQ",
+  "forward_from": "2026-12-07",
   "params": {
     "members": [
       {

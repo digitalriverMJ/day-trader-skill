@@ -51,6 +51,8 @@ QQQ / SPY timing and levels:
 - One o'clock, below yesterday's close and dull: buy (The Architect, 1911) (43)
 - Fade a sharp first hour from 10:30 to the close (The Ticker, 1911) (44)
 - Strong last hour on a trendless day carries into the next morning (Schabacker 1930) (45)
+- QQQ gap-failure short at 10:00; 15-minute ORB pullback entry at the volume-profile level; big-cap
+  lead-lag catch-up on 13 stocks (46)
 - Order-flow and pattern ideas tested on bars: volume-profile models (Fabio), CRT 3-candle, SMC change
   of character with FVG
 
@@ -216,8 +218,8 @@ page could be read here), so each needs a page read before it is coded:
 - P3-1 QQQ morning gap failure short (Quantified Strategies, x.com/QuantifiedStrat thread and
   quantifiedstrategies.substack.com/p/gap-trading-strategies): prior day up, open 0.20% or more above
   yesterday's close, bearish 09:35 bar; at 10:00 the close is at or below the open and within 0.20% of
-  yesterday's close; short the next bar. Exit not seen (sister rules exit at the close). NEW (waits for
-  a failed gap, unlike the batch 1 gap fade and Card 45)
+  yesterday's close; short the next bar. Exit not seen (sister rules exit at the close). TESTED (batch
+  46): D2 near miss. Beat its control and held on SPY, but too few trades for t >= 3 and flat after 2022
 - P3-2 QQQ strong trend day after a weak session (same thread): prior close-to-close -0.30% or worse,
   gap +0.50% or more; at 15:00 price 0.50% or more above the open and in the top 30% of the day's range;
   buy the next 5-minute bar, exit at the close. NEW filters on the tested late-day momentum (batches 1,
@@ -242,8 +244,9 @@ run):
 - P4-1 Big-cap lead-lag catch-up (github.com/AldoEZ/nasdaq100-lead-lag-backtest, configs/strategy.yaml):
   same-sector pairs by 60-day correlation, leader is the larger company; buy the follower when the
   leader is above its 15-bar SMA x 1.006 and the follower still below its SMA x 1.002; exit when the
-  leader falls back below its SMA or at the close. NEW (stock-to-stock catch-up); small pair set with
-  the big five
+  leader falls back below its SMA or at the close. TESTED (batch 46, 13 stocks, 20 same-sector pairs,
+  leader by dollar volume): D3 FAIL, a small loss after costs in both periods; it only lost less than
+  random entry times
 - P4-2 QQQ 1-minute MACD(12,26,9) histogram turns positive with RSI(14) above 50 and volume above 1.5x
   its 20-minute average, long only, 10:00-15:00, at most 3 a day; R = max(2 ATR, 0.1% of price), stop
   -1R, target +1.8R, also out on RSI below 40/45, after 180 minutes or at 15:55
@@ -252,7 +255,8 @@ run):
 - P4-3 15-minute opening-range break, then a limit entry on the pullback to a volume-profile level
   (VAH long, POC short), stop at the far range edge, target 1R, 09:46-15:40
   (github.com/dws-data/nas-orb-backtester, docs/NQ_ORB_15m_backtest_analysis_final.md; NQ). NEW entry on
-  the tested ORB; break threshold base and value-area percent not stated
+  the tested ORB; break threshold base and value-area percent not stated. TESTED (batch 46): D3 FAIL,
+  lost money on QQQ, SPY and the 13 stocks, and did worse than buying the break itself
 - P4-4 Opening drive (first 30 minutes at least 0.2x prior-day ATR), then three 15-minute bars inside
   0.25x ATR, enter on a close beyond the box with the drive, stop at the far side, target 2x, flat at
   the close (github.com/aprameyak/spy-algo, docs/approaches/trend_pullback.md). Combination of the tested

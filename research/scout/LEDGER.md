@@ -44,6 +44,7 @@ QQQ / SPY timing and levels:
 - Monday-afternoon reversal traded on Tuesday, QQQ and stocks (35)
 - Smoothed past overnight returns as a slow day-session filter (Lou, Polk and Skouras) (37)
 - Buying after the Rule 201 short-sale circuit breaker (-10% from the prior close) (36)
+- Prior-day midpoint holds or fails after an open beyond it (The Architect, 1911) (38)
 - Order-flow and pattern ideas tested on bars: volume-profile models (Fabio), CRT 3-candle, SMC change
   of character with FVG
 
@@ -151,7 +152,10 @@ Barbon, Zarattini and Aziz (Card 2). Out of scope: overnight-drift holds and mul
 From scout run 2 (slot 2, old books and The Ticker; rules read in the scanned texts, Verified by the
 helper; fractions in 1911 texts OCR uncertain; our rules Judgment):
 - S2-1 Prior-day midpoint holds or fails, with a mirrored target ("The Architect", The Ticker, Oct and
-  Nov 1911): QQQ both sides, stocks long. QUEUED (batch 38)
+  Nov 1911): QQQ both sides, stocks long. TESTED (batch 38): D3. Cause of death: after an open beyond
+  the prior-day midpoint, the midpoint usually breaks instead of holding (the hold trade lost clearly,
+  far worse than random lines near it), and trading the break to the mirrored target lost too; every
+  threshold in the light sweep lost; the long legs on the 13 stocks lost
 - S2-2 A bull or bear day persists into the next session, open to close (Architect, Jan and Oct 1911;
   Bower, Sept 1911): QQQ both sides, stocks long; daily bars back to 1999. NEW
 - S2-3 Reversal day after a four- to five-day slide, buy at the next open (Architect, Oct 1911): NEW

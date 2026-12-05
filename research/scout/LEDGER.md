@@ -329,7 +329,8 @@ be opened): every rule Reported, every QQQ translation Judgment.
   Partly NEW (late-day momentum family)
 - S6-4 Hourly-open sweep and return (nqstats-based TradingView scripts, NQ 1-minute 2013-2025): an hour
   that opens inside the prior hour's range and sweeps its high or low tends to return to the hour's
-  open; odds by 20-minute bucket. Probabilities only, no trade rule, no costs. NEW. Tested in batch 49
+  open; odds by 20-minute bucket. Probabilities only, no trade rule, no costs. TESTED (batch 49): D3 FAIL,
+  negative even before costs, below its coin-flip control, every hour and both 20-minute buckets, and on SPY
 - S6-5 Market Profile 80% rule (Dalton): open outside yesterday's value area, two 30-minute periods back
   inside, target the far edge. Published re-tests disagree (a near-base-rate result vs about 62%).
   Partly NEW (volume-profile models tested, this rule not)

@@ -33,8 +33,11 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import desk_core as core  # noqa: E402
 
-HALT = os.path.join("trader", "desk", "HALT")
-APPROVALS = os.path.join("trader", "desk", "approvals.jsonl")
+# Fixed place whatever folder a check runs from: <repo>/trader/desk/ (DESK_GUARD_DIR overrides, for tests).
+GUARD_DIR = os.environ.get("DESK_GUARD_DIR") or os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "trader", "desk")
+HALT = os.path.join(GUARD_DIR, "HALT")
+APPROVALS = os.path.join(GUARD_DIR, "approvals.jsonl")
 MAX_MOVE_PCT = 0.25
 MAX_AGE_MIN = 10
 GENESIS = "0" * 64
@@ -66,14 +69,16 @@ def is_opening(order, position_qty):
 
 
 # ---------------------------------------------------------------- HALT
-def halted(path=HALT):
+def halted(path=None):
     """The halt record (dict) when the desk is halted, else None."""
+    path = path or HALT
     if not os.path.exists(path):
         return None
     return core.read_json(path, None) or {"reason": "HALT file present", "at": "?"}
 
 
-def halt(reason, now=None, path=HALT):
+def halt(reason, now=None, path=None):
+    path = path or HALT
     doc = {"reason": str(reason or "no reason given"), "at": (now or core.now_ny()).strftime("%Y-%m-%d %H:%M"),
            "rule": "No new entry tickets. Exits, kill-switch tickets and flattening still work. Only Jose's words lift it."}
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
@@ -81,7 +86,8 @@ def halt(reason, now=None, path=HALT):
     return doc
 
 
-def resume(words, path=HALT):
+def resume(words, path=None):
+    path = path or HALT
     if not is_yes(words) and "resume" not in str(words or "").lower():
         raise core.DeskError("lifting the HALT needs Jose's own words (a YES or 'resume'): nothing changed")
     if os.path.exists(path):
@@ -103,8 +109,9 @@ def _record_hash(rec):
     return hashlib.sha256(canon(body).encode()).hexdigest()
 
 
-def verify_chain(path=APPROVALS):
+def verify_chain(path=None):
     """(True, n) when every line links to the one before and its own hash matches; else (False, line number)."""
+    path = path or APPROVALS
     prev = GENESIS
     rows = _lines(path)
     for n, rec in enumerate(rows, 1):
@@ -114,8 +121,9 @@ def verify_chain(path=APPROVALS):
     return True, len(rows)
 
 
-def record_yes(order, snapshot, yes_text, card="", now=None, path=APPROVALS, halt_path=HALT):
+def record_yes(order, snapshot, yes_text, card="", now=None, path=None, halt_path=None):
     """Store Jose's YES to this exact ticket. snapshot: {"price", "position", "cash"} at the moment of the YES."""
+    path, halt_path = path or APPROVALS, halt_path or HALT
     if not is_yes(yes_text):
         raise core.DeskError("no YES in %r: nothing recorded" % (yes_text,))
     opening = is_opening(order, snapshot.get("position"))
@@ -136,14 +144,16 @@ def record_yes(order, snapshot, yes_text, card="", now=None, path=APPROVALS, hal
     return rec
 
 
-def find(ticket_sha, path=APPROVALS):
+def find(ticket_sha, path=None):
+    path = path or APPROVALS
     rows = [r for r in _lines(path) if r.get("ticket_sha256") == ticket_sha]
     return rows[-1] if rows else None
 
 
-def check_send(order, snapshot_now, now=None, path=APPROVALS, halt_path=HALT,
+def check_send(order, snapshot_now, now=None, path=None, halt_path=None,
                max_move_pct=MAX_MOVE_PCT, max_age_min=MAX_AGE_MIN):
     """Right before an order goes out: (True, [], rec) or (False, reasons, rec). False means ask Jose again."""
+    path, halt_path = path or APPROVALS, halt_path or HALT
     reasons = []
     ok, n = verify_chain(path)
     if not ok:

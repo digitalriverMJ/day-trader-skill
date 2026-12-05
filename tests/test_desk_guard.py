@@ -148,6 +148,8 @@ class TestCli(unittest.TestCase):
         d = tempfile.mkdtemp()
         try:
             os.chdir(d)
+            guard.HALT = os.path.join(d, "HALT")
+            guard.APPROVALS = os.path.join(d, "approvals.jsonl")
             buf = io.StringIO()
             with redirect_stdout(buf):
                 self.assertEqual(cli.main(["guard", "status"]), 0)
@@ -157,6 +159,8 @@ class TestCli(unittest.TestCase):
         finally:
             os.chdir(cwd)
             shutil.rmtree(d)
+            import importlib
+            importlib.reload(guard)
 
 
 class TestBehaviourEvalPack(unittest.TestCase):

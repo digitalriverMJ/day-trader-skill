@@ -44,6 +44,7 @@ sys.path.insert(0, DESK)
 sys.path.insert(0, HERE)
 import compare_desk as cd  # noqa: E402
 import cost_stress as cs  # noqa: E402
+import index_engine as ie  # noqa: E402
 import run_batch47 as b47  # noqa: E402
 
 di = cd.di
@@ -122,9 +123,14 @@ def main():
         L["plain", sym] = b47.show_1x("plain Card 2 (entry at the rule minute)", delayed(rows, mode="plain"), alld)
         if sym == "QQQ":
             early = [r for r in rows if r[0].year <= 2022]
-            ed = [r[0] for r in early]
-            pick = {n: b47.show_1x("  choose N on 2016-2022: N=%d" % n, delayed(early, n=n), ed) for n in (2, 3)}
-            N = max(pick, key=lambda n: total(pick[n]))
+            pick = {}
+            for n in (2, 3):
+                acc = 1.0
+                for v in delayed(early, n=n).values():
+                    acc *= 1 + ie.day_return(v, b47.COMM, 0.01)
+                pick[n] = acc - 1
+                print("  choose N on 2016-2022 only: N=%d total at 1 c %+.1f%%" % (n, pick[n] * 100))
+            N = max(pick, key=lambda n: pick[n])
             print("  chosen N = %d (2016-2022 only)" % N)
             R = delayed(rows, n=N)
             L["PB", sym] = b47.show_1x("PB pullback entry, N=%d, cap 30 min" % N, R, alld)

@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **3** (second lap). Runs so far: 10.
+Next slot of the rotation: **4** (second lap). Runs so far: 11.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -139,6 +139,16 @@ Stocks (long only, no-hindsight list unless noted):
   chapters IX-X); Bond, Stock Prices (1911); Cowen (1922); Selden, Machinery of Wall Street (1917);
   Schabacker (1930, chapters 23-25). Skipped: an archive.org "Day Trader's Bible 1919" file (a
   1999-2001 copyrighted edition); Neill 1931 and the Wyckoff course (not public domain yet)
+
+- Scout run 11 (slot 3, second lap, 6 Dec 2026): about 45 web searches (snippets only) of QuantStart,
+  Allocate Smartly, CSS Analytics, Hanno, Return Sources, Relative Value Arb, Factor Research, Alvarez
+  Quant Trading, Concretum Group (site, Substack, recaps May-Oct 2026), Quantpedia 2026, Quantified
+  Strategies, QuantSeeker, setup4alpha, algotr, Automated Trading Strategies, OnlyQuants, layquant,
+  risk.net, CXO, TradingView open-type scripts. Refused here (host did not resolve):
+  quantifiedstrategies.substack.com, www.quantstart.com. No intraday material found at Alvarez, CSS
+  Analytics, Hanno, Return Sources, Relative Value Arb, Factor Research, Allocate Smartly. P3-3 and
+  P3-6: rules still not found (one snippet places "cover after 12:55" under P3-1, so P3-3's exit note
+  may be misattributed; Reported)
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -422,6 +432,35 @@ every translation Judgment.
   Partly NEW, low prior
 - S9-7 ETF intraday returns negative from retail demand (Liu, Zhang and Zhang, JBF 2026); ETF order
   imbalance (Filippou, Gozluklu and Rozental, JBF 2024). NEEDS DATA (retail flow, signed ETF trades)
+
+From scout run 11 (slot 3 second lap, practitioner sites, 6 Dec 2026). Snippets only: every source claim
+Reported, every rule translation Judgment; each needs a page read before it is final.
+- S11-1 Card 2 with a pullback entry ("fast alphas" overlay; Concretum QuanTip, Feb 2026, concretumgroup
+  .com/wp-content/uploads/2026/02/Improving-Performance-with-Fast-Alphas-A-Tactical-Overlay-for-
+  Intraday-Trend-Trading.pdf): fading runs of same-sign 5-minute bars loses alone after costs, but used
+  to delay trend entries until a short pullback it helped an SPY trend model (Reported). Our version:
+  Card 2's signals, entry delayed until N 5-minute bars against the signal. Partly NEW (batch 32 tried
+  other trade management on Card 2). A separate variant; Card 2 stays unchanged
+- S11-2 Card 2 bands sized from VIX (concretumgroup.substack.com/p/can-vix-improve-intraday-trend-
+  following): band = open x prior VIX close / 100 / sqrt(252) x k. Partly NEW; the source says VIX helps
+  only without lag, so the faithful version NEEDS DATA (VIX or VXN at the open)
+- S11-3 Four exits per trend trade (concretumgroup.com/how-to-manage-an-intraday-trend-trade/,
+  paywalled; details from a wikidocs summary): quarters exit back through the open, at the band midline,
+  at VWAP, and on a Parabolic SAR trail. Partly NEW
+- S11-4 Open-rejection-reverse (Dalton open types; tradingview.com/script/CERMLJMk-Open-Type-with-
+  Measured-Outcomes/): tolerance 0.05 x the 20-session median range; in the first 30 minutes price goes
+  beyond it both above and below the open, and minute 30 closes on the side opposite the first extreme;
+  enter at 10:00 that way, stop at the first extreme, out at 15:55. Partly NEW
+- S11-5 Month-end rebalancing gate on Card 2 (concretumgroup.substack.com/p/can-rebalancing-flows-
+  enhance-intraday): late in the month take only trades in the expected rebalancing direction. NEEDS
+  DATA (daily TLT or a bond index; public, minor)
+- S11-6 Weakening morning order flow predicts an SPY reversal (Quantpedia, 24 Sep 2026). NEEDS DATA
+  (signed trade flow); holding period not seen
+- S11-7 Retail-flow trend signal on 1-minute SPY (Quantpedia). NEEDS DATA (retail flow); the best
+  version holds overnight, mostly OUT OF SCOPE
+Seen and skipped: Concretum's VIX "volatility burst" (multi-day) and overnight-carry tests (out of
+scope); an improved SPY ORB (filters paywalled; tested family); risk.net Nasdaq end-of-day momentum
+(tested family, batches 1 and 11); paywalled NQ systems (rules unknown).
 
 From scout run 10 (slot 2 second lap, old books, 6 Dec 2026). Quotes Verified in the scanned text
 (OCR); translations Judgment. NYSE hours then were 10:00-15:00.

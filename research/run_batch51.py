@@ -73,7 +73,8 @@ def fade(days, which, exit_at="11:59", min_abs=None):
     for d, bars in days:
         if d not in which:
             continue
-        t959, t1000, tx = cm.ts_at(d, "09:59"), cm.ts_at(d, "10:00"), cm.ts_at(d, exit_at)
+        t959, t1000 = cm.ts_at(d, "09:59"), cm.ts_at(d, "10:00")
+        tx = cm.ts_at(d, exit_at) if exit_at != "close" else None
         a = [b for b in bars if b[0] == t959]
         e = [b for b in bars if b[0] == t1000]
         x = [b for b in bars if b[0] == tx] if exit_at != "close" else [bars[-1]]

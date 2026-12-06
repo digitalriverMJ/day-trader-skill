@@ -382,7 +382,7 @@ claim Reported, every QQQ translation Judgment.
   dealer gamma is low or negative, fade or stand aside when high. A data-backed form of Jose's regime
   switch. NEEDS DATA (daily GEX history; a free SPX-level file is reported, terms unverified)
 - S8-3 VIX settlement Wednesday morning fade (Cboe VIX FAQ, MenthorQ): fade the 09:30-10:00 move at
-  10:00, out at 12:00. NEW. Tested in batch 51
+  10:00, out at 12:00. NEW. TESTED (batch 51): D3 FAIL, negative on QQQ in both periods and before costs
 - S8-4 Buyback open-window gate on stock dip buys (Goldman buyback desk, press coverage): the dip buy
   is tested (fade extreme drops, Card 28); only the gate outside the pre-earnings blackout is new.
   Partly NEW

@@ -440,7 +440,9 @@ Reported, every rule translation Judgment; each needs a page read before it is f
   Intraday-Trend-Trading.pdf): fading runs of same-sign 5-minute bars loses alone after costs, but used
   to delay trend entries until a short pullback it helped an SPY trend model (Reported). Our version:
   Card 2's signals, entry delayed until N 5-minute bars against the signal. Partly NEW (batch 32 tried
-  other trade management on Card 2). A separate variant; Card 2 stays unchanged
+  other trade management on Card 2). A separate variant; Card 2 stays unchanged. TESTED (batch 54): D3
+  FAIL, waiting for the pullback (N=2, chosen on 2016-2022) cut Card 2's result and did no better than a
+  random delay; also worse than plain Card 2 on SPY. Card 2's entry at the rule minute is already the best
 - S11-2 Card 2 bands sized from VIX (concretumgroup.substack.com/p/can-vix-improve-intraday-trend-
   following): band = open x prior VIX close / 100 / sqrt(252) x k. Partly NEW; the source says VIX helps
   only without lag, so the faithful version NEEDS DATA (VIX or VXN at the open)

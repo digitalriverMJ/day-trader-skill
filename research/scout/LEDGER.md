@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **8**. Runs so far: 7.
+Next slot of the rotation: **1** (second lap). Runs so far: 8.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -120,6 +120,13 @@ Stocks (long only, no-hindsight list unless noted):
   Fed staff reports and Liberty Street, St. Louis Fed and ECB working papers, university seminar pages.
   Refused here: aeaweb.org, efmaefm.org, mfa.memberclicks.net, editorialexpress.com, newyorkfed.org,
   fernuni-hagen.de
+
+- Scout run 8 (slot 8, 6 Dec 2026): web search snippets of Nasdaq Economic Research and nasdaqtrader
+  cross FAQs, NYSE data insights, Databento docs, Alpaca blog, IBKR Traders' Insight, Cboe Insights and
+  VIX FAQ, SpotGamma, SqueezeMetrics, FlashAlpha, MenthorQ, Goldman buyback-desk and Nomura vol-control
+  press coverage, CME OpenMarkets, FTSE Russell, ChartingLens, Quantified Strategies, QuantConnect.
+  Refused here: www.nasdaq.com, www.nyse.com, databento.com, www.interactivebrokers.com,
+  support.spotgamma.com, squeezemetrics.com, www.home.saxo, www.cmegroup.com
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -366,6 +373,23 @@ paper claim Reported, every QQQ translation Judgment.
   (no public daily index found)
 - S7-7 QQQ leads its laggard stocks (Bouamara, Boudt, Laurent and Neely, St. Louis Fed WP 2024-006).
   Partly NEW (P4-1 used a big stock as the leader), low priority
+
+From scout run 8 (slot 8, data-vendor and broker research, 6 Dec 2026). Snippets only: every source
+claim Reported, every QQQ translation Judgment.
+- S8-1 Follow the closing-cross (MOC) imbalance at 15:50 (Nasdaq Economic Research 2019; the source says
+  it is priced in almost at once). NEEDS DATA (historical Nasdaq imbalance feed, paid)
+- S8-2 Dealer-gamma regime switch (SpotGamma volatility trigger; SqueezeMetrics GEX): momentum when
+  dealer gamma is low or negative, fade or stand aside when high. A data-backed form of Jose's regime
+  switch. NEEDS DATA (daily GEX history; a free SPX-level file is reported, terms unverified)
+- S8-3 VIX settlement Wednesday morning fade (Cboe VIX FAQ, MenthorQ): fade the 09:30-10:00 move at
+  10:00, out at 12:00. NEW. Tested in batch 51
+- S8-4 Buyback open-window gate on stock dip buys (Goldman buyback desk, press coverage): the dip buy
+  is tested (fade extreme drops, Card 28); only the gate outside the pre-earnings blackout is new.
+  Partly NEW
+- S8-5 Expiration-Friday strike pinning, stocks long (Ni, Pearson and Poteshman, JFE 2005): faithful
+  version NEEDS DATA (open interest by strike); a round-strike proxy is possible. Partly NEW
+- S8-6 Monday after monthly expiry weakness (ChartingLens): calendar days tested (batches 2, 10).
+  Partly NEW, low prior
 
 From Oxford Strat (5 Dec 2026; Jose asked; public test pages at oxfordstrat.com/trading-strategies/, 98
 graded: none A, 5 B; all daily bars on 42 futures since 1980, multi-day holds, charts before costs):

@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **7**. Runs so far: 6.
+Next slot of the rotation: **8**. Runs so far: 7.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -114,6 +114,12 @@ Stocks (long only, no-hindsight list unless noted):
   Rogue Quant, Serious Alpha, NinjaTrader blog and forum, Optimus Futures, StoneX, CME Group education,
   Elite Trader journals. Refused here (host did not resolve): nexusfi.com, edgeful.com, tradeify.co,
   metrotrade.com, prorealcode.com
+
+- Scout run 7 (slot 7, 6 Dec 2026): web search snippets of AFA/ASSA 2024-2026, WFA, EFA/EFMA, FMA, SFS
+  Cavalcade, MFA, NFA, CICF, Paris December Finance Meeting programs, Fed Board FEDS/IFDP and Notes, NY
+  Fed staff reports and Liberty Street, St. Louis Fed and ECB working papers, university seminar pages.
+  Refused here: aeaweb.org, efmaefm.org, mfa.memberclicks.net, editorialexpress.com, newyorkfed.org,
+  fernuni-hagen.de
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -341,6 +347,24 @@ Seen and skipped: Nesnidal 10-hour Nasdaq breakout (Card 46 family, overnight ex
 candle and outside days (Card 36, Card 39), Rogue Quant first hour, Fisher ACD (Card 46), SMT divergence
 (batches 21, 22, 31), MNQ volatility-volume-gap classifier (batch 23), order-flow reversals (needs data),
 paywalled systems.
+
+From scout run 7 (slot 7, conference programs and working papers, 6 Dec 2026). Snippets only: every
+paper claim Reported, every QQQ translation Judgment.
+- S7-1 Third Friday price spike (Baltussen, Terstegge and Whelan, ASSA 2025 program): on third Fridays
+  index futures spike into the 09:30 settlement and revert by about noon. QQQ: short at 09:31, cover at
+  12:00. Partly NEW (Card 42 is the same days, open to close). Tested in batch 50
+- S7-2 Thursday and Friday morning reversal (Boyarchenko, Larsen and Whelan, NY Fed SR 917): negative
+  09:30-12:00 returns, significant only on Thursdays and Fridays. Partly NEW, low prior
+- S7-3 CPI-day follow-through (Knox and Timmer, FEDS 2025-056): losses after CPI surprises persist.
+  NEEDS DATA (CPI release dates, public BLS schedule)
+- S7-4 Macro-release premium days (Knox, Londono, Samadi and Vissing-Jorgensen, ASSA 2026): long on CPI
+  and NFP days. NEEDS DATA (release dates); the 08:30 release may leave nothing for the open
+- S7-5 Push-response asymmetry (Vlasiuk and Smirnov, arXiv 2511.06177): bigger rebounds after large
+  falls. Partly NEW, near the shock-reversal tests (batches 2, 13)
+- S7-6 Overnight Twitter sentiment (Adams, Ajello, Silva and Vazquez-Grande, FEDS 2023-034). NEEDS DATA
+  (no public daily index found)
+- S7-7 QQQ leads its laggard stocks (Bouamara, Boudt, Laurent and Neely, St. Louis Fed WP 2024-006).
+  Partly NEW (P4-1 used a big stock as the leader), low priority
 
 From Oxford Strat (5 Dec 2026; Jose asked; public test pages at oxfordstrat.com/trading-strategies/, 98
 graded: none A, 5 B; all daily bars on 42 futures since 1980, multi-day holds, charts before costs):

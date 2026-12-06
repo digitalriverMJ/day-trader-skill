@@ -100,6 +100,7 @@ filter, fills at the breakout level are assumed (real fills on fast breakouts ar
 | run_batch48.py | batch 48: order-flow filters from 1-minute bars on Cards 46 and 2 (OF-1..3), Camarilla breakout on 5-minute closes |
 | perm_batch48.py | G5 shuffle test for batch 48's OF-2 (the only line that passed G1-G4 and G6) |
 | run_batch49.py | batch 49: hourly-open sweep and return to the hour open (scout S6-4) |
+| run_batch50.py | batch 50: third-Friday morning short, 09:31 to 12:00 (scout S7-1) |
 | barsize_robust.py | the paper lines re-run on 2-, 3- and 5-minute bars (information only) |
 | run_batch41.py | batch 41 (Strategy Scout run 2, S2-3): "The Architect" (The Ticker, 1911), a reversal day after a four-day slide, traded next day open to close with a one-point stop, QQQ both sides on daily bars 1999-2026, coin control, SPY travel; rules committed before the first run |
 | run_batch42.py | batch 42 (Strategy Scout run 2, S2-4): "The Architect" (The Ticker, 1911), after a three-day run closing at its extreme, fade the next morning's gap to the fill, QQQ both sides on 1-minute bars, unfiltered gap fade as control, SPY travel; rules committed before the first run |

@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **2** (second lap). Runs so far: 9.
+Next slot of the rotation: **3** (second lap). Runs so far: 10.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -132,6 +132,13 @@ Stocks (long only, no-hindsight list unless noted):
   Review of Finance, J. Financial Markets, JBF, FAJ, JPM, Quantitative Finance, J. Futures Markets,
   J. Financial Research, JOIM, Finance Research Letters, Management Science (snippets only). Refused
   here: www.alexandria.unisg.ch, afajof.org, studylib.net, eprints.soton.ac.uk, ideas.repec.org
+
+- Scout run 10 (slot 2, second lap, 6 Dec 2026): The Magazine of Wall Street issues lap 1 skipped (1916-
+  1918, late 1920, 1921-1924, 1926-Sep 1927, May 1928-1930; about 310 issues and the 1916-1931 indexes,
+  archive.org, keyword search and full reads of the hits); Bond, Stock Movements and Speculation (1930,
+  chapters IX-X); Bond, Stock Prices (1911); Cowen (1922); Selden, Machinery of Wall Street (1917);
+  Schabacker (1930, chapters 23-25). Skipped: an archive.org "Day Trader's Bible 1919" file (a
+  1999-2001 copyrighted edition); Neill 1931 and the Wyckoff course (not public domain yet)
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -415,6 +422,28 @@ every translation Judgment.
   Partly NEW, low prior
 - S9-7 ETF intraday returns negative from retail demand (Liu, Zhang and Zhang, JBF 2026); ETF order
   imbalance (Filippou, Gozluklu and Rozental, JBF 2024). NEEDS DATA (retail flow, signed ETF trades)
+
+From scout run 10 (slot 2 second lap, old books, 6 Dec 2026). Quotes Verified in the scanned text
+(OCR); translations Judgment. NYSE hours then were 10:00-15:00.
+- S10-1 Morning up, buy the afternoon ("Old Timer", Magazine of Wall Street, 20 Jul 1918, p. 617: up from
+  the opening at 11:10, it will react and be a purchase at 1:30, the close strong; the author calls it a
+  "crank" method). Partly NEW (the afternoon leg next to Card 43). Tested in batch 53
+- S10-2 The close equals the 1:30 price (same page): fade a large 13:30-15:00 move into the close.
+  Partly NEW, low prior (batch 1 found late-day momentum)
+- S10-3 First-15-minute block print sets the day's side (same page). NEEDS DATA (trade prints); a
+  big-volume-minute proxy is possible. Partly NEW
+- S10-4 Bond's "spurt" (Stock Movements and Speculation, 1930, pp. 154-155): breakout from a quiet range
+  where volume rises with time but falls per unit of price gain; buy at once, the move lasts an hour or
+  two. Partly NEW (batch 4 had no volume-per-price test)
+- S10-5 The professional scalper's window (Bond 1930, pp. 131-133): leaders only, 10:30 to just after
+  14:00 then; Card 2 with an earlier flat. Partly NEW, low priority
+- S10-6 Judge volume against the same hour of the day (Magazine of Wall Street, 2 Feb 1918, p. 682).
+  A method note for every volume filter, not a card
+- S10-7 Exits just inside round figures (Magazine of Wall Street, 18 Feb 1922, pp. 560-561). Partly NEW;
+  queue effects need quote data
+- S10-8 Triple bottom with a stop entry and a trailing stop (Magazine of Wall Street, 25 May 1918, pp.
+  305-306). A swing rule in the source. Partly NEW, low priority
+Note: the magazine's line from 1916 to 1930 is consistently against scalping (costs, taxes, tape lag).
 
 From Oxford Strat (5 Dec 2026; Jose asked; public test pages at oxfordstrat.com/trading-strategies/, 98
 graded: none A, 5 B; all daily bars on 42 futures since 1980, multi-day holds, charts before costs):

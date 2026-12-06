@@ -407,7 +407,8 @@ every translation Judgment.
   (Yu, Rentzler and Wolf, JOIM 2005). Partly NEW; exact windows behind a login
 - S9-4 First intraday break of the 52-week high, stocks long (Della Vedova, Grant and Westerholm, JFQA
   2023, daily evidence). Partly NEW (Card 39 and the 20-day breakout use shorter levels; queue #7 is
-  the round-number all-time high). Tested in batch 52
+  the round-number all-time high). TESTED (batch 52): D3 FAIL, negative on both halves of the list and
+  below a random entry on the same days; the breakout itself was the losing part
 - S9-5 Quarter-end close markup, stocks long (Carhart, Kaniel, Musto and Reed, JF 2002). NEW; about
   40 events
 - S9-6 Round-number reclaim, stocks long (Bhattacharya, Holden and Jacobsen, Management Science 2012).

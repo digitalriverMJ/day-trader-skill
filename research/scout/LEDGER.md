@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **1** (second lap). Runs so far: 8.
+Next slot of the rotation: **2** (second lap). Runs so far: 9.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -127,6 +127,11 @@ Stocks (long only, no-hindsight list unless noted):
   press coverage, CME OpenMarkets, FTSE Russell, ChartingLens, Quantified Strategies, QuantConnect.
   Refused here: www.nasdaq.com, www.nyse.com, databento.com, www.interactivebrokers.com,
   support.spotgamma.com, squeezemetrics.com, www.home.saxo, www.cmegroup.com
+
+- Scout run 9 (slot 1, second lap, 6 Dec 2026): about 30 web searches aimed at JF, JFE, RFS, JFQA,
+  Review of Finance, J. Financial Markets, JBF, FAJ, JPM, Quantitative Finance, J. Futures Markets,
+  J. Financial Research, JOIM, Finance Research Letters, Management Science (snippets only). Refused
+  here: www.alexandria.unisg.ch, afajof.org, studylib.net, eprints.soton.ac.uk, ideas.repec.org
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -390,6 +395,25 @@ claim Reported, every QQQ translation Judgment.
   version NEEDS DATA (open interest by strike); a round-strike proxy is possible. Partly NEW
 - S8-6 Monday after monthly expiry weakness (ChartingLens): calendar days tested (batches 2, 10).
   Partly NEW, low prior
+
+From scout run 9 (slot 1 second lap, journals, 6 Dec 2026). Snippets only: every paper claim Reported,
+every translation Judgment.
+- S9-1 Jump reversal outside news times (Xiao, Yin and Zhao, J. Financial Research 2020): index-ETF
+  jumps without news reverse for 60+ minutes, negative more than positive. Partly NEW (shock reversal
+  tested); faithful version NEEDS DATA (news and release timestamps)
+- S9-2 Last-half-hour momentum from the overnight gap above a threshold (Rosa, J. Futures Markets
+  2022). Partly NEW (batch 1 used the first half hour, every day)
+- S9-3 Nasdaq-100 futures morning direction by the signs of yesterday and last night, Monday flag
+  (Yu, Rentzler and Wolf, JOIM 2005). Partly NEW; exact windows behind a login
+- S9-4 First intraday break of the 52-week high, stocks long (Della Vedova, Grant and Westerholm, JFQA
+  2023, daily evidence). Partly NEW (Card 39 and the 20-day breakout use shorter levels; queue #7 is
+  the round-number all-time high). Tested in batch 52
+- S9-5 Quarter-end close markup, stocks long (Carhart, Kaniel, Musto and Reed, JF 2002). NEW; about
+  40 events
+- S9-6 Round-number reclaim, stocks long (Bhattacharya, Holden and Jacobsen, Management Science 2012).
+  Partly NEW, low prior
+- S9-7 ETF intraday returns negative from retail demand (Liu, Zhang and Zhang, JBF 2026); ETF order
+  imbalance (Filippou, Gozluklu and Rozental, JBF 2024). NEEDS DATA (retail flow, signed ETF trades)
 
 From Oxford Strat (5 Dec 2026; Jose asked; public test pages at oxfordstrat.com/trading-strategies/, 98
 graded: none A, 5 B; all daily bars on 42 futures since 1980, multi-day holds, charts before costs):

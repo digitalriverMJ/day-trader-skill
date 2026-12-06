@@ -43,6 +43,11 @@ Fits (only these):
    fragile). Passing ideas are only PROPOSED to Jose, and every proposal has three short parts:
    what the line does, what would prove it wrong (the one result or market change that would make
    us drop it), and what is unknown (data we lack is written as unknown, never guessed).
+   Devil's advocate (Jose's yes, 6 Dec 2026; idea from the TradingAgents repo, no code copied):
+   before a passing line is proposed, ONE separate helper, briefed with the batch script and its
+   output but not with our conclusion, builds the strongest case AGAINST it and a pre-mortem ("eight
+   weeks of paper trading later this line has lost; what most likely happened?"). Its points go in
+   the proposal as a fourth part, each marked conceded, answered, or not settled by the evidence.
 5. Report to Jose in at most 10 short lines: the slot, what was found, what was tested and the
    verdict, what is next. Numbers go in the chat and local reports, never into git.
 
@@ -54,6 +59,9 @@ Timing: runs fire into the main session outside market hours. On a weekday, star
 Every claim carries one: Verified (read in the source itself, or our own backtest), Reported (a
 summary, a secondary source or a search snippet), Judgment (our own reasoning or translation).
 Sources or silence: if a rule's exact numbers are not found, say so; never fill them from memory.
+Every number in a report or proposal also says where it comes from and its date (for example "our
+backtest, QQQ 2016-01-04 to 2026-12-02" or "Alpaca paper, as of 2026-12-07 15:59"), Jose's yes,
+6 Dec 2026.
 
 ## Rotation (slots)
 

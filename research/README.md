@@ -104,6 +104,7 @@ filter, fills at the breakout level are assumed (real fills on fast breakouts ar
 | run_batch51.py | batch 51: VIX settlement-day morning fade (scout S8-3) |
 | run_batch52.py | batch 52: first intraday break of the 52-week high, 13 stocks long (scout S9-4) |
 | run_batch53.py | batch 53: morning up, buy the afternoon (1918 rule, scout S10-1) |
+| run_batch54.py | batch 54: Card 2 with a pullback entry (fast-alpha overlay, scout S11-1) |
 | barsize_robust.py | the paper lines re-run on 2-, 3- and 5-minute bars (information only) |
 | run_batch41.py | batch 41 (Strategy Scout run 2, S2-3): "The Architect" (The Ticker, 1911), a reversal day after a four-day slide, traded next day open to close with a one-point stop, QQQ both sides on daily bars 1999-2026, coin control, SPY travel; rules committed before the first run |
 | run_batch42.py | batch 42 (Strategy Scout run 2, S2-4): "The Architect" (The Ticker, 1911), after a three-day run closing at its extreme, fade the next morning's gap to the fill, QQQ both sides on 1-minute bars, unfiltered gap fade as control, SPY travel; rules committed before the first run |

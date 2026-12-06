@@ -352,7 +352,8 @@ From scout run 7 (slot 7, conference programs and working papers, 6 Dec 2026). S
 paper claim Reported, every QQQ translation Judgment.
 - S7-1 Third Friday price spike (Baltussen, Terstegge and Whelan, ASSA 2025 program): on third Fridays
   index futures spike into the 09:30 settlement and revert by about noon. QQQ: short at 09:31, cover at
-  12:00. Partly NEW (Card 42 is the same days, open to close). Tested in batch 50
+  12:00. Partly NEW (Card 42 is the same days, open to close). TESTED (batch 50): D2 near miss, positive
+  and above its other-Fridays control, but t well below 3, weak after 2022, and weaker than Card 42 itself
 - S7-2 Thursday and Friday morning reversal (Boyarchenko, Larsen and Whelan, NY Fed SR 917): negative
   09:30-12:00 returns, significant only on Thursdays and Fridays. Partly NEW, low prior
 - S7-3 CPI-day follow-through (Knox and Timmer, FEDS 2025-056): losses after CPI surprises persist.

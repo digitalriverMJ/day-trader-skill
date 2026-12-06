@@ -427,7 +427,9 @@ From scout run 10 (slot 2 second lap, old books, 6 Dec 2026). Quotes Verified in
 (OCR); translations Judgment. NYSE hours then were 10:00-15:00.
 - S10-1 Morning up, buy the afternoon ("Old Timer", Magazine of Wall Street, 20 Jul 1918, p. 617: up from
   the opening at 11:10, it will react and be a purchase at 1:30, the close strong; the author calls it a
-  "crank" method). Partly NEW (the afternoon leg next to Card 43). Tested in batch 53
+  "crank" method). Partly NEW (the afternoon leg next to Card 43). TESTED (batch 53): D2 by the written
+  rule (above its control) but t near zero, negative before 2023, failed on SPY and on costs: no edge.
+  The literal-clock information line looked better; not a gated line, so it proves nothing
 - S10-2 The close equals the 1:30 price (same page): fade a large 13:30-15:00 move into the close.
   Partly NEW, low prior (batch 1 found late-day momentum)
 - S10-3 First-15-minute block print sets the day's side (same page). NEEDS DATA (trade prints); a

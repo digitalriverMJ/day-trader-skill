@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **6** (second lap). Runs so far: 13.
+Next slot of the rotation: **7** (second lap). Runs so far: 14.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -166,6 +166,14 @@ Stocks (long only, no-hindsight list unless noted):
   DergiPark), Vietnamese (VN30), Hong Kong (PolyU HSI futures, HKEX), Australian (Ho, Lv and Schultz
   2021) and Chinese futures (BigQuant, wtpy, TqSdk, broker PDFs) sources. Refused here (host did not
   resolve): habr.com, smart-lab.ru, strefainwestorow.pl, sangmandu.gitbook.io, www.math.kth.se
+
+- Scout run 14 (slot 6, second lap, 7 Dec 2026): web search snippets of Raschke (Taylor cycle, the Anti,
+  Momentum Pinball), Fisher ACD (LuxAlgo, TradingView, Elite Trader, ForexFactory), ShadowTrader, Crabel
+  (S&C listings, Oxford Strat), Carter (Squeeze, gap play, 3:52, HOLP), Cooper, Topstep, Apex, Lucid, AMP,
+  Tradovate, Trader Dale, Al Brooks, QuantVue, Tradezella, Trader's Second Brain, TradingView NQ
+  scripts. Page read: oxfordstrat.com only. Refused here (host did not resolve): futures.stonex.com,
+  therighttrader.com, teamlbr.blogspot.com, traderssecondbrain.com, www.tradezella.com,
+  www.whselfinvest.de, www.oreilly.com, www.shadowtrader.net
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -449,6 +457,38 @@ every translation Judgment.
   Partly NEW, low prior
 - S9-7 ETF intraday returns negative from retail demand (Liu, Zhang and Zhang, JBF 2026); ETF order
   imbalance (Filippou, Gozluklu and Rozental, JBF 2024). NEEDS DATA (retail flow, signed ETF trades)
+
+From scout run 14 (slot 6 second lap, futures day-trader material, 7 Dec 2026). Snippets only except
+S14-7 (page read, Verified); QQQ translations Judgment; no source results seen.
+- S14-1 TTM Squeeze on 5-minute bars (John Carter; barchart.com/education/technical-indicators/
+  ttm_squeeze; exit from tradingview.com/script/9oGIxnJa/, a community script): squeeze on while
+  Bollinger(20, 2) sits inside Keltner(20, 1.5); after 5 or more squeeze bars, enter on the first bar it
+  fires, in the direction of momentum; exit on the second fading histogram bar. NEW (a compression gate
+  batch 4 did not use)
+- S14-2 The Anti on 5-minute bars (Raschke and Connors; nexusfi.com thread 23724, mql5.com/en/forum/
+  198172): stochastic 7/4/10 (manual says 12); with %D rising, %K pulls back then hooks up; buy one tick
+  above the hook bar, stop below the entry bar, out in 2-4 bars. NEW; costs on short holds are the risk
+- S14-3 Taylor Buy Day, same day (c.mql5.com/forextsd/forum/161/chap08.doc): after 1-2 down days, buy as
+  price rejects yesterday's low early in the session (our port: back above yesterday's low before 11:00,
+  stop at the session low, out at 15:55). Partly NEW (Oops needs a gap). An 85% claim seen
+  (investmacro.com) was not verified
+- S14-4 Fisher ACD with time confirmation and pivot-range bias (luxalgo.com/library/concept/acd-method/;
+  forexfactory.com/thread/post/4484882): A-up/A-down must hold for half the opening-range time; trade
+  only with an open beyond the prior day's pivot range. Partly NEW (run 6 skipped plain ACD as Card 46);
+  the A offset is free and would be fixed on 2016-2022
+- S14-5 HOLP/LOHP on 30-minute bars, same day (Carter; whselfinvest.de, tradingsystem 19-holp): a close at
+  a 20-bar low marks the low bar; buy the first close above that bar's high; stop at its low; after 2
+  bars trail at the low two bars back. Partly NEW (batch 21 used other hourly rules)
+- S14-6 Carter small-gap fill (simplertrading; a book summary): gaps of 1 ES point or more, target the
+  previous close; no stop given; the faithful version NEEDS DATA (pre-market volume). Low priority
+- S14-7 Crabel Bear/Bull Hook gate (Verified, oxfordstrat.com/trading-strategies/pattern-bear-hook/):
+  yesterday opened below the prior low, closed above the prior close, on a narrower range; sell stop at
+  the open minus a stretch of 2 x the 10-day average of min(H-O, O-L). Graded D there with multi-day
+  exits; a same-day port is Judgment; rare. Partly NEW (Card 46 gates are NR4/NR7/inside day)
+- S14-8 Pivot-range open bias, open to close (ForexFactory, as S14-4). Partly NEW, close to batch 38 and
+  the narrow-CPR test. Low priority
+Seen and skipped: Trader's Second Brain 15-minute ORBs (Card 37), 9:30 FVG scalp (tested family),
+Tradezella NQ 80/20 levels; Carter 3:52 play and ShadowTrader internals NEED DATA (NYSE TICK, breadth).
 
 From scout run 13 (slot 5 second lap, other markets and languages, 7 Dec 2026). Snippets only: source
 claims Reported, QQQ translations Judgment; no source results were seen.

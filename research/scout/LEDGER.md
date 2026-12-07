@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **4** (second lap). Runs so far: 11.
+Next slot of the rotation: **5** (second lap). Runs so far: 12.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -149,6 +149,15 @@ Stocks (long only, no-hindsight list unless noted):
   Analytics, Hanno, Return Sources, Relative Value Arb, Factor Research, Allocate Smartly. P3-3 and
   P3-6: rules still not found (one snippet places "cover after 12:55" under P3-1, so P3-3's exit note
   may be misattributed; Reported)
+
+- Scout run 12 (slot 4, second lap, 7 Dec 2026): 48 GitHub repository searches not used in run 4
+  (intraday seasonality QQQ, NQ/MNQ/ES futures strategy, VWAP bands, gap and go, opening drive, initial
+  balance, market profile, TPO, anchored VWAP, noise area, time of day, end of day drift, mean
+  reversion, pre-registered, gap fill, first candle, stocks in play, naked POC, London session NQ and
+  others); about 40 repos read (README and docs text only, from raw.githubusercontent.com; no .py,
+  .ipynb or .pine file read, nothing cloned or run). Refused here: the GitHub API readme/contents
+  endpoints for repos outside this session (HTTP 403). Most useful: chahatpatel2003/nqgc-research,
+  Satihsh/nexa-research-lab (multi-test research ledgers)
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -432,6 +441,32 @@ every translation Judgment.
   Partly NEW, low prior
 - S9-7 ETF intraday returns negative from retail demand (Liu, Zhang and Zhang, JBF 2026); ETF order
   imbalance (Filippou, Gozluklu and Rozental, JBF 2024). NEEDS DATA (retail flow, signed ETF trades)
+
+From scout run 12 (slot 4 second lap, public GitHub repositories, 7 Dec 2026). README and docs text read
+(Verified where the rule is written there); translations to QQQ Judgment; repo-reported results are the
+authors' own, Reported.
+- S12-1 Double top/bottom limit retest (github.com/filussteve-cmyk/s4-bot, README.md; ES 5-minute,
+  regular hours): a swing extreme L (5 bars each side) pulls back at least 10 points, is retested 30
+  minutes or more later; limit at L, stop 2 points, target 7 points, one try per level per day, flat at
+  the close. No results given. NEW family (level retest), not an ORB/VWAP variant
+- S12-2 First-hour low break and reclaim, long to VWAP, low-ADX days only (github.com/Charlie-Davis1110/
+  NQ-initial-balance-VWAP-mean-reversion-research, README.md): stop about 0.1%, target VWAP; the short
+  mirror lost there. Partly NEW (near Card 45)
+- S12-3 First-hour breakout only on mornings with first-hour realised volatility above its median
+  (github.com/LinusWeigand/ttf-natural-gas-intraday-breakout-strategy, README.md): enter at the next
+  bar's open after the first close through the first-hour high or low, hold to the close, stop 1.25
+  sigma, out if back inside the range by 0.1 sigma within 30 minutes. Card 38 variant with a new filter
+  and exit (an expanding median needed, the repo's uses the whole sample)
+- S12-4 Fast-slow level retest (github.com/chahatpatel2003/nq-strategy-research, FAST_SLOW_SPEC.md): the
+  repo's own pre-registered test failed. Low prior; overnight levels NEED DATA
+- S12-5 Five parallel opening ranges (10-60 minutes), long only, target half the stop (github.com/
+  jadenmachado2009/nq-algo-strategy-lab, README.md). Tested ORB family; low novelty
+- S12-6 10:00 open stop-hunt reversal (github.com/FilipWolski1/nasdaq-strategy-audit, README.md): exact
+  parameters only in code (not read); the repo's own verdict is negative. Low priority
+- S12-7 SPY Bollinger + RSI + VWAP triple fade (github.com/BozcaFevzi/Systematic-Trading-Intraday-Mean-
+  Reversion-on-SPY, README.md): bar size and indicator lengths not stated. NEEDS DATA (the rules)
+- S12-8 Asia range engulfing London, NY breaks the London high (github.com/jroberts0907/aln-sessions-nq,
+  README.md): a statistic, not a rule. NEEDS DATA (overnight futures bars)
 
 From scout run 11 (slot 3 second lap, practitioner sites, 6 Dec 2026). Snippets only: every source claim
 Reported, every rule translation Judgment; each needs a page read before it is final.

@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **8** (second lap). Runs so far: 15.
+Next slot of the rotation: **1** (third lap). Runs so far: 16.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -183,6 +183,14 @@ Stocks (long only, no-hindsight list unless noted):
   conferences, index concentration). Most 2026 paper lists not published or not found. Refused here
   (host did not resolve): pages.stern.nyu.edu, www.nber.org, vieco2026.univie.ac.at, www.tse-fr.eu,
   safe-frankfurt.de, fba.um.edu.mo
+
+- Scout run 16 (slot 8 second lap, 7 Dec 2026): web search snippets of Virtu Close Watch, Citadel
+  Securities insights, BMLL, IEX, SSGA "Closing time", NYSE closing-auction notes, Nasdaq rebalance and
+  leveraged-ETF articles, Cboe 0DTE and auction specs, Bloomberg coverage, Finalto, Alpha Architect,
+  SentimenTrader, CXO Advisory, Seasonax, MarketChameleon, tastylive, Investing.com and Seeking Alpha
+  settlement-day pieces, JPMorgan insights, CTA-level press coverage, Northern Trust and Dimensional
+  rebalance notes, LSEG index reconstitution, Schaeffer's, etf.com. Refused here (host did not
+  resolve): www.citadelsecurities.com, www.virtu.com, www.finalto.com, www.bloombergquint.com
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -466,6 +474,26 @@ every translation Judgment.
   Partly NEW, low prior
 - S9-7 ETF intraday returns negative from retail demand (Liu, Zhang and Zhang, JBF 2026); ETF order
   imbalance (Filippou, Gozluklu and Rozental, JBF 2024). NEEDS DATA (retail flow, signed ETF trades)
+
+From scout run 16 (slot 8 second lap, data-vendor and broker research, 7 Dec 2026). Snippets only:
+every source claim Reported, every QQQ rule Judgment.
+- S16-1 Fade yesterday's closing-auction jump next morning (Finalto blog summary of an unnamed study;
+  AEA 2021 preliminary paper): auction leg = official close minus the 15:59 1-minute close; if it is
+  in the top decile (threshold set on 2016-2022), take the opposite side at 09:31, out at 11:30; stocks
+  long only after a negative leg. Partly NEW (Card 27, gap fade, Card 28 use the gap or the whole day,
+  not the auction leg). Testable; check first that the daily close is the official auction close
+- S16-2 S16-1 only the morning after index-rebalance closes (SSGA, NYSE, Nasdaq coverage). Partly NEW
+  (Card 42 and S7-1 are same-day); about 10-12 events a year, t >= 3 unlikely
+- S16-3 Short QQQ on Treasury coupon settlement days (Investing.com and Seeking Alpha contributors).
+  NEEDS DATA (settlement calendar, free); claimed only since late 2025, too few days. Low prior
+- S16-4 Buy Nasdaq-100 deletions on the effective day, out at the close (Northern Trust, Schaeffer's).
+  NEEDS DATA (deletion lists; names may be missing from our bar files); about 6 a year
+- S16-5 Same-day QQQ short on a break of the CTA "flip" level (bank desk notes in the press). NEEDS DATA
+  (levels are proprietary)
+- S16-6 Fade the first-hour move 10:31-11:30 on heavy 0DTE counter-trend flow (Cboe Insights, tastylive).
+  NEEDS DATA (0DTE or signed flow); without it this repeats batch 44
+- S16-7 Smart Money Index divergence as a day-session filter (SentimenTrader, older literature).
+  Partly NEW, low prior
 
 From scout run 15 (slot 7 second lap, conference programs and working papers, 7 Dec 2026). Snippets
 only: paper claims Reported, same-day rules Judgment.

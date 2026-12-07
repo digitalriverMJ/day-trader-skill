@@ -448,7 +448,9 @@ authors' own, Reported.
 - S12-1 Double top/bottom limit retest (github.com/filussteve-cmyk/s4-bot, README.md; ES 5-minute,
   regular hours): a swing extreme L (5 bars each side) pulls back at least 10 points, is retested 30
   minutes or more later; limit at L, stop 2 points, target 7 points, one try per level per day, flat at
-  the close. No results given. NEW family (level retest), not an ORB/VWAP variant
+  the close. No results given. NEW family (level retest), not an ORB/VWAP variant. TESTED (batch 55):
+  D3 FAIL, negative even before costs on QQQ, SPY and the 13 stocks; the tiny stop was hit on most
+  trades. The coin-flip control lost more, so the level holds a little, but nowhere near the costs
 - S12-2 First-hour low break and reclaim, long to VWAP, low-ADX days only (github.com/Charlie-Davis1110/
   NQ-initial-balance-VWAP-mean-reversion-research, README.md): stop about 0.1%, target VWAP; the short
   mirror lost there. Partly NEW (near Card 45)

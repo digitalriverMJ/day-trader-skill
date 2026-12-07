@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **5** (second lap). Runs so far: 12.
+Next slot of the rotation: **6** (second lap). Runs so far: 13.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -158,6 +158,14 @@ Stocks (long only, no-hindsight list unless noted):
   .ipynb or .pine file read, nothing cloned or run). Refused here: the GitHub API readme/contents
   endpoints for repos outside this session (HTTP 403). Most useful: chahatpatel2003/nqgc-research,
   Satihsh/nexa-research-lab (multi-test research ledgers)
+
+- Scout run 13 (slot 5, second lap, 7 Dec 2026): about 45 web searches (snippets only) of Korean (KCI,
+  koreascience, KAIST, naver research, volatility-breakout study notes), Russian (smart-lab, habr),
+  Polish (strefainwestorow, Alior, Parkiet, Folia Oeconomica Stetinensia), Italian (ProRealCode,
+  money.it, Milano Finanza, Bologna), Swedish (KTH, Umea, CBS, GU), Dutch (AEX), Turkish (BIST 30,
+  DergiPark), Vietnamese (VN30), Hong Kong (PolyU HSI futures, HKEX), Australian (Ho, Lv and Schultz
+  2021) and Chinese futures (BigQuant, wtpy, TqSdk, broker PDFs) sources. Refused here (host did not
+  resolve): habr.com, smart-lab.ru, strefainwestorow.pl, sangmandu.gitbook.io, www.math.kth.se
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -441,6 +449,30 @@ every translation Judgment.
   Partly NEW, low prior
 - S9-7 ETF intraday returns negative from retail demand (Liu, Zhang and Zhang, JBF 2026); ETF order
   imbalance (Filippou, Gozluklu and Rozental, JBF 2024). NEEDS DATA (retail flow, signed ETF trades)
+
+From scout run 13 (slot 5 second lap, other markets and languages, 7 Dec 2026). Snippets only: source
+claims Reported, QQQ translations Judgment; no source results were seen.
+- S13-1 Two-day high/low structure at the open (Rezvyakov's system on Moscow futures; smart-lab.ru/blog/
+  1130044.php, habr.com/en/articles/891786): long at the open when both highs and lows rose over the last
+  two days, short when both fell; trailing stop (size not confirmed), out late in the session. Partly NEW
+  (S2-2 used close against open; batch 39 found no day-type persistence). NEEDS DATA (the stop) before
+  a faithful test
+- S13-2 Volatility breakout with an adaptive k and a moving-average score (Korean study notes,
+  sangmandu.gitbook.io/til/2021/may/3; book not confirmed): k = the 20-day average of 1 - |O-C|/(H-L);
+  buy above today's open + k x yesterday's range; size = the share of the 3/5/10/20-day averages that
+  the close is above. Sold next open there (overnight); our port is same day. Partly NEW (Card 46, Dual
+  Thrust and R-Breaker use fixed multiples)
+- S13-3 Sky Garden (wtdocs.readthedocs.io/zh/latest/docs/strategies/ctadaytradestra.html; CSI 1000
+  futures on BigQuant): only after an open 1% or more from yesterday's close, buy a break of the first
+  bar's high or sell a break of its low, flat before the close; bar size and stop not given. Partly NEW
+  (near S5-5 and Card 36)
+- S13-4 WIG20 noon short held at most an hour (strefainwestorow.pl, outline only). NEEDS DATA (the page);
+  low prior, close to batch 14
+- S13-5 OMXS30 dip-search strategies (Bergfast, KTH thesis 2009). NEEDS DATA (the PDF's rules)
+Seen and skipped as tested: Bernstein's FW20 gap system (Oops family), Fiali four prices (Card 39), wtpy
+ATR open band (Card 2/46 family), KOSPI inter-market overreaction and overnight-versus-day reversal (gap
+fade), KAIST end-of-day reversal (Card 28), Australian/Chinese/Turkish intraday momentum (batches 1, 11,
+18), ORB scripts; FTSE MIB overnight (out of scope); order-book and options papers (needs data).
 
 From scout run 12 (slot 4 second lap, public GitHub repositories, 7 Dec 2026). README and docs text read
 (Verified where the rule is written there); translations to QQQ Judgment; repo-reported results are the

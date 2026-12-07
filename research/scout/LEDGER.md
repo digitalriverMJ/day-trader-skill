@@ -461,7 +461,8 @@ claims Reported, QQQ translations Judgment; no source results were seen.
   sangmandu.gitbook.io/til/2021/may/3; book not confirmed): k = the 20-day average of 1 - |O-C|/(H-L);
   buy above today's open + k x yesterday's range; size = the share of the 3/5/10/20-day averages that
   the close is above. Sold next open there (overnight); our port is same day. Partly NEW (Card 46, Dual
-  Thrust and R-Breaker use fixed multiples)
+  Thrust and R-Breaker use fixed multiples). TESTED (batch 56): D3 FAIL, t near zero and below the
+  classic fixed k = 0.5 control; the moving-average score cut the result rather than helping it
 - S13-3 Sky Garden (wtdocs.readthedocs.io/zh/latest/docs/strategies/ctadaytradestra.html; CSI 1000
   futures on BigQuant): only after an open 1% or more from yesterday's close, buy a break of the first
   bar's high or sell a break of its low, flat before the close; bar size and stop not given. Partly NEW

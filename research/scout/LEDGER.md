@@ -464,7 +464,8 @@ S14-7 (page read, Verified); QQQ translations Judgment; no source results seen.
   ttm_squeeze; exit from tradingview.com/script/9oGIxnJa/, a community script): squeeze on while
   Bollinger(20, 2) sits inside Keltner(20, 1.5); after 5 or more squeeze bars, enter on the first bar it
   fires, in the direction of momentum; exit on the second fading histogram bar. NEW (a compression gate
-  batch 4 did not use)
+  batch 4 did not use). TESTED (batch 57): D3 FAIL, lost money on QQQ and SPY after costs
+  (about break-even before them); held to the close it was no better
 - S14-2 The Anti on 5-minute bars (Raschke and Connors; nexusfi.com thread 23724, mql5.com/en/forum/
   198172): stochastic 7/4/10 (manual says 12); with %D rising, %K pulls back then hooks up; buy one tick
   above the hook bar, stop below the entry bar, out in 2-4 bars. NEW; costs on short holds are the risk

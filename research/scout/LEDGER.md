@@ -481,7 +481,9 @@ every source claim Reported, every QQQ rule Judgment.
   AEA 2021 preliminary paper): auction leg = official close minus the 15:59 1-minute close; if it is
   in the top decile (threshold set on 2016-2022), take the opposite side at 09:31, out at 11:30; stocks
   long only after a negative leg. Partly NEW (Card 27, gap fade, Card 28 use the gap or the whole day,
-  not the auction leg). Testable; check first that the daily close is the official auction close
+  not the auction leg). Testable; check first that the daily close is the official auction close. Data check
+  (7 Dec 2026, Judgment): on QQQ the auction leg is tiny next to costs and the noise of a two-hour
+  hold, so a t >= 3 pass is implausible; no batch run. A stock-only version (larger legs) stays NEW
 - S16-2 S16-1 only the morning after index-rebalance closes (SSGA, NYSE, Nasdaq coverage). Partly NEW
   (Card 42 and S7-1 are same-day); about 10-12 events a year, t >= 3 unlikely
 - S16-3 Short QQQ on Treasury coupon settlement days (Investing.com and Seeking Alpha contributors).

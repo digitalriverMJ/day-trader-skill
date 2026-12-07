@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **7** (second lap). Runs so far: 14.
+Next slot of the rotation: **8** (second lap). Runs so far: 15.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -174,6 +174,15 @@ Stocks (long only, no-hindsight list unless noted):
   scripts. Page read: oxfordstrat.com only. Refused here (host did not resolve): futures.stonex.com,
   therighttrader.com, teamlbr.blogspot.com, traderssecondbrain.com, www.tradezella.com,
   www.whselfinvest.de, www.oreilly.com, www.shadowtrader.net
+
+- Scout run 15 (slot 7, second lap, 7 Dec 2026): about 35 web searches (snippets only) of the
+  Microstructure Exchange, SoFiE 2026, Stern/Salomon Microstructure (Dec 2026), NBER SI 2026 Financial
+  Market Structure, CFM-Imperial, SAFE and Bundesbank Eltville, Toulouse, Vieco, FinEML 2026, CFEA, NFA
+  2026, AFBC 2026, Asian FA, China International Risk Forum, NYU VRI/VINS, Q-Group 2026, Inquire
+  Europe/UK, FAJ 2026, plus topic sweeps (0DTE, closing auctions, Treasury auctions, FOMC press
+  conferences, index concentration). Most 2026 paper lists not published or not found. Refused here
+  (host did not resolve): pages.stern.nyu.edu, www.nber.org, vieco2026.univie.ac.at, www.tse-fr.eu,
+  safe-frankfurt.de, fba.um.edu.mo
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -457,6 +466,24 @@ every translation Judgment.
   Partly NEW, low prior
 - S9-7 ETF intraday returns negative from retail demand (Liu, Zhang and Zhang, JBF 2026); ETF order
   imbalance (Filippou, Gozluklu and Rozental, JBF 2024). NEEDS DATA (retail flow, signed ETF trades)
+
+From scout run 15 (slot 7 second lap, conference programs and working papers, 7 Dec 2026). Snippets
+only: paper claims Reported, same-day rules Judgment.
+- S15-1 Quarter-end mega-cap trim and rebound (Pastor, Sikorskaya and Wang, "The Hidden Cost of Stock
+  Market Concentration", NBER WP 35007 / BFI WP 2026-51, May 2026): funds near the IRS diversification
+  limits trim their largest holdings, depressing prices for a while. The quarter-end timing is our
+  reading, not the paper's. Our rule: buy the largest of our stocks on the first day of a quarter,
+  short QQQ on its last days. NEW; only about 40 events, so a t >= 3 test is near impossible (not run)
+- S15-2 Treasury auction price pressure carried to stocks (Fleming, Liu and Nguyen, NY Fed SR 1188,
+  2026): yields rise into auctions and fall back after; buying QQQ after 10- and 30-year auctions is our
+  extension. NEEDS DATA (the auction calendar, free); low prior
+- S15-3 Idiosyncratic lead-lag ranking by Levy area (Shi, Cucuringu and Cartea, FinEML 2026): buy the
+  followers after the leaders' residual move. Close relative of P4-1 (batch 46, failed); one clean test
+  at most
+- S15-4 FOMC press-conference fade, 14:31 to 15:55 (anecdotes only, Cboe Insights, TheStreet, 2026).
+  Weak, close to batch 2
+Seen and skipped as tested: end-of-day reversal (Card 28 family), "Warp speed" intraday momentum
+(batches 27-28), the disappearing overnight drift (out of scope), MNQ papers already logged.
 
 From scout run 14 (slot 6 second lap, futures day-trader material, 7 Dec 2026). Snippets only except
 S14-7 (page read, Verified); QQQ translations Judgment; no source results seen.

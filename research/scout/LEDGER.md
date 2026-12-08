@@ -831,13 +831,33 @@ From Jose (5 Dec 2026):
     before costs on QQQ and SPY
 - S22 the M strategy (Jose's M-top short, 8 Dec 2026; rules in research/scout/S22_M_TOP_RULES.md),
   TESTED (batch 64, run_batch64.py, three entry points, best version of each chosen on 2016-2022):
-  - Early (short the touch of the first peak): D3 FAIL. Cause of death: stopped out on most trades;
-    it did lose less than random shorts on the same days (the first peak holds a little, as in
-    batch 55), but never enough to pay costs, in any version
+  - Early (short the touch of the first peak): D3 FAIL. Cause of death: negative over 2016-2026 and
+    stopped out on most trades, in every version. (Its random-short control is not valid: see the
+    note below; no conclusion is drawn from it)
   - Confirmed (two red candles; best was the overshoot-then-fail version): D2 by the written gates,
     but about flat: positive only after 2023, below t 1, and not positive on SPY after 2023
-  - Late (neck break, measured-move target): D3 FAIL. Cause of death: did worse than random shorts
-    with the same distances
+  - Late (neck break, measured-move target): about flat, below t 1, fails G1, G2 and G6 (D2 at
+    best, not proposed). First recorded as D3 against its random-short control, but that control is
+    not valid (note below)
   - All 60 versions were negative in 2016-2022. Jose's neck rule helped (without it the line was
     worse). History book: Ms signalled before 12:00 came out about break-even, later ones lost;
     the stop was hit first on most Ms. The probability model had too few Ms to fit (under 150)
+  - Note (found 8 Dec 2026, logged as an incident): the random-short controls in batches 64 and 65
+    drew entry times on the days a signal fired, including times BEFORE the signal. Those days are
+    picked by what the price did later, so the controls carry look-ahead and are biased. Verdicts
+    above do not rely on them; future batches draw random entries only at or after the signal time
+- Batch 65 (8 Dec 2026, run_batch65.py, rules committed before the run; five ideas from the
+  short-strategy search, sources Reported):
+  - S23-1 green-to-red short: D3 FAIL. Cause of death: about zero on QQQ, negative after 2023 and
+    negative on SPY; its random-short control is not valid (look-ahead, note above)
+  - S23-2 Raschke wide-range reversal climax short: D3 FAIL. Cause of death: loses before costs on
+    QQQ and SPY in both periods; the long mirror also loses
+  - S23-3 Brooks Low 2 at the 20 EMA short: D3 FAIL. Cause of death: negative, no better than its
+    mirror, fragile to costs
+  - S23-4 first red day (filtered green-to-red): D2 near miss by the gates, but about flat, few
+    trades, negative after 2023 and on SPY
+  - S23-5 overbought-day short (RSI2 above 95, same day): D2 near miss by the gates, but it worked
+    only up to 2022 and lost from 2023 on QQQ and SPY
+  - Information only: the mirror of S23-5 (QQQ long open to close after a daily RSI2 below 5) was
+    positive in both periods but below t 3; a possible separate idea for the queue, not tested as
+    a gated line

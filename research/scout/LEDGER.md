@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **3** (third lap). Runs so far: 18.
+Next slot of the rotation: **4** (third lap). Runs so far: 19.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -205,6 +205,14 @@ Stocks (long only, no-hindsight list unless noted):
   Lefevre 1925, Van Strum 1927); Project Gutenberg catalogue (nothing new). Not on archive.org: Hoyle
   1898, "Fourteen Methods", "Studies in Stock Speculation", "The Art of Tape Reading". archive.org
   full-text search service returned HTTP 400
+
+- Scout run 19 (slot 3 third lap, 8 Dec 2026): web search snippets (no page opened) of Quantitativo,
+  Algomatic Trading, Robot Wealth, Build Alpha, PyQuant News, Kevin Davey, Quant Science, Relative
+  Value Arbitrage, Return Sources, Connors Research, Setup Alpha, Ernest Chan's blog, financialnoob,
+  mikelhsia, QuantRocket, IBKR Campus, StrategyQuant, Unger Academy, MQL5, Longport, Project Kintoun,
+  S&C Traders' Tips, Medium, SentimenTrader. Refused here: www.quantitativo.com, daytradingtoolkit.com,
+  mrjerm.github.io, mypivots.com, epchan.blogspot.com, www.quantrocket.com, mikelhsia.github.io,
+  www.mql5.com, www.tradesviz.com, longportapp.cn, strategyquant.com, www.smartquant.com
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -488,6 +496,24 @@ every translation Judgment.
   Partly NEW, low prior
 - S9-7 ETF intraday returns negative from retail demand (Liu, Zhang and Zhang, JBF 2026); ETF order
   imbalance (Filippou, Gozluklu and Rozental, JBF 2024). NEEDS DATA (retail flow, signed ETF trades)
+
+From scout run 19 (slot 3 third lap, practitioner backtests, 8 Dec 2026). Snippets only: every source
+claim Reported, every rule Judgment.
+- S19-1 Buy-on-gap, stocks long (Ernest Chan's book; replications by financialnoob, mikelhsia and
+  QuantRocket): buy at the open the stocks whose open is below yesterday's low by more than one
+  standard deviation of daily returns, only if the open is above the 20-day average close; sell at
+  the close. Reported: strong around 2008-2011 after costs, weaker since. Partly NEW (fade extreme
+  drops, gap fade on QQQ; the low-based gap and the trend filter are new). Testable
+- S19-2 Big stock gap down while QQQ also gaps down, stocks long (StrategyQuant blog): stock opens 5% or
+  more down after a down day and QQQ opens 0.5% or more down. Partly NEW; same-day exit unclear; few
+  trades
+- S19-3 Short the stretch from yesterday's close with a small target (Longport, SPY 1-minute 2024-2026):
+  short at +X% from the prior close, cover at a Y% reversion, else out at 15:55; X and Y from a grid
+  search, no stop. Partly NEW (Card 2 fades nothing; batch 44). Testable, overfit risk
+- S19-4 Connors RSI(2) on 30-minute bars, QQQ long (an MQL5 article). Partly NEW; NEEDS DATA (the exit
+  rule, page blocked)
+- S19-5 NQ 15-minute ORB break and retest with VWAP (Project Kintoun). NEEDS DATA (thresholds); close to
+  P4-3 (failed). Low priority
 
 From scout run 18 (slot 2 third lap, public-domain books and periodicals, 8 Dec 2026). Quotes Verified
 from the scanned text; every QQQ rule Judgment.

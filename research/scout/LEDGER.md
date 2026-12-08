@@ -889,3 +889,11 @@ From Jose (5 Dec 2026):
   - Already tested before, not rerun: gap-and-go, opening-range breakout and fade, floor pivots, VWAP
     band fade, VWAP reclaim and trend pullback, dead cat bounce (as S21-4), H2 pullback (as S23-3
     mirror). Out of scope: parabolic short on stocks. Not yet tested: ABCD (low priority)
+- Batch 68 (8 Dec 2026, run_batch68.py, rules committed before the run; the "EMA VWAP cross" from a video
+  transcript Jose pasted, Reported; the presenter's settings came from optimizing on the same history,
+  not repeated here):
+  - S25-1 VWAP cross in, EMA 9 out, 3-minute bars, QQQ long only and long/short: D3 FAIL. Cause of
+    death: negative before costs, in both periods, on SPY too, and no better than random entries
+    taken at or after the same signals. Several trades a day, so costs make it far worse
+  - Information lines (not choosable): EMA 21 and the plain 3-minute VWAP cross also negative. The EMA
+    exit made the plain VWAP cross worse, not better. Card 4 (1-minute VWAP cross) already failed on costs

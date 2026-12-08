@@ -91,8 +91,10 @@ def consts(tf):
             "chop": max(30 // tf, 2)}
 
 
-def scan(b, D, style, tf):
-    """First signal of the day: dict(i, stop, tgt, p1k, pk2) or None. Execution is done by the caller."""
+def scan(b, D, style, tf, trace=None):
+    """First signal of the day: dict(i, stop, tgt, p1k, pk2) or None. Execution is done by the caller.
+    trace: optional list; the stages of the M are appended to it (used by the live shadow watcher only)."""
+    ev = trace.append if trace is not None else (lambda _x: None)
     C = consts(tf)
     n = len(b)
     hi = [x[2] for x in b]
@@ -122,6 +124,9 @@ def scan(b, D, style, tf):
                 p1k = None
                 continue
             armed = (P1 - neck) >= D * P1
+            ev((i, "P1", P1, neck))
+            if armed:
+                ev((i, "armed", P1, neck))
             continue
         if p1k is None:
             continue
@@ -132,10 +137,14 @@ def scan(b, D, style, tf):
             neck = min(neck, x[3])
             if neck <= B0:
                 p1k = None
+                ev((i, "reset", P1, neck))
                 continue
             armed = (P1 - neck) >= D * P1
+            if armed:
+                ev((i, "armed", P1, neck))
             continue
         if x[4] > P1 * (1 + BREAK):
+            ev((i, "breakout", P1, neck))
             return None
         if touch is None:
             if x[2] >= P1 * (1 - TOUCH):
@@ -143,6 +152,7 @@ def scan(b, D, style, tf):
                     p1k, armed = None, False
                     continue
                 touch, peak2, pk2 = i, x[2], i
+                ev((i, "touch", P1, neck))
                 continue
             neck = min(neck, x[3])
             if neck <= B0:
@@ -168,8 +178,10 @@ def scan(b, D, style, tf):
             if broke is None:
                 if x[4] < neck:
                     broke = i
+                    ev((i, "break", P1, neck))
                 continue
             if x[4] > (P1 + neck) / 2.0 or x[3] <= tgt:
+                ev((i, "abort", P1, neck))
                 return None
             if x[2] >= neck * (1 - TOUCH) and x[4] < neck:
                 stop = {"peak2": max(P1, peak2) * (1 + PAD), "retest": x[2] * (1 + PAD),

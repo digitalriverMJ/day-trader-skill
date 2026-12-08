@@ -77,3 +77,15 @@ G1 to G4 and G6 as usual, also on SPY. G5 (the shuffle test) is never run in mar
 If a version passes, it is proposed to Jose and Major as a separate paper line. Before any
 paper trade, one problem has to be solved: Card 2 and the other lines trade QQQ in the same
 Alpaca paper account, so a short here could net against a Card 2 long.
+
+## M-P probability filter (Jose's idea, 8 Dec): fixed before testing
+- For every M signal, estimate the chance that the target is hit before the stop, from past
+  M signals only. Inputs (5, no more): time of day, dip depth as a share of the first rally,
+  overshoot above P1, volume at the second peak versus P1, and the day's range so far versus
+  its 10-day average.
+- Model: a plain logistic regression, fitted on 2016-2022 only, then frozen. 2023 onward is
+  the untouched test.
+- Trade only when (chance x reward) minus ((1 - chance) x risk) is above the round-trip cost.
+- Passes only if it beats the plain M (the version without the filter) from 2023 onward.
+  If there are fewer than 150 M signals in 2016-2022, the model is not fitted (too few to
+  learn from) and only a bucket table is shown, for information.

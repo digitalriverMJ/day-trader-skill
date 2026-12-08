@@ -40,6 +40,10 @@ Data: QQQ 1-minute bars rebuilt into 5-minute bars, 2016-01-04 onward. Costs as 
 - M-D, no narrow-range days: skip days when Card 46 is armed (NR4 or NR7), since narrow days
   tend to break out.
 - M-E: B, C and D together.
+- M-F, overshoot then fail (Jose's 4th chart, 8 Dec): the second peak may poke above P1
+  (up to 0.40%) without cancelling. Signal: the first 5-minute close back below P1, then
+  the two red candles. Stop: the overshoot high plus 0.10%. Target: the neck. Close to
+  the tested failed-break fades (Card 45), so compare with those.
 
 ## Lessons from past tests built into the rules
 - Batch 55 (S12-1, level retest): the old high did hold a little, but a 2-point stop was hit

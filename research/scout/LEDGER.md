@@ -492,11 +492,8 @@ paper claim Reported, every QQQ or stock rule Judgment.
   Reported, none Verified): D3 FAIL, negative after the launches, below the same stocks before their
   launches (the late push got weaker after the funds arrived in 9 of 10 stocks) and below stocks
   with no fund
-- S17-2 Short QQQ on Mondays after a negative crypto weekend (Mourey, Shahrour and Soiman, Finance
-  Research Letters 2025). Alpaca hourly BTC from 2021. TESTED (batch 59): D3 FAIL, lost money; QQQ tended
-  to rise on these Mondays, after down Bitcoin weekends too
-- S17-3 Card 2 on Mondays only after high weekend crypto volatility (arXiv 2610.35702). Alpaca hourly
-  BTC from 2021. TESTED (batch 59): D3 FAIL, about flat, no better than Card 2 on low-vol weekends
+- S17-2, S17-3 (crypto-weekend signals): OUT OF SCOPE. Jose, 8 Dec 2026: no crypto, not even as a
+  signal, for now. A test run on 8 Dec (batch 59) was removed with its data at his request
 - S17-4 Follow the morning Treasury move on bond-risky days (Hu, Jin and Pan, AFA 2025). NEEDS DATA
   (intraday Treasury futures or TLT bars)
 - S17-5 First-half-hour continuation after 1-minute shocks, stocks long (Baule, Schlie and Zhou, CESA

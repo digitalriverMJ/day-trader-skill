@@ -13,6 +13,7 @@ Fits (only these):
 - QQQ long or short; Nasdaq stocks long only. Rules written for NQ/MNQ/ES futures or SPY count if
   they would work on QQQ.
 - In and out the same day, flat by the close. No overnight holds, no options, no crypto, no forex.
+- No crypto data as a signal either (Jose, 8 Dec 2026): skip crypto-based ideas entirely.
 - Mechanical: an exact signal, entry time and price, exit, stop. No judgment calls.
 - Our data: 1-minute bars 2016-2026 for QQQ, SPY, IWM, DIA and 13 large Nasdaq stocks; 5-minute bars
   for the no-hindsight top-100 list (Nov 2021-2026); daily bars back to 1999; VIX closes; SEC

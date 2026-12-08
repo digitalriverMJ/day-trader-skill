@@ -538,6 +538,8 @@ ACTION = {("enter", 1): "BUY", ("enter", -1): "SELL SHORT", ("exit", 1): "SELL",
 def _mix_today(a, sym, day):
     if a.offline:
         return [b for b in _offline_minutes(a.offline, sym)[0].get(day, [])]
+    if getattr(a, "source", "yahoo") == "alpaca":
+        return data.alpaca_bars([sym], day, day, 60, feed=a.feed).get(sym, [])
     return [b for b in data.yahoo_bars(sym, 1, 60) if core.ny_of_ts(b["t"]).date() == day]
 
 
@@ -797,6 +799,10 @@ def main(argv=None):
     p.add_argument("--alerts", default=MIX_ALERTS)
     p.add_argument("--cache", default=os.path.join("trader", "desk", "cache"))
     p.add_argument("--offline", metavar="DIR", help="folder with SYMBOL-index.json {minute, daily}")
+    p.add_argument("--source", choices=["yahoo", "alpaca"], default="alpaca",
+                   help="today's 1-minute bars: alpaca (default, Jose 7 Dec 2026: don't trust Yahoo) or yahoo")
+    p.add_argument("--feed", choices=["iex", "sip"], default="iex",
+                   help="alpaca feed: iex (real time, default) or sip (full market, only older than 15 minutes)")
     p = sub.add_parser("learn", help="the learning loop (shadow only)")
     p.add_argument("action", choices=["forecast", "eod", "status"])
     p.add_argument("--date")

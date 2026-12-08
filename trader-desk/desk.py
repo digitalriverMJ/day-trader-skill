@@ -427,9 +427,15 @@ def cmd_index(a, cfg):
     if a.action == "now":
         series = _index_series(book, start, day - datetime.timedelta(days=1), a.cache, not a.offline, a.offline)
         series.days = [d for d in series.days if d < day]
-        today = [] if a.offline else data.yahoo_bars(book["symbol"], 1, 60)
+        if a.offline:
+            today = []
+        elif a.source == "alpaca":
+            today = data.alpaca_bars([book["symbol"]], day, day, 60, feed=a.feed).get(book["symbol"], [])
+        else:
+            today = data.yahoo_bars(book["symbol"], 1, 60)
         res, n = dix.score_one_day(cards, series, day, book, state, today_bars=today, final=False)
-        out("Index book NOW (%d one-minute bars today, Yahoo, can lag). SHADOW ONLY." % n)
+        out("Index book NOW (%d one-minute bars today, %s). SHADOW ONLY." % (
+            n, "Alpaca %s" % a.feed.upper() if a.source == "alpaca" and not a.offline else "Yahoo, can lag"))
         for r in res:
             pos = r["open"]
             lv = ""
@@ -781,6 +787,10 @@ def main(argv=None):
     p.add_argument("--state")
     p.add_argument("--index-journal", default=dix.JOURNAL)
     p.add_argument("--index-cards", default=None, help="index card folder (default: index_cards plus variant_cards)")
+    p.add_argument("--source", choices=["yahoo", "alpaca"], default="alpaca",
+                   help="now: today's 1-minute bars from alpaca (default, Jose 8 Dec 2026) or yahoo")
+    p.add_argument("--feed", choices=["iex", "sip"], default="iex",
+                   help="now: alpaca feed, iex (real time, default) or sip (only older than 15 minutes)")
     p = sub.add_parser("paper", help="paper lines: Card 2's market-on-close exit (Jose's YES on every order)")
     p.add_argument("action", choices=["status", "moc", "moc-yes", "moc-fill"])
     p.add_argument("card", nargs="?")

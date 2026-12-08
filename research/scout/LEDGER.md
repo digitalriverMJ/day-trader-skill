@@ -861,3 +861,13 @@ From Jose (5 Dec 2026):
   - Information only: the mirror of S23-5 (QQQ long open to close after a daily RSI2 below 5) was
     positive in both periods but below t 3; a possible separate idea for the queue, not tested as
     a gated line
+- Batch 66 and 66b (8 Dec 2026, run_batch66.py / run_batch66b.py; the M strategy part 2, from the
+  worldwide sweep Jose relayed: Japan's modori-uri and RSI divergence, Germany's retest entry; Reported):
+  - Confirmed entry plus RSI divergence (5- and 15-minute): D3 FAIL. Cause of death: negative and no
+    better than random shorts taken at or after the signal; the 15-minute versions had too few trades
+  - Retest entry, first written with the stop above the second high: no trades at all (a rule-design
+    error: with a measured-move target the reward is below the risk by construction; logged as an
+    incident). Re-tested in 66b with two tighter stops, rules fixed before that run
+  - Retest entry with the stop above the retest bar (66b): D2 near miss, recorded, not proposed. The
+    best M version so far and above its random-short control, but well below t 1.5, small after 2023
+    and flat on SPY. A second attempt at the same entry, so it also carries less weight

@@ -89,3 +89,13 @@ Alpaca paper account, so a short here could net against a Card 2 long.
 - Passes only if it beats the plain M (the version without the filter) from 2023 onward.
   If there are fewer than 150 M signals in 2016-2022, the model is not fitted (too few to
   learn from) and only a bucket table is shown, for information.
+
+## Batch 64: three entry points (Jose, 8 Dec: "3 different entry points and pick the best 3")
+Fixed before the run, in research/run_batch64.py (its docstring has the exact rules):
+- E1 early: short when the price touches the first peak again (one shot).
+- E2 confirmed: "a sell and a sell", two red candles at the second peak (E2F: after an overshoot
+  and a close back below the first peak).
+- E3 late: short the first close below the neck; stop halfway up the M; target one M height
+  below the neck (the classic measured move).
+For each entry, the best version (drop size x filter A to E) is chosen on 2016-2022 only, then
+judged on 2023 onward, SPY, costs, a random-short control and the shuffle test.

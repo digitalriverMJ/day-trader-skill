@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Alpaca_Paper__place_stock_order",
+      "mcp__Alpaca_Paper__replace_order_by_id",
+      "mcp__Alpaca_Paper__cancel_order_by_id",
+      "mcp__Alpaca_Paper__close_position"
+    ]
+  }
+}

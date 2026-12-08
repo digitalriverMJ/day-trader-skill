@@ -829,3 +829,15 @@ From Jose (5 Dec 2026):
   - S21-3 VWAP rejection short, 5-minute: D3 FAIL. Cause of death: loses before costs; mirror loses too
   - S21-4 lower-high break short, 5-minute (Jose's red-runs idea): D3 FAIL. Cause of death: loses
     before costs on QQQ and SPY
+- S22 the M strategy (Jose's M-top short, 8 Dec 2026; rules in research/scout/S22_M_TOP_RULES.md),
+  TESTED (batch 64, run_batch64.py, three entry points, best version of each chosen on 2016-2022):
+  - Early (short the touch of the first peak): D3 FAIL. Cause of death: stopped out on most trades;
+    it did lose less than random shorts on the same days (the first peak holds a little, as in
+    batch 55), but never enough to pay costs, in any version
+  - Confirmed (two red candles; best was the overshoot-then-fail version): D2 by the written gates,
+    but about flat: positive only after 2023, below t 1, and not positive on SPY after 2023
+  - Late (neck break, measured-move target): D3 FAIL. Cause of death: did worse than random shorts
+    with the same distances
+  - All 60 versions were negative in 2016-2022. Jose's neck rule helped (without it the line was
+    worse). History book: Ms signalled before 12:00 came out about break-even, later ones lost;
+    the stop was hit first on most Ms. The probability model had too few Ms to fit (under 150)

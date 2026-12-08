@@ -488,8 +488,10 @@ paper claim Reported, every QQQ or stock rule Judgment.
   Perspectives, 10 Aug 2026; arXiv 2610.39097; Bessembinder 2025 via Alpha Architect): for our stocks
   with a 2x single-stock ETF, buy at 15:30 if up at least X% on the day (X set on 2016-2022), out at
   the close; before/after each stock's first launch date, against stocks without one. Partly NEW
-  (batches 1 and 11 tested the leveraged-ETF close on QQQ only). Testable; needs a launch-date list
-  checked against issuer pages before any batch
+  (batches 1 and 11 tested the leveraged-ETF close on QQQ only). TESTED (batch 58, launch dates
+  Reported, none Verified): D3 FAIL, negative after the launches, below the same stocks before their
+  launches (the late push got weaker after the funds arrived in 9 of 10 stocks) and below stocks
+  with no fund
 - S17-2 Short QQQ on Mondays after a negative crypto weekend (Mourey, Shahrour and Soiman, Finance
   Research Letters 2025). NEEDS DATA (hourly Bitcoin prices)
 - S17-3 Card 2 on Mondays only after high weekend crypto volatility (arXiv 2610.35702). NEEDS DATA

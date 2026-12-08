@@ -871,3 +871,21 @@ From Jose (5 Dec 2026):
   - Retest entry with the stop above the retest bar (66b): D2 near miss, recorded, not proposed. The
     best M version so far and above its random-short control, but well below t 1.5, small after 2023
     and flat on SPY. A second attempt at the same entry, so it also carries less weight
+- Batch 67 (8 Dec 2026, run_batch67.py, rules committed before the run; new strategies from a 17-strategy
+  library Jose relayed, sources Reported; stock lines on a 13-stock hindsight list):
+  - S24-1a oversold bounce, 13 stocks: NOT TESTABLE AS WRITTEN. Its daily conditions (RSI below 30,
+    below the lower band, yet above the 200-day) together fired once in eleven years
+  - S24-1b QQQ long after RSI2 below 5, only above the 200-day: D2 near miss, recorded, not proposed.
+    Small, negative after 2023 and negative on SPY; the 200-day filter did worse than the plain
+    RSI2 below 5 information line seen in batch 65
+  - S24-2 intraday bull flag, QQQ and 13 stocks: D3 FAIL. Cause of death: negative before costs; no
+    better than random longs after the same signal; positive in only 5 of 13 stocks
+  - S24-3 Bollinger squeeze breakout, QQQ and 13 stocks: D3 FAIL. Cause of death: negative before
+    costs on QQQ, SPY and the stocks
+  - S24-4 small gap-fill fade with a stall, QQQ: D3 FAIL. Cause of death: negative before costs; the
+    stall filter did not fix the tested gap fade
+  - S24-5 red-to-green, 13 stocks: D3 FAIL. Cause of death: clearly negative (positive in 2 of 13
+    stocks), as on QQQ in batch 65
+  - Already tested before, not rerun: gap-and-go, opening-range breakout and fade, floor pivots, VWAP
+    band fade, VWAP reclaim and trend pullback, dead cat bounce (as S21-4), H2 pullback (as S23-3
+    mirror). Out of scope: parabolic short on stocks. Not yet tested: ABCD (low priority)

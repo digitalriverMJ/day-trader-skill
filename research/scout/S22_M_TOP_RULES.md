@@ -1,0 +1,68 @@
+# S22 M-top short (Jose's idea, 8 Dec 2026): rules fixed before any test
+
+Status: PROPOSED for batch 64. Not tested. Not a card. Nothing here trades.
+Scope: QQQ only (index card, so shorts are allowed). Same day, flat by 15:55.
+Data: QQQ 1-minute bars rebuilt into 5-minute bars, 2016-01-04 onward. Costs as usual
+($0.0035 a share plus 1 cent, also 2 cents). Free choices (the drop size) are picked on
+2016-2022 only, then frozen.
+
+## The shape, in plain words
+1. First peak: QQQ makes a high.
+2. It comes down and chops sideways for a while.
+3. It climbs back to about the same height as the first peak (the second peak).
+4. Two red candles there ("a sell and a sell"): the ceiling held.
+5. Short. Take profit at the bottom of the chop. Stop just above the peaks.
+
+## Exact rules (5-minute bars, signals read at a bar's close)
+- P1 (first peak): a 5-minute high that is the day's high so far, set between 09:45 and
+  14:00, with two lower highs after it.
+- Drop: after P1, a low at least D below P1. D is picked from 0.20%, 0.30% or 0.50% on
+  2016-2022.
+- Neck: the lowest low between P1 and the second peak.
+- Chop: at least 30 minutes (6 bars) between P1 and the second peak.
+- Second peak: a bar whose high comes within 0.05% of P1. If any 5-minute bar closes more
+  than 0.10% above P1, the M is broken (a breakout) and there is no trade that day.
+- Signal: two red 5-minute candles in a row (close below open), the first one starting at
+  most 2 bars after the second-peak touch, with no close above P1 + 0.10%.
+- Entry: short at the open of the next bar, only between 10:30 and 15:00.
+- Stop: the higher of the two peaks plus 0.10%.
+- Target: the neck plus 1 cent.
+- Skip the trade if the distance to the target is less than the distance to the stop.
+- Time exit: 15:55 at the latest. One trade a day.
+
+## What our history adds (each one tested as its own variant, so we see what it adds)
+- M-A: the base rules above.
+- M-B, Card 2 filter: trade only when the price at entry is inside Card 2's noise band (a
+  range day). Card 2 is our proven winner, and it is momentum. On trend days the second peak
+  tends to break out and Card 2 goes long. That is where an M short would die.
+- M-C, weaker second peak: the volume over the 3 bars around the second peak must be lower
+  than over the 3 bars around P1 (the classic double-top tell: buyers running out).
+- M-D, no narrow-range days: skip days when Card 46 is armed (NR4 or NR7), since narrow days
+  tend to break out.
+- M-E: B, C and D together.
+
+## Lessons from past tests built into the rules
+- Batch 55 (S12-1, level retest): the old high did hold a little, but a 2-point stop was hit
+  on most trades. So: a wider stop above both peaks, and confirmation first.
+- Batch 63 (S21-2, two big red candles): a near miss that beat its mirror. So: the two red
+  candles are the trigger here.
+- Batch 44 and S2-6: a sharp move in QQQ tends to continue. So: at least 30 minutes of chop,
+  and the M-B filter.
+- Batch 37: the QQQ day session drifts up. So: a quick target at the neck, no letting it run,
+  and a random-short control.
+- Jose's three charts: the drop often snaps back hard at the old level. So: the target is the
+  neck.
+
+## Controls
+- Random short: the same number of shorts at random times on the same days, same stop and
+  target distances.
+- Mirror: the W (double bottom) long with the same rules flipped, to check whether this is
+  only a fade of the day's extremes.
+- Touch entry: short on the second-peak touch with no red-candle confirmation (close to what
+  batch 55 did).
+
+## Gates
+G1 to G4 and G6 as usual, also on SPY. G5 (the shuffle test) is never run in market hours.
+If a version passes, it is proposed to Jose and Major as a separate paper line. Before any
+paper trade, one problem has to be solved: Card 2 and the other lines trade QQQ in the same
+Alpaca paper account, so a short here could net against a Card 2 long.

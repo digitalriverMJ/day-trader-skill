@@ -49,6 +49,7 @@ import run_batch48 as b48  # noqa: E402
 import run_batch64 as b64  # noqa: E402
 
 TOUCH, BREAK, PAD = 0.0005, 0.004, 0.001
+E4_STOP = "peak2"  # batch 66 as run; batch 66b sets "retest" or "mid" (run_batch66b.py)
 DROPS = (0.002, 0.003, 0.005)
 
 
@@ -171,7 +172,9 @@ def scan(b, D, style, tf):
             if x[4] > (P1 + neck) / 2.0 or x[3] <= tgt:
                 return None
             if x[2] >= neck * (1 - TOUCH) and x[4] < neck:
-                return sig(i, max(P1, peak2) * (1 + PAD), tgt)
+                stop = {"peak2": max(P1, peak2) * (1 + PAD), "retest": x[2] * (1 + PAD),
+                        "mid": (P1 + neck) / 2.0}[E4_STOP]
+                return sig(i, stop, tgt)
     return None
 
 

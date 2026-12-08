@@ -916,3 +916,7 @@ From Jose (5 Dec 2026):
   - STOPPING RULE MET (written in the report before the run): no rule set was positive on 2016-2022 with
     t of at least 2 and positive from 2023. The M family is closed for new research versions after about
     140 tries. The 66b retest shadow watcher keeps running as Jose asked; it is information only
+- Seen and skipped as tested (8 Dec 2026): a second video of the same EMA VWAP cross (a different account
+  reusing the first video's footage, Reported) claiming a bot backtest since January 2025. Its stated rule
+  is exactly S25-1 (batch 68); the claimed trade count and win rate do not match that rule on QQQ over
+  the same window, so the bot must use conditions the video does not show. Nothing new to test

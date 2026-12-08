@@ -514,7 +514,12 @@ source claim Reported, QQQ translations Judgment. IDs start at S21-5 (S21-1 to S
   Choppy Market Index CMI(30) = |close change over 30 bars| / (30-bar high - low) x 100. CMI below 20:
   swing mode, KD(9,3,3) long when K > D and D < 30, short when K < D and D > 70; CMI 20 or more: trend
   mode, Bollinger breakout (N and k not found). Stops not found; no intraday rule in the source. Partly
-  NEW: an exact, published form of Jose's open regime-switch item. QUEUED (batch 70)
+  NEW: an exact, published form of Jose's open regime-switch item. TESTED (batch 70): D3 FAIL for both
+  lines. A (Bollinger trend mode / KD swing mode): negative before costs, worse than picking the mode
+  at random, negative on SPY; both modes lose on their own. B (Card 2 on trend days, KD fade on choppy
+  days): below the random-mode control and far below plain Card 2; the KD fade loses on every kind
+  of day, so swapping out Card 2 on choppy days only hurts. Jose's regime-switch item is answered in
+  this form (CMI state); a volatility-state version stays untested
 - S21-6 Gerchik ATR exhaustion gate (Russian TradingView script descriptions): ATR = mean of the last 5
   daily ranges after dropping days above 2x or below 0.5x it; do not enter once about 75-80% of it is
   used. Partly NEW as a gate on Cards 2, 46 and 37 (not among the 12 Card 46 pre-entry features,

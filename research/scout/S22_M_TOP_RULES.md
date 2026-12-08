@@ -20,12 +20,19 @@ Data: QQQ 1-minute bars rebuilt into 5-minute bars, 2016-01-04 onward. Costs as 
   2016-2022.
 - Neck: the lowest low between P1 and the second peak.
 - Chop: at least 30 minutes (6 bars) between P1 and the second peak.
-- Second peak: a bar whose high comes within 0.05% of P1. If any 5-minute bar closes more
-  than 0.10% above P1, the M is broken (a breakout) and there is no trade that day.
+- Base (B0): the 5-minute swing low where the rally up to P1 started (the lowest low of the
+  rally leg into P1).
+- Jose's neck rule (8 Dec): the neck must stay above B0. If the dip between the peaks goes
+  below the start of the first rally, it is not an M and there is no trade.
+- Second peak (Jose's rule, 8 Dec): its high must match or pass P1 (at least P1 minus 0.05%).
+  A lower second peak is not an M (the lower-high short, S21-4, already failed). It may pass
+  P1 by up to 0.40%; a 5-minute close more than 0.40% above P1 is a real breakout and there
+  is no trade that day.
 - Signal: two red 5-minute candles in a row (close below open), the first one starting at
-  most 2 bars after the second-peak touch, with no close above P1 + 0.10%.
+  most 2 bars after the second-peak high, the second one closing below P1.
 - Entry: short at the open of the next bar, only between 10:30 and 15:00.
 - Stop: the higher of the two peaks plus 0.10%.
+- Information: the same rules without the neck rule, to see what Jose's neck rule adds.
 - Target: the neck plus 1 cent.
 - Skip the trade if the distance to the target is less than the distance to the stop.
 - Time exit: 15:55 at the latest. One trade a day.

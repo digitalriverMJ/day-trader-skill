@@ -493,8 +493,8 @@ paper claim Reported, every QQQ or stock rule Judgment.
   launches (the late push got weaker after the funds arrived in 9 of 10 stocks) and below stocks
   with no fund
 - S17-2 Short QQQ on Mondays after a negative crypto weekend (Mourey, Shahrour and Soiman, Finance
-  Research Letters 2025). Alpaca hourly BTC from 2021. TESTED (batch 59): D3 FAIL, lost money; QQQ fell
-  less on Mondays than a plain Monday short assumes, after down weekends too
+  Research Letters 2025). Alpaca hourly BTC from 2021. TESTED (batch 59): D3 FAIL, lost money; QQQ tended
+  to rise on these Mondays, after down Bitcoin weekends too
 - S17-3 Card 2 on Mondays only after high weekend crypto volatility (arXiv 2610.35702). Alpaca hourly
   BTC from 2021. TESTED (batch 59): D3 FAIL, about flat, no better than Card 2 on low-vol weekends
 - S17-4 Follow the morning Treasury move on bond-risky days (Hu, Jin and Pan, AFA 2025). NEEDS DATA

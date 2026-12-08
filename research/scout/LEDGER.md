@@ -507,6 +507,10 @@ repos' own text; their results Reported.
   only, stop orders at the 09:30-10:00 range edges from 10:00, stop 1 range width, no target, out at
   the close. Friday was chosen from a weekday search; the author's Monday-Thursday version failed; the
   repo's data ends June 2026. Partly NEW (Cards 37/38; batch 10 tested weekdays on Card 2 only)
+  TESTED (batch 62): D2 near miss, recorded not proposed. Below t 3 over 2016-2026 and below t 2 in
+  2023+; beats its Monday-Thursday control, SPY travel positive, survives the G6 cost stress; on the days
+  outside the author's sample it is barely positive at 1 cent and not at 2 cents, and 2026-06-15 onward
+  is negative. Numbers in chat only
 - S20-2 Card 2 band plus EMA16 rising, 8-bar high break and efficiency ratio > 0.40 on 5-minute bars,
   ATR stop and trail (Darthh/NasdaqBacktests; Shahmiruuu/Before-the-Boom). The repo's own
   pre-registered NQ test failed. Partly NEW (Card 2, batch 32)

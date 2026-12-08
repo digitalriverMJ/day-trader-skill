@@ -897,3 +897,22 @@ From Jose (5 Dec 2026):
     taken at or after the same signals. Several trades a day, so costs make it far worse
   - Information lines (not choosable): EMA 21 and the plain 3-minute VWAP cross also negative. The EMA
     exit made the plain VWAP cross worse, not better. Card 4 (1-minute VWAP cross) already failed on costs
+- Batch 69 (8 Dec 2026, run_batch69.py, rules committed before the run; the four M rule sets and the
+  equal-highs measurement from reports/Double top M strategy worldwide.md, all Judgment from Reported
+  sources):
+  - Measurement (information): equal second highs were traded through later the same day no more often
+    than ordinary lower second highs. The "equal highs are a magnet" claim (auction theory, ICT) is not
+    supported on QQQ 5-minute bars. Busted Ms happened less often than Bulkowski's daily-chart figure
+  - RS-1 weak return to the neck (volume tests, sell-stop entry, half-height target, time stop): TOO FEW
+    TRADES. No version reached 40 trades in 2016-2022; information only
+  - RS-2 M at the first-hour high failing 10:30-11:30: D3 FAIL. Cause of death: flat overall, negative
+    after 2023, no better than random shorts after the same signal, negative on SPY
+  - RS-3 sweep of equal highs then a sharp break (ICT plus Turtle Soup): NOT TESTABLE AS WRITTEN. A
+    handful of setups in eleven years
+  - RS-4 neck break with Brandt's breakout-bar stop: D2 near miss, recorded, not proposed. Best version
+    (5-minute long black candle with volume, stop at the candle's open): positive in both periods, above
+    its random-short control, positive on SPY and at double costs, but far below t 3 and few trades. The
+    15-minute close version was negative. About the same strength as the 66b retest line
+  - STOPPING RULE MET (written in the report before the run): no rule set was positive on 2016-2022 with
+    t of at least 2 and positive from 2023. The M family is closed for new research versions after about
+    140 tries. The 66b retest shadow watcher keeps running as Jose asked; it is information only

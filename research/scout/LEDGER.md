@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **2** (third lap). Runs so far: 17.
+Next slot of the rotation: **3** (third lap). Runs so far: 18.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -198,6 +198,13 @@ Stocks (long only, no-hindsight list unless noted):
   and Fed working papers, OptionMetrics, Alpha Architect, risk.net, Advisor Perspectives, thesis
   repositories. Refused here (host did not resolve): www.mdpi.com, arxiv.org, www.spglobal.com,
   ideas.repec.org, econpapers.repec.org
+
+- Scout run 18 (slot 2 third lap, 8 Dec 2026): archive.org periodicals read by keyword in their OCR
+  text: The Financial World (1902-1930), The Annalist (1913-1930), Forbes (1917-1930); about 37 older
+  books read in full (among them Prill 1917, Boardman 1908, McLean 1902, Medbery, Clews, Fowler,
+  Lefevre 1925, Van Strum 1927); Project Gutenberg catalogue (nothing new). Not on archive.org: Hoyle
+  1898, "Fourteen Methods", "Studies in Stock Speculation", "The Art of Tape Reading". archive.org
+  full-text search service returned HTTP 400
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -481,6 +488,25 @@ every translation Judgment.
   Partly NEW, low prior
 - S9-7 ETF intraday returns negative from retail demand (Liu, Zhang and Zhang, JBF 2026); ETF order
   imbalance (Filippou, Gozluklu and Rozental, JBF 2024). NEEDS DATA (retail flow, signed ETF trades)
+
+From scout run 18 (slot 2 third lap, public-domain books and periodicals, 8 Dec 2026). Quotes Verified
+from the scanned text; every QQQ rule Judgment.
+- S18-1 Pre-weekend / pre-holiday evening up (Prill, Trading in Wheat, 1917, pp. 90-91; The Financial
+  World 1909-1916 market reports): on the last session before a weekend or holiday, at 15:00 buy QQQ
+  if down X% or more from the close four sessions earlier, short if up X%, out at the close (X set on
+  2016-2022). Partly NEW (pre-holiday and calendar days, batches 2 and 10; S2-8; late-day momentum,
+  batches 1 and 11)
+- S18-2 Bull-market Monday strength, Tuesday reaction (Forbes, 7 Jan 1922): QQQ above its 50-day average
+  and Monday up X% open to close: short Tuesday 09:31 to the close. Partly NEW (batch 35)
+- S18-3 After a rise, a strong Tuesday or Thursday warns of a decline (same Forbes article): short the
+  next session. Partly NEW (S2-2). Low priority
+- S18-4 Late in an advance, morning gains fade (The Financial World, 20 Oct 1919): QQQ well above its
+  50-day average and up X% at noon: short 12:00 to the close. Partly NEW (S10-1, batch 44, Card 43).
+  Low prior
+- S18-5 Scalper's wide stop, target 0.25-0.33 of the stop (Boardman & Co., 1908, pp. 26-27), as a separate
+  Card 46 or Card 2 variant. Partly NEW (batch 32, Mauricio, O1). Low priority
+- S18-6 Three-day swing exhaustion: after three closes one way, the other side on day four (Prill 1917,
+  p. 91; the author calls it a minority belief). Partly NEW (S2-3, S2-4, batches 41-42). Low prior
 
 From scout run 17 (slot 1 third lap, academic papers 2025-2026, 8 Dec 2026). Snippets only: every
 paper claim Reported, every QQQ or stock rule Judgment.

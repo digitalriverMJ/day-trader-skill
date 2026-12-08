@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **4** (third lap). Runs so far: 19.
+Next slot of the rotation: **5** (third lap). Runs so far: 20.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -213,6 +213,10 @@ Stocks (long only, no-hindsight list unless noted):
   S&C Traders' Tips, Medium, SentimenTrader. Refused here: www.quantitativo.com, daytradingtoolkit.com,
   mrjerm.github.io, mypivots.com, epchan.blogspot.com, www.quantrocket.com, mikelhsia.github.io,
   www.mql5.com, www.tradesviz.com, longportapp.cn, strategyquant.com, www.smartquant.com
+
+- Scout run 20 (slot 4 third lap, 8 Dec 2026): 36 GitHub repository searches and 8 code searches
+  (terms not used in runs 4 and 12), about 27 repos' README and spec text read; no code read or run.
+  Left alone: siusunsun/NQ-on-IB (publishes a server address and an ssh sync command)
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -496,6 +500,28 @@ every translation Judgment.
   Partly NEW, low prior
 - S9-7 ETF intraday returns negative from retail demand (Liu, Zhang and Zhang, JBF 2026); ETF order
   imbalance (Filippou, Gozluklu and Rozental, JBF 2024). NEEDS DATA (retail flow, signed ETF trades)
+
+From scout run 20 (slot 4 third lap, GitHub strategy repositories, 8 Dec 2026). Rules Verified from the
+repos' own text; their results Reported.
+- S20-1 Friday 30-minute ORB on QQQ (github.com/Shahmiruuu/Friday-ORB, docs/MODEL_SPEC.md): Fridays
+  only, stop orders at the 09:30-10:00 range edges from 10:00, stop 1 range width, no target, out at
+  the close. Friday was chosen from a weekday search; the author's Monday-Thursday version failed; the
+  repo's data ends June 2026. Partly NEW (Cards 37/38; batch 10 tested weekdays on Card 2 only)
+- S20-2 Card 2 band plus EMA16 rising, 8-bar high break and efficiency ratio > 0.40 on 5-minute bars,
+  ATR stop and trail (Darthh/NasdaqBacktests; Shahmiruuu/Before-the-Boom). The repo's own
+  pre-registered NQ test failed. Partly NEW (Card 2, batch 32)
+- S20-3 VWAP cross with a 0.15 x 14-day standard deviation buffer, 5-minute checks from 10:00, skip
+  FOMC days (dantecoderr/vwap-nq). Partly NEW (Card 4)
+- S20-4 Buy QQQ at the open when yesterday's IBS is below x and today opens at or below yesterday's
+  close, sell at the close (Essa-Shakeel/daytrade-1000, SPEC.md rule 044; the repo says not
+  significant after 1000 trials). NEW
+- S20-5 Buy QQQ at the open after a gap down when VIX rose the day before, out at the close (same repo,
+  rule 068). Partly NEW (batches 1, 23); few trades
+- S20-6 Drift VWAP pullback (jalv92/DriftVwapPullback). Partly NEW (Card 40)
+- S20-7 Side set by where price sits in the 09:30-10:00 range at 10:22, out at 12:00
+  (Mbaka11/OpeningRangeTradingStrategy; the repo says the edge faded from 2025). Partly NEW (Card 36)
+- S20-8 Buy QQQ at 11:00 on Tuesdays and Wednesdays, out at the close (tanambam/trading-playbook; six
+  months of 2024 only). Partly NEW, data-mined. Low priority
 
 From scout run 19 (slot 3 third lap, practitioner backtests, 8 Dec 2026). Snippets only: every source
 claim Reported, every rule Judgment.

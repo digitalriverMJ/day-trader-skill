@@ -819,3 +819,13 @@ From Jose (5 Dec 2026):
   8 members chosen on 2016-2022 only): D1, built as a desk line (mix_cards/m-qqq-mix-a.json), paper from 8 Dec 2026. MIX-N (near
   misses only, 6 members): D2 near miss, did not beat Card 2 alone. Mirrors: one was chosen and the
   mixes without mirrors did better after 2022, so reversing added nothing here
+- Batch 63 (8 Dec 2026, run_batch63.py, rules committed before the run; G5 not run, market hours):
+  - S21-1 VWAP Wave (Instinct transcript: trend days ride VWAP pullbacks after 3 closes beyond 2sd,
+    balance days fade 2sd back to VWAP): D3 FAIL. Cause of death: negative in both halves and both
+    periods on QQQ and SPY; the trend half loses most, the balance half also loses
+  - S21-2 two big red 5-minute candles, short the next bar (Jose's chart idea): D2 near miss,
+    recorded, not proposed. Beats its mirror-long control, positive on SPY, passes G6; fails G1/G2
+    (t well below 3; 2016-2022 flat). The 1-minute version loses
+  - S21-3 VWAP rejection short, 5-minute: D3 FAIL. Cause of death: loses before costs; mirror loses too
+  - S21-4 lower-high break short, 5-minute (Jose's red-runs idea): D3 FAIL. Cause of death: loses
+    before costs on QQQ and SPY

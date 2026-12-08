@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **5** (third lap). Runs so far: 20.
+Next slot of the rotation: **6** (third lap). Runs so far: 21.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -217,6 +217,13 @@ Stocks (long only, no-hindsight list unless noted):
 - Scout run 20 (slot 4 third lap, 8 Dec 2026): 36 GitHub repository searches and 8 code searches
   (terms not used in runs 4 and 12), about 27 repos' README and spec text read; no code read or run.
   Left alone: siusunsun/NQ-on-IB (publishes a server address and an ssh sync command)
+- Scout run 21 (slot 5 third lap, 8 Dec 2026): about 55 native-language web searches (snippets only;
+  ameblo.jp and editorial.fxstreet.com did not resolve): Turkish VIOP, Vietnamese VN30F, Japanese (JPX,
+  All About, Monex, Rakuten, a Nikkei futures thesis), Chinese (broker PDFs, FMZ, BigQuant, qteasy), Hong
+  Kong HSI, Taiwan (opening-pattern pages and theses), Korean (koreascience, VKOSPI), Spanish (university
+  repositories, rankia), Brazilian (repositories, TradingView BR, Awake Trader), Indian (AlgoTest,
+  unofficed), Russian (smart-lab, Gerchik scripts), Polish (strefainwestorow, parkiet, AGH), Thai,
+  Indonesian, Hebrew, Swiss, Dutch (IG NL), Scandinavian theses (Lund, CBS, NHH, NMBU)
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -500,6 +507,37 @@ every translation Judgment.
   Partly NEW, low prior
 - S9-7 ETF intraday returns negative from retail demand (Liu, Zhang and Zhang, JBF 2026); ETF order
   imbalance (Filippou, Gozluklu and Rozental, JBF 2024). NEEDS DATA (retail flow, signed ETF trades)
+
+From scout run 21 (slot 5 third lap, other markets and languages, 8 Dec 2026). Snippets only: every
+source claim Reported, QQQ translations Judgment. IDs start at S21-5 (S21-1 to S21-4 are batch 63's).
+- S21-5 Thermostat regime switch (FMZ quant forum, fmz.com/bbs-topic/9891; dev.to/fmzquant repost):
+  Choppy Market Index CMI(30) = |close change over 30 bars| / (30-bar high - low) x 100. CMI below 20:
+  swing mode, KD(9,3,3) long when K > D and D < 30, short when K < D and D > 70; CMI 20 or more: trend
+  mode, Bollinger breakout (N and k not found). Stops not found; no intraday rule in the source. Partly
+  NEW: an exact, published form of Jose's open regime-switch item. QUEUED (batch 70)
+- S21-6 Gerchik ATR exhaustion gate (Russian TradingView script descriptions): ATR = mean of the last 5
+  daily ranges after dropping days above 2x or below 0.5x it; do not enter once about 75-80% of it is
+  used. Partly NEW as a gate on Cards 2, 46 and 37 (not among the 12 Card 46 pre-entry features,
+  Verified in research/card46_preconditions.py). Testable; no filter has earned a place so far
+- S21-7 Gap half-fill then continue with the gap (Polish "Dead Cat Bounce" on FW20 futures,
+  strefainwestorow.pl): gap of at least 10 points, price touches the 50% fill, no close beyond 61.8%,
+  then trade with the gap; exact trigger, stop and exit not found; the source holds into day two (our
+  port is same day). Partly NEW (near batch 1, P3-1, S24-4 and S21-4; none enters at the 50% level with
+  the 61.8% hold). Testable
+- S21-8 Ichimoku three-signal trend entry (Japanese master's thesis on Nikkei futures,
+  cting.neocities.org/Teaching/M240007_thesis.pdf, abstract only): candles on a trade-count clock; two
+  of the three conditions unconfirmed; parameters and results not found. Partly NEW (near the moving-
+  average and channel families). Testable on time or volume bars; trade-count bars NEED DATA
+- S21-9 RCI(9) turn through -80 / +80 (Monex, Rakuten help pages; daily use): Partly NEW, low priority.
+  Testable on 5-minute bars
+- S21-10 Eight opening patterns (Taiwan, wantgoo and PTT; CYUT thesis 2004 found no excess return after
+  costs): signs of the index at 9:05, 9:10 and 9:15 against the prior close. Low prior. NEEDS DATA (the
+  readings of the six mixed patterns)
+Seen and skipped as tested or out of scope: DAX prior-close reclaim (gap fade, red-to-green), Brazil PFR
+(2B / Turtle Soup family, closed in batch 69), Ponto Continuo (queue #25), elephant bar (bull flag),
+first-hour candle with the gap (Card 38 + gap-and-go), Gann Square of 9 (noise-band family), 9:20
+straddle (options), Japanese open-to-close and calendar tests (batches 2, 10, 39), GFTD, grid trading,
+VN30 scripts, KOSPI order imbalance (needs data), BPJS/BSJP (overnight).
 
 From scout run 20 (slot 4 third lap, GitHub strategy repositories, 8 Dec 2026). Rules Verified from the
 repos' own text; their results Reported.

@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **1** (third lap). Runs so far: 16.
+Next slot of the rotation: **2** (third lap). Runs so far: 17.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -191,6 +191,13 @@ Stocks (long only, no-hindsight list unless noted):
   settlement-day pieces, JPMorgan insights, CTA-level press coverage, Northern Trust and Dimensional
   rebalance notes, LSEG index reconstitution, Schaeffer's, etf.com. Refused here (host did not
   resolve): www.citadelsecurities.com, www.virtu.com, www.finalto.com, www.bloombergquint.com
+
+- Scout run 17 (slot 1 third lap, 8 Dec 2026): about 45 web searches (snippets and abstracts) of
+  2025-2026 work: SSRN listings, arXiv q-fin, RePEc, MDPI, J. Futures Markets, Finance Research Letters,
+  J. Financial Markets, Management Science, JF/RFS/JFQA listings, AFA/AEA 2025 programs, university
+  and Fed working papers, OptionMetrics, Alpha Architect, risk.net, Advisor Perspectives, thesis
+  repositories. Refused here (host did not resolve): www.mdpi.com, arxiv.org, www.spglobal.com,
+  ideas.repec.org, econpapers.repec.org
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -474,6 +481,30 @@ every translation Judgment.
   Partly NEW, low prior
 - S9-7 ETF intraday returns negative from retail demand (Liu, Zhang and Zhang, JBF 2026); ETF order
   imbalance (Filippou, Gozluklu and Rozental, JBF 2024). NEEDS DATA (retail flow, signed ETF trades)
+
+From scout run 17 (slot 1 third lap, academic papers 2025-2026, 8 Dec 2026). Snippets only: every
+paper claim Reported, every QQQ or stock rule Judgment.
+- S17-1 Single-stock leveraged-ETF rebalancing momentum, stocks long (Bloomberg via Advisor
+  Perspectives, 10 Aug 2026; arXiv 2610.39097; Bessembinder 2025 via Alpha Architect): for our stocks
+  with a 2x single-stock ETF, buy at 15:30 if up at least X% on the day (X set on 2016-2022), out at
+  the close; before/after each stock's first launch date, against stocks without one. Partly NEW
+  (batches 1 and 11 tested the leveraged-ETF close on QQQ only). Testable; needs a launch-date list
+  checked against issuer pages before any batch
+- S17-2 Short QQQ on Mondays after a negative crypto weekend (Mourey, Shahrour and Soiman, Finance
+  Research Letters 2025). NEEDS DATA (hourly Bitcoin prices)
+- S17-3 Card 2 on Mondays only after high weekend crypto volatility (arXiv 2610.35702). NEEDS DATA
+  (hourly crypto prices); reported only after 2024
+- S17-4 Follow the morning Treasury move on bond-risky days (Hu, Jin and Pan, AFA 2025). NEEDS DATA
+  (intraday Treasury futures or TLT bars)
+- S17-5 First-half-hour continuation after 1-minute shocks, stocks long (Baule, Schlie and Zhou, CESA
+  WP 14, 2025). Partly NEW (batch 20 shock reversal, Card 36); low prior, the effect is mostly
+  under a minute
+- S17-6 ICT AMD model on NQ (arXiv 2610.35887, 2026). NEEDS DATA (overnight NQ bars); the paper finds
+  no signal beyond the daily trend. Low prior
+- S17-7 VIX1D/VIX ratio as a gate on Card 2 (J. Futures Markets 2025). NEEDS DATA (VIX1D history,
+  from 2023 only). Partly NEW (VIX filter, batch 1)
+- S17-8 Earnings-day sentiment giveback, stocks (Vamossy 2025; a Lund student paper). NEEDS DATA
+  (social-media sentiment). Low priority
 
 From scout run 16 (slot 8 second lap, data-vendor and broker research, 7 Dec 2026). Snippets only:
 every source claim Reported, every QQQ rule Judgment.

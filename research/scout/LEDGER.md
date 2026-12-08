@@ -503,7 +503,9 @@ claim Reported, every rule Judgment.
   QuantRocket): buy at the open the stocks whose open is below yesterday's low by more than one
   standard deviation of daily returns, only if the open is above the 20-day average close; sell at
   the close. Reported: strong around 2008-2011 after costs, weaker since. Partly NEW (fade extreme
-  drops, gap fade on QQQ; the low-based gap and the trend filter are new). Testable
+  drops, gap fade on QQQ; the low-based gap and the trend filter are new). TESTED (batch 61): D3 FAIL,
+  about flat on 63 trades, below the same gap without the trend filter (itself far from t 3) and
+  negative on half the list
 - S19-2 Big stock gap down while QQQ also gaps down, stocks long (StrategyQuant blog): stock opens 5% or
   more down after a down day and QQQ opens 0.5% or more down. Partly NEW; same-day exit unclear; few
   trades

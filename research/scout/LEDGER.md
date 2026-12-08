@@ -495,7 +495,8 @@ from the scanned text; every QQQ rule Judgment.
   World 1909-1916 market reports): on the last session before a weekend or holiday, at 15:00 buy QQQ
   if down X% or more from the close four sessions earlier, short if up X%, out at the close (X set on
   2016-2022). Partly NEW (pre-holiday and calendar days, batches 2 and 10; S2-8; late-day momentum,
-  batches 1 and 11)
+  batches 1 and 11). TESTED (batch 60): D2 near miss, positive and above its
+  control, but t well below 3 and negative after 2022 (on SPY too)
 - S18-2 Bull-market Monday strength, Tuesday reaction (Forbes, 7 Jan 1922): QQQ above its 50-day average
   and Monday up X% open to close: short Tuesday 09:31 to the close. Partly NEW (batch 35)
 - S18-3 After a rise, a strong Tuesday or Thursday warns of a decline (same Forbes article): short the

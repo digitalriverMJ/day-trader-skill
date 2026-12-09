@@ -1046,6 +1046,13 @@ From Jose (5 Dec 2026):
     before costs with either exit, in both periods, worse than random entries after the same signals; most
     trades end at the stop. SPY is about flat
   - With batch 63, this trader's VWAP wave and bounce family is done on QQQ
+- Batch 74 (8 Dec 2026 after the close, run_batch74.py, rules committed before the run; Jose asked for the
+  same setups on Apple, Tesla and the 100 big Nasdaq stocks): S21-1b, S21-1b RIDE and S21-1c, long only, the
+  QQQ settings unchanged, on the no-hindsight top-100 list (5-minute, Nov 2021 to Dec 2026) and the ten
+  biggest of 2016 (1-minute, 2016-2026): all three D3 FAIL. Cause of death: negative before costs on both
+  samples, worst from 2023, and no better than random entries after the same signals (the band pullback is
+  worse than random). AAPL and TSLA alone were positive under RIDE but far below t 2, and they were named
+  with hindsight; information only. The family is done on stocks too
 - Batch 73 (8 Dec 2026 after the close, run_batch73.py, rules committed before the run; scout run 22 pick):
   - S26-1 Noon Curve (box 09:30-11:59, stop entry at the extreme printed last from 12:00 to 15:00, stop at
     the box midpoint, out 15:55): D2 near miss, recorded, not proposed. Not better than random entries

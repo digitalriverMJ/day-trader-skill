@@ -539,6 +539,7 @@ research_notes/scout/2026-12-09-slot7-lap3.md (not in git).
   (trailing); buy 09:35, sell 15:55 on each of the 5 sessions before the report; flat before the release.
   NEW (batches 27, 28, 33 trade around reports, none in the days before by past reaction). Testable (SEC
   8-K acceptance times on hand)
+  TESTED (batch 75): D2 near miss by the formula, recorded, not proposed. See batch 75 below
 - S27-2 Month-end "dash for cash" (Nathan, Suominen and Tasa 2026, Quantpedia Awards 2026; Etula et al.,
   RFS 2020): QQQ short 09:31-15:55 on the 6 sessions ending 4 before month-end (one session later from
   2024-05-28, T+1 settlement); stocks: buy the 10 worst 12-month losers on sessions +1 to +3 of the new
@@ -1086,6 +1087,13 @@ From Jose (5 Dec 2026):
   samples, worst from 2023, and no better than random entries after the same signals (the band pullback is
   worse than random). AAPL and TSLA alone were positive under RIDE but far below t 2, and they were named
   with hindsight; information only. The family is done on stocks too
+- Batch 75 (9 Dec 2026 overnight, run_batch75.py, rules committed before the run; scout run 23 pick):
+  - S27-1 pre-earnings lottery run-up, stocks long only (top-100 list, 5-minute, late 2022 to Dec 2026;
+    travel on the ten biggest of 2016): D2 near miss by the formula, recorded, not proposed. Positive, beats
+    every event and random sessions of the same stocks, and the low group loses (the papers' direction),
+    but t is far below 1 with deep drawdowns, so the line itself is mostly noise; travel about flat.
+    Information: random day sessions of these volatile stocks lose heavily, and the overnight move before
+    reports is no larger for the high group than for all events
 - Batch 73 (8 Dec 2026 after the close, run_batch73.py, rules committed before the run; scout run 22 pick):
   - S26-1 Noon Curve (box 09:30-11:59, stop entry at the extreme printed last from 12:00 to 15:00, stop at
     the box midpoint, out 15:55): D2 near miss, recorded, not proposed. Not better than random entries

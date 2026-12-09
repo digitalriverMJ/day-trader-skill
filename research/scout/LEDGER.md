@@ -1159,6 +1159,17 @@ From Jose (5 Dec 2026):
     its 5 best days it is about flat. Information only (chosen after the fact, so not a new line without
     fresh data): the lag 1 version is strong from 2023, and trading the same days in the sign of the day's
     own move loses (the close tends to fade the day on these days)
+- Batch 79 (9 Dec 2026 midday, run_batch79.py, rules committed before the run; Jose's idea from the live
+  session, named by him "opening reverse counter trade"):
+  - ORC-1 Opening Reverse Counter-trade (first big move from the open by 10:30, then 2 or 3 five-minute
+    candles against it, trade the counter move with a stop past the extreme, target halfway back, VWAP
+    or the open, optional quick exit on 2 candles against; 72 versions, chosen on 2016-2022): FAIL in
+    practice (the code's label is D2 because it beat random entries, but G1, G2, G3 and G6 all fail).
+    Cause of death: almost every version loses in the choosing period, and the best one is flat and
+    negative from 2023; on QQQ the opening move tends to carry on more than it swings back, as batch 44
+    found for the first hour. Information only (post-hoc, not a line): the short side after up drives was
+    mildly positive from 2023 while the long side after down drives lost; a buying-climax short would be
+    its own new card with rules written first
 - Batch 78 (9 Dec 2026 before the open, run_batch78.py, rules committed before the run; Jose asked to test
   the lag 1 version on fresh data):
   - S28-1 lag 1 on IWM and DIA, instruments batch 76 never used (the 1-minute data has no new period yet):

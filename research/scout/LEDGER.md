@@ -963,3 +963,9 @@ From Jose (5 Dec 2026):
   reusing the first video's footage, Reported) claiming a bot backtest since January 2025. Its stated rule
   is exactly S25-1 (batch 68); the claimed trade count and win rate do not match that rule on QQQ over
   the same window, so the bot must use conditions the video does not show. Nothing new to test
+- Batch 71 (9 Dec 2026, run_batch71.py, rules committed before the run; a third EMA/VWAP video Jose pasted,
+  Reported; the source trades options, tested here on QQQ shares):
+  - S25-2 EMA 9 crossing session VWAP (OHLC4) to enter, a close through the EMA 9 to exit, 3- and
+    5-minute bars, long and short: D3 FAIL. Cause of death: negative before costs on both time frames,
+    in both periods and on SPY, and worse than random entries taken at or after the same signals. The
+    calls-only side also loses. With Card 4 and batch 68, the EMA/VWAP cross family is done on QQQ

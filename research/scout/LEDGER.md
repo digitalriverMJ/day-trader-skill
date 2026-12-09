@@ -1040,6 +1040,11 @@ From Jose (5 Dec 2026):
     costs, in both periods and on SPY
   - S21-1b BOTH (RIDE and NEAR): D2 near miss by the formula, same pattern as RIDE (2016-2022 only, loses
     from 2023, at 2 cents and on SPY). Judgment: no edge
+  - S21-1c (batch 72c, run_batch72c.py, rules committed before the run; one more frame Jose sent: "wait for
+    acceptance outside the VWAP band, look for the first pullback", the pullback going to the 1 sigma band,
+    not to VWAP): first pullback to the 1 sd band, 5R target or ride: D3 FAIL. Cause of death: negative
+    before costs with either exit, in both periods, worse than random entries after the same signals; most
+    trades end at the stop. SPY is about flat
   - With batch 63, this trader's VWAP wave and bounce family is done on QQQ
 - Batch 73 (8 Dec 2026 after the close, run_batch73.py, rules committed before the run; scout run 22 pick):
   - S26-1 Noon Curve (box 09:30-11:59, stop entry at the extreme printed last from 12:00 to 15:00, stop at

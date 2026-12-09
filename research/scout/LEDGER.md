@@ -444,6 +444,11 @@ be opened): every rule Reported, every QQQ translation Judgment.
   other edge (or the midpoint). Partly NEW (a pullback entry; Cards 38, 45 and P4-3 are breaks)
 - S6-2 First hour by rejection (edgeful): the side of the first hour formed FIRST predicts which edge
   breaks first. Stat only, no trade rule. Partly NEW, likely first-hour momentum (batch 18) again
+  TESTED (batch 73, as a 10:30 stop entry at the first-hour extreme printed last, stop at the midpoint,
+  out 15:55): D2 near miss, recorded, not proposed. Beats random entries after the same fills and the
+  plain break either way, positive at 2 cents, on SPY and under G6, and the mirror loses; fails G1 (t
+  below 3) and G2 (2023+ positive but t below 2). Most of the gain comes on days with a wide first hour
+  (information only, not chosen)
 - S6-3 Afternoon range (edgeful): 14:00-15:00 range, breaks counted 15:00-16:00. No entry rule given.
   Partly NEW (late-day momentum family)
 - S6-4 Hourly-open sweep and return (nqstats-based TradingView scripts, NQ 1-minute 2013-2025): an hour
@@ -525,6 +530,9 @@ research_notes/scout/2026-12-09-slot6-lap3.md (not in git).
   bullish"); probability table not found. QQQ port: AM = 09:30-11:59; at 12:00 a stop entry 1 cent beyond
   the extreme printed last, in the AM tendency's direction, orders live to 15:00, stop at the AM midpoint,
   out 15:55. Partly NEW (near S6-2, S10-1, batch 4 L9). The 08:00 window NEEDS DATA (pre-market bars)
+  TESTED (batch 73): D2 near miss, recorded, not proposed. Positive, but no better than random entries
+  taken after the same fills or than the plain break either way, so the order of the extremes adds
+  nothing at noon; below t 3, 2023+ below t 2
 - S26-2 AM TBR (NQ Stats study, 2,572 NQ sessions 2016-2026): after a touch of the open +/- 0.25 x a 20-day
   SD, about 69% return to the open by noon if still pending at 09:00. No entry, stop or costs. QQQ port:
   fade the first close beyond open +/- 0.25 SD before 10:30 toward the 09:30 open. Partly NEW, low prior
@@ -1033,3 +1041,12 @@ From Jose (5 Dec 2026):
   - S21-1b BOTH (RIDE and NEAR): D2 near miss by the formula, same pattern as RIDE (2016-2022 only, loses
     from 2023, at 2 cents and on SPY). Judgment: no edge
   - With batch 63, this trader's VWAP wave and bounce family is done on QQQ
+- Batch 73 (8 Dec 2026 after the close, run_batch73.py, rules committed before the run; scout run 22 pick):
+  - S26-1 Noon Curve (box 09:30-11:59, stop entry at the extreme printed last from 12:00 to 15:00, stop at
+    the box midpoint, out 15:55): D2 near miss, recorded, not proposed. Not better than random entries
+    after the same fills, nor than breaking either way: the order filter adds nothing at noon
+  - S6-2 first hour by order (the same rule on 09:30-10:29, orders from 10:30): D2 near miss, recorded, not
+    proposed. Passes G3, G4 and G6 (the order filter does add here; the mirror loses), fails G1 and G2.
+    The source's first-break odds reproduce on QQQ (Verified, run output), but much of that is distance
+    to the nearer extreme. Wide first-hour days carry most of the gain: information only; a filter on it
+    would be chosen after seeing the result, so it is not a new line without fresh data

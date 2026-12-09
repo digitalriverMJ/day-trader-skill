@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **7** (third lap). Runs so far: 22.
+Next slot of the rotation: **8** (third lap). Runs so far: 23.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -233,6 +233,13 @@ Stocks (long only, no-hindsight list unless noted):
   Almanac press coverage (Advisor Perspectives, CNBC, Benzinga, Yahoo), Linnsoft, emini-watch,
   esanalysis, mypivots, TradingMarkets, edgeful, NinjaTrader and Sierra Chart forums, Optimus, StoneX,
   CME pages; www.cqg.com and help.symbolik.com did not resolve
+- Scout run 23 (slot 7 third lap, 9 Dec 2026): about 85 web searches (snippets only): AFA/ASSA 2027, FMA
+  2026, EFA 2026, WFA 2026, SFS Cavalcade 2026, FIRS 2026, FEBS 2026, SFA 2026, AFBC 2026 programs; JF,
+  RFS, JFE, JFQA, JFM, JBF, JEF, FAJ, Review of Finance, Management Science, JBFA, J. Futures Markets
+  forthcoming lists; Fed FEDS and Notes, Liberty Street, Cleveland and SF Fed, BIS, ECB, Banque de France,
+  Bank of England, Bank of Canada, SEC DERA, OFR; RePEc 2026 microstructure lists; Quantpedia Awards 2025
+  and 2026. Did not resolve: www.aeaweb.org, afajof.org, fbf.eui.eu, firsociety.org, www.monash.edu; EFA
+  2026 and SFS Cavalcade 2026 programs behind a login
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -521,6 +528,32 @@ every translation Judgment.
   Partly NEW, low prior
 - S9-7 ETF intraday returns negative from retail demand (Liu, Zhang and Zhang, JBF 2026); ETF order
   imbalance (Filippou, Gozluklu and Rozental, JBF 2024). NEEDS DATA (retail flow, signed ETF trades)
+
+From scout run 23 (slot 7 third lap, conference programs, journals and working papers, 9 Dec 2026).
+Snippets only (no page opened): every source claim Reported, QQQ translations Judgment. IDs S27. Notes:
+research_notes/scout/2026-12-09-slot7-lap3.md (not in git).
+- S27-1 Pre-earnings lottery run-up, stocks long (Nguyen and Truong, J. Business Finance and Accounting
+  53(1) 2026, ideas.repec.org/a/bla/jbfnac/v53y2026i1p32-52.html; Liu, Wang, Yu and Zhao, JFE 138(3)
+  2020): stocks with the biggest past earnings-day reactions rise in the days before their next report.
+  Port: high group = the largest market-adjusted reaction over the last four reports in the top 20%
+  (trailing); buy 09:35, sell 15:55 on each of the 5 sessions before the report; flat before the release.
+  NEW (batches 27, 28, 33 trade around reports, none in the days before by past reaction). Testable (SEC
+  8-K acceptance times on hand)
+- S27-2 Month-end "dash for cash" (Nathan, Suominen and Tasa 2026, Quantpedia Awards 2026; Etula et al.,
+  RFS 2020): QQQ short 09:31-15:55 on the 6 sessions ending 4 before month-end (one session later from
+  2024-05-28, T+1 settlement); stocks: buy the 10 worst 12-month losers on sessions +1 to +3 of the new
+  month. Partly NEW (near batch 26 and the batch 2/10 month-day filters). Testable from 1999 (daily)
+- S27-3 Same-weekday momentum, stocks long (Da and Zhang, AFA listing, SSRN 4806275): each day buy the 10
+  top-100 names with the best average open-to-close return on that weekday over sessions 252 to 22 back,
+  09:35-15:55. Partly NEW (batch 14 tested half-hour seasonality). Testable. Risk: much of momentum is
+  earned overnight
+- S27-4 S&P 500 addition, stocks long (Goldman research via ETF Stream, 2025): the session after the
+  announcement, buy 09:45 if the first 15 minutes were up, stop at their low; or 15:00 to the close on
+  the effective date. Partly NEW. NEEDS DATA (announcement dates and prior membership); few events
+Seen and skipped as covered (about 30, listed in the notes): S1-2, S1-4, Card 27, Card 28, batch 14, S9-7,
+S1-10, the 0DTE gamma papers (S8-2), overnight-session papers (out of scope). Context (Reported): Nasdaq
+and NYSE Arca extended sessions began 6 Dec 2026, after our data ends; rules keyed to the open may need a
+date split from then.
 
 From scout run 22 (slot 6 third lap, futures day-trader material, NQ and ES, 9 Dec 2026). Snippets only:
 every source claim Reported, QQQ translations Judgment. IDs S26 (S22 to S25 are taken). Notes:

@@ -969,3 +969,12 @@ From Jose (5 Dec 2026):
     5-minute bars, long and short: D3 FAIL. Cause of death: negative before costs on both time frames,
     in both periods and on SPY, and worse than random entries taken at or after the same signals. The
     calls-only side also loses. With Card 4 and batch 68, the EMA/VWAP cross family is done on QQQ
+- Batch 72 (8 Dec 2026 after the close, run_batch72.py, rules committed before the run; the traderdrysdale
+  "VWAP bounce, setup number four" reel Jose relayed, Reported; same trader as S21-1):
+  - S21-1b VWAP bounce, trend days only, first test only, 5-minute: D3 FAIL. Cause of death: about break-even
+    before costs and negative after them, in both periods and on SPY; most trades end at the stop. It does a
+    little better than random entries taken after the same signals, and first test only loses much less than
+    taking every test (so his "first test only" advice is right in direction, but it does not make money)
+  - Batch 72b (run_batch72b.py) tests two details read from the reel's chart frames, committed before the
+    batch 72 result was seen: hold the trade instead of a target ("I ride it"), and count a pullback that
+    stops just short of VWAP

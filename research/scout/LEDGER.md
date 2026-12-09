@@ -574,6 +574,8 @@ research_notes/scout/2026-12-09-slot8-lap3.md (not in git).
   close, batches 1 and 11, S17-1). Testable
   TESTED (batch 76): D2 near miss, recorded, not proposed. See batch 76 below
   TESTED (batch 78, lag 1 on IWM and DIA, asked by Jose): PARTLY, recorded. See batch 78 below
+  FORWARD SHADOW from 9 Dec 2026 (Jose: "yes start the lag 1 shadow"): lag 1, QQQ, research/vc_shadow.py,
+  information only, no orders; not a card, not approved. Results stay in trader/desk (not in git)
 - S28-2 Opening-auction overshoot, 5-minute fade, Nasdaq stocks long (the AFA-hosted paper behind S1-10:
   opening-auction trades lose most in the first 5 minutes, more on Nasdaq): buy at the open when the stock
   is down 1% or more and in its own bottom decile against QQQ's gap, sell at 09:35. Partly NEW (S1-10).

@@ -975,6 +975,13 @@ From Jose (5 Dec 2026):
     before costs and negative after them, in both periods and on SPY; most trades end at the stop. It does a
     little better than random entries taken after the same signals, and first test only loses much less than
     taking every test (so his "first test only" advice is right in direction, but it does not make money)
-  - Batch 72b (run_batch72b.py) tests two details read from the reel's chart frames, committed before the
-    batch 72 result was seen: hold the trade instead of a target ("I ride it"), and count a pullback that
-    stops just short of VWAP
+- Batch 72b (8 Dec 2026 after the close, run_batch72b.py, rules committed before the batch 72 result was seen;
+  two details read from the reel's chart frames Jose sent, Reported):
+  - S21-1b RIDE (no target: hold to the stop or 15:55): D2 near miss by the formula, recorded, not proposed.
+    It beats random entries, but the gain sits only in 2016-2022, where its band was chosen; from 2023 it
+    loses with a t past -2, it loses at 2 cents and on SPY, and it fails every gate. Judgment: no edge
+  - S21-1b NEAR (a pullback that stops just short of VWAP counts): D3 FAIL. Cause of death: negative before
+    costs, in both periods and on SPY
+  - S21-1b BOTH (RIDE and NEAR): D2 near miss by the formula, same pattern as RIDE (2016-2022 only, loses
+    from 2023, at 2 cents and on SPY). Judgment: no edge
+  - With batch 63, this trader's VWAP wave and bounce family is done on QQQ

@@ -1,4 +1,4 @@
-"""Batch 80: BCS-1 Buying-Climax Short on QQQ (Jose's yes, 9 Dec 2026 about 13:55 NY).
+"""Batch 80: BCS-1 Buying-Climax Short on QQQ (Jose's yes, 9 Dec 2026 about 13:26 NY).
 
 Where it comes from: batch 79 (ORC-1) failed as a whole, but its short side after up drives was mildly
 positive from 2023 (information only, post-hoc). Today's session showed the shape: a big opening buy,

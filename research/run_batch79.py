@@ -1,4 +1,4 @@
-"""Batch 79: ORC-1 Opening Reverse Counter-trade (Jose's idea, 9 Dec 2026 about 13:20 NY).
+"""Batch 79: ORC-1 Opening Reverse Counter-trade (Jose's idea, 9 Dec 2026 about 13:15 NY).
 
 Jose's words, in short: the day starts with a massive buy or sell; the first move overshoots; then
 it swings back and starts chopping, "correcting the price for an unrealistic price where the market

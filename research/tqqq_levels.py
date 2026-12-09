@@ -39,6 +39,13 @@ in TQQ"; run with --side short; the long card's rules above are unchanged). The 
   Target    The highest floor that is at least 1.5R below the bar's close; else 2R.
   Limits    As the long card (one TQQQ position at a time across BOTH cards, at most 3
             entries a day for this card, 10 minutes cooling off, the daily loss limit).
+Card v-tqqq-strong-ceilings-short-v2 (added 9 Dec 2026 about 11:35 NY on Jose's words "allow
+shorts in TQQQ WHEN IT HITS STRONG CEILINGS"; run with --side short --strong). It replaces the
+v1 short card, which was stopped with 0 trades. Same rules as v1 short, except a ceiling only
+counts when it is STRONG:
+  Confluence  another level (any of the levels, or the day's high) lies within 0.15% of it, or
+  Double top  it is the day's high, and the bar that set that high is at least 10 minutes
+              before the bar now touching it (price is testing the top a second time: an M).
 Daily loss limit: --day-limit (default 750; Jose raised it to 1000 for 9 Dec 2026 only).
 """
 import argparse
@@ -60,6 +67,9 @@ STOP_PCT, MIN_R, DEFAULT_R = 0.0050, 1.5, 2.0
 MAX_ENTRIES, COOLDOWN_MIN = 3, 10
 DAY_LIMIT = -750.0
 CARD_S = "v-tqqq-ceilings-short-v1"
+CARD_S2 = "v-tqqq-strong-ceilings-short-v2"
+CONFLUENCE, DOUBLE_TOP_MIN = 0.0015, 10
+YES_S2 = "Jose, 9 Dec 2026 about 11:35: Yes, computer, allow shorts in TQQQ. WHEN IT HITS STRONG CEILINGS"
 YES_S = "Jose, 9 Dec 2026 about 11:10: Yes, computer, allow shorts in TQQ and raise the limit to $1,000 just for today"
 YES = "standing YES from Jose, 7 Dec 2026: you don't need my yes; Yes, all paper lines; 9 Dec 2026 10:47: please enter without permission and give us a signal"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -143,9 +153,18 @@ def ceiling_touch(bar, lv, day_high):
     return None
 
 
-def ceiling_entry(bar, prev, lv, day_high):
+def strong(name, L, lv, day_high, high_age_min):
+    allv = dict(lv, day_high=day_high)
+    if any(k != name and abs(v - L) <= L * CONFLUENCE for k, v in allv.items()):
+        return True
+    return name == "day_high" and high_age_min is not None and high_age_min >= DOUBLE_TOP_MIN
+
+
+def ceiling_entry(bar, prev, lv, day_high, strong_only=False, high_age_min=None):
     hits = []
     for name, L in dict(lv, day_high=day_high).items():
+        if strong_only and not strong(name, L, lv, day_high, high_age_min):
+            continue
         if (L * (1 - TOUCH_ABOVE) <= bar["h"] <= L * (1 + TOUCH_BELOW)
                 and bar["c"] <= L * (1 - CLOSE_ABOVE) and prev["c"] < L):
             hits.append((L, name))
@@ -193,6 +212,8 @@ def tqqq_position():
 def place(p, live, limit=DAY_LIMIT):
     short = p.get("side") == "sell"
     card, yes = (CARD_S, YES_S) if short else (CARD, YES)
+    if short and p.get("strong"):
+        card, yes = CARD_S2, YES_S2
     acct = _req(PAPER + "/account")
     day_pl = float(acct["equity"]) - float(acct["last_equity"])
     worst = (p["risk_per_share"] + 0.02) * QTY + 0.0035 * QTY * 2
@@ -233,7 +254,7 @@ def run(a):
     day = datetime.now(NY).date()
     pdx = prior_day(day)
     short = a.side == "short"
-    card = CARD_S if short else CARD
+    card = (CARD_S2 if a.strong else CARD_S) if short else CARD
     say("levels from prior day: high %.2f close %.2f low %.2f. Card %s, %d shares, %s. Daily limit $%d."
         % (pdx["pdh"], pdx["pdc"], pdx["pdl"], card, QTY, "SHORT at ceilings" if short else "long at floors only", a.day_limit))
     seen = set()
@@ -272,10 +293,13 @@ def run(a):
                 if not ("10:00" <= hm <= "15:30"):
                     continue
                 if short:
-                    f = ceiling_entry(b, done[i - 1], lv, day_high)
+                    hi_i = max(range(i), key=lambda k: done[k]["h"])
+                    age = (b["ny"] - done[hi_i]["ny"]).total_seconds() / 60.0
+                    f = ceiling_entry(b, done[i - 1], lv, day_high, a.strong, age)
                     if not f:
                         continue
                     p = plan_short(b, f, lv)
+                    p["strong"] = bool(a.strong)
                     say("CEILING SHORT SIGNAL %s: high %.2f rejected %s %.2f, close %.2f. Plan: short %d, stop %.2f, target %.2f (risk %.2f a share)."
                         % (hm, b["h"], f[1], f[0], b["c"], QTY, p["stop"], p["target"], p["risk_per_share"]))
                     log({"kind": "ceiling_short", "bar": hm, "plan": p})
@@ -328,6 +352,7 @@ if __name__ == "__main__":
     ap.add_argument("--since", default="10:00")
     ap.add_argument("--side", choices=["long", "short"], default="long")
     ap.add_argument("--day-limit", type=float, default=750.0)
+    ap.add_argument("--strong", action="store_true", help="short card v2: strong ceilings only")
     ap.add_argument("--live", action="store_true", help="send paper orders (otherwise dry run)")
     a = ap.parse_args()
     run(a) if a.cmd == "live" else levels_now(a)

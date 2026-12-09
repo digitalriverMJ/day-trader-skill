@@ -1159,6 +1159,17 @@ From Jose (5 Dec 2026):
     its 5 best days it is about flat. Information only (chosen after the fact, so not a new line without
     fresh data): the lag 1 version is strong from 2023, and trading the same days in the sign of the day's
     own move loses (the close tends to fade the day on these days)
+- Batch 80 (9 Dec 2026 after the close, run_batch80.py, rules committed before the run in c31ade4; Jose's
+  yes in the live session to test the buying-climax short that batch 79 hinted at):
+  - BCS-1 Buying-Climax Short (QQQ runs up fast from the open, one 5-minute candle on 2 or 3 times normal
+    volume marks the climax, short when price breaks that candle's low or after two red candles, stop over
+    the climax high, target halfway back, VWAP or 2R, optional quick exit; 48 versions, chosen on
+    2016-2022): FAIL in practice (the code's label is D2 near miss: it beat random entries and survives
+    costs, but G1, G2 and G4 fail). Cause of death: real climaxes are rare (about six a year), most
+    versions lose in the choosing period, and the best one is close to flat both before and after 2023,
+    with most trades ending on the quick exit. The volume test does help: the same rule without it loses
+    clearly and random entries lose too, so the climax candle carries a little information, just not
+    enough to trade. The SPY travel test loses. Information only: not a line, no card
 - Batch 79 (9 Dec 2026 midday, run_batch79.py, rules committed before the run; Jose's idea from the live
   session, named by him "opening reverse counter trade"):
   - ORC-1 Opening Reverse Counter-trade (first big move from the open by 10:30, then 2 or 3 five-minute

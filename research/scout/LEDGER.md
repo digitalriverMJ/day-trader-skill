@@ -573,6 +573,7 @@ research_notes/scout/2026-12-09-slot8-lap3.md (not in git).
   close in the sign of F. NEW (every close rule tested so far trades the same day's move: leveraged-ETF
   close, batches 1 and 11, S17-1). Testable
   TESTED (batch 76): D2 near miss, recorded, not proposed. See batch 76 below
+  TESTED (batch 78, lag 1 on IWM and DIA, asked by Jose): PARTLY, recorded. See batch 78 below
 - S28-2 Opening-auction overshoot, 5-minute fade, Nasdaq stocks long (the AFA-hosted paper behind S1-10:
   opening-auction trades lose most in the first 5 minutes, more on Nasdaq): buy at the open when the stock
   is down 1% or more and in its own bottom decile against QQQ's gap, sell at 09:35. Partly NEW (S1-10).
@@ -1156,6 +1157,14 @@ From Jose (5 Dec 2026):
     its 5 best days it is about flat. Information only (chosen after the fact, so not a new line without
     fresh data): the lag 1 version is strong from 2023, and trading the same days in the sign of the day's
     own move loses (the close tends to fade the day on these days)
+- Batch 78 (9 Dec 2026 before the open, run_batch78.py, rules committed before the run; Jose asked to test
+  the lag 1 version on fresh data):
+  - S28-1 lag 1 on IWM and DIA, instruments batch 76 never used (the 1-minute data has no new period yet):
+    PARTLY, recorded, not proposed. Both beat random sides and both are positive from 2023 (the years where
+    QQQ showed it), but both lose in 2016-2022, IWM turns negative at 2 cents and the half-and-half line is
+    far from the bar on the full period. Judgment: the effect lives in 2023 and later only, and the four
+    index funds share the same closing flows, so this is not independent proof; only a forward record can
+    settle it. One new signal day since the data ends (8 Dec, long): a small loss on all three funds
 - Batch 77 (9 Dec 2026 before the open, run_batch77.py, rules committed before the run; scout run 25, the
   helper's second choice because S29-1 needs a sourced peer map):
   - S29-2 10-minute overreaction followed for 10 minutes, stocks long (top-100 list 5-minute 2021-2026; the

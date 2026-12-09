@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **6** (third lap). Runs so far: 21.
+Next slot of the rotation: **7** (third lap). Runs so far: 22.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -224,6 +224,15 @@ Stocks (long only, no-hindsight list unless noted):
   repositories, rankia), Brazilian (repositories, TradingView BR, Awake Trader), Indian (AlgoTest,
   unofficed), Russian (smart-lab, Gerchik scripts), Polish (strefainwestorow, parkiet, AGH), Thai,
   Indonesian, Hebrew, Swiss, Dutch (IG NL), Scandinavian theses (Lund, CBS, NHH, NMBU)
+- Scout run 22 (slot 6 third lap, 9 Dec 2026): web search snippets only: DeMark (Symbolik, Wickra docs,
+  Perl, Kaabar), Elite Trader (Collins Odds Czar journals, ES and NQ system threads), Topstep,
+  Earn2Trade, TakeProfitTrader, Apex, damnpropfirms, MrTopStep, Better System Trader and Chat With
+  Traders show notes, NQ statistics scripts (Noon Curve, AM TBR, TBR Stats+, NQ IB Odds, Range
+  Probability, 9 AM hour bias), PyneSys Myth Busting (E01, E02, E04, E05, E07), Angell, Bernstein, Bill
+  Williams, Pruitt and Hill, Pesavento, Kaufman, McNutt, CXO (10:00 releases, ISM, FOMC minutes),
+  Almanac press coverage (Advisor Perspectives, CNBC, Benzinga, Yahoo), Linnsoft, emini-watch,
+  esanalysis, mypivots, TradingMarkets, edgeful, NinjaTrader and Sierra Chart forums, Optimus, StoneX,
+  CME pages; www.cqg.com and help.symbolik.com did not resolve
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -507,6 +516,45 @@ every translation Judgment.
   Partly NEW, low prior
 - S9-7 ETF intraday returns negative from retail demand (Liu, Zhang and Zhang, JBF 2026); ETF order
   imbalance (Filippou, Gozluklu and Rozental, JBF 2024). NEEDS DATA (retail flow, signed ETF trades)
+
+From scout run 22 (slot 6 third lap, futures day-trader material, NQ and ES, 9 Dec 2026). Snippets only:
+every source claim Reported, QQQ translations Judgment. IDs S26 (S22 to S25 are taken). Notes:
+research_notes/scout/2026-12-09-slot6-lap3.md (not in git).
+- S26-1 Noon Curve (TradingView script on NQ 1-minute data, 2004/2008-2026): which morning extreme printed
+  first (AM window 08:00-12:00) sets the afternoon's first-break side ("high first = bearish, low first =
+  bullish"); probability table not found. QQQ port: AM = 09:30-11:59; at 12:00 a stop entry 1 cent beyond
+  the extreme printed last, in the AM tendency's direction, orders live to 15:00, stop at the AM midpoint,
+  out 15:55. Partly NEW (near S6-2, S10-1, batch 4 L9). The 08:00 window NEEDS DATA (pre-market bars)
+- S26-2 AM TBR (NQ Stats study, 2,572 NQ sessions 2016-2026): after a touch of the open +/- 0.25 x a 20-day
+  SD, about 69% return to the open by noon if still pending at 09:00. No entry, stop or costs. QQQ port:
+  fade the first close beyond open +/- 0.25 SD before 10:30 toward the 09:30 open. Partly NEW, low prior
+  (S6-4, its hourly analog, lost before costs in batch 49). The 08:00 anchor NEEDS DATA
+- S26-3 DeMark TD Clop, same day (Wickra docs, Symbolik, Perl 2008 contents): open below both of yesterday's
+  open and close, buy the first close back above both, stop at the session low, out 15:55; short mirror.
+  Partly NEW (red-to-green failed in batches 65 and 67; near Oops, batch 19). Low prior
+- S26-4 Week after quarterly expiry, short the day session (Stock Trader's Almanac via Advisor Perspectives
+  and CNBC: S&P 500 down on average the week after September expiry since 1990, close-to-close weeks):
+  short 09:30 to the close every session of the week after the March, June, September and December third
+  Friday; all quarters and September only. No free parameters; about 20 sessions a year, so low power.
+  Partly NEW (near Card 42, S7-1 batch 50, S8-6)
+- S26-5 Art Collins "Odds Czar" bias vote (Elite Trader journals 2005-2006, ES and NQ): +1 / -1 daily
+  biases (40-day average, 15-day high-low midpoint, CUP/CAP, fade of the last three open-to-close moves)
+  summed into a lean, traded open to close. Partly NEW. Full version NEEDS DATA (the remaining biases and
+  their signs; a page read of the threads or his 2006 book)
+- S26-6 Quick Flip (video summaries; PyneSys Myth Busting E02): first 15-minute candle at least 25% of the
+  14-day ATR, then within 90 minutes a reversal candle outside that box, fade to the far side, stop beyond
+  the signal bar. Partly NEW (near Card 45; batch 44 argues against). Testable
+- S26-7 Bernstein moving-average channel: two bars fully outside the channel, then a limit entry on the
+  retest. Partly NEW. NEEDS DATA (stop, exit and channel lengths from the book)
+- S26-8 10:00 macro-release surprise momentum (CXO summaries): Partly NEW. NEEDS DATA (a release calendar
+  with consensus figures, and bars finer than 1 minute)
+Seen and skipped as tested, out of scope or needing data (about 20, listed in the notes): Sneaky Pivot
+(Oops, Card 45, 2B family), two-candle bias (Globex bars), ORB retest variants (Cards 37/38, P4-3), NQ IB
+Odds (S6-1, S6-2), edgeful noon checkpoint (S10-1), gap fill and ultimate reversal (batch 1, S24-4),
+Turnaround Tuesday (overnight), Super Combo (Cards 37, 45, 46, batch 70), Angell LSS (S14-3; CFTC found
+its record hypothetical), 10 Handle Rule (no fixed rule), first-hour extremes held (P3-4), half-hour
+seasonality (batch 14), expiry opening quotation (Card 42, S7-1), FOMC minutes (batches 2, 30), opening
+price principle (Card 36, Card 2).
 
 From scout run 21 (slot 5 third lap, other markets and languages, 8 Dec 2026). Snippets only: every
 source claim Reported, QQQ translations Judgment. IDs start at S21-5 (S21-1 to S21-4 are batch 63's).

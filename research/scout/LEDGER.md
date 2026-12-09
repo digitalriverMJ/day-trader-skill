@@ -553,6 +553,7 @@ source claims Reported, translations Judgment. IDs S29. Notes: research_notes/sc
   2602.18912, Feb 2026, AAPL; "momentum dominates around 10 minutes"; thresholds not found): a 10-minute
   bar at least 3 sd above its 20-day norm and up 0.30% or more, buy the next minute, out 10 minutes later,
   stop at the bar's low. Partly NEW (batch 20 tested the reversal side; S17-5). Testable
+  TESTED (batch 77): D3 FAIL. See batch 77 below
 - S29-3 Skewness, kurtosis and Hurst turning points on QQQ (Kownatzki and Park, J. Risk Management in
   Financial Institutions 18(2) 2025; crisis-era tops and bottoms; no rule or windows found). Partly NEW,
   low prior. Testable only with windows and thresholds of our own
@@ -1155,6 +1156,12 @@ From Jose (5 Dec 2026):
     its 5 best days it is about flat. Information only (chosen after the fact, so not a new line without
     fresh data): the lag 1 version is strong from 2023, and trading the same days in the sign of the day's
     own move loses (the close tends to fade the day on these days)
+- Batch 77 (9 Dec 2026 before the open, run_batch77.py, rules committed before the run; scout run 25, the
+  helper's second choice because S29-1 needs a sourced peer map):
+  - S29-2 10-minute overreaction followed for 10 minutes, stocks long (top-100 list 5-minute 2021-2026; the
+    ten biggest of 2016 on 1-minute bars 2016-2026): D3 FAIL. Cause of death: negative before costs on both
+    samples and in both periods, and no better than random later bars; following a 10-minute jump does not
+    pay on these stocks (batch 20 found the reversal side tiny too)
 - Batch 73 (8 Dec 2026 after the close, run_batch73.py, rules committed before the run; scout run 22 pick):
   - S26-1 Noon Curve (box 09:30-11:59, stop entry at the extreme printed last from 12:00 to 15:00, stop at
     the box midpoint, out 15:55): D2 near miss, recorded, not proposed. Not better than random entries

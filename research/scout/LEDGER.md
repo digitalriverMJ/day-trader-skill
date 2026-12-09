@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **2** (fourth lap). Runs so far: 25.
+Next slot of the rotation: **3** (fourth lap). Runs so far: 26.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -251,6 +251,14 @@ Stocks (long only, no-hindsight list unless noted):
   (FRL, JFM, JBF, NAJEF 2026), Wiley J. Futures Markets, Springer and T&F listings, JFQA accepted
   manuscripts, CFR Cologne, HEC Montreal, Fed and NY Fed pages, index methodologies, new topic terms.
   Did not resolve: hstalks.com, onlinelibrary.wiley.com, link.springer.com
+
+- Scout run 26 (slot 2 fourth lap, 9 Dec 2026): The Magazine of Wall Street issues no lap had read
+  (May-Dec 1913, Jan-Feb 1925 with the 21 Feb 1925 supplement, Jul-Dec 1925; keyword scan, gap closed);
+  about 45 further archive.org books 1850-1930 (among them Nelson 1907, Smith 1917, Brace 1913, Babson
+  1914, USDA 1927 wheat scalper study): no new mechanical intraday rules; Project Gutenberg catalogue
+  (nothing new); archive.org full-text search now works (about 20 phrase searches, hits mostly daily
+  market columns). Skipped: a Gann course compilation of unclear copyright (its idea is the IBS family,
+  S20-4). Refused here: Google Books, FRASER, Chronicling America, loc.gov, HathiTrust (403)
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -562,6 +570,22 @@ source claims Reported, translations Judgment. IDs S29. Notes: research_notes/sc
 Seen and skipped as covered (about 25, listed in the notes): FOMC and FedWatch papers, the disappearing
 overnight drift, end-of-day reversal, half-hour periodicity, option seasonality, gap fade, opening-auction
 reversal.
+
+From scout run 26 (slot 2 fourth lap, old books and periodicals, 9 Dec 2026). IDs S30. Notes:
+research_notes/scout/2026-12-09-slot2-lap4.md (not in git). The author himself called both ideas weak.
+- S30-1 Ten-minute up/down volume balance on QQQ (R. F. Wellington, "My Experience in the Market (Fourth
+  Article)", Magazine of Wall Street vol 13 no 1, Nov 1913, pp. 67-68,
+  archive.org/details/sim_magazine-of-wall-street_1913-11_13_1). Verified: he compares each 10-minute
+  period's volume and direction with earlier ones and says it works better than prices alone but "isn't
+  much of a success"; the first hour is heavier and different. Judgment translation: after the first
+  hour, a running sum of 10-minute volume signed by the bar's direction; long or short QQQ when it
+  crosses a threshold, out on a cross back through zero or at 15:59. Partly NEW: close to batch 48's
+  bulk-volume flow (which largely restated price) and S2-9. Testable, low prior
+- S30-2 Trades at the asked price versus the bid (same author, Third Article, vol 12 no 6, Oct 1913,
+  pp. 485-486, archive.org/details/sim_magazine-of-wall-street_1913-10_12_6). Verified: judge the trend by
+  whether the large trades go through at the asked or the bid; he says it does well in a bull market and
+  is "a flat failure" in a bear or narrow market. NEEDS DATA (trade and quote ticks); from bars it
+  becomes S30-1
 
 From scout run 24 (slot 8 third lap, data-vendor, venue and broker research, 9 Dec 2026). Snippets only
 (every page refused): source claims Reported, translations Judgment. IDs S28. Notes:

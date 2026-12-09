@@ -27,6 +27,19 @@ Rules (v1)
   Exit      The bracket, or flat by 15:54 NY (the desk's flatten job).
   Gate      Every entry goes through desk.py guard yes + check (standing paper YES);
             only "OK to send" is sent. Paper account only.
+
+Card v-tqqq-ceilings-short-v1 (added 9 Dec 2026 about 11:10 NY on Jose's words "allow shorts
+in TQQ"; run with --side short; the long card's rules above are unchanged). The mirror image:
+  Ceiling   A level above the bar's close, plus the day's high so far. A ceiling TOUCH is a
+            completed 1-minute bar between 10:00 and 15:30 NY whose high comes within 0.10%
+            below the level or pokes at most 0.30% above it, that CLOSES at least 0.05% below
+            the level, and whose previous bar closed below the level. The lowest one counts.
+  Entry     SHORT: market sell 300 shares, bracket order, time in force day.
+  Stop      0.50% above the ceiling level, rounded up to the cent.
+  Target    The highest floor that is at least 1.5R below the bar's close; else 2R.
+  Limits    As the long card (one TQQQ position at a time across BOTH cards, at most 3
+            entries a day for this card, 10 minutes cooling off, the daily loss limit).
+Daily loss limit: --day-limit (default 750; Jose raised it to 1000 for 9 Dec 2026 only).
 """
 import argparse
 import json
@@ -44,7 +57,10 @@ CARD = "v-tqqq-levels-v1"
 QTY = 300
 TOUCH_ABOVE, TOUCH_BELOW, CLOSE_ABOVE = 0.0010, 0.0030, 0.0005
 STOP_PCT, MIN_R, DEFAULT_R = 0.0050, 1.5, 2.0
-MAX_ENTRIES, COOLDOWN_MIN, DAY_LIMIT = 3, 10, -750.0
+MAX_ENTRIES, COOLDOWN_MIN = 3, 10
+DAY_LIMIT = -750.0
+CARD_S = "v-tqqq-ceilings-short-v1"
+YES_S = "Jose, 9 Dec 2026 about 11:10: Yes, computer, allow shorts in TQQ and raise the limit to $1,000 just for today"
 YES = "standing YES from Jose, 7 Dec 2026: you don't need my yes; Yes, all paper lines; 9 Dec 2026 10:47: please enter without permission and give us a signal"
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -127,6 +143,26 @@ def ceiling_touch(bar, lv, day_high):
     return None
 
 
+def ceiling_entry(bar, prev, lv, day_high):
+    hits = []
+    for name, L in dict(lv, day_high=day_high).items():
+        if (L * (1 - TOUCH_ABOVE) <= bar["h"] <= L * (1 + TOUCH_BELOW)
+                and bar["c"] <= L * (1 - CLOSE_ABOVE) and prev["c"] < L):
+            hits.append((L, name))
+    return min(hits) if hits else None
+
+
+def plan_short(bar, ceil, lv):
+    L, name = ceil
+    entry = bar["c"]
+    stop = -int(-L * (1 + STOP_PCT) * 100) / 100.0
+    r = stop - entry
+    floors = sorted((x for x in lv.values() if x <= entry - MIN_R * r), reverse=True)
+    target = round(floors[0], 2) if floors else round(entry - DEFAULT_R * r, 2)
+    return {"ceiling": name, "level": round(L, 4), "entry_ref": entry, "stop": round(stop, 2),
+            "target": target, "risk_per_share": round(r, 4), "side": "sell"}
+
+
 def plan(bar, floor, lv, day_high):
     L, name = floor
     entry = bar["c"]
@@ -138,11 +174,11 @@ def plan(bar, floor, lv, day_high):
             "target": target, "risk_per_share": round(r, 4)}
 
 
-def guard(action, order, price, position):
+def guard(action, order, price, position, card=CARD, yes=YES):
     cmd = [sys.executable, DESK, "guard", action, "--order", json.dumps(order), "--price", str(price),
-           "--position", str(position), "--card", CARD]
+           "--position", str(position), "--card", card]
     if action == "yes":
-        cmd += ["--yes", YES]
+        cmd += ["--yes", yes]
     p = subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT)
     return p.returncode, (p.stdout + p.stderr).strip()
 
@@ -154,52 +190,57 @@ def tqqq_position():
     return 0.0
 
 
-def place(p, live):
+def place(p, live, limit=DAY_LIMIT):
+    short = p.get("side") == "sell"
+    card, yes = (CARD_S, YES_S) if short else (CARD, YES)
     acct = _req(PAPER + "/account")
     day_pl = float(acct["equity"]) - float(acct["last_equity"])
     worst = (p["risk_per_share"] + 0.02) * QTY + 0.0035 * QTY * 2
-    if day_pl - worst < DAY_LIMIT:
-        return "BLOCKED by the $750 daily loss limit: day %.2f, this trade's loss at the stop %.2f" % (day_pl, worst)
+    if day_pl - worst < limit:
+        return "BLOCKED by the $%d daily loss limit" % -limit + ": day %.2f, this trade's loss at the stop %.2f" % (day_pl, worst)
     pos = tqqq_position()
     if pos != 0:
         return "BLOCKED: a TQQQ position is already open (%g)" % pos
     price = _req("%s/stocks/%s/trades/latest?feed=iex" % (DATA, SYM))["trade"]["p"]
-    if price <= p["stop"] or price >= p["target"]:
+    lo, hi = (p["target"], p["stop"]) if short else (p["stop"], p["target"])
+    if price <= lo or price >= hi:
         return "SKIPPED: price %.2f is already outside stop %.2f / target %.2f" % (price, p["stop"], p["target"])
-    order = {"symbol": SYM, "qty": str(QTY), "side": "buy", "type": "market", "time_in_force": "day",
+    order = {"symbol": SYM, "qty": str(QTY), "side": "sell" if short else "buy", "type": "market", "time_in_force": "day",
              "order_class": "bracket", "stop_loss": {"stop_price": "%.2f" % p["stop"]},
              "take_profit": {"limit_price": "%.2f" % p["target"]}}
     if not live:
         return "DRY RUN: would send %s at %.2f" % (json.dumps(order), price)
-    rc, txt = guard("yes", order, price, pos)
+    rc, txt = guard("yes", order, price, pos, card, yes)
     if rc != 0:
         return "guard yes failed: " + txt
-    rc, txt = guard("check", order, price, pos)
+    rc, txt = guard("check", order, price, pos, card, yes)
     if not txt.startswith("OK to send"):
         return "guard check said: " + txt
     try:
         o = _req(PAPER + "/orders", order)
     except urllib.error.HTTPError as e:
         msg = e.read().decode()
-        log({"kind": "rejected", "card": CARD, "order": order, "price": price, "alpaca": msg})
+        log({"kind": "rejected", "card": card, "order": order, "price": price, "alpaca": msg})
         return "ALPACA REJECTED: %s (sim fill %.2f logged)" % (msg, price + 0.01)
-    log({"kind": "entry", "card": CARD, "order": order, "price_before": price, "broker_id": o["id"], "plan": p})
+    log({"kind": "entry", "card": card, "order": order, "price_before": price, "broker_id": o["id"], "plan": p})
     time.sleep(3)
     o2 = _req("%s/orders/%s" % (PAPER, o["id"]))
-    return "BOUGHT %s %s, status %s, fill %s (price before %.2f), stop %.2f, target %.2f, order %s" % (
+    return ("SOLD SHORT" if short else "BOUGHT") + " %s %s, status %s, fill %s (price before %.2f), stop %.2f, target %.2f, order %s" % (
         o2.get("filled_qty"), SYM, o2["status"], o2.get("filled_avg_price"), price, p["stop"], p["target"], o["id"][:8])
 
 
 def run(a):
     day = datetime.now(NY).date()
     pdx = prior_day(day)
-    say("levels from prior day: high %.2f close %.2f low %.2f. Card %s, %d shares, long at floors only."
-        % (pdx["pdh"], pdx["pdc"], pdx["pdl"], CARD, QTY))
+    short = a.side == "short"
+    card = CARD_S if short else CARD
+    say("levels from prior day: high %.2f close %.2f low %.2f. Card %s, %d shares, %s. Daily limit $%d."
+        % (pdx["pdh"], pdx["pdc"], pdx["pdl"], card, QTY, "SHORT at ceilings" if short else "long at floors only", a.day_limit))
     seen = set()
     since = a.since
     entries, last_exit, was_long = 0, None, False
     for r in (json.loads(x) for x in open(LOG)) if os.path.exists(LOG) else []:
-        if r.get("kind") == "entry" and r["at"].startswith(day.isoformat()):
+        if r.get("kind") == "entry" and r.get("card") == card and r["at"].startswith(day.isoformat()):
             entries += 1
     end = datetime.now(NY).replace(hour=int(a.until[:2]), minute=int(a.until[3:]), second=0)
     while datetime.now(NY) < end:
@@ -223,20 +264,30 @@ def run(a):
                     continue
                 lv = levels_at(done, i, pdx)
                 day_high = max(x["h"] for x in done[:i])
-                c = ceiling_touch(b, lv, day_high)
+                c = None if short else ceiling_touch(b, lv, day_high)
                 if c:
                     say("CEILING SIGNAL %s: high %.2f tagged %s %.2f, closed %.2f below it. Signal only, no short placed."
                         % (hm, b["h"], c[1], c[0], b["c"]))
                     log({"kind": "ceiling", "bar": hm, "level": c[1], "value": c[0], "close": b["c"]})
                 if not ("10:00" <= hm <= "15:30"):
                     continue
-                f = floor_touch(b, done[i - 1], lv)
-                if not f:
-                    continue
-                p = plan(b, f, lv, day_high)
-                say("FLOOR SIGNAL %s: low %.2f held %s %.2f, close %.2f. Plan: buy %d, stop %.2f, target %.2f (risk %.2f a share)."
+                if short:
+                    f = ceiling_entry(b, done[i - 1], lv, day_high)
+                    if not f:
+                        continue
+                    p = plan_short(b, f, lv)
+                    say("CEILING SHORT SIGNAL %s: high %.2f rejected %s %.2f, close %.2f. Plan: short %d, stop %.2f, target %.2f (risk %.2f a share)."
+                        % (hm, b["h"], f[1], f[0], b["c"], QTY, p["stop"], p["target"], p["risk_per_share"]))
+                    log({"kind": "ceiling_short", "bar": hm, "plan": p})
+                else:
+                    f = floor_touch(b, done[i - 1], lv)
+                    if not f:
+                        continue
+                    p = plan(b, f, lv, day_high)
+                if not short:
+                    say("FLOOR SIGNAL %s: low %.2f held %s %.2f, close %.2f. Plan: buy %d, stop %.2f, target %.2f (risk %.2f a share)."
                     % (hm, b["l"], f[1], f[0], b["c"], QTY, p["stop"], p["target"], p["risk_per_share"]))
-                log({"kind": "floor", "bar": hm, "plan": p})
+                    log({"kind": "floor", "bar": hm, "plan": p})
                 if now - b["ny"] > timedelta(minutes=3):
                     say("(old bar from before this run: not traded)")
                     continue
@@ -246,8 +297,8 @@ def run(a):
                 if last_exit and now - last_exit < timedelta(minutes=COOLDOWN_MIN):
                     say("not entered: cooling off after the last exit")
                     continue
-                res = place(p, a.live)
-                if res.startswith("BOUGHT"):
+                res = place(p, a.live, -abs(a.day_limit))
+                if res.startswith(("BOUGHT", "SOLD")):
                     entries += 1
                     was_long = True
                 say(res)
@@ -275,6 +326,8 @@ if __name__ == "__main__":
     ap.add_argument("cmd", choices=["live", "levels"])
     ap.add_argument("--until", default="15:30")
     ap.add_argument("--since", default="10:00")
+    ap.add_argument("--side", choices=["long", "short"], default="long")
+    ap.add_argument("--day-limit", type=float, default=750.0)
     ap.add_argument("--live", action="store_true", help="send paper orders (otherwise dry run)")
     a = ap.parse_args()
     run(a) if a.cmd == "live" else levels_now(a)

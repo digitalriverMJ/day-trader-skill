@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **8** (third lap). Runs so far: 23.
+Next slot of the rotation: **1** (fourth lap). Runs so far: 24.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -240,6 +240,13 @@ Stocks (long only, no-hindsight list unless noted):
   Bank of England, Bank of Canada, SEC DERA, OFR; RePEc 2026 microstructure lists; Quantpedia Awards 2025
   and 2026. Did not resolve: www.aeaweb.org, afajof.org, fbf.eui.eu, firsociety.org, www.monash.edu; EFA
   2026 and SFS Cavalcade 2026 programs behind a login
+- Scout run 24 (slot 8 third lap, 9 Dec 2026): web search snippets of NYSE, Euronext, Cboe, BMLL, IEX, MEMX,
+  Nasdaq Trader, Citadel Securities, tastylive, Bespoke, StoneX/FOREX.com, TradeStation, MarketChameleon,
+  Polygon/Massive, Intrinio, Tiingo, Barchart, Koyfin, Unusual Whales, BNY iFlow, S&P DJI risk-control
+  pages, Reuters/Kitco/Nomura vol-control coverage, Resonanz, Convex, Risk.net, Dimensional, SEC DERA;
+  nothing intraday from Man, AQR, Two Sigma, FactSet, Bloomberg Intelligence, Schwab, Morgan Stanley or
+  E*TRADE. Did not resolve: www.forex.com, www.tastylive.com, resonanzcapital.com, spglobal.com,
+  www.stonex.com
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -528,6 +535,26 @@ every translation Judgment.
   Partly NEW, low prior
 - S9-7 ETF intraday returns negative from retail demand (Liu, Zhang and Zhang, JBF 2026); ETF order
   imbalance (Filippou, Gozluklu and Rozental, JBF 2024). NEEDS DATA (retail flow, signed ETF trades)
+
+From scout run 24 (slot 8 third lap, data-vendor, venue and broker research, 9 Dec 2026). Snippets only
+(every page refused): source claims Reported, translations Judgment. IDs S28. Notes:
+research_notes/scout/2026-12-09-slot8-lap3.md (not in git).
+- S28-1 Volatility-control lagged close flow (S&P DJI risk-control brochure: daily rebalancing "on a 2-3-day
+  lag using EOD volatility observations"; EdgeTools "Vol-Control Fund Positioning" script): model exposure
+  X = min(1.25, 10% / realized vol of SPY), averaged over 21- and 63-day lookbacks; flow F(t) = X(t-2) -
+  X(t-3), known before the open; when |F| is above its expanding 80th percentile, trade QQQ 15:30 to the
+  close in the sign of F. NEW (every close rule tested so far trades the same day's move: leveraged-ETF
+  close, batches 1 and 11, S17-1). Testable
+- S28-2 Opening-auction overshoot, 5-minute fade, Nasdaq stocks long (the AFA-hosted paper behind S1-10:
+  opening-auction trades lose most in the first 5 minutes, more on Nasdaq): buy at the open when the stock
+  is down 1% or more and in its own bottom decile against QQQ's gap, sell at 09:35. Partly NEW (S1-10).
+  Testable after checking that our 09:30 bar open equals the official opening cross. Low prior
+- S28-3 Intraday volatility-control triggers (S&P 500 Advantage index, 7 windows; Dynamic Intraday index,
+  13 windows). Partly NEW (Card 2 family). NEEDS DATA (window times and trigger rule; spglobal.com refused)
+Seen and skipped as covered: tastylive gap by VIX regime (batches 1, 23), time-of-day findings (batch 14,
+Card 43), Monday futures (Sunday session, out of scope), SocGen midday trend (Card 2, S10-1), retail buying
+big losers (Card 28, batch 20), LULD papers (batches 20, 36), index share changes (overnight), MOC imbalance
+studies (S8-1), pension estimates (batch 26), refunding days (no rule).
 
 From scout run 23 (slot 7 third lap, conference programs, journals and working papers, 9 Dec 2026).
 Snippets only (no page opened): every source claim Reported, QQQ translations Judgment. IDs S27. Notes:

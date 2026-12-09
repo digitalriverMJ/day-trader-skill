@@ -545,6 +545,7 @@ research_notes/scout/2026-12-09-slot8-lap3.md (not in git).
   X(t-3), known before the open; when |F| is above its expanding 80th percentile, trade QQQ 15:30 to the
   close in the sign of F. NEW (every close rule tested so far trades the same day's move: leveraged-ETF
   close, batches 1 and 11, S17-1). Testable
+  TESTED (batch 76): D2 near miss, recorded, not proposed. See batch 76 below
 - S28-2 Opening-auction overshoot, 5-minute fade, Nasdaq stocks long (the AFA-hosted paper behind S1-10:
   opening-auction trades lose most in the first 5 minutes, more on Nasdaq): buy at the open when the stock
   is down 1% or more and in its own bottom decile against QQQ's gap, sell at 09:35. Partly NEW (S1-10).
@@ -1121,6 +1122,13 @@ From Jose (5 Dec 2026):
     but t is far below 1 with deep drawdowns, so the line itself is mostly noise; travel about flat.
     Information: random day sessions of these volatile stocks lose heavily, and the overnight move before
     reports is no larger for the high group than for all events
+- Batch 76 (9 Dec 2026 overnight, run_batch76.py, rules committed before the run; scout run 24 pick):
+  - S28-1 volatility-control lagged close flow, QQQ 15:30 to the close in the sign of the modelled flow
+    (lag 2, top fifth of days): D2 near miss, recorded, not proposed. Beats random sides on the same days
+    and the every-day version, positive on SPY and under G6; fails G1 and G2 (t well below 3), and without
+    its 5 best days it is about flat. Information only (chosen after the fact, so not a new line without
+    fresh data): the lag 1 version is strong from 2023, and trading the same days in the sign of the day's
+    own move loses (the close tends to fade the day on these days)
 - Batch 73 (8 Dec 2026 after the close, run_batch73.py, rules committed before the run; scout run 22 pick):
   - S26-1 Noon Curve (box 09:30-11:59, stop entry at the extreme printed last from 12:00 to 15:00, stop at
     the box midpoint, out 15:55): D2 near miss, recorded, not proposed. Not better than random entries

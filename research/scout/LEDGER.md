@@ -5,7 +5,7 @@ git (they stay in the chat and local reports). Status words: NEW (not tested), Q
 written), TESTED (batch and the cause of death or the verdict), NEEDS DATA (what is missing),
 OUT OF SCOPE (why).
 
-Next slot of the rotation: **1** (fourth lap). Runs so far: 24.
+Next slot of the rotation: **2** (fourth lap). Runs so far: 25.
 
 ## Already tested (do not repeat; a variant counts as new only if its rule is genuinely different)
 
@@ -247,6 +247,10 @@ Stocks (long only, no-hindsight list unless noted):
   nothing intraday from Man, AQR, Two Sigma, FactSet, Bloomberg Intelligence, Schwab, Morgan Stanley or
   E*TRADE. Did not resolve: www.forex.com, www.tastylive.com, resonanzcapital.com, spglobal.com,
   www.stonex.com
+- Scout run 25 (slot 1 fourth lap, 9 Dec 2026): about 55 web searches (snippets only) of ScienceDirect
+  (FRL, JFM, JBF, NAJEF 2026), Wiley J. Futures Markets, Springer and T&F listings, JFQA accepted
+  manuscripts, CFR Cologne, HEC Montreal, Fed and NY Fed pages, index methodologies, new topic terms.
+  Did not resolve: hstalks.com, onlinelibrary.wiley.com, link.springer.com
 
 Blocked here (use Instinct for these): SSRN, NBER, arXiv, Quantpedia, TradingView, Reddit,
 substack, concretumgroup, alphatrends, bearbulltraders, luxalgo, turtletrader, trendfollowing.com,
@@ -535,6 +539,28 @@ every translation Judgment.
   Partly NEW, low prior
 - S9-7 ETF intraday returns negative from retail demand (Liu, Zhang and Zhang, JBF 2026); ETF order
   imbalance (Filippou, Gozluklu and Rozental, JBF 2024). NEEDS DATA (retail flow, signed ETF trades)
+
+From scout run 25 (slot 1 fourth lap, academic papers, 9 Dec 2026). Snippets only (every page refused):
+source claims Reported, translations Judgment. IDs S29. Notes: research_notes/scout/2026-12-09-slot1-lap4.md
+(not in git).
+- S29-1 Peer intraday momentum spillover, Nasdaq stocks long (Wang, "Decoding Momentum Spillover Effects",
+  JFQA accepted manuscript, Oct 2025, jfqa.org): rank stocks monthly by their peers' summed open-to-close
+  returns over 21 days; buy the top fifth 09:30 to 15:55 every day of the next month, skipping stocks whose
+  peers lead on overnight returns. Partly NEW (batch 20 used a stock's own tug of war). NEEDS DATA: a
+  sourced peer map (the paper uses analyst co-coverage; an industry map written from memory would break
+  the sources rule)
+- S29-2 10-minute overreaction followed for 10 minutes, stocks long (Lis, Slepaczuk and Sakowski, arXiv
+  2602.18912, Feb 2026, AAPL; "momentum dominates around 10 minutes"; thresholds not found): a 10-minute
+  bar at least 3 sd above its 20-day norm and up 0.30% or more, buy the next minute, out 10 minutes later,
+  stop at the bar's low. Partly NEW (batch 20 tested the reversal side; S17-5). Testable
+- S29-3 Skewness, kurtosis and Hurst turning points on QQQ (Kownatzki and Park, J. Risk Management in
+  Financial Institutions 18(2) 2025; crisis-era tops and bottoms; no rule or windows found). Partly NEW,
+  low prior. Testable only with windows and thresholds of our own
+- S29-4 "RTH Confluence Signal" on MNQ (Mesfin, arXiv 2605.04004, 2026, used there as a positive control).
+  NEEDS DATA (the rule text; Instinct can read arXiv)
+Seen and skipped as covered (about 25, listed in the notes): FOMC and FedWatch papers, the disappearing
+overnight drift, end-of-day reversal, half-hour periodicity, option seasonality, gap fade, opening-auction
+reversal.
 
 From scout run 24 (slot 8 third lap, data-vendor, venue and broker research, 9 Dec 2026). Snippets only
 (every page refused): source claims Reported, translations Judgment. IDs S28. Notes:

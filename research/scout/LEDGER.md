@@ -1187,7 +1187,11 @@ From Jose (5 Dec 2026):
   skip opening range breaks. Yes, make that into a new card"):
   - 46V: Card 46 exactly as running, plus no trade on a day that opens inside yesterday's value area
     (batch 81's value area). Card 46 itself unchanged. Must beat Card 46 on t and beat random skips of
-    the same number of days. Result: pending
+    the same number of days. Result: D3 FAIL (no better than Card 46 itself). Cause of death: on Card 46
+    the inside-value days are NOT the losers; their trades earn about the same per trade as the rest, so
+    skipping them only shrinks the card (t falls from 3.25 to 2.79) and it is no better than skipping the
+    same number of days at random. The "room" version is weaker still. The plain opening-range break's
+    inside-value losses (batch 81) do not carry over to Card 46's bands. Card 46 stays as it is; no card
 - Batch 81 (9 Dec 2026 late evening NY, run_batch81.py, rules committed before the run; Jose's yes to test what
   the "VWAP reference pack rev 2" (from Instinct, Reported) marks as untested here):
   - V: 15-minute opening-range break taken only with room (long when the day opened above yesterday's

@@ -70,6 +70,11 @@ York, all condition codes kept: Judgment), build the same $0.05-row value area f
 sizes, and print the bar approximation's error on POC, VAH and VAL in cents, and on how many of the
 NEXT days the open location (above / inside / below) differs. The pack asks for both versions; a
 result that only exists in one is an artefact.
+--exact --clean (added AFTER the first --exact run, disclosed): the first run kept every condition code and
+showed trade-level profiles several dollars off on some days. Cause, found by inspection of 2024-04-19:
+large prints that do not update the last sale (average price W, derivatively priced 4, qualified
+contingent 7 and V, out of sequence Z, and similar) carry stale prices. --clean drops trades with any of
+the codes in OFF_PRICE before building the profile. Information only, like the first run.
 
 Prior (Judgment): low to middling. Our opening-range breaks lost unconditionally (Card 38/45 family,
 batch 46); a filter can only help if the losing breaks really sit on inside-value days. The 80% rule
@@ -456,7 +461,10 @@ def main():
 
 
 # ------------------------------------------------------------------ --exact (information only)
-def fetch_trades(d):
+OFF_PRICE = set("W47VZUTPCGHMNQR95B")
+
+
+def fetch_trades(d, clean=False):
     base = "https://data.alpaca.markets/v2/stocks/QQQ/trades"
     st = cm.ts_at(d, "09:30"); en = cm.ts_at(d, "16:00")
     import datetime as dt
@@ -472,6 +480,8 @@ def fetch_trades(d):
             "APCA-API-SECRET-KEY": os.environ.get("APCA_API_SECRET_KEY", "placeholder")})
         js = json.load(urllib.request.urlopen(req, timeout=60))
         for t in js.get("trades") or []:
+            if clean and OFF_PRICE & set(t.get("c") or []):
+                continue
             r = int(round(t["p"] / ROW, 6) // 1)
             vol[r] = vol.get(r, 0.0) + t["s"]; n += 1
         tok = js.get("next_page_token")
@@ -479,7 +489,7 @@ def fetch_trades(d):
             return vol, n
 
 
-def exact():
+def exact(clean=False):
     q, _p = ie.load("QQQ")
     days = [(d, b) for d, b in q if d not in cm.EARLY]
     nxt = {days[k][0]: days[k + 1] for k in range(len(days) - 1)}
@@ -489,7 +499,7 @@ def exact():
     dp, dh, dl, diff = [], [], [], 0
     for d in pick:
         vb = value_area(rows_from_bars(bars_of[d]))
-        vt, n = fetch_trades(d)
+        vt, n = fetch_trades(d, clean)
         ve = value_area(vt)
         o = nxt[d][1][0][1]
         same = where(o, vb) == where(o, ve)
@@ -503,4 +513,4 @@ def exact():
 
 
 if __name__ == "__main__":
-    exact() if "--exact" in sys.argv else main()
+    exact("--clean" in sys.argv) if "--exact" in sys.argv else main()

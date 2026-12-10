@@ -1192,7 +1192,23 @@ From Jose (5 Dec 2026):
   - I: initial-balance failure (first close outside the 09:30-10:29 range, then a close back inside,
     trade back to the midpoint; pack 7.5, failure version only)
   - Value area from 1-minute bars ($0.05 rows, 70%, CBOT two-row method); exact-from-trades check on 12
-    sample days as information. Result: pending
+    sample days as information. Results (QQQ SIP 2016-2026, output kept local):
+  - V: D3 FAIL. Cause of death: negative before costs and below random entries; the "room" filter does
+    cut the plain break's losses (the plain break loses, worst on inside-value days, as the source said),
+    but what is left is flat, not positive. The filter explains losses, it does not create a profit
+  - D: D3 FAIL. Cause of death: negative before costs in both periods; the far edge is reached about as
+    often as a price the same distance the other way (a coin flip, as the published futures re-count
+    found). The POC target, 60% and 80% value areas all lose. SPY slightly positive, far below t 2
+  - I: D3 FAIL. Cause of death: negative at 1 cent, fails SPY and G6; it beats random entries only
+    because random entries with the same stop lose more. The continuation version is flat after costs.
+    Information: the failure on above-value days loses clearly
+- Batch 81b (9 Dec 2026 late evening NY, run_batch81b.py, rules committed before the run; two complete rules
+  from the traderdrysdale reels in Instinct's 9 Dec inventory, Reported):
+  - F: failed breakout back to yesterday's POC (open outside yesterday's value, a close back through VWAP
+    and back inside value from 09:45, stop at the day's extreme, target yesterday's POC; long mirror)
+  - M: "Madonna", the first test of the initial balance edge after 10:30 with a close back inside, target
+    the IB midpoint, stop beyond the test bar; 2nd and 3rd tests as information (his touch-decay claim).
+    Result: pending
 - Batch 80 (9 Dec 2026 after the close, run_batch80.py, rules committed before the run in c31ade4; Jose's
   yes in the live session to test the buying-climax short that batch 79 hinted at):
   - BCS-1 Buying-Climax Short (QQQ runs up fast from the open, one 5-minute candle on 2 or 3 times normal

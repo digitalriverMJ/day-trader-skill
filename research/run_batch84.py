@@ -174,12 +174,12 @@ def main():
         y2 = sum(v for t, v in zip(trs, p1) if t["d"] > Y1END)
         won = sum(1 for v in p1 if v > 0) / n if n else 0
         g = [tt >= 2, y1 > 0 and y2 > 0, sum(p2) > 0]
-        lines.append("\n%s: n %d, total %+,.0f at 1c, t %.2f, won %.0f%%, avg %+.1f/trade" % (w, n, tot, tt, won * 100, tot / n if n else 0))
-        lines.append("  Y1 %+,.0f | Y2 %+,.0f | at 2c %+,.0f" % (y1, y2, sum(p2)))
+        lines.append(f"\n{w}: n {n}, total {tot:+,.0f} at 1c, t {tt:.2f}, won {won:.0%}, avg {(tot / n if n else 0):+.1f}/trade")
+        lines.append(f"  Y1 {y1:+,.0f} | Y2 {y2:+,.0f} | at 2c {sum(p2):+,.0f}")
         if w == "BOTH":
             for c in ("v1", "S2"):
                 s = [v for t, v in zip(trs, p1) if t["card"] == c]
-                lines.append("  inside BOTH: %s n %d total %+,.0f" % (c, len(s), sum(s)))
+                lines.append(f"  inside BOTH: {c} n {len(s)} total {sum(s):+,.0f}")
         lines.append("  gates G1 %s G2 %s G3 %s -> %s" % tuple(["pass" if x else "fail" for x in g] + ["PASS" if all(g) else "NO PASS"]))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     open(OUT, "w").write("\n".join(lines) + "\n")

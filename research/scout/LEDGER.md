@@ -1219,7 +1219,11 @@ From Jose (5 Dec 2026):
 - Batch 81 exact check (information): value areas built from every consolidated trade disagree with the
   bar approximation by tens of cents to several dollars when all trades are kept, because large prints
   that do not set the last sale (average price, contingent, derivatively priced, out of sequence) carry
-  stale prices. A trade-level profile has to drop those prints; the cleaned comparison is run as --clean
+  stale prices. A trade-level profile has to drop those prints. Cleaned (--clean, 12 days): value-area
+  edges agree with the bar approximation to about 10 cents (median), the POC less well (median about 60
+  cents; a flat profile moves its peak easily), and the next day's open is classed differently on 2 of
+  12 days. The bar approximation is fair for the edges, rough for the POC; F's POC target carries that
+  caveat. A full trade-level rerun would need every trade for about 2,700 days (not run)
 - Batch 80 (9 Dec 2026 after the close, run_batch80.py, rules committed before the run in c31ade4; Jose's
   yes in the live session to test the buying-climax short that batch 79 hinted at):
   - BCS-1 Buying-Climax Short (QQQ runs up fast from the open, one 5-minute candle on 2 or 3 times normal

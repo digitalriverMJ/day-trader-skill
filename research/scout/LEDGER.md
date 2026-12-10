@@ -1183,6 +1183,11 @@ From Jose (5 Dec 2026):
     its 5 best days it is about flat. Information only (chosen after the fact, so not a new line without
     fresh data): the lag 1 version is strong from 2023, and trading the same days in the sign of the day's
     own move loses (the close tends to fade the day on these days)
+- Batch 82 (9 Dec 2026 late evening NY, run_batch82.py, rules committed before the run; Jose: "The test for
+  skip opening range breaks. Yes, make that into a new card"):
+  - 46V: Card 46 exactly as running, plus no trade on a day that opens inside yesterday's value area
+    (batch 81's value area). Card 46 itself unchanged. Must beat Card 46 on t and beat random skips of
+    the same number of days. Result: pending
 - Batch 81 (9 Dec 2026 late evening NY, run_batch81.py, rules committed before the run; Jose's yes to test what
   the "VWAP reference pack rev 2" (from Instinct, Reported) marks as untested here):
   - V: 15-minute opening-range break taken only with room (long when the day opened above yesterday's

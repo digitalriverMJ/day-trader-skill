@@ -1208,7 +1208,18 @@ From Jose (5 Dec 2026):
     and back inside value from 09:45, stop at the day's extreme, target yesterday's POC; long mirror)
   - M: "Madonna", the first test of the initial balance edge after 10:30 with a close back inside, target
     the IB midpoint, stop beyond the test bar; 2nd and 3rd tests as information (his touch-decay claim).
-    Result: pending
+  Results (QQQ SIP 2016-2026, output kept local):
+  - F: D2 near miss, recorded, not proposed. Beats random entries, positive on SPY and at 2x costs (G6),
+    but far below t 3 and 2023+ below t 2. Most trades reach the POC (high win rate, small wins); after
+    costs the average trade is close to zero. Short side (his reel) and long mirror both small positives.
+    Target the far value edge instead: negative overall
+  - M: D3 FAIL. Cause of death: negative before costs, no better than random entries, fails SPY; the
+    test bar's extreme is too close a stop and most trades are stopped (win rate in the low teens). His
+    touch-decay claim does not show: the 2nd test loses more than the 1st, the 3rd a little less; all lose
+- Batch 81 exact check (information): value areas built from every consolidated trade disagree with the
+  bar approximation by tens of cents to several dollars when all trades are kept, because large prints
+  that do not set the last sale (average price, contingent, derivatively priced, out of sequence) carry
+  stale prices. A trade-level profile has to drop those prints; the cleaned comparison is run as --clean
 - Batch 80 (9 Dec 2026 after the close, run_batch80.py, rules committed before the run in c31ade4; Jose's
   yes in the live session to test the buying-climax short that batch 79 hinted at):
   - BCS-1 Buying-Climax Short (QQQ runs up fast from the open, one 5-minute candle on 2 or 3 times normal

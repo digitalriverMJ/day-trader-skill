@@ -15,7 +15,7 @@ Jose's reading of the M (unlike the batch 66b rule, the opening peak counts):
   Cancelled    a completed 5-minute bar closing more than 0.30% above the first peak (breakout).
 After a cancel or a finished M, it looks for a new first peak.
 
-  python3 m_alert.py [SYMBOL] [--until HH:MM]
+  python3 m_alert.py [SYMBOL] [--until HH:MM] [--skip-past]   (--skip-past: on a restart, do not repeat earlier alerts)
 Every 30 s reads today's 1-minute IEX bars (real time on the free plan). One line per alert.
 Keys: placeholders only; the network proxy supplies the real ones.
 """
@@ -113,6 +113,8 @@ def main():
             for key, msg in scan(sym, bars_today(sym)):
                 if key not in said:
                     said.add(key)
+                    if first and "--skip-past" in args:
+                        continue
                     print("M ALERT %s %s%s" % (sym, "(earlier today) " if first else "", msg), flush=True)
             first = False
         except Exception as e:  # keep watching

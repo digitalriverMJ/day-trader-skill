@@ -1183,6 +1183,16 @@ From Jose (5 Dec 2026):
     its 5 best days it is about flat. Information only (chosen after the fact, so not a new line without
     fresh data): the lag 1 version is strong from 2023, and trading the same days in the sign of the day's
     own move loses (the close tends to fade the day on these days)
+- Batch 81 (9 Dec 2026 late evening NY, run_batch81.py, rules committed before the run; Jose's yes to test what
+  the "VWAP reference pack rev 2" (from Instinct, Reported) marks as untested here):
+  - V: 15-minute opening-range break taken only with room (long when the day opened above yesterday's
+    value area, short when below), stop the other side, target 1R; plain break as the bar (pack 8.7)
+  - D: Dalton 80% rule (open outside yesterday's value area, two 30-minute closes back inside, trade to
+    the far edge; pack 3.2 and 8.6)
+  - I: initial-balance failure (first close outside the 09:30-10:29 range, then a close back inside,
+    trade back to the midpoint; pack 7.5, failure version only)
+  - Value area from 1-minute bars ($0.05 rows, 70%, CBOT two-row method); exact-from-trades check on 12
+    sample days as information. Result: pending
 - Batch 80 (9 Dec 2026 after the close, run_batch80.py, rules committed before the run in c31ade4; Jose's
   yes in the live session to test the buying-climax short that batch 79 hinted at):
   - BCS-1 Buying-Climax Short (QQQ runs up fast from the open, one 5-minute candle on 2 or 3 times normal

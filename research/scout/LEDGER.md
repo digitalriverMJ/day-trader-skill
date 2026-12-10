@@ -1183,6 +1183,15 @@ From Jose (5 Dec 2026):
     its 5 best days it is about flat. Information only (chosen after the fact, so not a new line without
     fresh data): the lag 1 version is strong from 2023, and trading the same days in the sign of the day's
     own move loses (the close tends to fade the day on these days)
+- Batch 83 (9 Dec 2026 late evening NY, run_batch83.py, rules committed before the run; Jose: "Go for it"
+  to an order-flow test on 1 to 2 years of real QQQ trades). Step 2 of batch 48's plan (batch 48 inferred
+  flow from bars; this one measures it from every consolidated trade, tick rule, off-price prints dropped):
+  - OF-T: a 5-minute bar (09:35 to 14:55 starts) whose buy-minus-sell imbalance is in the top 10% of the
+    previous 20 sessions and that closes up in the top quarter of its range: long at the next minute,
+    stop under the bar, out after 30 minutes or 15:55 (mirror short). Sample 2024-12-02 to 2026-12-02.
+    Controls: a price-only twin (same rule with the bar's return in place of the imbalance; OF-T must
+    have the higher t) and random entries. G2 adapted to two years (each year positive, the second with
+    t >= 2). A pass means only "worth a 10-year run". Result: PENDING
 - Batch 82 (9 Dec 2026 late evening NY, run_batch82.py, rules committed before the run; Jose: "The test for
   skip opening range breaks. Yes, make that into a new card"):
   - 46V: Card 46 exactly as running, plus no trade on a day that opens inside yesterday's value area

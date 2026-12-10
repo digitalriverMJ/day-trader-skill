@@ -1191,7 +1191,7 @@ From Jose (5 Dec 2026):
     stop under the bar, out after 30 minutes or 15:55 (mirror short). Sample 2024-12-02 to 2026-12-02.
     Controls: a price-only twin (same rule with the bar's return in place of the imbalance; OF-T must
     have the higher t) and random entries. G2 adapted to two years (each year positive, the second with
-    t >= 2). A pass means only "worth a 10-year run". Result: PENDING
+    t >= 2). A pass means only "worth a 10-year run". Result: FAILED (D3), all gates (G1, G2, G3, G4, G6). Cause of death: buying (or selling) after a bar where real buyers (or sellers) dominated did not pay after costs in either year, did no better than random entries with the same stops, and was negative on SPY; it was negative before costs. Order flow matches the same bar's move (moderate correlation) but does not predict the next 30 minutes. Info lines: fading the same signals was worse; 15 and 60 minute holds, imbalance alone, flow-versus-price divergence and big trades (5000+ shares) alone all lost. Same verdict as batch 48 (order flow estimated from bars), now on real trade data. Do not retest without a new mechanism.
 - Batch 82 (9 Dec 2026 late evening NY, run_batch82.py, rules committed before the run; Jose: "The test for
   skip opening range breaks. Yes, make that into a new card"):
   - 46V: Card 46 exactly as running, plus no trade on a day that opens inside yesterday's value area

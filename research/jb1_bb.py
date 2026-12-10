@@ -1,0 +1,212 @@
+"""Card JB-1 (v-qqq-jb1-bb): Jose's Bollinger break on QQQ. Paper line.
+
+Rules fixed 10 Dec 2026 13:06 NY, before the first run (Jose: "yes start JB-1 on paper").
+Untested: a two-year test of these exact rules follows after the close.
+
+Data: QQQ 1-minute bars, Alpaca IEX. Bollinger Bands 20 closes, 2 population std.
+Short: a closed 1-min bar closes below the lower band AND the middle band is below
+       the previous bar's middle band (falling). Enter at market right after that bar.
+Long:  a closed bar closes above the upper band AND the middle band is rising.
+Stop:  middle band at the signal bar +/- 0.10, but never more than 0.25% from the
+       reference price (last trade just before sending).
+Target: 2 x risk from the reference price.
+Size 74 shares. Bracket order (stop and target legs). Max 3 entries a day, one open
+at a time, no new entries at or after 15:30, flat by 15:54 (desk flatten).
+No entry while the account holds QQQ the other way. $750 daily loss limit:
+(loss so far today on the account) + (this trade's risk) must stay within $750.
+Every entry goes through desk.py guard yes / guard check before it is sent.
+"""
+import datetime as dt
+import json
+import os
+import statistics as st
+import subprocess
+import sys
+import time
+import urllib.request
+from zoneinfo import ZoneInfo
+
+NY = ZoneInfo("America/New_York")
+CARD = "v-qqq-jb1-bb"
+SYM = "QQQ"
+QTY = 74
+MAX_ENTRIES = 3
+LAST_ENTRY = "15:30"
+STOP_OFF = 0.10
+STOP_CAP = 0.0025
+DAY_LIMIT = 750.0
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LOG = os.path.join(ROOT, "trader", "desk", "jb1.jsonl")
+GUARD = ["python3", os.path.join(ROOT, "trader-desk", "desk.py"), "guard"]
+YES = "Yes. Jose 10 Dec 2026 13:06: yes start JB-1 on paper; standing YES from Jose, 7 Dec 2026: you don't need my yes; Yes, all paper lines"
+HDR = {"APCA-API-KEY-ID": "placeholder", "APCA-API-SECRET-KEY": "placeholder", "Content-Type": "application/json"}
+PAPER = "https://paper-api.alpaca.markets/v2"
+DATA = "https://data.alpaca.markets/v2"
+
+
+def http(method, url, body=None):
+    req = urllib.request.Request(url, method=method, headers=HDR,
+                                 data=json.dumps(body).encode() if body is not None else None)
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            raw = r.read()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as e:
+        try:
+            return json.loads(e.read())
+        except Exception:
+            return {"message": f"HTTP {e.code}"}
+
+
+def now():
+    return dt.datetime.now(NY)
+
+
+def log(rec):
+    rec = {"ts": now().isoformat(timespec="seconds"), "card": CARD, **rec}
+    with open(LOG, "a") as f:
+        f.write(json.dumps(rec) + "\n")
+
+
+def say(msg):
+    print(f"JB-1 {now():%H:%M:%S} {msg}", flush=True)
+
+
+def bars():
+    d = now().date()
+    start = dt.datetime(d.year, d.month, d.day, 9, 30, tzinfo=NY).astimezone(dt.timezone.utc)
+    b = http("GET", f"{DATA}/stocks/{SYM}/bars?timeframe=1Min&limit=1000&feed=iex"
+                    f"&start={start:%Y-%m-%dT%H:%M:%SZ}").get("bars") or []
+    t0 = dt.datetime.now(dt.timezone.utc)
+    return [x for x in b if dt.datetime.fromisoformat(x["t"].replace("Z", "+00:00"))
+            + dt.timedelta(minutes=1) <= t0]
+
+
+def band(c, i):
+    w = c[i - 19:i + 1]
+    m = st.mean(w)
+    s = st.pstdev(w)
+    return m + 2 * s, m, m - 2 * s
+
+
+def last_price():
+    return float(http("GET", f"{DATA}/stocks/{SYM}/trades/latest?feed=iex")["trade"]["p"])
+
+
+def qqq_qty():
+    p = http("GET", f"{PAPER}/positions/{SYM}")
+    return float(p.get("qty", 0) or 0)
+
+
+def day_loss():
+    a = http("GET", f"{PAPER}/account")
+    return max(0.0, float(a["last_equity"]) - float(a["equity"])), a["cash"]
+
+
+def guard(cmd, order, price, cash):
+    args = GUARD + [cmd, "--card", CARD, "--order", json.dumps(order), "--price", str(price),
+                    "--position", "0", "--cash", str(cash)]
+    if cmd == "yes":
+        args += ["--yes", YES]
+    out = subprocess.run(args, capture_output=True, text=True, cwd=ROOT)
+    return (out.stdout + out.stderr).strip().splitlines()[-1] if (out.stdout + out.stderr).strip() else ""
+
+
+def order_open(oid):
+    o = http("GET", f"{PAPER}/orders/{oid}?nested=true")
+    if o.get("status") not in ("filled", "partially_filled", "new", "accepted", "pending_new"):
+        return False
+    legs = o.get("legs") or []
+    return not any(l.get("status") == "filled" for l in legs) and o.get("status") != "canceled"
+
+
+def main():
+    until = sys.argv[1] if len(sys.argv) > 1 else "15:54"
+    entries, open_oid, seen = 0, None, None
+    if os.path.exists(LOG):
+        for line in open(LOG):
+            r = json.loads(line)
+            if r.get("ts", "").startswith(now().date().isoformat()) and r.get("event") == "entry":
+                entries += 1
+                open_oid = r.get("order_id")
+    say(f"started (rules fixed 13:06), entries today {entries}, until {until}")
+    while now().strftime("%H:%M") < until:
+        try:
+            if open_oid and not order_open(open_oid):
+                say(f"position closed (bracket or flatten), order {open_oid}")
+                log({"event": "closed", "order_id": open_oid})
+                open_oid = None
+            b = bars()
+            if len(b) >= 21 and b[-1]["t"] != seen:
+                first = seen is None
+                seen = b[-1]["t"]
+                c = [x["c"] for x in b]
+                u, m, l = band(c, len(c) - 1)
+                _, m0, _ = band(c, len(c) - 2)
+                x = b[-1]
+                side = None
+                if x["c"] < l and m < m0:
+                    side = "sell"
+                elif x["c"] > u and m > m0:
+                    side = "buy"
+                t = now().strftime("%H:%M")
+                if side and not first:
+                    why = f"bar close {x['c']} {'below lower' if side == 'sell' else 'above upper'} {l if side == 'sell' else u:.2f}, mid {m:.2f} {'falling' if side == 'sell' else 'rising'}"
+                    if open_oid:
+                        say(f"signal {side} ignored: JB-1 already open ({why})")
+                    elif entries >= MAX_ENTRIES:
+                        say(f"signal {side} ignored: 3 entries used ({why})")
+                    elif t >= LAST_ENTRY:
+                        say(f"signal {side} ignored: after 15:30 ({why})")
+                    else:
+                        q = qqq_qty()
+                        if (side == "sell" and q > 0) or (side == "buy" and q < 0):
+                            say(f"signal {side} BLOCKED: account holds QQQ {q} the other way ({why})")
+                        else:
+                            ref = last_price()
+                            if side == "sell":
+                                stop = min(m + STOP_OFF, ref * (1 + STOP_CAP))
+                                risk = stop - ref
+                                tgt = ref - 2 * risk
+                            else:
+                                stop = max(m - STOP_OFF, ref * (1 - STOP_CAP))
+                                risk = ref - stop
+                                tgt = ref + 2 * risk
+                            if risk <= 0.02:
+                                say(f"signal {side} skipped: price already past the stop level ({why})")
+                            else:
+                                loss, cash = day_loss()
+                                if loss + risk * QTY > DAY_LIMIT:
+                                    say(f"signal {side} BLOCK by daily loss limit: loss {loss:.2f} + risk {risk * QTY:.2f} > 750")
+                                else:
+                                    order = {"symbol": SYM, "qty": str(QTY), "side": side, "type": "market",
+                                             "time_in_force": "day", "order_class": "bracket",
+                                             "take_profit": {"limit_price": f"{tgt:.2f}"},
+                                             "stop_loss": {"stop_price": f"{stop:.2f}"}}
+                                    g1 = guard("yes", order, ref, cash)
+                                    g2 = guard("check", order, last_price(), cash)
+                                    if not g2.startswith("OK to send"):
+                                        say(f"DO NOT SEND from guard: {g2} | {g1}")
+                                    else:
+                                        o = http("POST", f"{PAPER}/orders", order)
+                                        if not o.get("id"):
+                                            say(f"REJECTED by Alpaca: {o.get('message')}")
+                                            log({"event": "rejected", "order": order, "message": o.get("message"), "why": why})
+                                        else:
+                                            time.sleep(3)
+                                            f = http("GET", f"{PAPER}/orders/{o['id']}")
+                                            entries += 1
+                                            open_oid = o["id"]
+                                            word = "SOLD SHORT" if side == "sell" else "BOUGHT"
+                                            say(f"{word} {QTY} QQQ, fill {f.get('filled_avg_price')} (ref {ref}), stop {stop:.2f}, target {tgt:.2f}, risk ${risk * QTY:.0f}, order {o['id'][:8]} | {why}")
+                                            log({"event": "entry", "order_id": o["id"], "side": side, "ref": ref,
+                                                 "fill": f.get("filled_avg_price"), "stop": round(stop, 2),
+                                                 "target": round(tgt, 2), "why": why, "bar": t})
+        except Exception as e:
+            say(f"error {e}")
+        time.sleep(10)
+    say("ended")
+
+
+if __name__ == "__main__":
+    main()

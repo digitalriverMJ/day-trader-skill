@@ -1,0 +1,21 @@
+{
+  "id": "v-qqq-m-touch-short",
+  "status": "SHADOW ONLY (Jose 11 Dec 2026: new ideas go to shadow; moves to paper only on Jose's word)",
+  "written": "2026-12-11 about 12:30 ET, after a quick look (research/m_touch_quicklook.py) chosen while watching the day. Rules frozen here; a pre-registered full test is still owed.",
+  "symbol": "QQQ",
+  "side": "short",
+  "shares": 74,
+  "rules": {
+    "day": "QQQ at least 0.4 percent above the 09:30 open when the first peak forms",
+    "first_peak_P1": "5-minute bar starting 10:00 to 12:55 that sets the day high",
+    "pullback": "lowest low after P1 (the neck) is 0.4 to 1.2 percent below P1",
+    "touch": "at least 20 minutes after P1 and before 14:00, a 1-minute high reaches P1 x 0.999 without a 5-minute high above P1 x 1.001 first",
+    "entry": "sell at P1 x 0.999 on the touch (limit), filled at the better of that price and the minute's open",
+    "stop": "P1 x 1.0015, counts in the fill minute",
+    "target": "the neck",
+    "time_exit": "open of the 15:55 minute",
+    "one_trade_a_day": true
+  },
+  "costs": "1 cent a share each side plus 0.0035 a share (min 0.35) each side",
+  "warning": "Settings chosen in-sample; disagrees with batch 64 E1 (touch within 0.05 percent, no up-day condition), which was negative. Treat as unproven."
+}

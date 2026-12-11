@@ -17,5 +17,13 @@
   "source": "Major's thinkorswim pivot study; research batch 88 (QQQ signals) and batch 89 (filled in TQQQ), rules committed before each run.",
   "backtest": "Research batch 89, TQQQ 1-minute SIP split-adjusted 2024-12-03 to 2026-12-10, $33,333 a trade (the same QQQ exposure as $100,000), $0.0035/share + 1 cent each side: met its go rule (total and t above 0, still positive at 2 cents). Only 2 years of TQQQ data and t below 2: weak evidence (results in trader/research/batch89_out.txt, kept out of git).",
   "forward_from": "2026-12-11",
-  "approved_for": "paper forward test from 11 Dec 2026 (Jose, 10 Dec 2026, as above). Alpaca PAPER only. Status stays draft until Jose decides."
+  "approved_for": "paper forward test from 11 Dec 2026 (Jose, 10 Dec 2026, as above). Alpaca PAPER only. Status stays draft until Jose decides.",
+  "exit_live": {
+    "from": "2026-12-11",
+    "risk_usd": 100,
+    "trail_usd": 100,
+    "take_profit_usd": 300,
+    "tool": "trail_watch.py",
+    "rule": "From Fri 11 Dec 2026 (Jose, 10 Dec 2026 23:4x ET: risk a fixed $100 a trade, trail the stop, keep the bracket): every entry is a bracket with stop = fill -/+ $100 / shares (rounded so the risk is at most $100) and take-profit = fill +/- $300 / shares. trail_watch.py then moves the stop leg behind the best price, always $100 / shares behind it, only in the trade's favour (after +$100 the stop is at breakeven, after +$200 it locks +$100). Signals, shares and other exits unchanged. This replaces the percent stop and target before the first trade. Test: research/run_batch90.py, results in trader/research/batch90_out.txt."
+  }
 }

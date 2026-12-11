@@ -239,7 +239,7 @@ def report(name, rows, notional, lo=None, hi=None, gates88=False):
         l2 = b88.summary(d1, b88.LAST2)
         out["g"] = {"G1": f["total"] > 0 and f["t"] >= 2, "G2": h1["total"] > 0 and h2["total"] > 0,
                     "G3": f2["total"] > 0, "G4": l2["total"] > 0}
-        print("           halves %+,.0f / %+,.0f, last 2y %+,.0f, gates %s" % (h1["total"], h2["total"], l2["total"], out["g"]))
+        print(f"           halves {h1['total']:+,.0f} / {h2['total']:+,.0f}, last 2y {l2['total']:+,.0f}, gates {out['g']}")
     return out
 
 

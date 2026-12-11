@@ -1,0 +1,19 @@
+{
+ "id": "v-qqq-reject-short",
+ "name": "Failed bounce under the middle band, short on the EMA50 break (Jose idea, 11 Dec 2026 14:37 ET)",
+ "family": "bb_reject",
+ "status": "shadow idea, not approved, research only",
+ "side": "short",
+ "source": "Jose, 11 Dec 2026 about 14:37 ET: 'see if that green candle hits the middle blue line. If it comes down and then goes under the green line, I think that will be a sell position.' Coded live in the scratchpad; its shadow result is kept outside git.",
+ "rule": "QQQ 5-minute bars built from 1-minute bars, regular session. Bollinger Bands on 5-minute closes (20, 2 population sd), EMA50 on 5-minute closes carried across days. DIP: a 5-minute bar whose low is at or below the 5-minute lower band; dip low = that bar's low (a lower low by a later bar before the trigger moves the dip low down and restarts the setup). BOUNCE: after the dip, at least one 5-minute bar closes above the EMA50, and no 5-minute bar since the dip has a high at or above the middle band (a touch of the middle band cancels the setup). TRIGGER: the first 5-minute close below the EMA50 after that bounce, at or before 15:40. Entry: short 74 shares at the next 5-minute bar's open (first minute's open). Stop: highest high since the dip + 0.01. Target: dip low - 0.02. Skip if entry is already at or below the target, or at or above the stop. Setup expires 12 five-minute bars (60 minutes) after the dip. Exits checked on 1-minute bars; flat by 15:55. One trade a day. Earliest dip bar 10:00.",
+ "variants": {
+  "A": "base rule as above, all days",
+  "B": "A only when the entry is below session VWAP",
+  "C": "A only on down days (trigger close below yesterday's close)",
+  "D": "A only when the trigger is at or after 13:00 (the afternoon, as on 11 Dec)"
+ },
+ "costs": "1 cent slippage a side + $0.0035 a share commission (min $0.35) a side, as batch 93",
+ "gates": "t >= 2 and positive in both 2016-2021 and 2022-2026",
+ "warning": "Built from one day's chart; 11 Dec is in sample. The 'green line' on Jose's chart was taken as the 5-minute EMA50 (best match to his screenshot); not confirmed by Jose.",
+ "test": "research/run_batch94.py; output trader/research/batch94_out.txt (outside git)"
+}

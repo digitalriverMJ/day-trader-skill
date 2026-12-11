@@ -1,0 +1,18 @@
+{
+ "id": "v-qqq-j2g-bounce",
+ "name": "Two green candles off the lower band (Jose idea, 11 Dec 2026 about 12:23 ET)",
+ "family": "bb_bounce",
+ "status": "shadow idea, not approved, research only",
+ "side": "long",
+ "source": "Jose, 11 Dec 2026 about 12:23 ET: 'if it respects that supporting line underneath, that band ... if it jumps off that and we get 2 green candles, again, another bounce'. Coded live in the scratchpad; its shadow result is kept outside git.",
+ "rule": "QQQ 1-minute bars, regular session. Band = the higher of the Bollinger lower band (20 closes, 2 population sd) and session VWAP + 1 sd (volume-weighted typical price). From the 21st bar of the day, the setup is ARMED when a 1-minute low reaches the band. While armed, count consecutive green bars that also close above the band (any other bar resets the count to 0). After 2 in a row, with the second bar at or before 14:29, buy 74 shares at the next bar's open. Disarm if 30 minutes pass after arming with no entry; it can re-arm later. Stop: lowest low since arming x 0.9995. Target: the higher of the middle band at the signal bar and entry + 1R. Time stop 30 minutes; flat by 15:55. One trade a day.",
+ "variants": {
+  "A": "base rule as above, all days",
+  "B": "A only on up days (signal bar close above yesterday's close)",
+  "C": "A only on down days (signal bar close below yesterday's close)"
+ },
+ "costs": "1 cent slippage a side + $0.0035 a share commission (min $0.35) a side, as batch 93",
+ "gates": "t >= 2 and positive in both 2016-2021 and 2022-2026",
+ "warning": "Built from one day's chart. Close cousin of v-qqq-bb-bounce (batch 93; results outside git). In sample for 11 Dec only.",
+ "test": "research/run_batch94.py; output trader/research/batch94_out.txt (outside git)"
+}

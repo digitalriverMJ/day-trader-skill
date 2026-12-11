@@ -20,10 +20,10 @@
   "approved_for": "paper forward test from 11 Dec 2026 (Jose, 10 Dec 2026, as above). Alpaca PAPER only. Status stays draft until Jose decides.",
   "exit_live": {
     "from": "2026-12-11",
-    "risk_usd": 200,
-    "trail_usd": 200,
-    "take_profit_usd": 600,
+    "risk_usd": 100,
+    "trail_usd": 100,
+    "take_profit_usd": 300,
     "tool": "trail_watch.py",
-    "rule": "From Fri 11 Dec 2026 (Jose, 10 Dec 2026 23:4x ET: risk a fixed $100 a trade, trail the stop, keep the bracket; then about 23:55 ET: $200 on TQQQ): every entry is a bracket with stop = fill -/+ $200 / shares (rounded so the risk is at most $200) and take-profit = fill +/- $600 / shares. trail_watch.py then moves the stop leg behind the best price, always $200 / shares behind it, only in the trade's favour (after +$200 the stop is at breakeven, after +$400 it locks +$200). Signals, shares and other exits unchanged. This replaces the percent stop and target before the first trade. Test: research/run_batch90.py, results in trader/research/batch90_out.txt. Changed before the first trade (Jose, 10 Dec 2026 ~23:55 ET: double it to $200 on TQQQ, QQQ stays $100). Test: research/run_batch91.py, results in trader/research/batch91_out.txt."
+    "rule": "From Fri 11 Dec 2026 (Jose, 10 Dec 2026 23:4x ET: risk a fixed $100 a trade, trail the stop, keep the bracket; ~23:55 ET: $100 on QQQ, $200 on TQQQ; 11 Dec ~00:00 ET: \"I got it wrong. It's the other way around. TQQ keeps $100 loss and makes sure that triple Q's goes up to $200 stop loss.\"): every entry is a bracket with stop = fill -/+ $100 / shares (rounded so the risk is at most $100) and take-profit = fill +/- $300 / shares. trail_watch.py moves the stop leg behind the best price, always $100 / shares behind it, only in the trade's favour (after +$100 the stop is at breakeven, after +$200 it locks +$100). Signals, shares and other exits unchanged. Replaces the percent stop and target before the first trade. Test: research/run_batch90.py, results in trader/research/batch90_out.txt."
   }
 }

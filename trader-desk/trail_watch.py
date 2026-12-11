@@ -1,8 +1,8 @@
-"""Trailing stop keeper for the MP paper lines (Jose, 10 Dec 2026: risk a fixed $100 a trade on QQQ and $200
+"""Trailing stop keeper for the MP paper lines (Jose, 10 Dec 2026: risk a fixed $200 a trade on QQQ and $100
 on TQQQ, trail the stop, keep the bracket).
 
 Alpaca does not take a trailing stop as a bracket leg, so each entry is a normal bracket (stop one risk away:
-$100 QQQ, $200 TQQQ; take-profit 3 risks away) and this script moves the bracket's STOP LEG behind the best
+$200 QQQ, $100 TQQQ; take-profit 3 risks away) and this script moves the bracket's STOP LEG behind the best
 price, one risk / shares behind it, and only ever in the trade's favour. The stop itself sits at Alpaca, so if this script stops,
 the last stop still protects the trade (never worse than the first risk).
 
@@ -41,7 +41,7 @@ LOCK = os.path.join(DESK, "trail_state.lock")
 PID = os.path.join(DESK, "trail_watch.pid")
 PAPER = "https://paper-api.alpaca.markets/v2"
 DATA = "https://data.alpaca.markets/v2/stocks/trades/latest"
-RISK_BY = {"QQQ": 100.0, "TQQQ": 200.0}  # Jose, 10 Dec 2026: $100 on QQQ, $200 on TQQQ
+RISK_BY = {"QQQ": 200.0, "TQQQ": 100.0}  # Jose, 11 Dec 2026 ~00:00 ET: $200 on QQQ, $100 on TQQQ
 NY = ZoneInfo("America/New_York")
 H = {"APCA-API-KEY-ID": "placeholder", "APCA-API-SECRET-KEY": "placeholder", "Accept": "application/json"}
 

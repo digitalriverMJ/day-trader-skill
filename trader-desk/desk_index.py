@@ -200,8 +200,38 @@ def positions_to_trades(bars, target, final=True):
 
 # ---------------------------------------------------------------- Card 2
 
-def noise_band_day(card, bars, history, prev_close, dividend=0.0, final=True):
-    """One day of Card 2. history = list of moves() dicts for the previous days."""
+def pivots_for(daily, day):
+    """Major's floor pivots (batch 88): the PP of the previous calendar week and of the previous calendar
+    month, from daily rows {iso date: {h, l, c}} before `day`. None if a full previous period is missing."""
+    keys = sorted(k for k in daily if k < day.isoformat())
+    if not keys:
+        return None
+    out = {}
+    for name, f in (("w", lambda d: d.isocalendar()[:2]), ("m", lambda d: (d.year, d.month))):
+        cur = f(day)
+        rows = [(k, daily[k]) for k in keys if f(datetime.date.fromisoformat(k)) != cur]
+        if not rows:
+            return None
+        pk = f(datetime.date.fromisoformat(rows[-1][0]))
+        per = [r for k, r in rows if f(datetime.date.fromisoformat(k)) == pk]
+        first = datetime.date.fromisoformat(keys[0])
+        if f(first) == pk:               # the data starts inside that period: not a full period
+            return None
+        h, lo, c = max(r["h"] for r in per), min(r["l"] for r in per), per[-1]["c"]
+        out[name] = (h + lo + c) / 3.0
+    return out
+
+
+def pivot_ok(side, close, pv):
+    """Card 2 MP / O1 MP side filter: longs only above BOTH the weekly and monthly PP, shorts only below both."""
+    if not pv:
+        return False
+    return (close > pv["w"] and close > pv["m"]) if side > 0 else (close < pv["w"] and close < pv["m"])
+
+
+def noise_band_day(card, bars, history, prev_close, dividend=0.0, final=True, pivots=None):
+    """One day of Card 2. history = list of moves() dicts for the previous days. pivots: pivots_for(), used
+    only by cards with params.pivot_filter (Card 2 MP, O1 MP)."""
     p = card.get("params") or {}
     every = int(p.get("check_every_min", 30))
     offset = int(p.get("check_offset_min", 0))
@@ -213,8 +243,9 @@ def noise_band_day(card, bars, history, prev_close, dividend=0.0, final=True):
     pc = prev_close - (dividend or 0.0)
     up, lo = max(o, pc), min(o, pc)
     vw = vwap_line(bars)
+    pf = bool(p.get("pivot_filter"))
     if p.get("exit") == "band_stop_target":
-        return band_stop_target_day(bars, sig, up, lo, vw, p, final)
+        return band_stop_target_day(bars, sig, up, lo, vw, p, final, pivots if pf else None, pf)
     target, cur, checks = [], 0, []
     for i, b in enumerate(bars):
         m = minute_of(b, t0)
@@ -226,6 +257,8 @@ def noise_band_day(card, bars, history, prev_close, dividend=0.0, final=True):
                 ub, lb = up * (1 + s), lo * (1 - s)
                 cur = 1 if (b["c"] > ub and b["c"] > vw[i]) else (-1 if (b["c"] < lb and b["c"] < vw[i]) else 0)
                 if card.get("long_only") and cur < 0:
+                    cur = 0
+                if cur and pf and not pivot_ok(cur, b["c"], pivots):
                     cur = 0
                 checks.append({"t": b["t"] + 60, "close": b["c"], "upper": round(ub, 4), "lower": round(lb, 4),
                                "vwap": round(vw[i], 4), "position": cur})
@@ -279,7 +312,7 @@ def stop_target_trades(bars, sig, sp, tp, final=True):
     return trades, None
 
 
-def band_stop_target_day(bars, sig, up, lo, vw, p, final=True):
+def band_stop_target_day(bars, sig, up, lo, vw, p, final=True, pivots=None, pivot_filter=False):
     """Variant exit (O1, research batches 23-24): at each check from minute 30 to 360 (10:00 ... 15:30)
     a close above UB goes long, below LB short (VWAP only if p["vwap"]), at the next minute's open.
     Stop = the band line -/+ stop_sigma x sigma, never farther than stop_cap_pct of the entry; target =
@@ -304,6 +337,8 @@ def band_stop_target_day(bars, sig, up, lo, vw, p, final=True):
             ub, lb = up * (1 + s), lo * (1 - s)
             side = 1 if b["c"] > ub else -1 if b["c"] < lb else 0
             if side and use_vwap and not ((side > 0 and b["c"] > vw[i]) or (side < 0 and b["c"] < vw[i])):
+                side = 0
+            if side and pivot_filter and not pivot_ok(side, b["c"], pivots):
                 side = 0
             checks.append({"t": b["t"] + 60, "close": b["c"], "upper": round(ub, 4), "lower": round(lb, 4),
                            "vwap": round(vw[i], 4), "position": side})
@@ -452,15 +487,18 @@ def trade_return(tr, sizing, costs, equity):
     return (gross - cost) / equity
 
 
-def day_result(card, day, bars, history, prev_close, dividend, daily_prev, book, equity, final=True, mix=None):
+def day_result(card, day, bars, history, prev_close, dividend, daily_prev, book, equity, final=True, mix=None,
+               pivots=None):
     """{card, date, trades, open, ret, info} for one card on one day. mix: a desk_mix.MixData (mix cards)."""
     fam = card["family"]
     if fam == "mix":
         ctx = mix.context(day, bars, history, prev_close, dividend, daily_prev)
         return mixm.mix_day(card, ctx, sys.modules[__name__], book, equity, final)
     if fam == "noise_band":
-        trades, open_pos, info = noise_band_day(card, bars, history, prev_close, dividend, final)
+        trades, open_pos, info = noise_band_day(card, bars, history, prev_close, dividend, final, pivots)
         info = {"checks": info}
+        if (card.get("params") or {}).get("pivot_filter"):
+            info["pivots"] = {k: round(v, 2) for k, v in pivots.items()} if pivots else None
     else:
         trades, open_pos, info = narrow_range_day(card, bars, daily_prev, day, final)
     sizing = (card.get("params") or {}).get("sizing", "1x")
@@ -590,7 +628,8 @@ def run_days(cards, series, book, journal_path=None, state=None, progress=None):
         for c in cards:
             st = state.get(c["id"])
             eq = st["equity"] if st else float(book["start_equity"])
-            res = day_result(c, day, bars, history, prev_close, div, daily_prev, book, eq, mix=mix)
+            res = day_result(c, day, bars, history, prev_close, div, daily_prev, book, eq, mix=mix,
+                             pivots=pivots_for(series.daily, day))
             change = apply(state, res, book)
             if change:
                 res["status_change"] = change
@@ -631,7 +670,8 @@ def score_one_day(cards, series, day, book, state, today_bars=None, final=True):
     for c in cards:
         st = state.get(c["id"])
         eq = st["equity"] if st else float(book["start_equity"])
-        out.append(day_result(c, day, bars, hist, prev_close, div, daily_prev, book, eq, final, mix=mix))
+        out.append(day_result(c, day, bars, hist, prev_close, div, daily_prev, book, eq, final, mix=mix,
+                              pivots=pivots_for(series.daily, day)))
     return out, len(bars)
 
 

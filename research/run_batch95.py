@@ -57,7 +57,8 @@ earlier batch, read from its output file at run time, as a check):
     checked against the original script's own output.
     v-qqq-j2g-bounce and v-qqq-reject-short = research/run_batch94.py variant A (2016-01-04..2026-12-10).
 
-REPORT per card: unfiltered and F1..F6 kept trades and the dropped trades: trades, win %, total $, avg $
+REPORT per card: unfiltered and F1..F6 kept trades and the dropped trades; also, for each filter, the
+unfiltered trades in buckets: longs when it said UP / DOWN / NEUTRAL, shorts when DOWN / UP / NEUTRAL: trades, win %, total $, avg $
 per trade, per-trade t = mean / (sample sd / sqrt(n)); all years, 2016-2021 and 2022-2026 (the TQQQ lines:
 their own two years split at 2025-12-02). GATE (the filter card): a filter helps a card only if the filtered
 average per trade beats the unfiltered average in BOTH halves AND the dropped trades are net negative.
@@ -236,13 +237,13 @@ def report(cid, rows, trend, h1=None, note=""):
     F = [(r, trend.get(r[0], r[1])) for r in rows]
     nl = sum(1 for r in rows if r[2] > 0)
     print("   %d trades (%d long, %d short)%s" % (len(rows), nl, len(rows) - nl, note))
-    print("   %-11s %-66s | %-10s %-41s | %s" % ("", "all years", "", lab[0], lab[1]))
+    print("   %-13s %-66s | %-10s %-41s | %s" % ("", "all years", "", lab[0], lab[1]))
 
     def line(tag, sel):
         a = stats([r[3] for r in sel])
         x = stats([r[3] for r in sel if h1(r[0])])
         y = stats([r[3] for r in sel if not h1(r[0])])
-        print("   %-11s %s | %s | %s" % (tag, f_all(a), f_half(x), f_half(y)))
+        print("   %-13s %s | %s | %s" % (tag, f_all(a), f_half(x), f_half(y)))
         return a, x, y
 
     base = line("none", rows)
@@ -258,6 +259,10 @@ def report(cid, rows, trend, h1=None, note=""):
             name, lab[0], fk[1]["avg"], base[1]["avg"], lab[1], fk[2]["avg"], base[2]["avg"], fd[0]["total"],
             "PASS" if ok else "FAIL"))
         out["f"][name] = (fk, fd, ok)
+        for side, sname, order in ((1, "long", (1, -1, 0)), (-1, "short", (-1, 1, 0))):
+            for fv in order:
+                sel = [r for r, f in F if r[2] == side and f[k] == fv]
+                line("  %s %s" % (sname, {1: "UP", -1: "DOWN", 0: "NEUT"}[fv]), sel)
     SUMMARY.append(out)
     print()
 

@@ -1,6 +1,6 @@
 {
   "id": "v-qqq-m-touch-short",
-  "status": "SHADOW ONLY (Jose 11 Dec 2026: new ideas go to shadow; moves to paper only on Jose's word)",
+  "status": "OFF PAPER. Shadow information only. The quick look that produced t 4.0 had a look-ahead flaw (P1 = highest high up to 12:55, known only afterwards). Real-time rerun (P1 = day high so far, research/m_touch_realtime_check.py): negative on QQQ and SPY.",
   "written": "2026-12-11 about 12:30 ET, after a quick look (research/m_touch_quicklook.py) chosen while watching the day. Rules frozen here; a pre-registered full test is still owed.",
   "symbol": "QQQ",
   "side": "short",
@@ -17,5 +17,5 @@
     "one_trade_a_day": true
   },
   "costs": "1 cent a share each side plus 0.0035 a share (min 0.35) each side",
-  "warning": "Settings chosen in-sample; disagrees with batch 64 E1 (touch within 0.05 percent, no up-day condition), which was negative. Treat as unproven."
+  "warning": "Settings chosen in-sample; disagrees with batch 64 E1 (touch within 0.05 percent, no up-day condition), which was negative. Treat as unproven. FAILED the real-time rerun on 11 Dec 2026; see status."
 }

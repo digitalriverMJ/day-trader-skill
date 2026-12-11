@@ -1,6 +1,6 @@
 """Strategy batch 93: v-qqq-bb-bounce, the trend-day lower-band bounce built from Fri 11 Dec 2026 (Jose).
 Research only. RULES WRITTEN AND COMMITTED BEFORE THE FIRST RUN OF THIS BATCH (card
-trader-desk/variant_cards/v-qqq-bb-bounce.json). The conditions were picked after a quick look at the same
+research/cards/v-qqq-bb-bounce.json). The conditions were picked after a quick look at the same
 data, so every result is in sample; forward paper or shadow trading is the real test.
 Usage: python3 -I run_batch93.py <folder with QQQ-1min-YYYY.json> > trader/research/batch93_out.txt
 """

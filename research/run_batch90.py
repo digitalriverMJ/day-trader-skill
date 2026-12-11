@@ -156,11 +156,11 @@ def main():
                         R[k].append((d, v))
         hist.append(dix.moves(bars))
         prev_last = bars[-1]["c"]
-    print("Batch 90: $100 risk with a $100 trailing stop (QQQ stop 0.2136%%, TQQQ 0.7531%%, take-profit 3x).\n")
+    print("Batch 90: $100 risk with a $100 trailing stop (QQQ stop 0.2136%, TQQQ 0.7531%, take-profit 3x).\n")
     print("QQQ 2016-01-04..2026-12-10, 1x $100,000 a trade (batch 89 version above, $100 trail below):")
     out = {}
     for k in ("C2-MP-BR", "C2-MP-100", "O1-MP", "O1-MP-100"):
-        out[k] = b89.report(k, R[k], 100000.0, gates88=True)
+        out[k] = b89.report(k, R[k], 100000.0)
     print("\nTQQQ 2024-12-03..2026-12-10, $33,333 a trade:")
     for k in ("C2-MP-T", "C2-MP-T100", "O1-MP-T", "O1-MP-T100"):
         out[k] = b89.report(k, R[k], b89.TQ_NOTIONAL)

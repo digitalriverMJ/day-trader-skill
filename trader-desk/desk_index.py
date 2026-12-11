@@ -263,6 +263,16 @@ def noise_band_day(card, bars, history, prev_close, dividend=0.0, final=True, pi
                 checks.append({"t": b["t"] + 60, "close": b["c"], "upper": round(ub, 4), "lower": round(lb, 4),
                                "vwap": round(vw[i], 4), "position": cur})
         target.append(cur)
+    if p.get("bracket_stop_pct") is not None:
+        at_check = {c["t"] - 60: c["position"] for c in checks}
+        sig_i = {i: at_check[bars[i]["t"]] for i in range(len(bars)) if bars[i]["t"] in at_check}
+        for i in range(len(bars)):
+            m = minute_of(bars[i], t0)
+            if m >= 30 + offset and (m - offset) % every == 0 and i not in sig_i:
+                sig_i[i] = 0                     # a check without sigma wants flat, as Card 2
+        trades, open_pos = checks_bracket_trades(bars, sig_i, float(p["bracket_stop_pct"]) / 100.0,
+                                                 float(p["bracket_target_pct"]) / 100.0, final)
+        return trades, open_pos, checks
     if p.get("exit") == "stop_target":
         at_check = {c["t"] - 60: c["position"] for c in checks}
         sig = {i: at_check[bars[i]["t"]] for i in range(len(bars)) if bars[i]["t"] in at_check}
@@ -271,6 +281,48 @@ def noise_band_day(card, bars, history, prev_close, dividend=0.0, final=True, pi
         return trades, open_pos, checks
     trades, open_pos = positions_to_trades(bars, target, final)
     return trades, open_pos, checks
+
+
+def checks_bracket_trades(bars, sig, sp, tp, final=True):
+    """Card 2 MP (batch 89 C2-MP-BR): Card 2's check exits PLUS a bracket on every entry: stop entry -/+ sp,
+    take-profit entry +/- tp. At a check the wanted position (sig = {minute index: 1, -1, 0}) fills at the
+    next minute's open: flat or the other side closes the trade (a flip enters the other side at once); after
+    a stop or target, a later check that wants long or short enters again. A minute opening through the stop
+    exits at its open; stop first if one minute touches both. Flat at the last minute's close (if final)."""
+    n = len(bars)
+    trades, pos, entry, et, st, tg, ek = [], 0, None, None, None, None, 0
+
+    def done(px, t, why):
+        trades.append({"side": pos, "entry_t": et, "entry": entry, "stop": round(st, 4), "target": round(tg, 4),
+                       "exit_t": t, "exit": px, "why_exit": why})
+
+    for k in range(n):
+        b = bars[k]
+        if pos:
+            if k > ek and ((pos > 0 and b["o"] <= st) or (pos < 0 and b["o"] >= st)):
+                done(b["o"], b["t"], "stop")
+                pos = 0
+            elif (pos > 0 and b["l"] <= st) or (pos < 0 and b["h"] >= st):
+                done(st, b["t"], "stop")
+                pos = 0
+            elif (pos > 0 and b["h"] >= tg) or (pos < 0 and b["l"] <= tg):
+                done(max(tg, b["o"]) if pos > 0 else min(tg, b["o"]), b["t"], "target")
+                pos = 0
+        if k == n - 1:
+            if pos and final:
+                done(b["c"], b["t"] + 60, "close")
+                pos = 0
+            break
+        if k in sig:
+            w, nb = sig[k], bars[k + 1]
+            if pos and w != pos:
+                done(nb["o"], nb["t"], "signal")
+                pos = 0
+            if w and not pos:
+                pos, entry, et, ek = w, nb["o"], nb["t"], k + 1
+                st, tg = entry * (1 - pos * sp), entry * (1 + pos * tp)
+    open_pos = {"side": pos, "entry_t": et, "entry": entry, "stop": round(st, 4), "target": round(tg, 4)} if pos else None
+    return trades, open_pos
 
 
 def stop_target_trades(bars, sig, sp, tp, final=True):

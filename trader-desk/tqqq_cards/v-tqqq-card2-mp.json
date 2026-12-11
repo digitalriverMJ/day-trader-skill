@@ -1,0 +1,22 @@
+{
+  "id": "v-tqqq-card2-mp",
+  "name": "Card 2 MP in TQQQ: QQQ Card 2 MP signals, filled in TQQQ, 3%/6% bracket",
+  "book": "tqqq_from_qqq",
+  "family": "noise_band",
+  "status": "draft",
+  "role": "variant",
+  "variant_of": "v-qqq-card2-mp",
+  "signal_symbol": "QQQ",
+  "symbol": "TQQQ",
+  "params": {
+    "signal_card": "v-qqq-card2-mp",
+    "shares": 300,
+    "bracket_stop_pct": 3.0,
+    "bracket_target_pct": 6.0
+  },
+  "rules": "Signals from QQQ exactly as card v-qqq-card2-mp (Card 2 + Major's weekly and monthly PP side filter, checks 10:00 ... 15:30). At a check whose wanted position differs from this line's, act in TQQQ at once (market): flat or the other side closes the TQQQ trade (cancel its legs first); a wanted long or short opens 300 TQQQ as a bracket with a stop 3.0% and a take-profit 6.0% from the TQQQ fill (3x the QQQ card's 1% / 2%). After a stop or target, a later check that wants long or short enters again. Flat by the desk's 15:54 flatten.",
+  "source": "Major's thinkorswim pivot study; research batch 88 (QQQ signals) and batch 89 (filled in TQQQ), rules committed before each run.",
+  "backtest": "Research batch 89, TQQQ 1-minute SIP split-adjusted 2024-12-03 to 2026-12-10, $33,333 a trade (the same QQQ exposure as $100,000), $0.0035/share + 1 cent each side: met its go rule (total and t above 0, still positive at 2 cents). Only 2 years of TQQQ data and t below 2: weak evidence (results in trader/research/batch89_out.txt, kept out of git).",
+  "forward_from": "2026-12-11",
+  "approved_for": "paper forward test from 11 Dec 2026 (Jose, 10 Dec 2026: 'do this on not just the triple Qs, but also the TQQs ... make sure you have a bracket order and a take profit and a stop loss'). Alpaca PAPER only. Status stays draft until Jose decides."
+}

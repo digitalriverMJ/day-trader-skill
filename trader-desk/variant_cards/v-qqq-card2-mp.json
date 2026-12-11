@@ -13,11 +13,13 @@
     "sigma_days": 14,
     "sigma_min_days": 10,
     "sizing": "1x",
-    "pivot_filter": "major_w_m"
+    "pivot_filter": "major_w_m",
+    "bracket_stop_pct": 1.0,
+    "bracket_target_pct": 2.0
   },
-  "rules": "Card 2 exactly (noise band + VWAP, checks 10:00, 10:30 ... 15:30, change at the next minute's open, flat at the close, no price stop, no target), plus Major's pivots: at a check a long is allowed only if the check close is above BOTH the weekly PP and the monthly PP; a short only if it is below both; otherwise the wanted position is flat. PP = (H + L + C) / 3 of the previous calendar week (Mon-Fri) and of the previous calendar month, from the daily bars (Major's thinkorswim study). Card 2 itself keeps trading unchanged.",
+  "rules": "Card 2 exactly (noise band + VWAP, checks 10:00, 10:30 ... 15:30, change at the next minute's open, flat at the close), plus Major's pivots: at a check a long is allowed only if the check close is above BOTH the weekly PP and the monthly PP; a short only if it is below both; otherwise the wanted position is flat. PP = (H + L + C) / 3 of the previous calendar week (Mon-Fri) and of the previous calendar month, from the daily bars (Major's thinkorswim study). BRACKET (batch 89, set before the first trade on Jose's 10 Dec words 'make sure you have a bracket order and a take profit and a stop loss'): every entry carries a stop 1.0% and a take-profit 2.0% from the entry; it still exits at a later check that wants flat or the other side; after a stop or target a later check that wants long or short enters again. Card 2 itself keeps trading unchanged.",
   "source": "Major's thinkorswim pivot study (shared by Jose, 10 Dec 2026); research batch 88 (research/run_batch88.py), rules committed before the run.",
-  "backtest": "Research batch 88, QQQ 1-minute SIP 2016-01-04 to 2026-12-10, 1x $100,000 a trade, $0.0035/share + 1 cent each side: passed gates G1-G5 (results in trader/research/batch88_out.txt, kept out of git).",
+  "backtest": "Research batch 88 (no bracket) and batch 89 (with the 1%/2% bracket), QQQ 1-minute SIP 2016-01-04 to 2026-12-10, 1x $100,000 a trade, $0.0035/share + 1 cent each side: both passed their gates (results in trader/research/batch88_out.txt and batch89_out.txt, kept out of git).",
   "forward_from": "2026-12-11",
-  "approved_for": "paper forward test from 11 Dec 2026, next to Card 2 (Jose, 10 Dec 2026: if the pivot test is good, make Card 2 MP and O1 MP; batch 88 passed). 74 shares, same handling as Card 2 (market orders at the checks, flat by the close). Status stays draft until Jose decides."
+  "approved_for": "paper forward test from 11 Dec 2026, next to Card 2 (Jose, 10 Dec 2026: if the pivot test is good, make Card 2 MP and O1 MP; batch 88 passed). 74 shares, bracket order (stop 1%, take-profit 2%) at entry; exits at a later check (cancel the legs, close at market) or by the close. Status stays draft until Jose decides."
 }

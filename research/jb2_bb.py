@@ -57,6 +57,8 @@ def main():
             if r.get("ts", "").startswith(base.now().date().isoformat()) and r.get("event") == "entry":
                 entries += 1
                 open_oid = r.get("order_id")
+            elif r.get("event") in ("exit", "closed") and r.get("order_id") == open_oid:
+                open_oid = None
     say(f"started (rules fixed 13:16), entries today {entries}, until {until}")
     while base.now().strftime("%H:%M") < until:
         try:

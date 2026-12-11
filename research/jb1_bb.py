@@ -117,7 +117,13 @@ def order_open(oid):
     if o.get("status") not in ("filled", "partially_filled", "new", "accepted", "pending_new"):
         return False
     legs = o.get("legs") or []
-    return not any(l.get("status") == "filled" for l in legs) and o.get("status") != "canceled"
+    if any(l.get("status") == "filled" for l in legs) or o.get("status") == "canceled":
+        return False
+    # closed by hand (legs cancelled, position sold): no leg left working
+    if o.get("status") == "filled" and legs and not any(
+            l.get("status") in ("new", "held", "accepted", "pending_new", "partially_filled") for l in legs):
+        return False
+    return True
 
 
 def main():
@@ -129,6 +135,8 @@ def main():
             if r.get("ts", "").startswith(now().date().isoformat()) and r.get("event") == "entry":
                 entries += 1
                 open_oid = r.get("order_id")
+            elif r.get("event") in ("exit", "closed") and r.get("order_id") == open_oid:
+                open_oid = None
     say(f"started (rules fixed 13:06), entries today {entries}, until {until}")
     while now().strftime("%H:%M") < until:
         try:

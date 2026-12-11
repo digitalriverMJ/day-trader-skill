@@ -1,0 +1,18 @@
+{
+ "id": "trend-filter-versions-v1",
+ "name": "New card versions with the day-trend filter (Jose, 11 Dec 2026 evening)",
+ "source": "Jose, 11 Dec 2026 after batch 95: 'we're in agreement. So make the change. The trades that were improved with bigger gains, make the change. Keep the ones that don't benefit from this.'",
+ "rule_of_change": "Each version = the original card's rules unchanged, plus ONE filter from research/cards/filter-trend-v1.json, exactly as tested in batch 95 (both sides: a long is skipped when the filter says DOWN, a short is skipped when it says UP). The filter only skips entries; exits are unchanged. Chosen only where the filter passed the pre-registered gate in batch 95.",
+ "versions": [
+  {"id": "i2-noise-band-qqq-tf1", "base": "i2-noise-band-qqq (Card 2)", "filter": "F1_30min_structure", "where": "Alpaca paper line from Mon 14 Dec 2026, replacing Card 2 v1 on paper; Card 2 v1 continues in shadow for comparison"},
+  {"id": "i2-noise-band-qqq-control-tf4", "base": "i2-noise-band-qqq-control (Card 2 control)", "filter": "F4_opening_direction", "where": "Alpaca paper line from Mon 14 Dec 2026, replacing the control v1 on paper; control v1 continues in shadow"},
+  {"id": "v-qqq-vc-lag1-tf2", "base": "v-qqq-vc-lag1", "filter": "F2_vwap_ema", "where": "Alpaca paper line from Mon 14 Dec 2026, replacing lag-1 v1 on paper; v1 continues in shadow"},
+  {"id": "m-qqq-mix-a:f1_div15-tf1", "base": "MIX-A member f1_div15", "filter": "F1_30min_structure", "where": "shadow only, as all of MIX-A since 11 Dec"},
+  {"id": "v-qqq-jb1-bb-tf4", "base": "JB-1 / JB-1x", "filter": "F4_opening_direction", "where": "Alpaca paper line from Mon 14 Dec 2026, replacing JB-1x v1; note: still about break-even in the test"},
+  {"id": "v-qqq-jb2-bb-tf4", "base": "JB-2", "filter": "F4_opening_direction", "where": "Alpaca paper line from Mon 14 Dec 2026, replacing JB-2 v1; note: still about break-even in the test"}
+ ],
+ "unchanged": "Mauricio v1, O1 (filter blocks almost nothing), Card 46, Card 46C, Card 2 MP, O1 MP, TQQQ MP lines, other MIX-A members, M retest: the filter did not pass for them (their against-trend trades are profitable or the change is trivial).",
+ "not_done": "Half-filters (only longs or only shorts) were NOT adopted: they were not pre-registered as such and were picked after seeing the buckets.",
+ "before_it_trades": "The live code must implement each filter exactly as batch 95 and be checked against batch 95 on past days and dry-run before Monday's open. If the check fails, the v1 card keeps trading and Jose is told.",
+ "status": "not approved; paper and shadow only; results outside git"
+}

@@ -1,8 +1,8 @@
 """Batch 95: the trend permission filter (card research/cards/filter-trend-v1.json) on every QQQ trading card.
 Jose, 11 Dec 2026 after the close: on a down market, short more than buy; test "no longs in a downtrend" on
 every card. Research only. THE FILTER CARD (and the two new cards it also covers) WAS WRITTEN AND COMMITTED
-(commit db1c082; F4 added in commit a0594f1, before any filter result was seen) BEFORE THIS SCRIPT WAS
-FIRST RUN. Nothing here changes a card or a running line; no orders,
+(commit db1c082; F4 added in commit a0594f1 and F5, F6 in commit e2acbd6, each before any filter result
+was seen) BEFORE THIS SCRIPT WAS FIRST RUN. Nothing here changes a card or a running line; no orders,
 no broker calls.
 
 THE FILTER (exactly the card). At a trade's ENTRY time E (the start of the minute in which the entry fills)
@@ -21,6 +21,9 @@ only data available then is used: the regular-session 1-minute bars that have CL
   F4  opening direction: the first half-hour return, yesterday's regular-session close to the close of the
       09:59 1-minute bar (the last bar before 10:00 if 09:59 is missing). DOWN if negative, UP if positive,
       fixed for the rest of the day. Entries before 10:00 are never blocked.
+  F5  week direction: DOWN if yesterday's regular-session close < the close 5 sessions before it, UP if above;
+      fixed all day. F6 month direction: the same with 21 sessions. (Sessions = every day with regular-session
+      bars in the filter data, early closes included.) F5 and F6 are for comparison with the day filters.
   A long is DROPPED when the filter says DOWN; a short is DROPPED when it says UP. Exits unchanged; a dropped
   trade is not replaced. Filter data: QQQ 1-minute SIP files plus the 3-10 Dec 2026 extension (as batch 88).
   The TQQQ lines are filtered on QQQ (their signal symbol) at the same minute.
@@ -54,7 +57,7 @@ earlier batch, read from its output file at run time, as a check):
     checked against the original script's own output.
     v-qqq-j2g-bounce and v-qqq-reject-short = research/run_batch94.py variant A (2016-01-04..2026-12-10).
 
-REPORT per card: unfiltered and F1/F2/F3/F4 kept trades and the dropped trades: trades, win %, total $, avg $
+REPORT per card: unfiltered and F1..F6 kept trades and the dropped trades: trades, win %, total $, avg $
 per trade, per-trade t = mean / (sample sd / sqrt(n)); all years, 2016-2021 and 2022-2026 (the TQQQ lines:
 their own two years split at 2025-12-02). GATE (the filter card): a filter helps a card only if the filtered
 average per trade beats the unfiltered average in BOTH halves AND the dropped trades are net negative.
@@ -128,6 +131,7 @@ class Trend(object):
         self.D = {}
         self.ema_end, self.ema = [], []
         e, prevc = None, None
+        closes = []
         for d in sorted(days):
             end = 780 if di.is_early_close(d) else 960
             b = [x for x in days[d] if 570 <= x["m"] < end]
@@ -155,13 +159,16 @@ class Trend(object):
                 self.ema.append(e)
             early = [x["c"] for x in b if x["m"] <= 599]
             self.D[d] = {"ts": ts, "c": cl, "vw": vw, "b30": b30, "o0": b[0]["o"], "t930": t930, "pc": prevc,
-                         "c959": early[-1] if early else None}
+                         "c959": early[-1] if early else None,
+                         "wk": closes[-6] if len(closes) >= 6 else None,
+                         "mo": closes[-22] if len(closes) >= 22 else None}
             prevc = b[-1]["c"]
+            closes.append(prevc)
 
     def get(self, d, E):
         D = self.D.get(d)
         if D is None:
-            return (0, 0, 0, 0)
+            return (0, 0, 0, 0, 0, 0)
         em = (E - D["t930"]) // 60 + 570
         f1 = 0
         if em >= 630:
@@ -184,7 +191,13 @@ class Trend(object):
         f4 = 0
         if em >= 600 and D["pc"] is not None and D["c959"] is not None:
             f4 = -1 if D["c959"] < D["pc"] else (1 if D["c959"] > D["pc"] else 0)
-        return (f1, f2, f3, f4)
+        f5 = f6 = 0
+        if D["pc"] is not None:
+            if D["wk"] is not None:
+                f5 = -1 if D["pc"] < D["wk"] else (1 if D["pc"] > D["wk"] else 0)
+            if D["mo"] is not None:
+                f6 = -1 if D["pc"] < D["mo"] else (1 if D["pc"] > D["mo"] else 0)
+        return (f1, f2, f3, f4, f5, f6)
 
 
 def kept(f, side):
@@ -212,6 +225,7 @@ def f_half(s):
 
 
 SUMMARY = []
+FILTERS = ("F1", "F2", "F3", "F4", "F5", "F6")
 
 
 def report(cid, rows, trend, h1=None, note=""):
@@ -233,7 +247,7 @@ def report(cid, rows, trend, h1=None, note=""):
 
     base = line("none", rows)
     out = {"card": cid, "n": base[0]["n"], "base": base, "f": {}}
-    for k, name in enumerate(("F1", "F2", "F3", "F4")):
+    for k, name in enumerate(FILTERS):
         keep = [r for r, f in F if kept(f[k], r[2])]
         drop = [r for r, f in F if not kept(f[k], r[2])]
         fk = line(name + " kept", keep)
@@ -251,15 +265,15 @@ def report(cid, rows, trend, h1=None, note=""):
 def summary_table():
     print("SUMMARY (per-trade $, all years; gate = filter card's rule)")
     print("%-34s %6s %9s %6s | %-4s %6s %9s %6s %9s %9s %10s | %s" % (
-        "card", "n", "avg", "t", "best", "n", "avg", "t", "avg H1", "avg H2", "dropped $", "gates F1 F2 F3 F4"))
+        "card", "n", "avg", "t", "best", "n", "avg", "t", "avg H1", "avg H2", "dropped $", "gates " + " ".join(FILTERS)))
     for o in SUMMARY:
         b = o["base"]
-        best = max(("F1", "F2", "F3", "F4"), key=lambda k: (o["f"][k][2], o["f"][k][0][0]["avg"]))
+        best = max(FILTERS, key=lambda k: (o["f"][k][2], o["f"][k][0][0]["avg"]))
         fk, fd, ok = o["f"][best]
         print("%-34s %6d %+9.2f %+6.2f | %-4s %6d %+9.2f %+6.2f %+9.2f %+9.2f %+10.0f | %s" % (
             o["card"][:34], b[0]["n"], b[0]["avg"], b[0]["t"], best, fk[0]["n"], fk[0]["avg"], fk[0]["t"],
             fk[1]["avg"], fk[2]["avg"], fd[0]["total"],
-            " ".join("PASS" if o["f"][k][2] else "fail" for k in ("F1", "F2", "F3", "F4"))))
+            " ".join("PASS" if o["f"][k][2] else "fail" for k in FILTERS)))
         print("%-34s unfiltered avg H1 %+.2f H2 %+.2f" % ("", b[1]["avg"], b[2]["avg"]))
 
 

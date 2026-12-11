@@ -1,10 +1,10 @@
-"""Trailing stop keeper for the MP paper lines (Jose, 10 Dec 2026: risk a fixed $100 a trade, trail the stop,
-keep the bracket).
+"""Trailing stop keeper for the MP paper lines (Jose, 10 Dec 2026: risk a fixed $100 a trade on QQQ and $200
+on TQQQ, trail the stop, keep the bracket).
 
-Alpaca does not take a trailing stop as a bracket leg, so each entry is a normal bracket (stop $100 away,
-take-profit $300 away) and this script moves the bracket's STOP LEG behind the best price, $100 / shares
-behind it, and only ever in the trade's favour. The stop itself sits at Alpaca, so if this script stops,
-the last stop still protects the trade (never worse than the first $100).
+Alpaca does not take a trailing stop as a bracket leg, so each entry is a normal bracket (stop one risk away:
+$100 QQQ, $200 TQQQ; take-profit 3 risks away) and this script moves the bracket's STOP LEG behind the best
+price, one risk / shares behind it, and only ever in the trade's favour. The stop itself sits at Alpaca, so if this script stops,
+the last stop still protects the trade (never worse than the first risk).
 
 PAPER ONLY: the only order URL is https://paper-api.alpaca.markets. Keys come from the network proxy
 (the headers carry the word placeholder).
@@ -12,7 +12,7 @@ PAPER ONLY: the only order URL is https://paper-api.alpaca.markets. Keys come fr
   python3 trail_watch.py add --card ID --symbol QQQ --side 1 --qty 74 --entry 632.10 \
           --stop-order ORDER_ID --target 636.15 [--parent ORDER_ID] [--sim]
   python3 trail_watch.py close --card ID --exit P [--why signal]
-  python3 trail_watch.py levels --entry P --side 1 --qty 74   the bracket's first stop and take-profit
+  python3 trail_watch.py levels --entry P --side 1 --qty 74 --symbol QQQ  the bracket's first stop and take-profit
   python3 trail_watch.py ensure     start the keeper in the background if it is not running
   python3 trail_watch.py status     print the lines
   python3 trail_watch.py run        the loop itself (every 15 s until 15:55 New York time)
@@ -41,7 +41,7 @@ LOCK = os.path.join(DESK, "trail_state.lock")
 PID = os.path.join(DESK, "trail_watch.pid")
 PAPER = "https://paper-api.alpaca.markets/v2"
 DATA = "https://data.alpaca.markets/v2/stocks/trades/latest"
-RISK = 100.0
+RISK_BY = {"QQQ": 100.0, "TQQQ": 200.0}  # Jose, 10 Dec 2026: $100 on QQQ, $200 on TQQQ
 NY = ZoneInfo("America/New_York")
 H = {"APCA-API-KEY-ID": "placeholder", "APCA-API-SECRET-KEY": "placeholder", "Accept": "application/json"}
 
@@ -91,22 +91,22 @@ class Locked:
 
 
 def cents(x, side, kind):
-    """Round a stop so the risk never exceeds $100 (long stop up, short stop down); a target toward price."""
+    """Round a stop so the risk never exceeds the line's risk (long stop up, short stop down); a target toward price."""
     if kind == "stop":
         return math.ceil(x * 100 - 1e-6) / 100 if side > 0 else math.floor(x * 100 + 1e-6) / 100
     return math.floor(x * 100 + 1e-6) / 100 if side > 0 else math.ceil(x * 100 - 1e-6) / 100
 
 
-def levels(entry, side, qty):
-    d = RISK / qty
+def levels(entry, side, qty, symbol):
+    d = RISK_BY[symbol] / qty
     return cents(entry - side * d, side, "stop"), cents(entry + side * 3 * d, side, "target")
 
 
 def add(a):
     side = 1 if int(a.side) > 0 else -1
-    stop, tgt = levels(a.entry, side, a.qty)
+    stop, tgt = levels(a.entry, side, a.qty, a.symbol)
     line = {"card": a.card, "symbol": a.symbol, "side": side, "qty": a.qty, "entry": a.entry,
-            "trail_ps": RISK / a.qty, "best": a.entry, "stop": a.stop if a.stop else stop,
+            "risk": RISK_BY[a.symbol], "trail_ps": RISK_BY[a.symbol] / a.qty, "best": a.entry, "stop": a.stop if a.stop else stop,
             "target": a.target if a.target else tgt, "stop_order_id": a.stop_order, "parent_id": a.parent,
             "sim": bool(a.sim), "status": "open", "opened": now().isoformat(timespec="seconds")}
     with Locked() as s:
@@ -234,7 +234,7 @@ def main():
     a.add_argument("--side", required=True, type=int)
     a.add_argument("--qty", required=True, type=int)
     a.add_argument("--entry", required=True, type=float)
-    a.add_argument("--stop", type=float, help="the stop actually sent (default: $100 away)")
+    a.add_argument("--stop", type=float, help="the stop actually sent (default: one risk away)")
     a.add_argument("--target", type=float)
     a.add_argument("--stop-order", dest="stop_order")
     a.add_argument("--parent")
@@ -252,6 +252,7 @@ def main():
     lv.add_argument("--entry", required=True, type=float)
     lv.add_argument("--side", required=True, type=int)
     lv.add_argument("--qty", required=True, type=int)
+    lv.add_argument("--symbol", required=True, choices=["QQQ", "TQQQ"])
     a = ap.parse_args()
     if a.cmd == "add":
         if not a.sim and not a.stop_order:
@@ -267,8 +268,9 @@ def main():
         log(event="closed", card=a.card, exit=a.exit, why=a.why)
         print("closed %d line(s)" % n)
     elif a.cmd == "levels":
-        s, t = levels(a.entry, 1 if a.side > 0 else -1, a.qty)
-        print(json.dumps({"stop": s, "take_profit": t, "risk_per_share": round(RISK / a.qty, 4)}))
+        s, t = levels(a.entry, 1 if a.side > 0 else -1, a.qty, a.symbol)
+        print(json.dumps({"stop": s, "take_profit": t, "risk_usd": RISK_BY[a.symbol],
+                          "risk_per_share": round(RISK_BY[a.symbol] / a.qty, 4)}))
     elif a.cmd == "ensure":
         pid = alive()
         if pid:

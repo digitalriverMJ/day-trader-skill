@@ -1,0 +1,23 @@
+{
+  "id": "v-qqq-bb-bounce",
+  "name": "QQQ trend-day lower-band bounce (built from 11 Dec 2026)",
+  "family": "bb_bounce",
+  "status": "draft, not approved, research only",
+  "side": "long",
+  "source": "Jose, 11 Dec 2026 about 12:05 ET: 'write one that's new, viewing what happened today, and so you can learn' (11:48-11:51 bounce from 640.85 on QQQ)",
+  "rule": "QQQ 1-minute bars. Up day (last close above yesterday's close) and the close above session VWAP. Between 10:30 and 14:30 a 1-minute close below the lower Bollinger band (20, 2) after a pullback of at least 0.4% from the day high that has given back less than 50% of the day's range. Within the next 10 bars, the first green 1-minute close back above the lower band triggers a buy at the next minute's open. Stop 0.05% under the lowest low since the touch. Target the middle band at the trigger bar. Time stop 30 minutes; flat by 15:55. One trade a day.",
+  "variants": {
+    "A": "base rule as above",
+    "B": "A plus strong day: close more than 1% above yesterday's close",
+    "C": "A plus support: the low held within 0.1% of VWAP + 1 sd, or above it",
+    "D": "A plus double bottom: two lows within 0.03% of each other, at least 2 bars apart, inside the 10-bar window",
+    "E": "A plus B plus C plus D (today's full picture)",
+    "A2R": "A with a 2R target in place of the middle band"
+  },
+  "warning": "The conditions were chosen after a quick look at the same 2016-2026 data (scratchpad bounce/features.py), so every number from batch 93 is in sample. Only forward paper or shadow results can confirm it.",
+  "gates": "after costs (1 cent a side + $0.0035 a share, min $0.35): t >= 2 and positive in both 2016-2021 and 2022-2026",
+  "test": "research/run_batch93.py; output trader/research/batch93_out.txt (outside git)",
+  "related": ["S21-1b VWAP bounce (batches 72, 72b, 72c, 74: failed)", "f4 first pullback (draft: break-even or worse)", "f2 VWAP reclaim (draft, untested)", "Bollinger report R1 re-entry fade (not yet run)", "Batch 2 F big-drop bounce (no number found)"],
+  "approved_by": null,
+  "approved_on": null
+}

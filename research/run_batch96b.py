@@ -20,7 +20,7 @@ def card2_full(days):
     rows = json.load(open(os.path.join(os.environ["RESEARCH_DATA"], "qqq", "QQQ-daily.json")))
     daily = ddata.with_dividends({r[0]: {"o": r[1], "h": r[2], "l": r[3], "c": r[4], "adj_c": r[6]} for r in rows})
     last = dt.date.fromisoformat(max(daily))
-    dl = [d for d in sorted(days) if dt.date(2025, 9, 1) <= d <= last]
+    dl = [d for d in sorted(days) if b96.START - dt.timedelta(days=120) <= d <= last]
     series = di.Series(dl, lambda d: days[d], daily)
     series.others = {}
     card = b95.core.read_json(os.path.join(b96.REPO, "trader-desk", "index_cards/i2-noise-band-qqq.json"))
@@ -48,8 +48,8 @@ def avg(xs):
 
 def line(lbl, rows):
     v = [r[2] for r in rows]
-    h1 = [r[2] for r in rows if r[0].month <= 6]
-    h2 = [r[2] for r in rows if r[0].month > 6]
+    h1 = [r[2] for r in rows if b96.first(r[0])]
+    h2 = [r[2] for r in rows if not b96.first(r[0])]
     w = sum(1 for x in v if x > 0)
     print("  %-30s n %4d win %5.1f%% total $%+8.0f avg $%+7.2f t %+5.2f | H1 n %3d avg $%+7.2f | H2 n %3d avg $%+7.2f"
           % (lbl, len(v), 100.0 * w / len(v) if v else 0, sum(v), avg(v), b96.tstat(v), len(h1), avg(h1), len(h2),

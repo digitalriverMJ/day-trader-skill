@@ -40,7 +40,14 @@ TRADE = "https://paper-api.alpaca.markets/v2"
 DATA = "https://data.alpaca.markets"
 HDR = {"APCA-API-KEY-ID": os.environ.get("APCA_API_KEY_ID", "placeholder"),
        "APCA-API-SECRET-KEY": os.environ.get("APCA_API_SECRET_KEY", "placeholder")}
-START, END = dt.date(2026, 1, 2), dt.date(2026, 12, 11)
+START = dt.date.fromisoformat(os.environ.get("B96_START", "2026-01-02"))
+END = dt.date(2026, 12, 11)
+SPLIT = dt.date(2026, 1, 1) if START < dt.date(2026, 1, 1) else None
+
+
+def first(d):
+    """First period: P1 (before 2026) when the sample starts earlier, else Jan-Jun."""
+    return d < SPLIT if SPLIT else d.month <= 6
 EQ = 100000.0
 WIN = 0.03
 SEEDS = 20
@@ -231,8 +238,8 @@ def tstat(xs):
 
 
 def summ(lbl, daily, trades):
-    h1 = [v for d, v in daily if d.month <= 6]
-    h2 = [v for d, v in daily if d.month > 6]
+    h1 = [v for d, v in daily if first(d)]
+    h2 = [v for d, v in daily if not first(d)]
     wins = sum(1 for v in trades if v > 0)
     print("  %-28s trades %4d win %5.1f%% total $%+9.0f avg/trade $%+7.2f | t(daily) %+5.2f | H1 $%+8.0f H2 $%+8.0f"
           % (lbl, len(trades), 100.0 * wins / len(trades) if trades else 0, sum(trades),
@@ -300,7 +307,7 @@ def card_trades(days):
     rows = json.load(open(os.path.join(os.environ["RESEARCH_DATA"], "qqq", "QQQ-daily.json")))
     daily = ddata.with_dividends({r[0]: {"o": r[1], "h": r[2], "l": r[3], "c": r[4], "adj_c": r[6]} for r in rows})
     last = dt.date.fromisoformat(max(daily))
-    dl = [d for d in sorted(days) if dt.date(2025, 9, 1) <= d <= last]
+    dl = [d for d in sorted(days) if START - dt.timedelta(days=120) <= d <= last]
     series = di.Series(dl, lambda d: days[d], daily)
     series.others = {}
     cards = {k: b95.core.read_json(os.path.join(REPO, "trader-desk", v)) for k, v in
@@ -330,13 +337,13 @@ def card_trades(days):
 def gate_split(lbl, rows, neg):
     def avg(xs):
         return sum(xs) / len(xs) if xs else 0.0
-    allh1 = [r[3] for r in rows if r[0].month <= 6]
-    allh2 = [r[3] for r in rows if r[0].month > 6]
+    allh1 = [r[3] for r in rows if first(r[0])]
+    allh2 = [r[3] for r in rows if not first(r[0])]
     keep = [r for r in rows if neg.get(r[0]) is True]
     drop = [r for r in rows if neg.get(r[0]) is False]
     unk = [r for r in rows if r[0] not in neg]
-    kh1 = [r[3] for r in keep if r[0].month <= 6]
-    kh2 = [r[3] for r in keep if r[0].month > 6]
+    kh1 = [r[3] for r in keep if first(r[0])]
+    kh2 = [r[3] for r in keep if not first(r[0])]
     print("  %s: all %d trades avg $%+.2f t %+.2f | neg-gamma kept %d avg $%+.2f t %+.2f | pos-gamma dropped %d "
           "net $%+.0f avg $%+.2f | no gamma data %d" % (
               lbl, len(rows), avg([r[3] for r in rows]), tstat([r[3] for r in rows]), len(keep),
@@ -408,8 +415,8 @@ def main():
             ts.append(tstat(daily))
         real_daily, real_tr, _ = res[(name, 0.01)]
         rt = tstat([v for _, v in real_daily])
-        h1 = sum(v for d, v in real_daily if d.month <= 6)
-        h2 = sum(v for d, v in real_daily if d.month > 6)
+        h1 = sum(v for d, v in real_daily if first(d))
+        h2 = sum(v for d, v in real_daily if not first(d))
         ok = rt >= 3 and h1 > 0 and h2 > 0 and sum(real_tr) > st.mean(tots) and rt > st.mean(ts)
         print("  %s random: mean total $%+.0f mean t %+.2f | real total $%+.0f t %+.2f | gate %s" % (
             name, st.mean(tots), st.mean(ts), sum(real_tr), rt, "PASS" if ok else "FAIL"))

@@ -56,5 +56,21 @@
     "OW-G": "average per Card 2 trade better on kept days than on all days in BOTH H1 and H2, and the dropped trades net negative. Otherwise Card 2 (F1) stays as is.",
     "caveat": "One year is a short sample; even a pass means shadow only, then a forward test from live chains."
   },
-  "no_look_ahead": "Walls and gamma use only open interest and prices dated the session before the trade day; entries use completed 1-minute bars."
+  "no_look_ahead": "Walls and gamma use only open interest and prices dated the session before the trade day; entries use completed 1-minute bars.",
+  "amendment_2_card2": {
+    "written": "2026-12-12, after batch 96 (OW-P, OW-C, PIN, OW-G0) was run, before any of these Card 2 wall tests were run",
+    "requested_by": "Jose, 12 Dec 2026: 'Back test it on card 2'",
+    "base": "Card 2 (i2-noise-band-qqq) with the F1 trend filter, as live from 14 Dec; its 2026 trades from trader-desk/desk_index.py day_result. Same sample, same walls (expiry-day put wall at or below the 09:30 open, call wall at or above it, largest open interest within 3% of the prior close).",
+    "tests": {
+      "W-F room filter": "Skip a Card 2 long when the call wall is above the entry by less than 0.25% (0 <= (call wall - entry)/entry < 0.0025); skip a short when the put wall is below the entry by less than 0.25%. Other trades unchanged.",
+      "W-T wall target": "Card 2 keeps its own entries and exits, but a long also takes profit the first minute the high reaches the call wall (if the call wall is above the entry); a short takes profit at the put wall (if below the entry). Exit at the wall price, or the minute's open if it opened beyond the wall. No re-entry within that trade.",
+      "W-B breakout only": "Keep only Card 2 longs entered above the call wall and shorts entered below the put wall.",
+      "G-v1": "Information: the OW-G0 negative-gamma split on Card 2 WITHOUT the F1 filter (the v1 original)."
+    },
+    "gates": {
+      "filters (W-F, W-B)": "average per kept trade better than all Card 2 (F1) trades in BOTH H1 (Jan-Jun 2026) and H2 (Jul-Dec 2026), and the dropped trades net negative.",
+      "W-T": "total and average per trade higher than Card 2 (F1) in BOTH H1 and H2.",
+      "caveat": "one year; several tests on the same trades; a pass means shadow only."
+    }
+  }
 }

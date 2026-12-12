@@ -38,6 +38,13 @@
       "rule": "Card 2 trades only on days with negative net gamma (dealers short gamma, moves should run). Compared with Card 2 (F1) on all days.",
       "info_only": "the same split for the control (F4) and for OW-P / OW-C (walls may hold better on positive-gamma days)"
     },
+    "OW-G0": {
+      "name": "Same-day (expiry-day) gamma filter on Card 2 (F1). Added 2026-12-12 before any options data was downloaded (amendment 1).",
+      "why": "Alpaca's contract record may keep only one open interest figure per contract (the last one before it expired), so a full 30-day gamma history may not exist. The contracts expiring TODAY do have that figure dated the session before, which is exactly what OW-G0 needs.",
+      "gamma_estimate": "Same formula as OW-G but only over contracts expiring on the trade day, strikes within 3% of the prior close, IV from each contract's prior-session daily close with time to expiry = 1 trading day (1/252 year) or more if the prior session was before a holiday or weekend.",
+      "rule": "Card 2 (F1) trades only on days with negative same-day net gamma. Same gate as OW-G.",
+      "priority": "If OW-G cannot be built because open interest history is missing, OW-G0 is the gamma test reported; OW-G is then reported as 'not possible with our data'."
+    },
     "PIN": {
       "name": "Pinning check (information only, no trades)",
       "measure": "On each day, distance of the 15:55 price from the largest-total-OI strike expiring that day, versus the distance from a strike chosen at random from the same window (20 seeds)."

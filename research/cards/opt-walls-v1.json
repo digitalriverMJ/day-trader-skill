@@ -72,5 +72,13 @@
       "W-T": "total and average per trade higher than Card 2 (F1) in BOTH H1 and H2.",
       "caveat": "one year; several tests on the same trades; a pass means shadow only."
     }
+  },
+  "amendment_3_longer_sample": {
+    "written": "2026-12-12, after the 2026-only runs (batch 96 and 96b), before any 2024-2025 options data was downloaded",
+    "requested_by": "Jose, 12 Dec 2026: 'Yes, we got to do the test properly. Let's go.'",
+    "sample": "2024-11-01 to 2026-12-11 (data permitting). Sessions whose expiring contracts carry open interest dated on or after the session itself are left out (possible look-ahead); before about November 2024 Alpaca dates open interest on the expiry day, and before 2024 it has no QQQ options.",
+    "periods": "P1 = 2024-11-01 to 2025-12-31 (never seen by these rules), P2 = 2026 (already seen). Every 'H1 and H2' in the gates now means 'P1 and P2'.",
+    "rules": "Unchanged: OW-P, OW-C, PIN, OW-G0, and amendment 2's W-F, W-T, W-B, G-v1 exactly as written.",
+    "gates": "OW-P / OW-C: t >= 3 over the full sample at 1 cent, P1 and P2 both positive, better than 20 random-level controls. Card 2 filters and gamma: average per kept trade better than all Card 2 (F1) trades in BOTH P1 and P2, dropped trades net negative. W-T: total and average per trade higher in BOTH P1 and P2. P1 alone is reported too, as the clean out-of-sample check."
   }
 }

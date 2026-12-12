@@ -1,0 +1,10 @@
+{
+  "id": "i2-noise-band-qqq-tf1-wf",
+  "status": "SHADOW from Mon 14 Dec 2026 (no Alpaca orders, not in the $750 limit). Not a paper line.",
+  "written": "2026-12-12, after batch 96 long run (amendment 3 of research/cards/opt-walls-v1.json)",
+  "why": "Card 2 (F1) plus the W-F room filter passed the pre-registered gate on Nov 2024 to Dec 2026, including the year the rules had never seen. One of several tests on the same trades, so it must prove itself forward before any change to Card 2.",
+  "rule": "Exactly Card 2 (i2-noise-band-qqq) with the F1 trend filter, as on paper from 14 Dec, except: skip a long entry when today's call wall is above the entry by less than 0.25%, and skip a short entry when today's put wall is below the entry by less than 0.25%.",
+  "walls": "Each morning before 09:30: QQQ option contracts expiring today (Alpaca /v2/options/contracts), strikes within 3% of the prior close, open interest dated the previous session. At the 09:30 open: put wall = strike at or below the open with the largest put open interest; call wall = strike at or above the open with the largest call open interest. Fixed for the day. If the chain or open interest is missing, the shadow line copies Card 2 (F1) that day and says so.",
+  "compare": "Logged next to the Card 2 (F1) paper trades; the skipped trades are logged with what they would have made.",
+  "graduation": "No change to Card 2 without Jose's decision after enough forward days; failures kept."
+}

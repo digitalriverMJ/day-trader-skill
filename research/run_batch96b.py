@@ -81,8 +81,8 @@ def main():
         if w:
             W[d] = (w[0], w[1])
     base = [x for x in f1 if x[0] in W]
-    print("Batch 96b: options walls on Card 2 (F1) trades, QQQ 2026 (%d trades on %d days with walls; %d Card 2"
-          " F1 trades in all)\n" % (len(base), len(set(x[0] for x in base)), len(f1)))
+    print("Batch 96b: options walls on Card 2 (F1) trades, QQQ from %s; H1 = first period, H2 = second (%d trades on %d days with walls; %d Card 2"
+          " F1 trades in all)\n" % (b96.START, len(base), len(set(x[0] for x in base)), len(f1)))
 
     keep, drop = [], []
     for x in base:

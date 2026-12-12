@@ -1,0 +1,53 @@
+{
+  "id": "opt-walls-v1",
+  "status": "pre-registered, research only (shadow). Not a paper line. Nothing here changes a running card.",
+  "written": "2026-12-12 (Saturday, market closed), before any options data for this batch was downloaded",
+  "requested_by": "Jose, 12 Dec 2026: 'Backtest it first. Backtesting now since 2026.' (after an Instagram reel claiming price bounced at an S&P options 'wall')",
+  "sample": "QQQ regular sessions 2026-01-02 to 2026-12-11. Early-close days skipped. H1 = Jan-Jun 2026, H2 = Jul-Dec 2026.",
+  "sources_for_the_idea": [
+    "Ni, Pearson, Poteshman (2005), Stock price clustering on option expiration dates, JFE: prices cluster at strikes with large open interest on expiry days (Reported).",
+    "Baltussen, Da, Lammers, Martens (2021), Hedging demand and market intraday momentum, JFE 142: dealer gamma hedging adds late-day momentum when dealers are short gamma (Reported).",
+    "Instagram reel @themacrotrader_ (advert for Prime Terminal): S&P bounced at a 7,000 options wall. Anecdote, not evidence."
+  ],
+  "data": {
+    "underlying_bars": "our QQQ 1-minute SIP bars (same files as the other batches); extended to 2026-12-11 from Alpaca if missing",
+    "open_interest": "Alpaca trading API /v2/options/contracts, underlying QQQ, status inactive (expired) and active, fields open_interest and open_interest_date. For contracts expiring on day d we use the open interest dated the session before d.",
+    "option_prices": "Alpaca data API /v1beta1/options/bars, 1Day, for the contracts used in OW-G (to back out implied volatility for gamma).",
+    "data_check_first": "Step 0: confirm Alpaca keeps open_interest with a date before expiry for expired QQQ contracts. If it does not, STOP and report that a real-OI backtest is not possible with our data. A volume-based proxy may then be run ONLY as a separately labelled batch (opt-walls-proxy-v1), never substituted into this one.",
+    "strike_window": "strikes within 3% of the prior close"
+  },
+  "lines": {
+    "OW-P": {
+      "name": "Put-wall bounce (long)",
+      "levels": "Expiry-day walls: among contracts expiring today, put wall = strike at or below the 09:30 open with the largest put open interest; call wall = strike at or above the open with the largest call open interest.",
+      "entry": "From 10:00 to 15:00: a 1-minute bar whose low is at or below put wall x 1.0002 and whose close is above the put wall. Enter long at the next 1-minute open. At most one OW-P trade a day.",
+      "stop": "put wall x (1 - 0.0015), watched every minute",
+      "target": "the midpoint between put wall and call wall; if the entry is already above it, no trade",
+      "exit": "target, stop, or the 15:55 open, whichever first"
+    },
+    "OW-C": {
+      "name": "Call-wall rejection (short)",
+      "entry": "Mirror of OW-P: a 1-minute bar whose high is at or above call wall x 0.9998 and whose close is below the call wall, 10:00 to 15:00. Short at the next 1-minute open. At most one a day.",
+      "stop": "call wall x (1 + 0.0015)",
+      "target": "the midpoint between the walls; if the entry is already below it, no trade",
+      "exit": "target, stop, or the 15:55 open"
+    },
+    "OW-G": {
+      "name": "Dealer-gamma filter on Card 2 (with F1, as live from 14 Dec)",
+      "gamma_estimate": "Net gamma exposure at the prior close = sum over QQQ contracts expiring within 30 calendar days, strikes within 10% of the close, of OI x BS gamma x 100 x S^2 x 0.01, calls +, puts - (the common convention that dealers are long calls and short puts). Gamma from Black-Scholes with implied vol backed out of the contract's daily close, rate 4%, no dividends.",
+      "rule": "Card 2 trades only on days with negative net gamma (dealers short gamma, moves should run). Compared with Card 2 (F1) on all days.",
+      "info_only": "the same split for the control (F4) and for OW-P / OW-C (walls may hold better on positive-gamma days)"
+    },
+    "PIN": {
+      "name": "Pinning check (information only, no trades)",
+      "measure": "On each day, distance of the 15:55 price from the largest-total-OI strike expiring that day, versus the distance from a strike chosen at random from the same window (20 seeds)."
+    }
+  },
+  "costs_and_size": "1x of $100,000 per trade; $0.0035 a share plus 1 cent each side (also shown at 2 cents).",
+  "gates": {
+    "OW-P_and_OW-C": "t >= 3 on daily returns over 2026 at 1 cent, H1 and H2 both positive, and better than 20 random-level controls (same day, same side, same stop and target distances, level placed at a random strike in the window).",
+    "OW-G": "average per Card 2 trade better on kept days than on all days in BOTH H1 and H2, and the dropped trades net negative. Otherwise Card 2 (F1) stays as is.",
+    "caveat": "One year is a short sample; even a pass means shadow only, then a forward test from live chains."
+  },
+  "no_look_ahead": "Walls and gamma use only open interest and prices dated the session before the trade day; entries use completed 1-minute bars."
+}

@@ -1,0 +1,26 @@
+{
+  "id": "v-qqq-p1-pullback",
+  "name": "QQQ P1: pullback in trend (buy the dip in a strong up move, short the bounce in a strong down move)",
+  "book": "index",
+  "family": "pullback_in_trend",
+  "status": "draft",
+  "role": "trial line",
+  "symbol": "QQQ",
+  "params": {
+    "decision_times": "10:30, 11:00, ... 15:00 New York",
+    "ema": 20,
+    "ema_slope_bars": 3,
+    "ema_slope_min_atr": 0.5469,
+    "candles_window_min": 20,
+    "candles_min_against": 2,
+    "stop_atr": 1.5,
+    "atr": "5-minute ATR14, simple mean, carried across days",
+    "risk_usd": 100,
+    "calls_per_day": 1,
+    "flat_by": "15:55"
+  },
+  "rules": "At each decision time: UP when the 5-minute EMA20 rose by at least 0.5469 ATR over the last 3 completed 5-minute bars AND the last 20 one-minute candles had at least 2 more red than green; DOWN is the mirror. Only the first call of the day counts. Market order at the next minute, stop = entry -/+ 1.5 ATR, $100 risk, flat by the 15:54 flatten. Signal code: trader-desk/p1_pullback.py check. The desk's trend gate (Rule Number One, filter F1 + DAY read) still applies to every entry, and the keeper's whole-trade +$200 take-profit applies (the research version had no target).",
+  "source": "Finalist F1 of research batch 103 (research/run_batch103.py, pre-registered metric search with a luck control, 14 Dec 2026).",
+  "backtest": "Results in trader/research/batch103_out.txt (kept out of git). Passed the pre-registered test narrowly; weak points noted there.",
+  "approved_for": "paper trial from 14 Dec 2026 (Jose, 14 Dec 2026 ~14:45: \"keep it as a shadow live paper trade\"): real paper orders on the Alpaca paper account, reported apart from the main cards. Untested live, NOT approved. Status stays draft until Jose decides."
+}

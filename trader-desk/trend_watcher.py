@@ -26,6 +26,15 @@ DAY trend: 0.50 x ADR20 (ADR20 = mean high - low of the last 20 sessions). A sma
 that is taken back (Jose's false break, 14 Dec 14:30) does not turn it. Each report names the price
 that WOULD turn the trend.
 
+V2 ON TRIAL (batch 104's chosen detectors, information only: it changes no gate and places no orders; it has
+not passed its locked test). Appended to each 5-minute report, replayed from 09:30 over today's completed
+1-minute bars at every report, so it reads the same after a restart.
+  INTERMEDIATE v2: turns only when the zigzag-confirm at 0.7 x R (R = 0.25 x ADR20) and the 1-minute
+  Supertrend (ATR 14, multiplier 3.0) agree; otherwise the last agreed trend is kept.
+  DAY v2: turns only when the 1-minute Supertrend (14, 3.0) and BREAK WITH GRACE on the zigzag at 0.5 x R
+  (R = 0.50 x ADR20; a break needs a close 0.25 x ATR5 past the line and no close back within 5 minutes) agree;
+  otherwise the last agreed trend is kept.
+
 Usage: python3 trend_watcher.py [--until HH:MM] [--every 60]
 """
 import argparse
@@ -156,6 +165,148 @@ def zz_text(name, z):
         "below" if z["dir"] == "UP" else "above", z["flip"])
 
 
+# ---------------------------------------------------------------- V2 ON TRIAL (batch 104, information only)
+# Ported from research/run_batch104.py (supertrend, det_zz, run_batch99 five_min / ATR, Ctx.combine "hold") so the
+# Watcher does not import research code at run time. Parameters: trader/research/watcher_v_next.json.
+V2_ST = (14, 3.0)                        # 1-minute Supertrend: Wilder ATR 14, multiplier 3.0, hl2 basis
+V2_ZZ = {"INT": (0.25, 0.7, 0.0, 0),     # zigzag-confirm: R = 0.25 x ADR20, k 0.7
+         "DAY": (0.50, 0.5, 0.25, 5)}    # break with grace: R = 0.50 x ADR20, k 0.5, b 0.25 x ATR5, G 5 minutes
+
+
+def v2_supertrend(b, n=14, mult=3.0):
+    """Supertrend trend state (+1 / -1) at each 1-minute bar (run_batch104.supertrend)."""
+    out = []
+    atr = fub = flb = pc = None
+    trend = 1
+    for x in b:
+        hh, ll, cc = x["h"], x["l"], x["c"]
+        tr = hh - ll if pc is None else max(hh - ll, abs(hh - pc), abs(ll - pc))
+        atr = tr if atr is None else atr + (tr - atr) / n
+        hl2 = (hh + ll) / 2
+        bub, blb = hl2 + mult * atr, hl2 - mult * atr
+        if fub is None:
+            nfub, nflb = bub, blb
+        else:
+            nfub = bub if (bub < fub or pc > fub) else fub
+            nflb = blb if (blb > flb or pc < flb) else flb
+            if trend < 0 and cc > fub:
+                trend = 1
+            elif trend > 0 and cc < flb:
+                trend = -1
+        fub, flb, pc = nfub, nflb, cc
+        out.append(trend)
+    return out
+
+
+def v2_atr5(b):
+    """5-minute ATR14 of the last COMPLETED 5-minute bar at each 1-minute close (run_batch99.five_min / ATR, today
+    only: 0 before the first 5-minute bar completes). A forming 5-minute bar is not used."""
+    B = []
+    for i, x in enumerate(b):
+        k = (x["m"] - 570) // 5
+        if B and B[-1]["k"] == k:
+            o = B[-1]
+            o["h"], o["l"], o["c"], o["last"] = max(o["h"], x["h"]), min(o["l"], x["l"]), x["c"], i
+        else:
+            B.append({"k": k, "h": x["h"], "l": x["l"], "c": x["c"], "last": i})
+    trs, pc, at = [], None, {}
+    for j, o in enumerate(B):
+        tr = o["h"] - o["l"] if pc is None else max(o["h"] - o["l"], abs(o["h"] - pc), abs(o["l"] - pc))
+        pc = o["c"]
+        trs = (trs + [tr])[-14:]
+        done = j < len(B) - 1 or b[o["last"]]["m"] == 570 + 5 * o["k"] + 4
+        if done:
+            at[o["last"]] = sum(trs) / len(trs)
+    out, cur = [], 0.0
+    for i in range(len(b)):
+        cur = at.get(i, cur)
+        out.append(cur)
+    return out
+
+
+def v2_zz(c, A, R, k, bb=0.0, G=0):
+    """Zigzag-confirm (bb = 0, G = 0) or BREAK WITH GRACE on it, on one session's 1-minute closes
+    (run_batch104.det_zz). Returns +1 / -1 / 0 at each bar."""
+    eps = 1e-9
+    th = k * R
+    out = []
+    st, hi, lo, ext, pend = 0, c[0], c[0], None, None
+    for i, x in enumerate(c):
+        if st == 0:
+            hi, lo = max(hi, x), min(lo, x)
+            if x - lo >= th - eps:
+                st, ext = 1, x
+            elif hi - x >= th - eps:
+                st, ext = -1, x
+        elif pend is None:
+            if (x > ext) if st == 1 else (x < ext):
+                ext = x
+            elif st * (ext - x) >= th + bb * A[i] - eps:
+                if G == 0:
+                    st, ext = -st, x
+                else:
+                    pend = [i, ext - st * th, x]          # start, the line, the extreme since the break
+        else:
+            if (x < pend[2]) if st == 1 else (x > pend[2]):
+                pend[2] = x
+            if (x > pend[1]) if st == 1 else (x < pend[1]):
+                pend = None                                # false break: the trend is kept
+                if (x > ext) if st == 1 else (x < ext):
+                    ext = x
+            elif i - pend[0] >= G:
+                st, ext, pend = -st, pend[2], None
+        out.append(st)
+    return out
+
+
+def v2_hold(a, b):
+    """Two detectors agreeing (hold): the trend changes only when both say the same; else the last agreed trend."""
+    out, s = [], 0
+    for x, y in zip(a, b):
+        if x == y and x != 0:
+            s = x
+        out.append(s)
+    return out
+
+
+def v2_read(b, adr, now=None):
+    """Replay of today's completed regular-session 1-minute bars from 09:30. Returns {INT: (dir, since), DAY: ...,
+    changes: {INT: [(hm, dir)], DAY: [...]}} or None."""
+    import datetime as _dt
+    if not adr:
+        return None
+    now = time.time() if now is None else now
+    bb = []
+    for x in b:
+        h, mi = map(int, x["hm"].split(":"))
+        m = h * 60 + mi
+        ts = _dt.datetime.fromisoformat(x["t"].replace("Z", "+00:00")).timestamp()
+        if 570 <= m < 960 and ts + 60 <= now:
+            bb.append(dict(x, m=m))
+    if not bb:
+        return None
+    word = {1: "UP", -1: "DOWN", 0: "NONE"}
+    c = [x["c"] for x in bb]
+    st = v2_supertrend(bb, *V2_ST)
+    A = v2_atr5(bb)
+    out = {"changes": {}}
+    for lvl, (frac, k, b_, G) in V2_ZZ.items():
+        zz = v2_zz(c, A, frac * adr, k, b_, G)
+        v = v2_hold(zz, st)
+        ch = [(bb[i]["hm"], word[v[i]]) for i in range(len(v)) if v[i] != (v[i - 1] if i else 0)]
+        out["changes"][lvl] = ch
+        out[lvl] = (word[v[-1]], ch[-1][0] if ch else None)
+    return out
+
+
+def v2_text(v):
+    if not v:
+        return "V2 ON TRIAL n/a"
+    def one(name, d):
+        return "%s NOT SET YET" % name if d[0] == "NONE" else "%s %s since %s" % (name, d[0], d[1])
+    return "V2 ON TRIAL: %s, %s (info only, not yet passed)" % (one("INTERMEDIATE", v["INT"]), one("DAY", v["DAY"]))
+
+
 def five_bars(b):
     """Completed-or-not 5-minute bars from 1-minute bars (clock aligned): list of dicts with t (minutes)."""
     out = {}
@@ -239,6 +390,27 @@ def tl_text(t):
         t["last"], len(t["touches"]), " ".join(t["touches"]) or "none", t["status"])
 
 
+def trend_report(hm, r, now, b, cs, adr):
+    """The 5-minute TREND REPORT: (text, log record)."""
+    zi = zigzag(b, 0.25 * adr) if adr else None
+    zd = zigzag(b, 0.50 * adr) if adr else None
+    try:
+        tl = trend_line(b, zi)
+    except Exception:
+        tl = None
+    try:
+        v2 = v2_read(b, adr)
+    except Exception:
+        v2 = None
+    text = "WATCHER %s TREND REPORT: QQQ %.2f, VWAP %.2f (%s) | %s | %s | %s | candles %s %d green %d red | reads %s | %s | %s" % (
+        hm, r["last"], r["vwap"], "above" if r["last"] > r["vwap"] else "below",
+        zz_text("INTERMEDIATE", zi), tl_text(tl), zz_text("DAY", zd), cs[0], cs[1], cs[2],
+        " ".join("%s %s" % (k, now[k]) for k in KEYS), verdict(r), v2_text(v2))
+    rec = {"time": hm, "kind": "report", "last": r["last"], "vwap": r["vwap"], "adr20": adr,
+           "intermediate": zi, "line": tl, "day": zd, "candles": cs[0], "v2_on_trial": v2, **now}
+    return text, rec
+
+
 def say(text, rec):
     print(text, flush=True)
     try:
@@ -310,18 +482,7 @@ def main():
                             {"date": turn.ny_now().strftime("%Y-%m-%d"), "time": t["time"], "kind": "turn", "dir": name, "stage": word, "votes": n, "of": tot, **t})
             if int(hm[-2:]) % 5 == 0 and hm != last_summary:
                 last_summary = hm
-                zi = zigzag(b, 0.25 * adr) if adr else None
-                zd = zigzag(b, 0.50 * adr) if adr else None
-                try:
-                    tl = trend_line(b, zi)
-                except Exception:
-                    tl = None
-                say("WATCHER %s TREND REPORT: QQQ %.2f, VWAP %.2f (%s) | %s | %s | %s | candles %s %d green %d red | reads %s | %s" % (
-                    hm, r["last"], r["vwap"], "above" if r["last"] > r["vwap"] else "below",
-                    zz_text("INTERMEDIATE", zi), tl_text(tl), zz_text("DAY", zd), cs[0], cs[1], cs[2],
-                    " ".join("%s %s" % (k, now[k]) for k in KEYS), verdict(r)),
-                    {"time": hm, "kind": "report", "last": r["last"], "vwap": r["vwap"], "adr20": adr,
-                     "intermediate": zi, "line": tl, "day": zd, "candles": cs[0], **now})
+                say(*trend_report(hm, r, now, b, cs, adr))
         except Exception as e:  # keep watching on a data error
             print("WATCHER data error: %s" % e, flush=True)
         time.sleep(a.every)

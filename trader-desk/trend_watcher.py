@@ -59,6 +59,25 @@ def candles(b, n=20):
     return st, len(g), len(r), round(gb, 2), round(rb, 2)
 
 
+def votes(b, r, side):
+    """Jose 14 Dec 2026: decide with everything together. Witnesses for a turn to side (+1 up, -1 down),
+    counted from the day low (up) or high (down): candle count, candle size (bodies), volume,
+    the DAY read, and price vs VWAP. Returns (yes votes, total, detail)."""
+    k = (min(range(len(b)), key=lambda i: b[i]["l"]) if side > 0 else max(range(len(b)), key=lambda i: b[i]["h"]))
+    s = b[k:]
+    g = [x for x in s if x["c"] > x["o"]]
+    d = [x for x in s if x["c"] < x["o"]]
+    up, dn = (g, d) if side > 0 else (d, g)
+    det = {
+        "count": len(up) > len(dn),
+        "size": sum(abs(x["c"] - x["o"]) for x in up) > sum(abs(x["c"] - x["o"]) for x in dn),
+        "volume": sum(x["v"] for x in up) > sum(x["v"] for x in dn),
+        "day read": r["DAY"] == ("UP" if side > 0 else "DOWN"),
+        "vwap": (r["last"] > r["vwap"]) if side > 0 else (r["last"] < r["vwap"]),
+    }
+    return sum(det.values()), len(det), det
+
+
 def say(text, rec):
     print(text, flush=True)
     try:
@@ -77,6 +96,15 @@ def main():
     said_turn = set()
     last_summary = ""
     last_candles = None
+    # do not repeat a turn already reported today (e.g. after a restart)
+    try:
+        today = turn.ny_now().strftime("%Y-%m-%d")
+        for line in open(LOG):
+            x = json.loads(line)
+            if x.get("kind") == "turn" and x.get("date", today) == today:
+                said_turn.add((x["dir"], x["extreme_time"], "forming" if x["stage"] == "FORMING" else "confirmed"))
+    except (OSError, ValueError, KeyError):
+        pass
     print("THE WATCHER started (alerts only, no orders)", flush=True)
     while turn.ny_now().strftime("%H:%M") < a.until:
         try:
@@ -108,11 +136,12 @@ def main():
                     key = (name, t["extreme_time"], flag)
                     if t[flag] and t["steps"] >= 3 and key not in said_turn:
                         said_turn.add(key)
-                        say("WATCHER %s: new %s trend %s | %d steps since the day %s %.2f (%s) | %s %.2f | last %.2f | stop idea %.2f" % (
+                        n, tot, det = votes(b, r, side)
+                        say("WATCHER %s: new %s trend %s | %d steps since the day %s %.2f (%s) | %s %.2f | last %.2f | stop idea %.2f | witnesses %d of %d: %s" % (
                             t["time"], name, word, t["steps"], "low" if side > 0 else "high", t["extreme"],
                             t["extreme_time"], "ceiling" if side > 0 else "floor", t["ceiling"], t["last"],
-                            t["stop_idea"]),
-                            {"time": t["time"], "kind": "turn", "dir": name, "stage": word, **t})
+                            t["stop_idea"], n, tot, ", ".join("%s %s" % (k2, "yes" if v else "no") for k2, v in det.items())),
+                            {"date": turn.ny_now().strftime("%Y-%m-%d"), "time": t["time"], "kind": "turn", "dir": name, "stage": word, "votes": n, "of": tot, **t})
             if hm[-2:] in ("00", "30") and hm != last_summary:
                 last_summary = hm
                 say("WATCHER %s summary: QQQ %.2f, VWAP %.2f | %s | %s" % (

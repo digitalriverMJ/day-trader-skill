@@ -801,33 +801,6 @@ def trend_gate(order, price, card="", now_ts=None, day=None):
     return None
 
 
-DAILY_GOAL = 500.0          # Jose 14 Dec 2026: "we want to make $500 a day, and then we stop trading"
-DAILY_GOAL_FROM = "2026-12-15"  # Jose: "But we're going to continue today."
-
-
-def daily_goal_gate(day=None):
-    """Jose's daily goal. Returns a reason to block a NEW entry once the paper account is up DAILY_GOAL
-    today (equity minus last_equity, a live Alpaca read), or None. Exits never come here. Fails closed."""
-    if os.environ.get("DAILY_GOAL", "on") == "off":
-        return None
-    d = (day or core.now_ny().date()).isoformat()
-    if d < DAILY_GOAL_FROM:
-        return None
-    try:
-        kid, sec = data.alpaca_keys()
-        acct = data._get("https://paper-api.alpaca.markets/v2/account",
-                         {"APCA-API-KEY-ID": kid, "APCA-API-SECRET-KEY": sec, "Accept": "application/json"})
-        if isinstance(acct, (bytes, str)):
-            acct = json.loads(acct)
-        up = float(acct["equity"]) - float(acct["last_equity"])
-    except Exception as e:
-        return "daily goal: account read failed (%s), no new entry" % e
-    if up >= DAILY_GOAL:
-        return ("daily goal: the paper account is up $%.2f today (goal $%.0f), Jose's rule: stop trading for the day, "
-                "no new entry (open trades keep their stops and close at 15:54)" % (up, DAILY_GOAL))
-    return None
-
-
 def cmd_trend(a, cfg):
     """Print the trend reads now (or at --at HH:MM on --date) and what each line may do."""
     day = core.parse_date(a.date) if a.date else core.now_ny().date()
@@ -874,13 +847,13 @@ def cmd_guard(a, cfg):
         return 0
     ok, reasons, rec = guard.check_send(order, snap)
     if ok and rec and rec.get("opening"):
-        why = daily_goal_gate() or trend_gate(order, a.price, (rec or {}).get("card") or a.card or "")
+        why = trend_gate(order, a.price, (rec or {}).get("card") or a.card or "")
         if why:
             ok, reasons = False, [why]
     if ok:
         out("OK to send: this exact ticket has Jose's YES (#%d at %s)." % (rec["seq"], rec["at"]))
         return 0
-    if reasons and reasons[0].startswith(("trend gate", "daily goal")):
+    if reasons and reasons[0].startswith("trend gate"):
         out("DO NOT SEND. " + reasons[0])
         return 3
     out("DO NOT SEND. Ask Jose again: " + "; ".join(reasons))

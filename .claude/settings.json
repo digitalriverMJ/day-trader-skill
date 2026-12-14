@@ -4,7 +4,19 @@
       "mcp__Alpaca_Paper__place_stock_order",
       "mcp__Alpaca_Paper__replace_order_by_id",
       "mcp__Alpaca_Paper__cancel_order_by_id",
-      "mcp__Alpaca_Paper__close_position"
+      "mcp__Alpaca_Paper__close_position",
+      "mcp__Alpaca_Paper__get_order_by_id",
+      "mcp__Alpaca_Paper__get_orders",
+      "mcp__Alpaca_Paper__get_all_positions",
+      "mcp__Alpaca_Paper__get_open_position",
+      "mcp__Alpaca_Paper__get_account_info",
+      "mcp__Alpaca_Paper__get_stock_snapshot",
+      "mcp__Alpaca_Paper__get_stock_bars",
+      "mcp__Alpaca_Paper__get_stock_latest_trade",
+      "mcp__Alpaca_Paper__get_stock_latest_quote",
+      "mcp__Alpaca_Paper__get_clock",
+      "Bash(python3 /home/user/day-trader-skill/trader-desk/desk.py:*)",
+      "Bash(python3 /home/user/day-trader-skill/trader-desk/trail_watch.py:*)"
     ]
   }
 }

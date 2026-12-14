@@ -39,6 +39,26 @@ def verdict(r):
     return "MIXED: the reads disagree, the gate lets no new trade through on a check against it"
 
 
+def candles(b, n=20):
+    """Jose's candle count (14 Dec 2026): over the last n one-minute bars, count green vs red
+    candles. BUYERS = 5+ more greens, SELLERS = 5+ more reds, else EVEN. Body sizes are shown too.
+    On 14 Dec it said BUYERS at 11:20-11:30 although price then fell (small greens, big reds), and
+    BUYERS at 12:50 after the low (right). Information only until tested."""
+    w = b[-n:]
+    g = [x for x in w if x["c"] > x["o"]]
+    r = [x for x in w if x["c"] < x["o"]]
+    gb = sum(x["c"] - x["o"] for x in g)
+    rb = sum(x["o"] - x["c"] for x in r)
+    d = len(g) - len(r)
+    if d >= 5:
+        st = "BUYERS"
+    elif d <= -5:
+        st = "SELLERS"
+    else:
+        st = "EVEN"
+    return st, len(g), len(r), round(gb, 2), round(rb, 2)
+
+
 def say(text, rec):
     print(text, flush=True)
     try:
@@ -56,6 +76,7 @@ def main():
     last = {}
     said_turn = set()
     last_summary = ""
+    last_candles = None
     print("THE WATCHER started (alerts only, no orders)", flush=True)
     while turn.ny_now().strftime("%H:%M") < a.until:
         try:
@@ -73,6 +94,12 @@ def main():
                     {"time": hm, "kind": "change", "last": r["last"], "changed": changed, **now})
             last = now
             b = turn.bars("QQQ")
+            cs = candles(b)
+            if cs[0] != last_candles:
+                say("WATCHER %s: candle count %s (last 20 one-minute candles: %d green, %d red; bodies green %.2f vs red %.2f)" % (
+                    hm, cs[0], cs[1], cs[2], cs[3], cs[4]),
+                    {"time": hm, "kind": "candles", "state": cs[0], "green": cs[1], "red": cs[2], "gbody": cs[3], "rbody": cs[4]})
+                last_candles = cs[0]
             for side, name in ((1, "UP"), (-1, "DOWN")):
                 t = turn.read(b, side)
                 if not t:

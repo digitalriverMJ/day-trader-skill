@@ -1,5 +1,7 @@
 # Trend gate (Jose's trend rule), live from Mon 14 Dec 2026 about 11:10 ET
 
+RULE NUMBER ONE (Jose, 14 Dec 2026 ~11:20 ET, his first order since Fri 11 Dec): "If it's going down, you only make trades that are shorts. If the trend is going up, you make longs." It applies to every line on every account, paper or simulated, and no card, job or script may override it.
+
 Jose, 14 Dec 2026: "always look at how the market is moving to decide either to sell, to short, or go long ...
 you weren't going to do a long position with a trend going down, and you weren't going to do a short
 position with a trend going up." (Agreed earlier as task 35; it was not built before Monday's open.)

@@ -181,12 +181,61 @@ def leg_fill(x):
     return 0.0, "closed elsewhere (" + str(o.get("status")) + ")"
 
 
+# JOSE'S TAKE-PROFIT (Mon 14 Dec 2026 ~11:47 ET): "You have to stop it yourself ... you do the buy and you do the
+# close by yourself, not with me." "We've been over $200 ... and you're not taking the money." The whole trade
+# counts: every open line in the same symbol and direction together. When their open profit reaches +$200 the
+# keeper takes the money: it cancels their stop legs and closes them all at market. Major's per-line lock and
+# trail still run below +$200 on the whole trade.
+TAKE_USD = 200.0
+
+
+def take_profit(s, px, dry=False):
+    groups = {}
+    for x in s["lines"]:
+        if x["status"] == "open" and x.get("mode") == "major" and px.get(x["symbol"]) is not None:
+            groups.setdefault((x["symbol"], x["side"]), []).append(x)
+    for (sym, side), xs in groups.items():
+        p = px[sym]
+        pnl = sum(side * (p - x["entry"]) * x["qty"] for x in xs)
+        if pnl < TAKE_USD:
+            continue
+        log(event="take profit", symbol=sym, side=side, pnl=round(pnl, 2), price=p, cards=[x["card"] for x in xs])
+        if dry:
+            continue
+        real = [x for x in xs if not x["sim"]]
+        for x in real:
+            if x.get("stop_order_id"):
+                http("DELETE", PAPER + "/orders/" + x["stop_order_id"])
+        fill = None
+        if real:
+            time.sleep(1)
+            qty = sum(x["qty"] for x in real)
+            st, o = http("POST", PAPER + "/orders", {"symbol": sym, "qty": str(qty), "side": "buy" if side < 0 else "sell",
+                                                     "type": "market", "time_in_force": "day"})
+            if st not in (200, 201) or not isinstance(o, dict):
+                log(event="take profit REFUSED", symbol=sym, http=st, answer=str(o)[:300])
+                continue
+            for _ in range(20):
+                time.sleep(1)
+                st2, o2 = http("GET", PAPER + "/orders/" + o["id"])
+                if isinstance(o2, dict) and o2.get("status") == "filled":
+                    fill = float(o2["filled_avg_price"])
+                    break
+            log(event="take profit filled", symbol=sym, qty=qty, fill=fill, order=o.get("id"))
+        for x in xs:
+            ex = (fill if (not x["sim"] and fill) else round(p + (0.01 if side < 0 else -0.01), 2))
+            x.update(status="closed", exit=ex, why="take profit: whole trade +$%.0f" % pnl,
+                     closed=now().isoformat(timespec="seconds"))
+
+
 def one_pass(dry=False):
     with Locked() as s:
         open_ = [x for x in s["lines"] if x["status"] == "open"]
         if not open_:
             return 0
         px = prices({x["symbol"] for x in open_})
+        take_profit(s, px, dry)
+        open_ = [x for x in open_ if x["status"] == "open"]
         for x in open_:
             p = px.get(x["symbol"])
             side = x["side"]
@@ -260,7 +309,7 @@ def run():
                 one_pass()
             except Exception as e:  # keep the keeper alive; the stop at Alpaca still protects
                 log(event="error", err=repr(e)[:300])
-            time.sleep(15)
+            time.sleep(5)
     finally:
         log(event="stop", pid=os.getpid())
         try:

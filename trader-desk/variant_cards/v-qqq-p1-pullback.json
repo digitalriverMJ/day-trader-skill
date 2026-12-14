@@ -3,7 +3,7 @@
   "name": "QQQ P1: pullback in trend (buy the dip in a strong up move, short the bounce in a strong down move)",
   "book": "index",
   "family": "pullback_in_trend",
-  "status": "draft",
+  "status": "retired",
   "role": "trial line",
   "symbol": "QQQ",
   "params": {
@@ -22,5 +22,5 @@
   "rules": "At each decision time: UP when the 5-minute EMA20 rose by at least 0.5469 ATR over the last 3 completed 5-minute bars AND the last 20 one-minute candles had at least 2 more red than green; DOWN is the mirror. Only the first call of the day counts. Market order at the next minute, stop = entry -/+ 1.5 ATR, $100 risk, flat by the 15:54 flatten. Signal code: trader-desk/p1_pullback.py check. The desk's trend gate (Rule Number One, filter F1 + DAY read) still applies to every entry, and the keeper's whole-trade +$200 take-profit applies (the research version had no target).",
   "source": "Finalist F1 of research batch 103 (research/run_batch103.py, pre-registered metric search with a luck control, 14 Dec 2026).",
   "backtest": "Results in trader/research/batch103_out.txt (kept out of git). Passed the pre-registered test narrowly; weak points noted there.",
-  "approved_for": "paper trial from 14 Dec 2026 (Jose, 14 Dec 2026 ~14:45: \"keep it as a shadow live paper trade\"): real paper orders on the Alpaca paper account, reported apart from the main cards. Untested live, NOT approved. Status stays draft until Jose decides."
+  "approved_for": "RETIRED before any trade (Jose, 14 Dec 2026 ~14:46: \"I didn't want to create a new strategy. All I wanted to do was create a watcher that we can keep training\"). P1 was a by-product of the batch 103 search, wrongly turned into a paper line. Both scheduled checks are disabled. Kept only as a record and as one candidate signal inside the Watcher training."
 }

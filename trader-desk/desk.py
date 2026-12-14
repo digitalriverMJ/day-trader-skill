@@ -714,6 +714,20 @@ def trend_read(sym, now_ts=None, day=None):
         r["OPEN"] = _dir(b["h"] < a["h"] and b["l"] < a["l"], b["h"] > a["h"] and b["l"] > a["l"])
     else:
         r["OPEN"] = "NEUTRAL"
+    # DAY read (Jose, 14 Dec, new and NOT backtested): "it hits a new market level, and from that point there,
+    # we start." The day's latest extreme decides. If the day's high came after the day's low and the last two
+    # completed 10-minute bars both have highs below it = DOWN (a seller's market), until a new day high.
+    # Mirror: the day's low came last and the last two 10-minute lows are both above it = UP. Else NEUTRAL.
+    r["DAY"] = "NEUTRAL"
+    if len(m10) >= 3:
+        hi_i = max(range(len(m10)), key=lambda i: (m10[i]["h"], i))
+        lo_i = min(range(len(m10)), key=lambda i: (m10[i]["l"], -i))
+        hi, lo = m10[hi_i]["h"], m10[lo_i]["l"]
+        if hi_i > lo_i and hi_i <= len(m10) - 3 and all(x["h"] < hi for x in m10[-2:]):
+            r["DAY"] = "DOWN"
+        elif lo_i > hi_i and lo_i <= len(m10) - 3 and all(x["l"] > lo for x in m10[-2:]):
+            r["DAY"] = "UP"
+        r["day_high"], r["day_low"] = hi, lo
     # F1: last two completed 30-minute bars; never blocks before 10:30.
     m30 = core.completed(core.aggregate(m1, 1800), now_ts, 1800)
     if mins >= 60 and len(m30) >= 2:
@@ -761,9 +775,11 @@ def trend_gate(order, price, card="", now_ts=None, day=None):
     side = str(order.get("side", "")).lower()
     against = "DOWN" if side == "buy" else "UP"
     f = card_filter(card)
-    names = {"OPEN": "open read (10-minute highs and lows)", "F1": "F1 (30-minute highs and lows)",
+    names = {"DAY": "day read (lower highs under the day's high, or higher lows over the day's low)",
+             "OPEN": "open read (10-minute highs and lows)", "F1": "F1 (30-minute highs and lows)",
              "F2": "F2 (VWAP + 5-minute EMA50)", "F4": "F4 (first half hour vs yesterday's close)"}
-    checks = [f] + (["OPEN"] if (now_ts or core.ts_of(datetime.datetime.utcnow())) <
+    # F4 is fixed all day from 09:59; once the day read sees a direction it rules (Rule Number One).
+    checks = ([] if (f == "F4" and r.get("DAY") != "NEUTRAL") else [f]) + ["DAY"] + (["OPEN"] if (now_ts or core.ts_of(datetime.datetime.utcnow())) <
                     core.ts_at(day or core.now_ny().date(), "10:30") else [])
     for k in checks:
         if r.get(k) == against:
@@ -780,7 +796,7 @@ def cmd_trend(a, cfg):
     ts = core.ts_at(day, a.at) if a.at else None
     r = trend_read("QQQ", ts, day)
     out("QQQ trend read at %s (last %.2f, VWAP %.2f, yesterday %.2f):" % (r["time"], r["last"], r["vwap"], r["prev_close"]))
-    for k in ("OPEN", "F1", "F2", "F4"):
+    for k in ("DAY", "OPEN", "F1", "F2", "F4"):
         out("  %-4s %s" % (k, r[k]))
     for card in ("i2-noise-band-qqq", "i2-noise-band-qqq-control", "v-qqq-o1", "card46", "v-qqq-mauricio-v1",
                  "v-qqq-card2-mp", "v-qqq-vc-lag1", "v-qqq-m-retest", "v-qqq-jb1-bb"):

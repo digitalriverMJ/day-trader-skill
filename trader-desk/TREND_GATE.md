@@ -20,6 +20,11 @@ definitions), and Jose's open read covers the bell to 10:30. TQQQ lines read the
 - F4 (yesterday's close to the 09:59 close, fixed from 10:00): the control and the JB lines (passed), Card 46
   (no filter passed; F4 so it is covered from 10:00).
 - F2 (VWAP and the 5-minute EMA50 against 6 bars earlier): O1 and lag-1 (passed).
+- DAY read (Jose, 14 Dec about 12:45 ET, new and NOT backtested), all day, every line: "it hits a new market level,
+  and from that point there, we start." 10-minute bars. If the day's high came after the day's low and the last two
+  completed 10-minute bars both have highs below it = DOWN, a seller's market, until a new day high. Mirror: the
+  day's low came last and the last two 10-minute lows are above it = UP. Else NEUTRAL. When the day read has a
+  direction, F4 (fixed all day from 09:59) is not used for that line.
 - A long is refused when any check that applies says DOWN, a short when one says UP. NEUTRAL refuses nothing.
 - `desk.py trend` prints the reads now (or `--at HH:MM --date YYYY-MM-DD`) and what each line may do.
 
@@ -32,6 +37,11 @@ definitions), and Jose's open read covers the bell to 10:30. TQQQ lines read the
 - F4 said UP all day (09:59 was far above Friday's close), so the control, JB and Card 46 were long-only all day;
   today's JB shorts would have been refused.
 - 11:00 on: F1 DOWN, shorts only for the F1 lines.
+
+### Replay of 14 Dec 2026 with the DAY read added
+- 09:34 all NEUTRAL: Card 46 long allowed. 10:00 O1 long refused (open read DOWN).
+- From 10:10 the DAY read says DOWN (650.00 high at 09:4x, every 10-minute high since below it): longs refused on
+  every line, so the 10:30 Card 2 and v1 longs are refused; the JB, control and Card 46 shorts are allowed.
 
 ## Version 1 (14 Dec 2026 11:10 to 12:30 ET, replaced)
 ## Rule

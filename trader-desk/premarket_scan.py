@@ -18,7 +18,7 @@ Data: Alpaca (keys injected by the proxy; placeholders here).
 Usage:
   python3 -I trader-desk/premarket_scan.py                 # now
   python3 -I trader-desk/premarket_scan.py --asof 2026-12-11T09:00   # replay a past morning (New York time)
-Writes trader/desk/briefings/premarket_<date>.md and prints the same table.
+Writes trader/desk/briefings/premarket_<date>_<HHMM>.md and prints the same table.
 """
 import datetime as dt
 import json
@@ -180,7 +180,7 @@ def main():
     lines += ["", "CROSSING UP = closed below that EMA yesterday and is above it pre-market."]
     txt = "\n".join(lines) + "\n"
     os.makedirs(OUT, exist_ok=True)
-    p = os.path.join(OUT, "premarket_%s.md" % day)
+    p = os.path.join(OUT, "premarket_%s_%s.md" % (day, now.strftime("%H%M")))
     open(p, "w").write(txt)
     print(txt)
     print("written %s" % p)

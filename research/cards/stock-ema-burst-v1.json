@@ -1,0 +1,17 @@
+{
+  "id": "stock-ema-burst-v1",
+  "status": "ALERTS ONLY (shadow). No orders on any account. US stocks are outside the paper test's trading scope (QQQ / TQQQ); trading any alert is a separate decision for Jose and Major.",
+  "written": "2026-12-14 (Sunday night, New York), before any test of this signal",
+  "requested_by": "Jose, 14 Dec 2026: 'the 200 EMA, the 6 EMA, and 20 EMA, and the 50 EMA ... a strategy of stocks that once these lines cross and the stock moves with heavy volume ... a scan that will point out these companies the minute they start exploding'",
+  "universe": "US stocks (funds left out) that closed >= $5 with 20-day average volume >= 500,000 shares, as in trader-desk/premarket_scan.py.",
+  "stage_A_mover_filter": "Every minute 09:35 to 15:30 New York: up >= 3% on the day AND day volume so far >= 2x its normal pace (previous day's volume x fraction of the session elapsed). At most the 40 strongest by volume pace go to stage B.",
+  "stage_B_signal": {
+    "bars": "5-minute regular-session bars, last 7 calendar days, EMAs run across days (no reset).",
+    "EXPLODING": "On the latest COMPLETED 5-minute bar: (1) EMA 6 crossed above EMA 20 within the last 3 completed bars (this one included); (2) close above EMA 50 and above EMA 200; (3) bar volume >= 3x the average of the previous 20 bars; (4) bar closes up (close > open). One alert per stock per day.",
+    "STACKED": "Reported on each alert: whether EMA 6 > 20 > 50 > 200 (all lined up).",
+    "context": "Daily EMA 6 / 20 / 50 / 200 position and the latest Alpaca headline shown on each alert."
+  },
+  "feeds": "Live: Alpaca IEX feed (real time; IEX volume is a small slice of all trading, so every volume test compares IEX with IEX). Replay / backtest: SIP bars (complete, only older than 15 minutes).",
+  "forward_record": "Every alert logged to trader/desk/ema_burst.jsonl with the alert price; the after-close run records the price 15, 30 and 60 minutes later and at 15:55, and the day's high after the alert. Nothing is called a win; the numbers are reported as they are.",
+  "backtest_later": "A proper backtest (every stock, minute data, 2025-2026) with entry, stop and target rules is a separate pre-registered batch, only if Jose asks."
+}

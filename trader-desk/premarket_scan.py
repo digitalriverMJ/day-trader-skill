@@ -1,7 +1,7 @@
-"""Pre-market scanner: US stocks gapping up on heavy pre-market volume, with news and their daily EMA 6 / EMA 220.
+"""Pre-market scanner: US stocks gapping up on heavy pre-market volume, with news and their daily EMA 6 / 20 / 50 / 200.
 
 Jose, 13 Dec 2026: "a list of companies early in the morning before the bell rings that have outstanding volume
-due to news or anything that will make that ticker explode up and will cross that 220 or 6 EMA".
+due to news or anything that will make that ticker explode up and will cross that 220 or 6 EMA"; 14 Dec: the EMAs are 200, 6, 20 and 50.
 Information only. It places no orders; stocks are outside the test's trading scope (QQQ / TQQQ).
 
 Data: Alpaca (keys injected by the proxy; placeholders here).
@@ -12,7 +12,7 @@ Data: Alpaca (keys injected by the proxy; placeholders here).
   from the last 15 minutes), so volume and price are about 15 minutes old.
   Kept: pre-market price >= 3% above the previous close AND pre-market volume >= 100,000 shares.
   Ranked by pre-market volume as a share of the 20-day average daily volume (relative volume).
-  For the top 25: news since the previous close (16:00) (Alpaca news), daily EMA 6 and EMA 220 of closes (about 2 years
+  For the top 25: news since the previous close (16:00) (Alpaca news), daily EMA 6, 20, 50 and 200 of closes (about 2 years
   of daily bars), and where the pre-market price sits against each EMA.
 
 Usage:
@@ -159,7 +159,7 @@ def main():
         for r in rows:
             cl = [b["c"] for b in H.get(r["s"], [])
                   if dt.datetime.fromisoformat(b["t"].replace("Z", "+00:00")).astimezone(NY).date() < day]
-            r["e6"], r["e220"] = ema(cl, 6), ema(cl, 220)
+            r["e"] = {n: ema(cl, n) for n in (6, 20, 50, 200)}
             r["news"] = N.get(r["s"], "(no Alpaca headline since the last close)")
     lines = ["# Pre-market scan %s, as of %s New York" % (day, now.strftime("%H:%M")),
              "",
@@ -168,16 +168,17 @@ def main():
              " as %% of average daily volume. Information only, no orders. Run time %.0fs."
              % (pm_end.strftime("%H:%M"), len(syms), len(liq), time.time() - t0),
              "",
-             "| # | Ticker | Pre-mkt price | Gap vs close | Pre-mkt vol | % of avg day | EMA 6 (daily) | EMA 220 (daily)"
-             " | Latest headline |",
-             "|---|---|---|---|---|---|---|---|---|"]
+             "| # | Ticker | Pre-mkt price | Gap vs close | Pre-mkt vol | % of avg day | EMA 6 | EMA 20 | EMA 50"
+             " | EMA 200 | Latest headline |",
+             "|---|---|---|---|---|---|---|---|---|---|---|"]
     for i, r in enumerate(rows, 1):
-        lines.append("| %d | %s | %.2f | %+.1f%% | %s | %.0f%% | %s | %s | %s |" % (
+        lines.append("| %d | %s | %.2f | %+.1f%% | %s | %.0f%% | %s | %s | %s | %s | %s |" % (
             i, r["s"], r["px"], r["gap"] * 100, "{:,}".format(int(r["vol"])), r["rvol"] * 100,
-            where(r["prev"], r["px"], r["e6"]), where(r["prev"], r["px"], r["e220"]), r["news"]))
+            where(r["prev"], r["px"], r["e"][6]), where(r["prev"], r["px"], r["e"][20]),
+            where(r["prev"], r["px"], r["e"][50]), where(r["prev"], r["px"], r["e"][200]), r["news"]))
     if not rows:
-        lines.append("| - | none | | | | | | | |")
-    lines += ["", "CROSSING UP = closed below that EMA yesterday and is above it pre-market."]
+        lines.append("| - | none | | | | | | | | | |")
+    lines += ["", "Daily EMAs of closes. CROSSING UP = closed below that EMA yesterday and is above it pre-market."]
     txt = "\n".join(lines) + "\n"
     os.makedirs(OUT, exist_ok=True)
     p = os.path.join(OUT, "premarket_%s_%s.md" % (day, now.strftime("%H%M")))

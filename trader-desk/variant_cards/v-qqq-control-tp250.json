@@ -1,0 +1,31 @@
+{
+  "id": "v-qqq-control-tp250",
+  "name": "Card 2 control TP250: checks at :15/:45 with a $250 take-profit and a $355 stop (bracket)",
+  "book": "index",
+  "family": "noise_band",
+  "status": "draft",
+  "role": "variant",
+  "variant_of": "i2c-noise-band-qqq-control",
+  "symbol": "QQQ",
+  "params": {
+    "check_every_min": 30,
+    "check_offset_min": 15,
+    "sigma_days": 14,
+    "sigma_min_days": 10,
+    "sizing": "1x",
+    "bracket_stop_pct": 0.75,
+    "bracket_target_pct": 0.527
+  },
+  "rules": "The Card 2 control exactly (Card 2's rule with checks at 10:15, 10:45 ... 15:45), plus a bracket on every entry: stop-loss $355 and take-profit $250 for 74 shares (stop = fill -/+ $4.79 a share, take-profit = fill +/- $3.38 a share; 0.75% / 0.527% at QQQ 641 for the desk's book). The stop is wider than the target because tighter stops cut the control badly in the grid. It still exits at a later check that wants flat or the other side; after a stop or take-profit a later check may enter again. Flat by the 15:54 flatten. The control v1 (i2c-noise-band-qqq-control) keeps being computed by the desk as the shadow reference, no orders.",
+  "source": "Jose, Mon 14 Dec 2026 ~08:55 ET (before the open): lines 1 and 2 (Card 2 and the control) 'need stop loss and take profit ... We need these two ready now', then 'Make it for $250. We're going to take profits at $250 on this one. And the stop loss, can you create the necessary stop loss for that'. Stop width chosen by Claude from a pre-open grid (stops 0.25% to 1.0% with the $250 target, Card 2's own check exits kept), research script research/card2_stop_target.py mode OV; results in trader/research/c2_tp250_out.txt (kept out of git). The width was picked from that grid (in-sample choice).",
+  "backtest": "Pre-open grid 14 Dec 2026, same data and costs: see trader/research/c2_tp250_out.txt (out of git).",
+  "forward_from": "2026-12-14",
+  "approved_for": "paper from Mon 14 Dec 2026, replacing the control's paper orders (Jose's words above). 74 shares QQQ, Alpaca PAPER only, auto paper mode with the guard. Status stays draft until Jose (or Major) decides.",
+  "exit_live": {
+    "from": "2026-12-14",
+    "risk_usd": 355,
+    "take_profit_usd": 250,
+    "trail_usd": null,
+    "rule": "Bracket at entry: stop = fill -/+ 4.79 (74 x 4.79 = $354.46), take-profit = fill +/- 3.38 ($250.12), rounded to the cent. No trailing."
+  }
+}

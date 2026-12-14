@@ -39,7 +39,7 @@ def verdict(r):
     return "MIXED: the reads disagree, the gate lets no new trade through on a check against it"
 
 
-def candles(b, n=20):
+def candles(b, n=20, prev=None):
     """Jose's candle count (14 Dec 2026): over the last n one-minute bars, count green vs red
     candles. BUYERS = 5+ more greens, SELLERS = 5+ more reds, else EVEN. Body sizes are shown too.
     On 14 Dec it said BUYERS at 11:20-11:30 although price then fell (small greens, big reds), and
@@ -50,9 +50,10 @@ def candles(b, n=20):
     gb = sum(x["c"] - x["o"] for x in g)
     rb = sum(x["o"] - x["c"] for x in r)
     d = len(g) - len(r)
-    if d >= 5:
+    # buffer: once BUYERS it stays until the lead falls to +1 or less (mirror for SELLERS)
+    if d >= 5 or (prev == "BUYERS" and d > 1):
         st = "BUYERS"
-    elif d <= -5:
+    elif d <= -5 or (prev == "SELLERS" and d < -1):
         st = "SELLERS"
     else:
         st = "EVEN"
@@ -122,7 +123,7 @@ def main():
                     {"time": hm, "kind": "change", "last": r["last"], "changed": changed, **now})
             last = now
             b = turn.bars("QQQ")
-            cs = candles(b)
+            cs = candles(b, prev=last_candles)
             if cs[0] != last_candles:
                 say("WATCHER %s: candle count %s (last 20 one-minute candles: %d green, %d red; bodies green %.2f vs red %.2f)" % (
                     hm, cs[0], cs[1], cs[2], cs[3], cs[4]),

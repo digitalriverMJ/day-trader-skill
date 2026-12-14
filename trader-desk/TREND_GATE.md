@@ -82,3 +82,4 @@ Jose: "When you notice that the market is going up ... the buyers are coming in,
 - Then the desk trades only the new side: the watcher-turn line (v-qqq-watcher-turn) enters with the watcher's stop and $100 risk, and the cards may enter on their own signals if the trend gate allows that side.
 - Limits: at most 2 flips a day; no flip in the first 30 minutes; exits are never blocked.
 - First use: 13:35 on 14 Dec, the Mauricio v1 short (15) was closed and the watcher-turn long (55) was opened.
+- Witnesses (Jose, 14 Dec ~13:45: "make a decision based on volumes, on all the other indicators ... plus how many red and green candles"): on a CONFIRMED turn the Watcher counts 5 witnesses from the day low (up) or high (down): more candles that way, bigger candle bodies that way, more volume that way, the DAY read that way, price on that side of VWAP. The flip runs only with at least 3 of 5. On 14 Dec at 13:38 the UP turn had 4 of 5 (VWAP no).

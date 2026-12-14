@@ -6,6 +6,34 @@ Jose, 14 Dec 2026: "always look at how the market is moving to decide either to 
 you weren't going to do a long position with a trend going down, and you weren't going to do a short
 position with a trend going up." (Agreed earlier as task 35; it was not built before Monday's open.)
 
+## Version 2 (written Mon 14 Dec 2026 about 12:30 ET, for Tue 15 Dec; the desk is halted, nothing trades on it yet)
+Jose, 14 Dec: "as soon as the day opens ... it hits a new market level, and from that point there, we start.
+You have to learn to start viewing how the prices are going ... Is it a buyer's market? Is it a seller's market?"
+
+Each line uses the trend filter that passed for it in Friday's batch 95 (research/run_batch95.py, the same
+definitions), and Jose's open read covers the bell to 10:30. TQQQ lines read the trend on QQQ.
+- OPEN read (new, NOT backtested): 10-minute bars from 09:30; the last two completed. Lower high and lower low =
+  DOWN (a seller's market); higher high and higher low = UP (a buyer's market); else NEUTRAL. Applies to every
+  line from 09:50 until 10:30.
+- F1 (30-minute bars, last two completed, from 10:30): Card 2 (passed), v1, the MP lines, M retest and any other
+  line (no filter passed for them; F1 is Jose's channel rule).
+- F4 (yesterday's close to the 09:59 close, fixed from 10:00): the control and the JB lines (passed), Card 46
+  (no filter passed; F4 so it is covered from 10:00).
+- F2 (VWAP and the 5-minute EMA50 against 6 bars earlier): O1 and lag-1 (passed).
+- A long is refused when any check that applies says DOWN, a short when one says UP. NEUTRAL refuses nothing.
+- `desk.py trend` prints the reads now (or `--at HH:MM --date YYYY-MM-DD`) and what each line may do.
+
+### Replay of 14 Dec 2026 through version 2
+- 09:34 all NEUTRAL: Card 46 long allowed.
+- 09:52 OPEN UP: longs only.
+- 10:00 OPEN DOWN, F4 UP: O1 long refused; the F4 lines (control, JB, Card 46) may do nothing.
+- 10:31 OPEN UP (the 10:20 bounce made a higher high and higher low), F4 UP, F2 UP: the Card 2 and v1 longs
+  would still have been allowed. Version 2 would NOT have stopped them.
+- F4 said UP all day (09:59 was far above Friday's close), so the control, JB and Card 46 were long-only all day;
+  today's JB shorts would have been refused.
+- 11:00 on: F1 DOWN, shorts only for the F1 lines.
+
+## Version 1 (14 Dec 2026 11:10 to 12:30 ET, replaced)
 ## Rule
 - Trend = the price against today's session VWAP for that symbol (QQQ for QQQ lines, TQQQ for TQQQ lines),
   from Alpaca IEX 1-minute bars since 09:30 New York.

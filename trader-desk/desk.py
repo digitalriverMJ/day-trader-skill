@@ -675,39 +675,119 @@ def cmd_learn(a, cfg):
     return 0
 
 
-def trend_gate(order, price):
-    """Jose's trend rule (TREND_GATE.md): no new long while the price is below today's VWAP,
-    no new short while it is above. Returns a reason to block, or None. Exits never come here."""
+# ---------------------------------------------------------------- trend gate v2 (TREND_GATE.md)
+# Jose's Rule Number One: a falling market gets shorts only, a rising market longs only, on every line.
+# v2 (14 Dec 2026, before Tuesday 15 Dec): each line uses the trend filter that PASSED for it in Friday's
+# batch 95 (research/run_batch95.py, same definitions), and Jose's OPEN READ covers the bell to 10:30.
+
+def card_filter(card):
+    """The batch 95 filter for a line. Lines where no filter passed get F1 (Jose's channel rule)."""
+    c = (card or "").lower()
+    if "-mp" in c:
+        return "F1"                      # MP lines: nothing passed; F1 by Jose's rule
+    if "control" in c or "i2c" in c or "jb" in c or "46" in c:
+        return "F4"                      # control, JB: F4 passed; Card 46: F4 so it is covered from 10:00
+    if "o1" in c or "lag1" in c or "vc-" in c:
+        return "F2"                      # O1, lag-1: F2 passed
+    return "F1"                          # Card 2 (F1 passed), v1, M retest and everything else
+
+
+def _dir(cond_down, cond_up):
+    return "DOWN" if cond_down else ("UP" if cond_up else "NEUTRAL")
+
+
+def trend_read(sym, now_ts=None, day=None):
+    """Every trend read at now_ts from bars that have CLOSED. Returns a dict; raises on missing data."""
+    day = day or core.now_ny().date()
+    now_ts = now_ts or core.ts_of(datetime.datetime.utcnow())
+    today = core.regular(data.alpaca_bars([sym], day, day, seconds=60, feed="iex").get(sym) or [], day)
+    m1 = core.completed(today, now_ts, 60)
+    if not m1:
+        raise core.DeskError("no completed 1-minute bar today")
+    open_ts = core.ts_at(day, "09:30")
+    mins = (now_ts - open_ts) // 60
+    r = {"time": core.hm(now_ts), "last": m1[-1]["c"]}
+    # OPEN READ (Jose, 14 Dec, new and NOT backtested): 10-minute bars from 09:30; the last two completed.
+    m10 = core.completed(core.aggregate(m1, 600), now_ts, 600)
+    if len(m10) >= 2:
+        a, b = m10[-2], m10[-1]
+        r["OPEN"] = _dir(b["h"] < a["h"] and b["l"] < a["l"], b["h"] > a["h"] and b["l"] > a["l"])
+    else:
+        r["OPEN"] = "NEUTRAL"
+    # F1: last two completed 30-minute bars; never blocks before 10:30.
+    m30 = core.completed(core.aggregate(m1, 1800), now_ts, 1800)
+    if mins >= 60 and len(m30) >= 2:
+        a, b = m30[-2], m30[-1]
+        r["F1"] = _dir(b["h"] < a["h"] and b["l"] < a["l"], b["h"] > a["h"] and b["l"] > a["l"])
+    else:
+        r["F1"] = "NEUTRAL"
+    # history for F2 (5-minute EMA50) and F4 (yesterday's close): the last ~12 calendar days, full market feed
+    hist = data.alpaca_bars([sym], day - datetime.timedelta(days=14), day - datetime.timedelta(days=1),
+                            seconds=300, feed="sip").get(sym) or []
+    hist = [b for d in core.days_in(hist) for b in core.regular(hist, d)]
+    if not hist:
+        raise core.DeskError("no history for the 5-minute average and yesterday's close")
+    prev_close = hist[-1]["c"]
+    r["prev_close"] = prev_close
+    # F4: yesterday's close to the 09:59 close, fixed from 10:00
+    pre10 = [b for b in m1 if b["t"] < open_ts + 1800]
+    r["F4"] = (_dir(pre10[-1]["c"] < prev_close, pre10[-1]["c"] > prev_close)
+               if mins >= 30 and pre10 else "NEUTRAL")
+    # F2: close vs session VWAP AND 5-minute EMA50 against 6 bars earlier
+    vw = core.vwap_series(m1)[-1]
+    m5 = hist + core.completed(core.aggregate(m1, 300), now_ts, 300)
+    ema, series = None, []
+    for b in m5:
+        ema = b["c"] if ema is None else ema + 2.0 / 51 * (b["c"] - ema)
+        series.append(ema)
+    r["vwap"], r["ema50"] = vw, series[-1]
+    last = m1[-1]["c"]
+    r["F2"] = _dir(last < vw and series[-1] < series[-7], last > vw and series[-1] > series[-7])
+    return r
+
+
+def trend_gate(order, price, card="", now_ts=None, day=None):
+    """Rule Number One. Returns a reason to block a NEW entry, or None. Exits never come here.
+    Before 10:30 Jose's open read applies to every line; the line's own tested filter applies whenever it
+    can see (F1 from 10:30, F4 from 10:00, F2 from the first bar). Either one against the trade blocks it."""
     sym = str(order.get("symbol", "")).upper()
     if sym not in ("QQQ", "TQQQ") or os.environ.get("TREND_GATE", "on") == "off":
         return None
+    sig = "QQQ"                          # TQQQ lines read the trend on QQQ, as batch 95 did
     try:
-        today = core.now_ny().date()
-        bars = data.alpaca_bars([sym], today, today, seconds=60, feed="iex").get(sym) or []
-        vol = sum(b["v"] for b in bars)
-        if not bars or vol <= 0:
-            return "trend gate: no VWAP data for %s yet, no new entry" % sym
-        vwap = sum((b["h"] + b["l"] + b["c"]) / 3 * b["v"] for b in bars) / vol
+        r = trend_read(sig, now_ts, day)
     except Exception as e:  # fail closed for new entries
-        return "trend gate: VWAP check failed (%s), no new entry" % e
-    p = float(price or bars[-1]["c"])
+        return "trend gate: trend read failed (%s), no new entry" % e
     side = str(order.get("side", "")).lower()
-    if side == "buy" and p < vwap:
-        return "trend gate: %s %.2f is below VWAP %.2f, the trend is down, no new long" % (sym, p, vwap)
-    if side == "sell" and p > vwap:
-        return "trend gate: %s %.2f is above VWAP %.2f, the trend is up, no new short" % (sym, p, vwap)
-    # second check: the 20-minute middle band (Bollinger mid on 1-minute closes) must slope the same way,
-    # compared with 10 minutes earlier. Needs 30 bars; before ~10:00 VWAP alone decides.
-    c = [b["c"] for b in bars]
-    if len(c) >= 30:
-        mid_now, mid_then = sum(c[-20:]) / 20, sum(c[-30:-10]) / 20
-        if side == "buy" and mid_now <= mid_then:
-            return ("trend gate: %s middle band falling (%.2f now, %.2f ten minutes ago), the trend is down, no new long"
-                    % (sym, mid_now, mid_then))
-        if side == "sell" and mid_now >= mid_then:
-            return ("trend gate: %s middle band rising (%.2f now, %.2f ten minutes ago), the trend is up, no new short"
-                    % (sym, mid_now, mid_then))
+    against = "DOWN" if side == "buy" else "UP"
+    f = card_filter(card)
+    names = {"OPEN": "open read (10-minute highs and lows)", "F1": "F1 (30-minute highs and lows)",
+             "F2": "F2 (VWAP + 5-minute EMA50)", "F4": "F4 (first half hour vs yesterday's close)"}
+    checks = [f] + (["OPEN"] if (now_ts or core.ts_of(datetime.datetime.utcnow())) <
+                    core.ts_at(day or core.now_ny().date(), "10:30") else [])
+    for k in checks:
+        if r.get(k) == against:
+            return ("trend gate: %s says %s at %s (QQQ %.2f), %s, no new %s [line %s uses %s]"
+                    % (names[k], r[k], r["time"], r["last"],
+                       "a seller's market" if against == "DOWN" else "a buyer's market",
+                       "long" if side == "buy" else "short", card or "?", f))
     return None
+
+
+def cmd_trend(a, cfg):
+    """Print the trend reads now (or at --at HH:MM on --date) and what each line may do."""
+    day = core.parse_date(a.date) if a.date else core.now_ny().date()
+    ts = core.ts_at(day, a.at) if a.at else None
+    r = trend_read("QQQ", ts, day)
+    out("QQQ trend read at %s (last %.2f, VWAP %.2f, yesterday %.2f):" % (r["time"], r["last"], r["vwap"], r["prev_close"]))
+    for k in ("OPEN", "F1", "F2", "F4"):
+        out("  %-4s %s" % (k, r[k]))
+    for card in ("i2-noise-band-qqq", "i2-noise-band-qqq-control", "v-qqq-o1", "card46", "v-qqq-mauricio-v1",
+                 "v-qqq-card2-mp", "v-qqq-vc-lag1", "v-qqq-m-retest", "v-qqq-jb1-bb"):
+        ok = [s for s in ("buy", "sell") if not trend_gate({"symbol": "QQQ", "side": s}, None, card, ts, day)]
+        out("  %-28s %-3s  may: %s" % (card, card_filter(card), " and ".join(
+            {"buy": "long", "sell": "short"}[s] for s in ok) or "nothing"))
+    return 0
 
 
 def cmd_guard(a, cfg):
@@ -740,7 +820,7 @@ def cmd_guard(a, cfg):
         return 0
     ok, reasons, rec = guard.check_send(order, snap)
     if ok and rec and rec.get("opening"):
-        why = trend_gate(order, a.price)
+        why = trend_gate(order, a.price, (rec or {}).get("card") or a.card or "")
         if why:
             ok, reasons = False, [why]
     if ok:
@@ -877,6 +957,9 @@ def main(argv=None):
     p.add_argument("--cash", type=float, help="yes/check: cash now")
     p.add_argument("--yes", help="yes: Jose's own words, quoted")
     p.add_argument("--card")
+    p = sub.add_parser("trend", help="Rule Number One: the trend reads now and what each line may do")
+    p.add_argument("--at", help="HH:MM New York (default now)")
+    p.add_argument("--date", help="YYYY-MM-DD (default today)")
     a = ap.parse_args(argv)
     if not a.cmd:
         ap.print_help()
@@ -886,7 +969,7 @@ def main(argv=None):
           "choose": cmd_choose, "hand": cmd_hand, "fill": cmd_fill, "risk": cmd_risk, "kill": cmd_kill,
           "eod": cmd_eod, "stats": cmd_stats, "clear-flag": cmd_clear, "fetch": cmd_fetch,
           "backtest": cmd_backtest, "index": cmd_index, "mix": cmd_mix, "learn": cmd_learn,
-          "paper": cmd_paper, "guard": cmd_guard}[a.cmd]
+          "paper": cmd_paper, "guard": cmd_guard, "trend": cmd_trend}[a.cmd]
     h = guard.halted() if a.cmd in ("index", "paper", "mix", "hand", "choose") else None
     if h:
         out("*** DESK HALTED since %s: %s. Show NO new entry tickets; exits and flattening only. ***"

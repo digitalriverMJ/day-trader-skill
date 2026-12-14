@@ -527,7 +527,7 @@ def main():
               " long n %d avg $%+.2f | short n %d avg $%+.2f | 14 Dec: %d trades $%+.2f" % (
                   rule, a["n"], a["win"], a["avg"], a["t"], x["avg"], x["n"], y["avg"], y["n"], lo["n"], lo["avg"],
                   sh["n"], sh["avg"], len(T), sum(t["pnl"] for t in T)))
-    print("NOCHASE (0.30%% primary; gate = batch 95's rule)")
+    print("NOCHASE (0.30% primary; gate = batch 95's rule)")
     for o in NC_SUMMARY:
         b = o["base"]
         fk, fd, ok = o["f"][0.30]

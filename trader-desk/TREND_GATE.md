@@ -6,7 +6,7 @@ Jose, 14 Dec 2026: "always look at how the market is moving to decide either to 
 you weren't going to do a long position with a trend going down, and you weren't going to do a short
 position with a trend going up." (Agreed earlier as task 35; it was not built before Monday's open.)
 
-## Version 2 (written Mon 14 Dec 2026 about 12:30 ET, for Tue 15 Dec; the desk is halted, nothing trades on it yet)
+## Version 2 (written Mon 14 Dec 2026 about 11:25 ET; live from 11:33 ET when Jose ordered trading to restart)
 Jose, 14 Dec: "as soon as the day opens ... it hits a new market level, and from that point there, we start.
 You have to learn to start viewing how the prices are going ... Is it a buyer's market? Is it a seller's market?"
 
@@ -20,7 +20,7 @@ definitions), and Jose's open read covers the bell to 10:30. TQQQ lines read the
 - F4 (yesterday's close to the 09:59 close, fixed from 10:00): the control and the JB lines (passed), Card 46
   (no filter passed; F4 so it is covered from 10:00).
 - F2 (VWAP and the 5-minute EMA50 against 6 bars earlier): O1 and lag-1 (passed).
-- DAY read (Jose, 14 Dec about 12:45 ET, new and NOT backtested), all day, every line: "it hits a new market level,
+- DAY read (Jose, 14 Dec about 11:28 ET, new and NOT backtested), all day, every line: "it hits a new market level,
   and from that point there, we start." 10-minute bars. If the day's high came after the day's low and the last two
   completed 10-minute bars both have highs below it = DOWN, a seller's market, until a new day high. Mirror: the
   day's low came last and the last two 10-minute lows are above it = UP. Else NEUTRAL. When the day read has a
@@ -43,7 +43,7 @@ definitions), and Jose's open read covers the bell to 10:30. TQQQ lines read the
 - From 10:10 the DAY read says DOWN (650.00 high at 09:4x, every 10-minute high since below it): longs refused on
   every line, so the 10:30 Card 2 and v1 longs are refused; the JB, control and Card 46 shorts are allowed.
 
-## Version 1 (14 Dec 2026 11:10 to 12:30 ET, replaced)
+## Version 1 (14 Dec 2026 11:10 to 11:33 ET, replaced)
 ## Rule
 - Trend = the price against today's session VWAP for that symbol (QQQ for QQQ lines, TQQQ for TQQQ lines),
   from Alpaca IEX 1-minute bars since 09:30 New York.

@@ -699,7 +699,7 @@ def _dir(cond_down, cond_up):
 def trend_read(sym, now_ts=None, day=None):
     """Every trend read at now_ts from bars that have CLOSED. Returns a dict; raises on missing data."""
     day = day or core.now_ny().date()
-    now_ts = now_ts or core.ts_of(datetime.datetime.utcnow())
+    now_ts = now_ts or int(time.time())
     today = core.regular(data.alpaca_bars([sym], day, day, seconds=60, feed="iex").get(sym) or [], day)
     m1 = core.completed(today, now_ts, 60)
     if not m1:
@@ -736,8 +736,13 @@ def trend_read(sym, now_ts=None, day=None):
     else:
         r["F1"] = "NEUTRAL"
     # history for F2 (5-minute EMA50) and F4 (yesterday's close): the last ~12 calendar days, full market feed
-    hist = data.alpaca_bars([sym], day - datetime.timedelta(days=14), day - datetime.timedelta(days=1),
-                            seconds=300, feed="sip").get(sym) or []
+    cache = os.path.join(os.path.dirname(journal.JOURNAL), "cache", "trend_hist_%s_%s.json" % (sym, day.isoformat()))
+    hist = core.read_json(cache, None)
+    if not hist:
+        hist = data.alpaca_bars([sym], day - datetime.timedelta(days=14), day - datetime.timedelta(days=1),
+                                seconds=300, feed="sip").get(sym) or []
+        if hist:
+            core.write_json(cache, hist)
     hist = [b for d in core.days_in(hist) for b in core.regular(hist, d)]
     if not hist:
         raise core.DeskError("no history for the 5-minute average and yesterday's close")
@@ -779,7 +784,7 @@ def trend_gate(order, price, card="", now_ts=None, day=None):
              "OPEN": "open read (10-minute highs and lows)", "F1": "F1 (30-minute highs and lows)",
              "F2": "F2 (VWAP + 5-minute EMA50)", "F4": "F4 (first half hour vs yesterday's close)"}
     # F4 is fixed all day from 09:59; once the day read sees a direction it rules (Rule Number One).
-    checks = ([] if (f == "F4" and r.get("DAY") != "NEUTRAL") else [f]) + ["DAY"] + (["OPEN"] if (now_ts or core.ts_of(datetime.datetime.utcnow())) <
+    checks = ([] if (f == "F4" and r.get("DAY") != "NEUTRAL") else [f]) + ["DAY"] + (["OPEN"] if (now_ts or int(time.time())) <
                     core.ts_at(day or core.now_ny().date(), "10:30") else [])
     for k in checks:
         if r.get(k) == against:

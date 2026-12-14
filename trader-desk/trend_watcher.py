@@ -6,8 +6,15 @@ Alerts only. It places no orders and changes no rule. Every minute it reads:
   2. the trend-turn reading (research/trend_turn_watch.py): a new up trend FORMING after the
      day low (rising lows under a ceiling) or a new down trend after the day high, and when
      it is CONFIRMED (close through the ceiling / floor).
-It prints a line only when something changes, plus a short summary every 30 minutes, and
-logs every line to trader/desk/watcher.jsonl.
+It prints a line only when something changes, plus a TREND REPORT every 15 minutes (Jose, 14 Dec
+2026 ~14:50: "every 15 minutes ... an update of ... where the trend is going"), and logs every line to
+trader/desk/watcher.jsonl.
+
+TREND REPORT (information only, untested; batch 104 scores this kind of read): a zigzag on today's
+1-minute closes at two sizes. INTERMEDIATE trend: it turns only after a move of 0.25 x ADR20 against it;
+DAY trend: 0.50 x ADR20 (ADR20 = mean high - low of the last 20 sessions). A small dip under a line
+that is taken back (Jose's false break, 14 Dec 14:30) does not turn it. Each report names the price
+that WOULD turn the trend.
 
 Usage: python3 trend_watcher.py [--until HH:MM] [--every 60]
 """
@@ -79,6 +86,66 @@ def votes(b, r, side):
     return sum(det.values()), len(det), det
 
 
+def adr20():
+    """Mean session high - low of the last 20 completed sessions (15-minute SIP bars)."""
+    import datetime as _dt
+    today = desk.core.now_ny().date()
+    got = desk.data.alpaca_bars(["QQQ"], today - _dt.timedelta(days=35), today - _dt.timedelta(days=1),
+                                seconds=900, feed="sip").get("QQQ") or []
+    rng = []
+    for d in desk.core.days_in(got)[-20:]:
+        day = desk.core.regular(got, d)
+        if day:
+            rng.append(max(x["h"] for x in day) - min(x["l"] for x in day))
+    return sum(rng) / len(rng) if rng else None
+
+
+def zigzag(b, R):
+    """Live zigzag on 1-minute closes. Returns dict(dir, since, pivot, pivot_time, best, flip)."""
+    if not b or not R:
+        return None
+    hi = lo = b[0]["c"]
+    hi_t = lo_t = b[0]["hm"]
+    d, piv, piv_t = None, None, None
+    for x in b:
+        c = x["c"]
+        if d is None:
+            if c > hi:
+                hi, hi_t = c, x["hm"]
+            if c < lo:
+                lo, lo_t = c, x["hm"]
+            if c - lo >= R:
+                d, piv, piv_t, hi, hi_t = "UP", lo, lo_t, c, x["hm"]
+            elif hi - c >= R:
+                d, piv, piv_t, lo, lo_t = "DOWN", hi, hi_t, c, x["hm"]
+        elif d == "UP":
+            if c > hi:
+                hi, hi_t = c, x["hm"]
+            if hi - c >= R:
+                d, piv, piv_t, lo, lo_t = "DOWN", hi, hi_t, c, x["hm"]
+        else:
+            if c < lo:
+                lo, lo_t = c, x["hm"]
+            if c - lo >= R:
+                d, piv, piv_t, hi, hi_t = "UP", lo, lo_t, c, x["hm"]
+    if d is None:
+        return {"dir": "NONE", "up_at": round(lo + R, 2), "down_at": round(hi - R, 2)}
+    best = hi if d == "UP" else lo
+    return {"dir": d, "pivot": round(piv, 2), "pivot_time": piv_t, "best": round(best, 2),
+            "flip": round(best - R if d == "UP" else best + R, 2)}
+
+
+def zz_text(name, z):
+    if not z:
+        return "%s n/a" % name
+    if z["dir"] == "NONE":
+        return "%s NOT SET YET (UP above %.2f, DOWN below %.2f)" % (name, z["up_at"], z["down_at"])
+    return "%s %s since the %s %.2f at %s, %s so far %.2f, turns %s only %s %.2f" % (
+        name, z["dir"], "low" if z["dir"] == "UP" else "high", z["pivot"], z["pivot_time"],
+        "best" if z["dir"] == "UP" else "lowest", z["best"], "DOWN" if z["dir"] == "UP" else "UP",
+        "below" if z["dir"] == "UP" else "above", z["flip"])
+
+
 def say(text, rec):
     print(text, flush=True)
     try:
@@ -97,6 +164,11 @@ def main():
     said_turn = set()
     last_summary = ""
     last_candles = None
+    try:
+        adr = adr20()
+    except Exception as e:  # the report still runs without the zigzag lines
+        adr = None
+        print("WATCHER data error (ADR20): %s" % e, flush=True)
     # do not repeat a turn already reported today (e.g. after a restart)
     try:
         today = turn.ny_now().strftime("%Y-%m-%d")
@@ -143,11 +215,16 @@ def main():
                             t["extreme_time"], "ceiling" if side > 0 else "floor", t["ceiling"], t["last"],
                             t["stop_idea"], n, tot, ", ".join("%s %s" % (k2, "yes" if v else "no") for k2, v in det.items())),
                             {"date": turn.ny_now().strftime("%Y-%m-%d"), "time": t["time"], "kind": "turn", "dir": name, "stage": word, "votes": n, "of": tot, **t})
-            if hm[-2:] in ("00", "30") and hm != last_summary:
+            if hm[-2:] in ("00", "15", "30", "45") and hm != last_summary:
                 last_summary = hm
-                say("WATCHER %s summary: QQQ %.2f, VWAP %.2f | %s | %s" % (
-                    hm, r["last"], r["vwap"], " ".join("%s %s" % (k, now[k]) for k in KEYS), verdict(r)),
-                    {"time": hm, "kind": "summary", "last": r["last"], **now})
+                zi = zigzag(b, 0.25 * adr) if adr else None
+                zd = zigzag(b, 0.50 * adr) if adr else None
+                say("WATCHER %s TREND REPORT: QQQ %.2f, VWAP %.2f (%s) | %s | %s | candles %s %d green %d red | reads %s | %s" % (
+                    hm, r["last"], r["vwap"], "above" if r["last"] > r["vwap"] else "below",
+                    zz_text("INTERMEDIATE", zi), zz_text("DAY", zd), cs[0], cs[1], cs[2],
+                    " ".join("%s %s" % (k, now[k]) for k in KEYS), verdict(r)),
+                    {"time": hm, "kind": "report", "last": r["last"], "vwap": r["vwap"], "adr20": adr,
+                     "intermediate": zi, "day": zd, "candles": cs[0], **now})
         except Exception as e:  # keep watching on a data error
             print("WATCHER data error: %s" % e, flush=True)
         time.sleep(a.every)

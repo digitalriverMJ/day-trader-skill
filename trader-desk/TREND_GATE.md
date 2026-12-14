@@ -73,7 +73,9 @@ the JB scripts and Card 46. If the VWAP check cannot get data, the entry is bloc
 - Card 46 long 09:34 allowed; O1 long 10:00 blocked (below VWAP); Card 2 and v1 longs 10:30 blocked (middle band falling);
   JB shorts 09:59, 10:34, 10:39 allowed.
 
-## Trend flip rule (Jose, Mon 14 Dec 2026 ~13:34, untested, NOT approved)
+## Trend flip rule (Jose, Mon 14 Dec 2026 ~13:34, untested, NOT approved) - RETIRED 14 Dec ~14:30
+
+RETIRED. Jose, 14 Dec 2026 ~14:30: "take [it] out totally from the trades, keep the info & lessons, but I think the other cards are stronger." The Watcher backtests (batches 99 to 102, pre-registered) all failed. From then on THE WATCHER reports only: no automatic flip closes and no watcher-turn entries (v-qqq-watcher-turn retired). The cards and the trend gate above decide every trade. The text below is kept as the record.
 
 Jose: "When you notice that the market is going up ... the buyers are coming in, and if we have a short that is open, then the best decision would be to close the short and now concentrate on longs."
 

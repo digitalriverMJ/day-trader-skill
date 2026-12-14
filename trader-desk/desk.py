@@ -696,6 +696,17 @@ def trend_gate(order, price):
         return "trend gate: %s %.2f is below VWAP %.2f, the trend is down, no new long" % (sym, p, vwap)
     if side == "sell" and p > vwap:
         return "trend gate: %s %.2f is above VWAP %.2f, the trend is up, no new short" % (sym, p, vwap)
+    # second check: the 20-minute middle band (Bollinger mid on 1-minute closes) must slope the same way,
+    # compared with 10 minutes earlier. Needs 30 bars; before ~10:00 VWAP alone decides.
+    c = [b["c"] for b in bars]
+    if len(c) >= 30:
+        mid_now, mid_then = sum(c[-20:]) / 20, sum(c[-30:-10]) / 20
+        if side == "buy" and mid_now <= mid_then:
+            return ("trend gate: %s middle band falling (%.2f now, %.2f ten minutes ago), the trend is down, no new long"
+                    % (sym, mid_now, mid_then))
+        if side == "sell" and mid_now >= mid_then:
+            return ("trend gate: %s middle band rising (%.2f now, %.2f ten minutes ago), the trend is up, no new short"
+                    % (sym, mid_now, mid_then))
     return None
 
 

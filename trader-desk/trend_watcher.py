@@ -10,6 +10,16 @@ It prints a line only when something changes, plus a TREND REPORT every 15 minut
 2026 ~14:50: "every 15 minutes ... an update of ... where the trend is going"), and logs every line to
 trader/desk/watcher.jsonl.
 
+TREND LINE (Jose, 14 Dec 2026 ~14:55: "draw that line in your memory so that you can keep testing if it
+keeps hitting that line"): from the pivot of the current intermediate trend (the low of an UP leg, the
+high of a DOWN leg) the Watcher draws the line under the 5-minute lows (over the 5-minute highs) that no
+low has gone through: the steepest line from the pivot that every later low sits on or above. It counts
+TOUCHES (a 5-minute low within 0.15 ATR of the line, 15+ minutes apart) and says HOLDING / TESTING /
+BROKEN. A dip under the line that is taken back within 10 minutes counts as a touch that held (the line is
+redrawn under it); BROKEN = the last two completed 5-minute closes under the line drawn before them.
+
+From 14 Dec ~14:57 the report comes every 5 minutes (Jose: "make it every 5 minutes").
+
 TREND REPORT (information only, untested; batch 104 scores this kind of read): a zigzag on today's
 1-minute closes at two sizes. INTERMEDIATE trend: it turns only after a move of 0.25 x ADR20 against it;
 DAY trend: 0.50 x ADR20 (ADR20 = mean high - low of the last 20 sessions). A small dip under a line
@@ -146,6 +156,89 @@ def zz_text(name, z):
         "below" if z["dir"] == "UP" else "above", z["flip"])
 
 
+def five_bars(b):
+    """Completed-or-not 5-minute bars from 1-minute bars (clock aligned): list of dicts with t (minutes)."""
+    out = {}
+    for x in b:
+        h, m = map(int, x["hm"].split(":"))
+        k = (h * 60 + m) // 5 * 5
+        o = out.get(k)
+        if o is None:
+            out[k] = {"t": k, "o": x["o"], "h": x["h"], "l": x["l"], "c": x["c"]}
+        else:
+            o["h"], o["l"], o["c"] = max(o["h"], x["h"]), min(o["l"], x["l"]), x["c"]
+    return [out[k] for k in sorted(out)]
+
+
+def hhmm(k):
+    return "%02d:%02d" % (k // 60, k % 60)
+
+
+def trend_line(b, z):
+    """Line from the intermediate pivot under the 5-minute lows (UP) or over the highs (DOWN)."""
+    if not z or z.get("dir") not in ("UP", "DOWN"):
+        return None
+    up = z["dir"] == "UP"
+    B = five_bars(b)
+    if len(B) < 4:
+        return None
+    trs = [B[0]["h"] - B[0]["l"]] + [max(x["h"] - x["l"], abs(x["h"] - p["c"]), abs(x["l"] - p["c"])) for p, x in zip(B, B[1:])]
+    atr = sum(trs[-14:]) / len(trs[-14:])
+    ph, pm = map(int, z["pivot_time"].split(":"))
+    pk = (ph * 60 + pm) // 5 * 5
+    idx = next((i for i, x in enumerate(B) if x["t"] == pk), None)
+    if idx is None:
+        return None
+    P = B[idx]["l"] if up else B[idx]["h"]
+    later = B[idx + 1:]
+    done = later[:-1]                     # the last 5-minute bar may still be forming
+
+    def fit(bars):
+        sl = None
+        for x in bars:
+            v = x["l"] if up else x["h"]
+            s1 = (v - P) / (x["t"] - pk)
+            sl = s1 if sl is None else (min(sl, s1) if up else max(sl, s1))
+        return sl
+
+    if len(done) < 3:
+        return None
+    # BROKEN: the last two completed closes beyond the line drawn through the bars before them
+    base = fit(done[:-2]) if len(done) > 2 else None
+    broken = False
+    if base is not None:
+        lv = [P + base * (x["t"] - pk) for x in done[-2:]]
+        broken = all((x["c"] < v) if up else (x["c"] > v) for x, v in zip(done[-2:], lv))
+    slope = fit(done)
+    now_k = later[-1]["t"]
+    line_now = P + slope * (now_k + 5 - pk)
+    tol = 0.15 * atr
+    touches, lastt = [], None
+    for x in done:
+        v = x["l"] if up else x["h"]
+        lv = P + slope * (x["t"] - pk)
+        if abs(v - lv) <= tol and (lastt is None or x["t"] - lastt >= 15):
+            touches.append(hhmm(x["t"]))
+            lastt = x["t"]
+    last = b[-1]["c"]
+    if broken:
+        status = "BROKEN (two 5-minute closes %s it)" % ("under" if up else "over")
+    elif abs((later[-1]["l"] if up else later[-1]["h"]) - line_now) <= tol:
+        status = "TESTING it now"
+    else:
+        status = "HOLDING"
+    return {"dir": z["dir"], "from": round(P, 2), "from_time": hhmm(pk), "slope_per_hour": round(slope * 60, 2),
+            "line_now": round(line_now, 2), "touches": touches, "status": status, "last": last}
+
+
+def tl_text(t):
+    if not t:
+        return "TREND LINE not drawn yet"
+    return "%s LINE from %.2f (%s), %+.2f an hour, now at %.2f, price %.2f, touches %d (%s), %s" % (
+        "RISING" if t["dir"] == "UP" else "FALLING", t["from"], t["from_time"], t["slope_per_hour"], t["line_now"],
+        t["last"], len(t["touches"]), " ".join(t["touches"]) or "none", t["status"])
+
+
 def say(text, rec):
     print(text, flush=True)
     try:
@@ -215,16 +308,20 @@ def main():
                             t["extreme_time"], "ceiling" if side > 0 else "floor", t["ceiling"], t["last"],
                             t["stop_idea"], n, tot, ", ".join("%s %s" % (k2, "yes" if v else "no") for k2, v in det.items())),
                             {"date": turn.ny_now().strftime("%Y-%m-%d"), "time": t["time"], "kind": "turn", "dir": name, "stage": word, "votes": n, "of": tot, **t})
-            if hm[-2:] in ("00", "15", "30", "45") and hm != last_summary:
+            if int(hm[-2:]) % 5 == 0 and hm != last_summary:
                 last_summary = hm
                 zi = zigzag(b, 0.25 * adr) if adr else None
                 zd = zigzag(b, 0.50 * adr) if adr else None
-                say("WATCHER %s TREND REPORT: QQQ %.2f, VWAP %.2f (%s) | %s | %s | candles %s %d green %d red | reads %s | %s" % (
+                try:
+                    tl = trend_line(b, zi)
+                except Exception:
+                    tl = None
+                say("WATCHER %s TREND REPORT: QQQ %.2f, VWAP %.2f (%s) | %s | %s | %s | candles %s %d green %d red | reads %s | %s" % (
                     hm, r["last"], r["vwap"], "above" if r["last"] > r["vwap"] else "below",
-                    zz_text("INTERMEDIATE", zi), zz_text("DAY", zd), cs[0], cs[1], cs[2],
+                    zz_text("INTERMEDIATE", zi), tl_text(tl), zz_text("DAY", zd), cs[0], cs[1], cs[2],
                     " ".join("%s %s" % (k, now[k]) for k in KEYS), verdict(r)),
                     {"time": hm, "kind": "report", "last": r["last"], "vwap": r["vwap"], "adr20": adr,
-                     "intermediate": zi, "day": zd, "candles": cs[0], **now})
+                     "intermediate": zi, "line": tl, "day": zd, "candles": cs[0], **now})
         except Exception as e:  # keep watching on a data error
             print("WATCHER data error: %s" % e, flush=True)
         time.sleep(a.every)

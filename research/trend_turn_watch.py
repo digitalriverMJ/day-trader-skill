@@ -73,7 +73,8 @@ def read(b, side):
     last = b[-1]
     forming = run + 1 >= 3 and ((last["c"] > avg20) if side > 0 else (last["c"] < avg20))
     confirmed = (last["c"] > ceiling) if side > 0 else (last["c"] < ceiling)
-    stop = pts[-1] if len(pts) else None
+    # stop idea: the lower of the last two 5-minute lows (the last bar may still be forming)
+    stop = (min(pts[-2:]) if side > 0 else max(pts[-2:])) if len(pts) else None
     return {"extreme_time": b[k]["hm"], "extreme": b[k]["l"] if side > 0 else b[k]["h"],
             "steps": run + 1, "ceiling": round(ceiling, 2), "last": last["c"],
             "time": last["hm"], "forming": forming, "confirmed": confirmed,

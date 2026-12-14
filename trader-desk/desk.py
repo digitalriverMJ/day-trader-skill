@@ -675,6 +675,30 @@ def cmd_learn(a, cfg):
     return 0
 
 
+def trend_gate(order, price):
+    """Jose's trend rule (TREND_GATE.md): no new long while the price is below today's VWAP,
+    no new short while it is above. Returns a reason to block, or None. Exits never come here."""
+    sym = str(order.get("symbol", "")).upper()
+    if sym not in ("QQQ", "TQQQ") or os.environ.get("TREND_GATE", "on") == "off":
+        return None
+    try:
+        today = core.now_ny().date()
+        bars = data.alpaca_bars([sym], today, today, seconds=60, feed="iex").get(sym) or []
+        vol = sum(b["v"] for b in bars)
+        if not bars or vol <= 0:
+            return "trend gate: no VWAP data for %s yet, no new entry" % sym
+        vwap = sum((b["h"] + b["l"] + b["c"]) / 3 * b["v"] for b in bars) / vol
+    except Exception as e:  # fail closed for new entries
+        return "trend gate: VWAP check failed (%s), no new entry" % e
+    p = float(price or bars[-1]["c"])
+    side = str(order.get("side", "")).lower()
+    if side == "buy" and p < vwap:
+        return "trend gate: %s %.2f is below VWAP %.2f, the trend is down, no new long" % (sym, p, vwap)
+    if side == "sell" and p > vwap:
+        return "trend gate: %s %.2f is above VWAP %.2f, the trend is up, no new short" % (sym, p, vwap)
+    return None
+
+
 def cmd_guard(a, cfg):
     """Jose's YES bound to the exact ticket, the approval log and the HALT file (approved 5 Dec 2026)."""
     if a.action == "status":
@@ -704,9 +728,16 @@ def cmd_guard(a, cfg):
             "ticket and a fresh price and position." % (r["seq"], r["ticket_sha256"][:12], "opening" if r["opening"] else "closing"))
         return 0
     ok, reasons, rec = guard.check_send(order, snap)
+    if ok and rec and rec.get("opening"):
+        why = trend_gate(order, a.price)
+        if why:
+            ok, reasons = False, [why]
     if ok:
         out("OK to send: this exact ticket has Jose's YES (#%d at %s)." % (rec["seq"], rec["at"]))
         return 0
+    if reasons and reasons[0].startswith("trend gate"):
+        out("DO NOT SEND. " + reasons[0])
+        return 3
     out("DO NOT SEND. Ask Jose again: " + "; ".join(reasons))
     return 3
 

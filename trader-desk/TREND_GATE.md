@@ -25,6 +25,9 @@ definitions), and Jose's open read covers the bell to 10:30. TQQQ lines read the
   completed 10-minute bars both have highs below it = DOWN, a seller's market, until a new day high. Mirror: the
   day's low came last and the last two 10-minute lows are above it = UP. Else NEUTRAL. When the day read has a
   direction, F4 (fixed all day from 09:59) is not used for that line.
+  Fix 14 Dec 11:52 ET: the gate refused a JB short at 11:51 with QQQ at a new day low (639.19, under Friday's
+  close) because the day read was NEUTRAL (the low was too new) and F4 still said UP from 09:59. Now new day lows
+  in the last two completed 10-minute bars (after the day high) = DOWN; new day highs after the day low = UP.
 - A long is refused when any check that applies says DOWN, a short when one says UP. NEUTRAL refuses nothing.
 - `desk.py trend` prints the reads now (or `--at HH:MM --date YYYY-MM-DD`) and what each line may do.
 

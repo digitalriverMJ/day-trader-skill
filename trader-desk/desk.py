@@ -727,6 +727,12 @@ def trend_read(sym, now_ts=None, day=None):
             r["DAY"] = "DOWN"
         elif lo_i > hi_i and lo_i <= len(m10) - 3 and all(x["l"] > lo for x in m10[-2:]):
             r["DAY"] = "UP"
+        # 14 Dec 11:51 fix: a market making NEW day lows right now (the low is in one of the last two completed
+        # 10-minute bars, after the day's high) is falling, not neutral; new day highs after the low = rising.
+        elif lo_i > hi_i and lo_i >= len(m10) - 2:
+            r["DAY"] = "DOWN"
+        elif hi_i > lo_i and hi_i >= len(m10) - 2:
+            r["DAY"] = "UP"
         r["day_high"], r["day_low"] = hi, lo
     # F1: last two completed 30-minute bars; never blocks before 10:30.
     m30 = core.completed(core.aggregate(m1, 1800), now_ts, 1800)

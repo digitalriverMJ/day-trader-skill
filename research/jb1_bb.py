@@ -112,7 +112,47 @@ def guard(cmd, order, price, cash):
     return (out.stdout + out.stderr).strip().splitlines()[-1] if (out.stdout + out.stderr).strip() else ""
 
 
+# MAJOR'S RULE (Major, Mon 14 Dec 2026 ~09:20 ET, all paper lines): risk $100 a trade at the card's own stop
+# (shares = floor(100 / stop distance)), no take-profit leg; at +$200 the keeper (trader-desk/trail_watch.py,
+# --mode major) locks +$100 and trails 0.5% behind the best price. JB_RULE=v1 restores the old 74-share bracket.
+MAJOR = os.environ.get("JB_RULE", "major") == "major"
+TW = ["python3", os.path.join(ROOT, "trader-desk", "trail_watch.py")]
+
+
+def build_order(side, risk, stop, tgt):
+    """(order, qty): Major's oto order with a stop leg only, or the v1 bracket."""
+    if MAJOR:
+        import math
+        qty = int(math.floor(100.0 / risk + 1e-9))
+        return {"symbol": SYM, "qty": str(qty), "side": side, "type": "market", "time_in_force": "day",
+                "order_class": "oto", "stop_loss": {"stop_price": f"{stop:.2f}"}}, qty
+    return {"symbol": SYM, "qty": str(QTY), "side": side, "type": "market", "time_in_force": "day",
+            "order_class": "bracket", "take_profit": {"limit_price": f"{tgt:.2f}"},
+            "stop_loss": {"stop_price": f"{stop:.2f}"}}, QTY
+
+
+def after_fill(oid, fill, side, qty, stop):
+    """Major's rule: hand the stop leg to the keeper so it locks +$100 at +$200 and trails 0.5%."""
+    if not MAJOR:
+        return ""
+    o = http("GET", f"{PAPER}/orders/{oid}?nested=true")
+    leg = next((l.get("id") for l in (o.get("legs") or []) if l.get("type") in ("stop", "stop_limit")), None)
+    if not leg or not fill:
+        return "keeper NOT registered (no stop leg or fill yet): register by hand"
+    r = subprocess.run(TW + ["add", "--mode", "major", "--card", CARD, "--symbol", SYM, "--side",
+                             "1" if side == "buy" else "-1", "--qty", str(qty), "--entry", str(fill), "--stop",
+                             f"{stop:.2f}", "--stop-order", leg, "--parent", oid], capture_output=True, text=True)
+    subprocess.run(TW + ["ensure"], capture_output=True, text=True)
+    return "keeper registered" if r.returncode == 0 else "keeper add failed: " + (r.stderr or r.stdout)[-200:]
+
+
 def order_open(oid):
+    if MAJOR:
+        try:
+            st = json.load(open(os.path.join(ROOT, "trader", "desk", "trail_state.json")))
+            return any(x.get("parent_id") == oid and x.get("status") == "open" for x in st.get("lines", []))
+        except (OSError, ValueError):
+            pass
     o = http("GET", f"{PAPER}/orders/{oid}?nested=true")
     if o.get("status") not in ("filled", "partially_filled", "new", "accepted", "pending_new"):
         return False
@@ -184,13 +224,10 @@ def main():
                                 say(f"signal {side} skipped: price already past the stop level ({why})")
                             else:
                                 loss, cash = day_loss()
-                                if loss + risk * QTY > DAY_LIMIT:
-                                    say(f"signal {side} BLOCK by daily loss limit: loss {loss:.2f} + risk {risk * QTY:.2f} > 750")
+                                order, qn = build_order(side, risk, stop, tgt)
+                                if loss + risk * qn > DAY_LIMIT:
+                                    say(f"signal {side} BLOCK by daily loss limit: loss {loss:.2f} + risk {risk * qn:.2f} > 750")
                                 else:
-                                    order = {"symbol": SYM, "qty": str(QTY), "side": side, "type": "market",
-                                             "time_in_force": "day", "order_class": "bracket",
-                                             "take_profit": {"limit_price": f"{tgt:.2f}"},
-                                             "stop_loss": {"stop_price": f"{stop:.2f}"}}
                                     g1 = guard("yes", order, ref, cash)
                                     g2 = guard("check", order, last_price(), cash)
                                     if not g2.startswith("OK to send"):
@@ -206,7 +243,8 @@ def main():
                                             entries += 1
                                             open_oid = o["id"]
                                             word = "SOLD SHORT" if side == "sell" else "BOUGHT"
-                                            say(f"{word} {QTY} QQQ, fill {f.get('filled_avg_price')} (ref {ref}), stop {stop:.2f}, target {tgt:.2f}, risk ${risk * QTY:.0f}, order {o['id'][:8]} | {why}")
+                                            kp = after_fill(o["id"], f.get("filled_avg_price"), side, qn, stop)
+                                            say(f"{word} {qn} QQQ, fill {f.get('filled_avg_price')} (ref {ref}), stop {stop:.2f}, " + ("no target: at +$200 lock +$100, trail 0.5% (" + kp + ")" if MAJOR else f"target {tgt:.2f}") + f", risk ${risk * qn:.0f}, order {o['id'][:8]} | {why}")
                                             log({"event": "entry", "order_id": o["id"], "side": side, "ref": ref,
                                                  "fill": f.get("filled_avg_price"), "stop": round(stop, 2),
                                                  "target": round(tgt, 2), "why": why, "bar": t})

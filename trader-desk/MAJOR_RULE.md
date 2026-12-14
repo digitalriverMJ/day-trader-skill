@@ -1,0 +1,47 @@
+# Major's risk rule (from Mon 14 Dec 2026, about 09:20 ET)
+
+Source: Major, 14 Dec 2026 ~09:15 ET: "Every strategy we have in our system from number 1 to number 15 should
+have a stop loss of $100. And we should be able to take a profit on a 2-to-1 basis. If you could put a trailing
+stop of 0.5% in case it does shoots up based on volume." His answers the same minute: "At +$200, trail 0.5%",
+"Risk $100, fewer shares", "Now, as each line comes due". Jose, 11 Dec: Major's lead overrules Jose's rules.
+
+It replaces, for NEW entries of all 15 paper lines, every share count, stop distance in dollars, take-profit and
+trailing rule (including Jose's $250 take-profit on Card 2 and the control from earlier the same morning).
+Signals, entry times, check exits (a later check that wants flat or the other side), the guard, the $750 daily
+limit and the 15:54 flatten stay as they were. Paper account PA3Z6NPEH only.
+
+## The rule
+
+1. The card finds its entry and its own stop price as before (table below).
+2. Shares = floor(100 / |entry - stop|): a stop-out loses at most $100.
+   `python3 trader-desk/trail_watch.py major --entry P --stop S --side 1|-1` prints qty, arm and lock prices.
+3. Order: market (or the card's stop entry) with ONE stop-loss leg and NO take-profit leg:
+   `{"symbol":..,"qty":..,"side":..,"type":"market","time_in_force":"day","order_class":"oto","stop_loss":{"stop_price":"S"}}`
+4. Right after the fill: `python3 trader-desk/trail_watch.py add --mode major --card ID --symbol QQQ|TQQQ
+   --side 1|-1 --qty N --entry FILL --stop S --stop-order STOP_LEG_ID --parent ORDER_ID` (add `--sim` and no ids
+   for a simulated fill), then `python3 trader-desk/trail_watch.py ensure`.
+5. The keeper (every 15 s): when the trade is +$200 (2:1), the stop jumps to lock +$100, then trails 0.5% behind
+   the best price, only in the trade's favour. The stop leg sits at Alpaca the whole time.
+6. A check exit or the 15:54 flatten: cancel the stop leg, close at market, then
+   `python3 trader-desk/trail_watch.py close --card ID --exit FILL --why signal|close`.
+7. $750 daily limit: count $100 for each new entry.
+
+## Each line's own stop (unchanged entry rules)
+
+| # | Line (card id) | Stop price used for sizing |
+|---|---|---|
+| 1 | Card 2 (v-qqq-card2-tp250, signal of i2-noise-band-qqq) | entry -/+ 0.40% |
+| 2 | Control (v-qqq-control-tp250) | entry -/+ 0.75% |
+| 3 | Mauricio v1 (v-qqq-mauricio-v1) | entry -/+ 1% |
+| 4 | O1 (v-qqq-o1) | the stop `index now` prints (past the band, max 0.3%); 4-loser rule stays |
+| 5 | Card 46 | the other band; entry stop orders at the bands, each oto with its stop leg |
+| 6 | Card 46C | same as Card 46, re-entries before 10:29 |
+| 7 | Card 2 MP QQQ (v-qqq-card2-mp) | entry -/+ 2.70 (the old $200 / 74 distance) |
+| 8 | O1 MP QQQ (v-qqq-o1-mp) | entry -/+ 2.70 |
+| 9 | Card 2 MP TQQQ (v-tqqq-card2-mp) | entry -/+ 0.33 |
+| 10 | O1 MP TQQQ (v-tqqq-o1-mp) | entry -/+ 0.33 |
+| 11-13 | JB-1, JB-1x, JB-2 | the script's stop (middle band +/- 0.10, max 0.25%); the scripts do steps 2-4 themselves |
+| 14 | M retest (v-qqq-m-retest) | the stop the watcher prints |
+| 15 | Lag-1 (v-qqq-vc-lag1) | entry -/+ 0.5% (it had none); its market-on-close exit stays |
+
+A share count under 1 means the stop is too far for $100: no entry, say so.

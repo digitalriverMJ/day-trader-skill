@@ -42,6 +42,10 @@ PID = os.path.join(DESK, "trail_watch.pid")
 PAPER = "https://paper-api.alpaca.markets/v2"
 DATA = "https://data.alpaca.markets/v2/stocks/trades/latest"
 RISK_BY = {"QQQ": 200.0, "TQQQ": 100.0}  # Jose, 11 Dec 2026 ~00:00 ET: $200 on QQQ, $100 on TQQQ
+# MAJOR'S RULE (Major, Mon 14 Dec 2026 ~09:20 ET, all 15 paper lines): risk $100 a trade (shares cut so a
+# stop-out at the card's own stop loses $100), no fixed take-profit; at +$200 (2:1) the stop jumps to lock +$100
+# and then trails 0.5% behind the best price, only in the trade's favour. Order: market entry + stop leg (oto).
+MAJOR = {"risk_usd": 100.0, "arm_usd": 200.0, "lock_usd": 100.0, "trail_pct": 0.5}
 NY = ZoneInfo("America/New_York")
 H = {"APCA-API-KEY-ID": "placeholder", "APCA-API-SECRET-KEY": "placeholder", "Accept": "application/json"}
 
@@ -102,8 +106,39 @@ def levels(entry, side, qty, symbol):
     return cents(entry - side * d, side, "stop"), cents(entry + side * 3 * d, side, "target")
 
 
+def major_size(entry, stop, side):
+    """Major's rule: shares so the loss at the card's own stop is at most $100; arm and lock prices."""
+    d = abs(entry - stop)
+    if d <= 0 or (side > 0 and stop >= entry) or (side < 0 and stop <= entry):
+        raise SystemExit("the stop must be below a long entry / above a short entry")
+    qty = int(math.floor(MAJOR["risk_usd"] / d + 1e-9))
+    if qty < 1:
+        raise SystemExit("stop too far: one share would risk more than $100")
+    return {"qty": qty, "stop": round(stop, 2), "risk_usd": round(qty * d, 2),
+            "arm": cents(entry + side * MAJOR["arm_usd"] / qty, side, "target"),
+            "lock": cents(entry + side * MAJOR["lock_usd"] / qty, side, "stop"), "trail_pct": MAJOR["trail_pct"]}
+
+
 def add(a):
     side = 1 if int(a.side) > 0 else -1
+    if getattr(a, "mode", None) == "major":
+        if a.stop is None:
+            raise SystemExit("--mode major needs --stop (the stop leg actually sent)")
+        m = {"arm": cents(a.entry + side * MAJOR["arm_usd"] / a.qty, side, "target"),
+             "lock": cents(a.entry + side * MAJOR["lock_usd"] / a.qty, side, "stop")}
+        line = {"card": a.card, "symbol": a.symbol, "side": side, "qty": a.qty, "entry": a.entry, "mode": "major",
+                "risk": round(abs(a.entry - a.stop) * a.qty, 2), "arm": m["arm"], "lock": m["lock"],
+                "trail_pct": MAJOR["trail_pct"], "armed": False, "best": a.entry, "stop": a.stop, "target": None,
+                "stop_order_id": a.stop_order, "parent_id": a.parent, "sim": bool(a.sim), "status": "open",
+                "opened": now().isoformat(timespec="seconds")}
+        with Locked() as s:
+            for x in s["lines"]:
+                if x["card"] == a.card and x["status"] == "open":
+                    x["status"] = "replaced"
+            s["lines"].append(line)
+        log(event="add", **line)
+        print(json.dumps(line))
+        return
     stop, tgt = levels(a.entry, side, a.qty, a.symbol)
     line = {"card": a.card, "symbol": a.symbol, "side": side, "qty": a.qty, "entry": a.entry,
             "risk": RISK_BY[a.symbol], "trail_ps": RISK_BY[a.symbol] / a.qty, "best": a.entry, "stop": a.stop if a.stop else stop,
@@ -169,13 +204,22 @@ def one_pass(dry=False):
                     x.update(status="closed", exit=ex, why="stop (simulated)", closed=now().isoformat(timespec="seconds"))
                     log(event="closed", card=x["card"], exit=ex, why="stop (simulated)")
                     continue
-                if (side > 0 and p >= x["target"]) or (side < 0 and p <= x["target"]):
+                if x.get("target") is not None and ((side > 0 and p >= x["target"]) or (side < 0 and p <= x["target"])):
                     x.update(status="closed", exit=x["target"], why="target (simulated)",
                              closed=now().isoformat(timespec="seconds"))
                     log(event="closed", card=x["card"], exit=x["target"], why="target (simulated)")
                     continue
             x["best"] = max(x["best"], p) if side > 0 else min(x["best"], p)
-            new = cents(x["best"] - side * x["trail_ps"], side, "stop")
+            if x.get("mode") == "major":
+                if not x["armed"] and ((side > 0 and x["best"] >= x["arm"]) or (side < 0 and x["best"] <= x["arm"])):
+                    x["armed"] = True
+                    log(event="armed +$200", card=x["card"], best=x["best"], lock=x["lock"])
+                if not x["armed"]:
+                    continue
+                tr = x["best"] * (1 - side * x["trail_pct"] / 100.0)
+                new = cents(max(x["lock"], tr) if side > 0 else min(x["lock"], tr), side, "stop")
+            else:
+                new = cents(x["best"] - side * x["trail_ps"], side, "stop")
             better = (new > x["stop"] + 0.004) if side > 0 else (new < x["stop"] - 0.004)
             room = (new <= p - 0.02) if side > 0 else (new >= p + 0.02)
             if not (better and room):
@@ -239,6 +283,11 @@ def main():
     a.add_argument("--stop-order", dest="stop_order")
     a.add_argument("--parent")
     a.add_argument("--sim", action="store_true")
+    a.add_argument("--mode", choices=["major"], help="Major's rule: no target, at +$200 lock +$100 and trail 0.5%%")
+    ms = sp.add_parser("major", help="Major's rule: shares for $100 risk at the card's own stop, arm and lock prices")
+    ms.add_argument("--entry", required=True, type=float)
+    ms.add_argument("--stop", required=True, type=float, help="the card's own stop price")
+    ms.add_argument("--side", required=True, type=int)
     c = sp.add_parser("close", help="mark a line closed (the check exit or the 15:54 flatten closed it)")
     c.add_argument("--card", required=True)
     c.add_argument("--exit", required=True, type=float)
@@ -254,6 +303,9 @@ def main():
     lv.add_argument("--qty", required=True, type=int)
     lv.add_argument("--symbol", required=True, choices=["QQQ", "TQQQ"])
     a = ap.parse_args()
+    if a.cmd == "major":
+        print(json.dumps(major_size(a.entry, a.stop, 1 if a.side > 0 else -1)))
+        return
     if a.cmd == "add":
         if not a.sim and not a.stop_order:
             raise SystemExit("a real line needs --stop-order (the bracket's stop leg id)")
@@ -287,7 +339,7 @@ def main():
         print("keeper: %s" % ("running, pid %d" % alive() if alive() else "not running"))
         for x in s["lines"]:
             print(json.dumps({k: x.get(k) for k in ("card", "symbol", "side", "qty", "entry", "best", "stop",
-                                                     "target", "sim", "status", "exit", "why")}))
+                                                     "target", "mode", "armed", "lock", "sim", "status", "exit", "why")}))
     elif a.cmd == "run":
         if alive():
             raise SystemExit("already running")

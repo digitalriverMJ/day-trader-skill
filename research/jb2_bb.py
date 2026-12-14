@@ -111,13 +111,10 @@ def main():
                                 say(f"signal {side} skipped: price already past the stop level ({why})")
                             else:
                                 loss, cash = base.day_loss()
-                                if loss + risk * base.QTY > base.DAY_LIMIT:
-                                    say(f"signal {side} BLOCK by daily loss limit: loss {loss:.2f} + risk {risk * base.QTY:.2f} > 750")
+                                order, qn = base.build_order(side, risk, stop, tgt)
+                                if loss + risk * qn > base.DAY_LIMIT:
+                                    say(f"signal {side} BLOCK by daily loss limit: loss {loss:.2f} + risk {risk * qn:.2f} > 750")
                                 else:
-                                    order = {"symbol": base.SYM, "qty": str(base.QTY), "side": side, "type": "market",
-                                             "time_in_force": "day", "order_class": "bracket",
-                                             "take_profit": {"limit_price": f"{tgt:.2f}"},
-                                             "stop_loss": {"stop_price": f"{stop:.2f}"}}
                                     g1 = base.guard("yes", order, ref, cash)
                                     g2 = base.guard("check", order, base.last_price(), cash)
                                     if not g2.startswith("OK to send"):
@@ -133,7 +130,8 @@ def main():
                                             entries += 1
                                             open_oid = o["id"]
                                             word = "SOLD SHORT" if side == "sell" else "BOUGHT"
-                                            say(f"{word} {base.QTY} QQQ, fill {f.get('filled_avg_price')} (ref {ref}), stop {stop:.2f}, target {tgt:.2f} (+$100), risk ${risk * base.QTY:.0f}, order {o['id'][:8]} | {why}")
+                                            kp = base.after_fill(o["id"], f.get("filled_avg_price"), side, qn, stop)
+                                            say(f"{word} {qn} QQQ, fill {f.get('filled_avg_price')} (ref {ref}), stop {stop:.2f}, " + ("no target: at +$200 lock +$100, trail 0.5% (" + kp + ")" if base.MAJOR else f"target {tgt:.2f} (+$100)") + f", risk ${risk * qn:.0f}, order {o['id'][:8]} | {why}")
                                             base.log({"event": "entry", "order_id": o["id"], "side": side, "ref": ref,
                                                       "fill": f.get("filled_avg_price"), "stop": round(stop, 2),
                                                       "target": round(tgt, 2), "why": why, "bar": t})

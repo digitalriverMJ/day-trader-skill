@@ -72,3 +72,13 @@ the JB scripts and Card 46. If the VWAP check cannot get data, the entry is bloc
 ## Replay of 14 Dec 2026 through both checks
 - Card 46 long 09:34 allowed; O1 long 10:00 blocked (below VWAP); Card 2 and v1 longs 10:30 blocked (middle band falling);
   JB shorts 09:59, 10:34, 10:39 allowed.
+
+## Trend flip rule (Jose, Mon 14 Dec 2026 ~13:34, untested, NOT approved)
+
+Jose: "When you notice that the market is going up ... the buyers are coming in, and if we have a short that is open, then the best decision would be to close the short and now concentrate on longs."
+
+- Trigger: THE WATCHER (trend_watcher.py) prints "new UP trend CONFIRMED" (or "new DOWN trend CONFIRMED").
+- Action, at once and automatically: `trail_watch.py flip --side 1` (or `--side -1`). It cancels the stop leg of every open line on the other side and closes those shares at market, one order per symbol, and marks each line closed with the reason "trend flip".
+- Then the desk trades only the new side: the watcher-turn line (v-qqq-watcher-turn) enters with the watcher's stop and $100 risk, and the cards may enter on their own signals if the trend gate allows that side.
+- Limits: at most 2 flips a day; no flip in the first 30 minutes; exits are never blocked.
+- First use: 13:35 on 14 Dec, the Mauricio v1 short (15) was closed and the watcher-turn long (55) was opened.

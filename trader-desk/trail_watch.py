@@ -228,6 +228,45 @@ def take_profit(s, px, dry=False):
                      closed=now().isoformat(timespec="seconds"))
 
 
+def flip_close(keep_side, why, dry=False):
+    """Jose's trend-flip rule (14 Dec 2026): when the trend turns, close every open line on the
+    other side (cancel its stop leg, one market order per symbol), so the desk can trade the new side."""
+    out = []
+    with Locked() as s:
+        groups = {}
+        for x in s["lines"]:
+            if x["status"] == "open" and x["side"] != keep_side:
+                groups.setdefault((x["symbol"], x["side"]), []).append(x)
+        for (sym, side), xs in groups.items():
+            log(event="trend flip close", symbol=sym, side=side, cards=[x["card"] for x in xs], why=why)
+            if dry:
+                out.append((sym, side, [x["card"] for x in xs], None))
+                continue
+            for x in xs:
+                if x.get("stop_order_id"):
+                    http("DELETE", PAPER + "/orders/" + x["stop_order_id"])
+            time.sleep(1)
+            qty = sum(x["qty"] for x in xs)
+            st, o = http("POST", PAPER + "/orders", {"symbol": sym, "qty": str(qty), "side": "buy" if side < 0 else "sell",
+                                                     "type": "market", "time_in_force": "day"})
+            if st not in (200, 201) or not isinstance(o, dict):
+                log(event="trend flip close REFUSED", symbol=sym, http=st, answer=str(o)[:300])
+                out.append((sym, side, [x["card"] for x in xs], "REFUSED %s %s" % (st, str(o)[:200])))
+                continue
+            fill = None
+            for _ in range(20):
+                time.sleep(1)
+                st2, o2 = http("GET", PAPER + "/orders/" + o["id"])
+                if isinstance(o2, dict) and o2.get("status") == "filled":
+                    fill = float(o2["filled_avg_price"])
+                    break
+            for x in xs:
+                x.update(status="closed", exit=fill, why="trend flip: " + why, closed=now().isoformat(timespec="seconds"))
+            log(event="trend flip close filled", symbol=sym, qty=qty, fill=fill, order=o.get("id"))
+            out.append((sym, side, [(x["card"], x["qty"], x["entry"]) for x in xs], fill))
+    return out
+
+
 def one_pass(dry=False):
     with Locked() as s:
         open_ = [x for x in s["lines"] if x["status"] == "open"]
@@ -341,6 +380,10 @@ def main():
     c.add_argument("--card", required=True)
     c.add_argument("--exit", required=True, type=float)
     c.add_argument("--why", default="signal")
+    fl = sp.add_parser("flip", help="trend flip: close every open line on the other side of --side")
+    fl.add_argument("--side", required=True, type=int, help="the NEW trend side to keep: 1 up, -1 down")
+    fl.add_argument("--why", default="watcher confirmed a new trend")
+    fl.add_argument("--dry", action="store_true")
     sp.add_parser("ensure")
     sp.add_parser("status")
     sp.add_parser("run")
@@ -352,6 +395,10 @@ def main():
     lv.add_argument("--qty", required=True, type=int)
     lv.add_argument("--symbol", required=True, choices=["QQQ", "TQQQ"])
     a = ap.parse_args()
+    if a.cmd == "flip":
+        for r in flip_close(1 if a.side > 0 else -1, a.why, a.dry):
+            print(json.dumps(r))
+        return
     if a.cmd == "major":
         print(json.dumps(major_size(a.entry, a.stop, 1 if a.side > 0 else -1)))
         return

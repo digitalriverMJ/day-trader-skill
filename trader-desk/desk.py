@@ -789,6 +789,9 @@ def trend_read(sym, now_ts=None, day=None):
     return r
 
 
+F2_OFF_DAYS = {"2026-12-15"}      # Jose, 15 Dec 2026 ~13:12 ET: "F2 is off for today"
+
+
 def trend_gate(order, price, card="", now_ts=None, day=None):
     """Rule Number One. Returns a reason to block a NEW entry, or None. Exits never come here.
     Before 10:30 Jose's open read applies to every line; the line's own tested filter applies whenever it
@@ -817,7 +820,9 @@ def trend_gate(order, price, card="", now_ts=None, day=None):
         checks.append("F2")
     # JOSE'S RULE from Tue 15 Dec 2026 ~13:10 ET: in a choppy market F2 is cancelled, on every line (CHOP read in
     # trend_read). The other reads (DAY, OPEN before 10:30, F1, F4) still apply.
-    if r.get("CHOP"):
+    # And Jose, Tue 15 Dec 2026 ~13:12 ET: "Today, choppy market, F2 is off for today." F2 is off on every line
+    # for the whole of each day listed in F2_OFF_DAYS, whatever the CHOP read says.
+    if r.get("CHOP") or (day or core.now_ny().date()).isoformat() in F2_OFF_DAYS:
         checks = [k for k in checks if k != "F2"]
     for k in checks:
         if r.get(k) == against:
@@ -838,6 +843,8 @@ def cmd_trend(a, cfg):
         out("  %-4s %s" % (k, r[k]))
     out("  CHOP %s (%d VWAP crosses in the last 60 minutes; CHOP = F2 cancelled on every line)"
         % ("YES" if r["CHOP"] else "no", r["vwap_crosses_60"]))
+    if day.isoformat() in F2_OFF_DAYS:
+        out("  F2 OFF ALL DAY today on every line (Jose)")
     for card in ("i2-noise-band-qqq", "i2-noise-band-qqq-control", "v-qqq-o1", "card46", "v-qqq-mauricio-v1",
                  "v-qqq-card2-mp", "v-qqq-vc-lag1", "v-qqq-m-retest", "v-qqq-jb1-bb"):
         ok = [s for s in ("buy", "sell") if not trend_gate({"symbol": "QQQ", "side": s}, None, card, ts, day)]

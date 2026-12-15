@@ -22,8 +22,9 @@ limit and the 15:54 flatten stay as they were. Paper account PA3Z6NPEH only.
    for a simulated fill), then `python3 trader-desk/trail_watch.py ensure`.
 5. The keeper (every 15 s): when the trade is +$200 (2:1), the stop jumps to lock +$100, then trails 0.5% behind
    the best price, only in the trade's favour. The stop leg sits at Alpaca the whole time.
-5a. Take-profit PER LINE at +$350 (Jose, Mon 14 Dec 2026 evening: "We go with 350 per line", after batches 108,
-   108b and 108c). When one line's own open profit reaches +$350 the keeper cancels that line's stop leg and
+5a. Take-profit PER LINE at +$400 (Jose, Mon 14 Dec 2026 ~21:00 ET: "We're 400. We're 400, please."; it was
+   +$350 for a few hours the same evening). First set at +$350 (Jose, Mon 14 Dec 2026 evening: "We go with 350 per line", after batches 108,
+   108b and 108c). When one line's own open profit reaches the take (+$400) the keeper cancels that line's stop leg and
    closes that line's shares at market; the other lines keep running. This replaces the same day's shared take
    (+$200 on all open lines in one symbol and direction together), which closed several lines at once while
    each was up only a little.

@@ -185,9 +185,10 @@ def leg_fill(x):
 # same symbol and direction together). Changed the same evening (Jose, ~16:55 ET: "We go with 350 per line"), after
 # batches 108, 108b and 108c: the shared take closed several lines at once when each was up only a little, so the
 # take is now counted PER LINE (per card and symbol). When one line's own open profit reaches +$350 the keeper
-# cancels that line's stop leg and closes that line's shares at market. Other lines keep running. Major's per-line
+# cancels that line's stop leg and closes that line's shares at market (now +$400, see below). Other lines keep running. Major's per-line
 # lock (+$100 once a line is up +$200) and the 0.5% trail still run below the take.
-TAKE_USD = 350.0
+# Raised to +$400 per line (Jose, Mon 14 Dec 2026 ~21:00 ET: "We're 400. We're 400, please."), batch 108's frozen pick.
+TAKE_USD = 400.0
 
 
 def take_profit(s, px, dry=False):

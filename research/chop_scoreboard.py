@@ -72,7 +72,10 @@ Usage:
   RESEARCH_DATA=<dir> nice -n 10 python3 -I research/chop_scoreboard.py newbase   the NEWBASE desk lines
 Library: load_labels(), score(trades, labels), screen(result), print_table(name, result), read_trades(path).
 
-AMENDMENTS: none.
+AMENDMENTS:
+  A1 (after the first newbase run, before any phase 2 use): the sanity-check parser b137_t1_row missed the spaces
+     after "$" in batch 137's row and printed None / DIFFERS although the counts matched; the regex now allows them.
+     Labels, statistics, the screen and every scored number are unchanged.
 """
 import csv
 import datetime as dt
@@ -470,7 +473,7 @@ def b137_t1_row():
     i = txt.find("T1 (close in the top")
     if i < 0:
         return None
-    m = re.search(r"ALL\s+trend day\s+n\s+(\d+)\s+won\s+[\d.]+%\s+\$([+-]?\d+)", txt[i:])
+    m = re.search(r"ALL\s+trend day\s+n\s+(\d+)\s+won\s+[\d.]+%\s+\$\s*([+-]?\d+)", txt[i:])
     return (int(m.group(1)), float(m.group(2))) if m else None
 
 

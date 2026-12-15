@@ -1,4 +1,8 @@
-"""Card JB-1 (v-qqq-jb1-bb): Jose's Bollinger break on QQQ. Paper line.
+"""Card JB-1 (v-qqq-jb1-bb): Jose's Bollinger break on QQQ. Paper line. VERSION 2 (cap of 1 entry a day).
+
+VERSION 2, from Tue 15 Dec 2026 (Jose, about 09:10 ET: "Switch JB-1 to cap 1"): at most ONE entry a day
+(was 3). Evidence: research/run_batch113.py (CAP1 passed its frozen rule vs CAP3; flagged "could be luck", and the
+idea came from batch 112's data). Nothing else changed. Version 1 rules below, with "Max 3" now read as "Max 1".
 
 Rules fixed 10 Dec 2026 13:06 NY, before the first run (Jose: "yes start JB-1 on paper").
 Untested: a two-year test of these exact rules follows after the close.
@@ -10,7 +14,7 @@ Long:  a closed bar closes above the upper band AND the middle band is rising.
 Stop:  middle band at the signal bar +/- 0.10, but never more than 0.25% from the
        reference price (last trade just before sending).
 Target: 2 x risk from the reference price.
-Size 74 shares. Bracket order (stop and target legs). Max 3 entries a day, one open
+Size 74 shares. Bracket order (stop and target legs). Max 1 entry a day (v2; was 3), one open
 at a time, no new entries at or after 15:30, flat by 15:54 (desk flatten).
 No entry while the account holds QQQ the other way. $750 daily loss limit:
 (loss so far today on the account) + (this trade's risk) must stay within $750.
@@ -30,7 +34,7 @@ NY = ZoneInfo("America/New_York")
 CARD = "v-qqq-jb1-bb"
 SYM = "QQQ"
 QTY = 74
-MAX_ENTRIES = 3
+MAX_ENTRIES = 1  # v2, 15 Dec 2026 (was 3)
 LAST_ENTRY = "15:30"
 STOP_OFF = 0.10
 STOP_CAP = 0.0025
@@ -177,7 +181,7 @@ def main():
                 open_oid = r.get("order_id")
             elif r.get("event") in ("exit", "closed") and r.get("order_id") == open_oid:
                 open_oid = None
-    say(f"started (rules fixed 13:06), entries today {entries}, until {until}")
+    say(f"started (v2, cap {MAX_ENTRIES} a day), entries today {entries}, until {until}")
     while now().strftime("%H:%M") < until:
         try:
             if open_oid and not order_open(open_oid):
@@ -203,7 +207,7 @@ def main():
                     if open_oid:
                         say(f"signal {side} ignored: JB-1 already open ({why})")
                     elif entries >= MAX_ENTRIES:
-                        say(f"signal {side} ignored: 3 entries used ({why})")
+                        say(f"signal {side} ignored: {MAX_ENTRIES} entries used ({why})")
                     elif t >= LAST_ENTRY:
                         say(f"signal {side} ignored: after 15:30 ({why})")
                     else:

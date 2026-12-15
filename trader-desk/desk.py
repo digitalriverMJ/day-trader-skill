@@ -785,7 +785,13 @@ def trend_read(sym, now_ts=None, day=None):
             side = s
     win0 = m1[-1]["t"] - 59 * 60
     r["vwap_crosses_60"] = sum(1 for t in crosses if t >= win0)
-    r["CHOP"] = bool(mins >= 60 and r["vwap_crosses_60"] >= 4)
+    r["CHOP_OLD"] = bool(mins >= 60 and r["vwap_crosses_60"] >= 4)   # information only, see CHOP_AUTO
+    # JOSE, Tue 15 Dec 2026 ~15:40 ET: "If the chop detector is faulty and is not working, then we have to take that
+    # one off and create a new one that actually does work." The 4+ VWAP crosses read fires at some point on about
+    # 96% of pure random-walk days (simulation) and on 82-97% of real QQQ days (batch 116), so it cannot tell a
+    # choppy day from noise. It is OFF: CHOP is never set by it. Choppy days come only from CHOP_DAYS (declared by
+    # Jose or Major) until a new detector passes its pre-registered test (batch 130 and after).
+    r["CHOP"] = bool(CHOP_AUTO and r["CHOP_OLD"])
     return r
 
 
@@ -794,6 +800,7 @@ F2_OFF_DAYS = {"2026-12-15"}      # Jose, 15 Dec 2026 ~13:12 ET: "F2 is off for 
 # trying to get the best position because it's a choppy market." On a CHOP day (listed here) or while the CHOP read
 # is on, the trend gate blocks nothing on any line (DAY, OPEN, F1, F2, F4 all off). NOT backtested.
 CHOP_DAYS = {"2026-12-15"}
+CHOP_AUTO = False   # the automatic VWAP-crosses chop read is off (Jose, 15 Dec ~15:40: "take that one off")
 
 
 def trend_gate(order, price, card="", now_ts=None, day=None):
@@ -856,8 +863,8 @@ def cmd_trend(a, cfg):
     out("QQQ trend read at %s (last %.2f, VWAP %.2f, yesterday %.2f):" % (r["time"], r["last"], r["vwap"], r["prev_close"]))
     for k in ("DAY", "OPEN", "F1", "F2", "F4"):
         out("  %-4s %s" % (k, r[k]))
-    out("  CHOP %s (%d VWAP crosses in the last 60 minutes; CHOP = the gate blocks nothing)"
-        % ("YES" if r["CHOP"] else "no", r["vwap_crosses_60"]))
+    out("  CHOP %s (automatic chop read OFF since 15 Dec, faulty; old read would say %s, %d VWAP crosses in 60 min)"
+        % ("YES" if r["CHOP"] else "no", "YES" if r.get("CHOP_OLD") else "no", r["vwap_crosses_60"]))
     if day.isoformat() in CHOP_DAYS:
         out("  CHOP DAY (Jose): the gate blocks nothing today, longs and shorts on every line")
     elif r["CHOP"]:

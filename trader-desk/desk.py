@@ -794,6 +794,11 @@ def trend_gate(order, price, card="", now_ts=None, day=None):
     # F4 is fixed all day from 09:59; once the day read sees a direction it rules (Rule Number One).
     checks = ([] if (f == "F4" and r.get("DAY") != "NEUTRAL") else [f]) + ["DAY"] + (["OPEN"] if (now_ts or int(time.time())) <
                     core.ts_at(day or core.now_ny().date(), "10:30") else [])
+    # JOSE'S ORDER, every line, from Tue 15 Dec 2026 ~11:10 ET ("I told you we only buy when the market is going up,
+    # not when it's going down"; "we agreed we would only do shorts in a down trend"): F2 (VWAP + 5-minute EMA50)
+    # is always checked, so no line buys when F2 says DOWN and no line shorts when F2 says UP.
+    if "F2" not in checks:
+        checks.append("F2")
     for k in checks:
         if r.get(k) == against:
             return ("trend gate: %s says %s at %s (QQQ %.2f), %s, no new %s [line %s uses %s]"

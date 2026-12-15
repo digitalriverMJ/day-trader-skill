@@ -1,4 +1,8 @@
-"""Card JB-1 (v-qqq-jb1-bb): Jose's Bollinger break on QQQ. Paper line. VERSION 6 (NO daily cap, gate filter F2).
+"""Card JB-1 (v-qqq-jb1-bb): Jose's Bollinger break on QQQ. Paper line. VERSION 7 (G4 day-direction gate, NO daily cap, gate filter F2).
+
+VERSION 7, from Wed 16 Dec 2026 (Jose, 15 Dec: "Yes lift the halt tomorrow, run JB-1 v7"): the G4 gate in
+trader-desk/desk.py trend_gate (JB1_G4_FROM) lets a long in only above the day's open, above VWAP and with the
+5-minute EMA50 rising; shorts the mirror. Card research/cards/jb1-v7-g4.json. Nothing in this script changes.
 
 VERSION 6, from Tue 15 Dec 2026 about 11:50 ET (Jose: "cancel the 3 trades a day and it trades whenever it sees a
 signal to trade"): no limit on entries a day. Everything else as version 5 (gate filter F2, one open at a time, no
@@ -216,7 +220,7 @@ def main():
                 open_oid = r.get("order_id")
             elif r.get("event") in ("exit", "closed") and r.get("order_id") == open_oid:
                 open_oid = None
-    say(f"started (v6, no daily cap, gate filter F2), entries today {entries}, until {until}")
+    say(f"started (v7, G4 gate, no daily cap, gate filter F2), entries today {entries}, until {until}")
     while now().strftime("%H:%M") < until:
         try:
             if open_oid and not order_open(open_oid):

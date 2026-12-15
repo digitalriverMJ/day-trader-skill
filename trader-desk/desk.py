@@ -808,7 +808,16 @@ def trend_gate(order, price, card="", now_ts=None, day=None):
         r = trend_read(sig, now_ts, day)
     except Exception as e:  # fail closed for new entries
         return "trend gate: trend read failed (%s), no new entry" % e
-    if r.get("CHOP") or (day or core.now_ny().date()).isoformat() in CHOP_DAYS:
+    chop = bool(r.get("CHOP") or (day or core.now_ny().date()).isoformat() in CHOP_DAYS)
+    # JOSE'S RULE, Tue 15 Dec 2026 ~15:08 ET, after JB-1's short at 14:51 was reversed by one big green candle:
+    # "jb-1 does not trade anymore on choppy days". On a CHOP day (CHOP_DAYS) or while the CHOP read is on,
+    # JB-1 takes NO new entry, long or short. Exits are never blocked. Close to batch 116 CBJB-XONLY (near miss,
+    # did not pass); not adopted from a test, adopted on Jose's word.
+    if chop and "jb1" in str(card).lower():
+        return ("trend gate: choppy market (CHOP read %s, %s VWAP crosses in 60 min), JB-1 does not trade on "
+                "choppy days (Jose, 15 Dec)" % ("on" if r.get("CHOP") else "off, CHOP day listed",
+                                                r.get("vwap_crosses_60")))
+    if chop:
         return None                      # choppy market: nothing blocked, longs and shorts (Jose, 15 Dec ~13:18)
     side = str(order.get("side", "")).lower()
     against = "DOWN" if side == "buy" else "UP"

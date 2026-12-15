@@ -107,7 +107,18 @@ TRADING TEST (only for detectors that pass detection; otherwise the output says 
 
 A PASS is evidence only: nothing is approved here; a change goes live only if Jose or Major decide.
 
-AMENDMENTS: none.
+AMENDMENTS:
+A1 (after the first full run, committed before the re-run). The first run reproduced batch 132's row (check "same")
+  but showed that the registered thresholds leave almost no swings: at 10:30 and 11:00 no score day (real or PERM) has
+  3 confirmed swing highs and 3 swing lows for any series or k, and at 13:00 only about a fifth of days do with 1M
+  k 1.5 (the STRUCTURE FACTS lines). So the registered design can hardly test Jose's idea before 13:00. A1 adds the
+  SAME 7 reads on the SAME two series with two smaller thresholds, k in {0.5, 1.0} (names _k5, _k10), chosen only from
+  the swing counts (expected random-walk leg about k^2 x 15 = 4 and 15 minutes), before any lift row of the first run
+  beyond the empty 10:30 block was looked at. Nothing else changes: same labels, baselines, bootstrap, pass rule
+  (both rules in every period) and trading test (arms chosen from all passing rows, at most 5). The registered k 1.5
+  / 2.5 rows are reported unchanged; the summary prints passes for the registered rows and the A1 rows separately,
+  and the row count doubles to 672 (the multiple-testing count). The first run's output is kept outside git as
+  trader/research/batch140_out_run1_registered_k.txt.
 """
 import datetime as dt
 import glob
@@ -133,7 +144,7 @@ B132_OUT = os.path.join(OUTDIR, "batch132_out.txt")
 B137_OUT = os.path.join(OUTDIR, "batch137_out.txt")
 DAY_LABELS = os.path.join(OUTDIR, "day_labels.csv")
 SCRATCH = "/tmp/claude-0/-home-user-day-trader-skill/05541b74-e0c0-560d-8eac-ecdef0010b25/scratchpad"
-KS = (15, 25)              # k x 10
+KS = (15, 25, 5, 10)      # k x 10; 15 and 25 registered, 5 and 10 added by A1
 SERIES = ("1M", "5M")
 NS = (3, 4)
 M_SWING = 15
@@ -442,7 +453,7 @@ def report_dec15():
                 print("      %-7s S3 %-4s S4 %-4s | flagged: %s" % (
                     sfx[1:], word[s["S3" + sfx]], word[s["S4" + sfx]],
                     ", ".join(nm.replace(sfx, "") for nm in NAMES if nm.endswith(sfx) and f[nm]) or "none"))
-        for sfx in ("_1M_k15", "_5M_k15"):
+        for sfx in ("_1M_k5", "_1M_k10", "_1M_k15", "_5M_k10"):
             print("      swings%s (time H/L price): %s" % (sfx, " ".join(
                 "%s%s%.2f" % (b132.hm(int(t)), "H" if d > 0 else "L", p) for t, d, p in det[sfx]) or "none"))
 
@@ -662,6 +673,10 @@ def main():
     nb = sum(1 for r in results if r["brief"])
     n1 = sum(1 for r in results if r["b132"])
     print("Rows meeting the brief's rule: %d; batch 132's rule: %d; both (PASS): %d" % (nb, n1, len(passed)))
+    reg = lambda r: r["name"].endswith("_k15") or r["name"].endswith("_k25")  # noqa: E731
+    print("   registered rows (k 1.5 / 2.5): %d rows, %d PASS; A1 rows (k 0.5 / 1.0): %d rows, %d PASS" % (
+        sum(1 for r in results if reg(r)), sum(1 for r in passed if reg(r)), sum(1 for r in results if not reg(r)),
+        sum(1 for r in passed if not reg(r))))
 
     def line(r):
         return ("%s %s %s: flag %.1f/%.1f/%.1f%%, lift %.2f/%.2f/%.2f, PERM lift %.2f/%.2f/%.2f, excess %+.2f/%+.2f/"

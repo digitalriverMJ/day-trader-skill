@@ -96,6 +96,13 @@ D. PASS RULE (frozen): a detector passes for a (read time, label) when, in EACH 
   the next highest from a different family (families: VX incl. XONLY / VXP, SWX, CHOP, ADX, ER, VR, IB, OPEN, OVL,
   VS, NA, VIX, COMBO); if nothing passes on L2, the same on L1; if nothing passes, no recommendation, and the five
   nearest misses (most criteria met, then dev lift) are printed for information.
+
+AMENDMENT A1 (after the first run, committed before the re-run; information only, the pass rule and the
+  recommendation rule are unchanged): every L2 detector that scored well reads low volatility. L2 uses a fixed 0.15%
+  adverse move, which is more 1-minute sigmas on a calm day, so part of the lift could be mechanical. Each row now
+  also prints RWlift = the detector's lift against the same label computed on the random-walk replicas (pooled
+  score days; L2 with the real dev median; L1 as defined). A random walk has no real mean reversion, so an RWlift
+  near the real lift means the lift comes from the label's scale, not from chop.
 """
 import datetime as dt
 import itertools
@@ -607,8 +614,22 @@ def main():
                     flags[nm] = f
                     rwflags[nm] = rf
                     best[kk] = nm
+            rwy, rwv = [], []
+            for X in RW:
+                if L == "L1":
+                    yy = X["l1"][T][score_mask]
+                    rwv.append(~np.isnan(yy))
+                    rwy.append(np.nan_to_num(yy))
+                else:
+                    nn = X["l2n"][T][score_mask]
+                    sh = X["l2s"][T][score_mask] / np.maximum(nn, 1)
+                    rwv.append(nn > 0)
+                    rwy.append(((sh >= med) & (nn > 0)).astype(float))
+            rwy, rwv = np.concatenate(rwy), np.concatenate(rwv)
             for name, f in flags.items():
                 row = {"T": T, "L": L, "name": name, "fam": family(name)}
+                rf_ = rwflags[name] & rwv
+                row["rwlift"] = (rwy[rf_].mean() / rwy[rwv].mean()) if rf_.sum() and rwy[rwv].mean() > 0 else np.nan
                 for p, _a, _b in PERIODS:
                     pm = pmask[p]
                     row[p] = score(f[pm], y[pm], valid[pm], Bs[p])
@@ -683,8 +704,8 @@ def main():
                     parts.append(t)
                 codes = "".join(c for c, ok in zip(
                     ["Ld", "Bd", "Fd", "Lc", "Bc", "Fc", "Lh", "Bh", "Fh", "R"], r["crit"]) if not ok)
-                print("  %-26s RW %5.1f RWx %5.2f | %s | %s %s" % (
-                    r["name"][:26], 100 * r["rw"], r["rwratio"], " | ".join(parts),
+                print("  %-26s RW %5.1f RWx %5.2f RWlift %5.2f | %s | %s %s" % (
+                    r["name"][:26], 100 * r["rw"], r["rwratio"], r["rwlift"], " | ".join(parts),
                     "PASS" if r["pass"] else "fail", codes))
 
     print()
@@ -702,9 +723,14 @@ def main():
     passed = [r for r in results if r["pass"]]
     print("PASSING (%d):" % len(passed))
     for r in sorted(passed, key=lambda r: -r["dev"]["lift"]):
-        print("  %s %s %s: lift %.2f/%.2f/%.2f, flag %.1f/%.1f/%.1f%%, RW %.1f%%" % (
+        print("  %s %s %s: lift %.2f/%.2f/%.2f, flag %.1f/%.1f/%.1f%%, RW %.1f%%, RWlift %.2f (A1)" % (
             hm(r["T"]), r["L"], r["name"], r["dev"]["lift"], r["check"]["lift"], r["hold"]["lift"],
-            100 * r["dev"]["flag"], 100 * r["check"]["flag"], 100 * r["hold"]["flag"], 100 * r["rw"]))
+            100 * r["dev"]["flag"], 100 * r["check"]["flag"], 100 * r["hold"]["flag"], 100 * r["rw"],
+            r["rwlift"]))
+    print("A1 random-walk lift of the L2 low-volatility reads (real dev lift / RWlift):")
+    for r in results:
+        if r["L"] == "L2" and r["name"] in ("VS", "VIXTS", "IBN", "VR5_08", "VR10_08", "NA_ALL", "XONLY"):
+            print("  %s %s: %.2f / %.2f" % (hm(r["T"]), r["name"], r["dev"]["lift"], r["rwlift"]))
     rec = []
     for L in ("L2", "L1"):
         cand = sorted([r for r in passed if r["L"] == L], key=lambda r: -r["dev"]["lift"])

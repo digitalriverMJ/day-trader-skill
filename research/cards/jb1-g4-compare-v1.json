@@ -1,0 +1,17 @@
+{
+  "id": "jb1-g4-compare-v1",
+  "name": "JB-1 with G4 vs JB-1 without G4: daily comparison",
+  "status": "comparison",
+  "kind": "pre-registered daily comparison; places no orders; never an approved card",
+  "rule_compared": "research/cards/jb1-v7-g4.json (JB-1 v7, G4 in the live JB-1 gate from 2026-12-16, trader-desk/desk.py JB1_G4_FROM). This card changes nothing live.",
+  "source": "Jose, Tue 15 Dec 2026 ~16:50 ET: 'Test g4 run on jb1'. Earlier the same evening: 'Jb- 1 works on trending days', 'Not chopping'.",
+  "g4": "Exactly batch 137 / 138's code (research/run_batch137.py RT.day_dir). A JB-1 LONG is allowed only if the last completed 1-minute close is above the day's 09:30 open AND above the session VWAP AND the last completed 5-minute EMA50 (research/run_batch95.py Trend, alpha 2/51, continuous across days, the F2 EMA) is above the one before it. SHORT the mirror: below the open, below VWAP, EMA50 below the one before it. Exits are never gated.",
+  "start_date": "2026-12-16",
+  "tool": "research/jb1_g4_shadow.py eod [--date YYYY-MM-DD] after each close; research/jb1_g4_shadow.py status for the running table",
+  "replay": "QQQ 1-minute regular-session bars from Alpaca's data API (SIP; IEX only if SIP is refused, and the feed is stored). JB-1 signals as research/run_batch109.py jb_events. Gate as batch 137's NEWBASE for JB-1 (research/run_batch115.py live_gate with JB-1 off while the XONLY chop read is on). Trades simulated as JB-1 alone, one position at a time, with research/run_batch131.py sim in mode P400: $100 risk at the line's stop, +$400 take, at +$200 lock +$100 then trail 0.5%, flat at 15:54, 1 cent a share a side, $750 day limit on new entries. Run twice on the same day: ALL (no G4) and G4.",
+  "recorded": "One JSON row per trading day in trader/desk/jb1_g4_shadow.jsonl (outside git; a re-run replaces that day's row): feed, bar count, every JB-1 signal with time, side, G4 allow or block and the failing part (open / VWAP / EMA), the desk gate verdict, and for ALL and G4 the entry, exit, exit reason and $; day totals for ALL and G4; every real JB-1 paper trade of the day from trader/desk/trail_log.jsonl (card v-qqq-jb1-bb) tagged allow or block by G4 with its real $ before costs.",
+  "judged": "After 20 trading days from the start date: JB-1 with G4 vs JB-1 without G4 over the same days, in dollars at $100 risk, from the replay (status table), plus the real trades' record. Reported to Jose and Major as it stands, wins and losses alike. Twenty days is a small sample; the result is information, not proof.",
+  "decision": "No live change (keeping, dropping or altering G4 on JB-1, or any other JB-1 rule) without Jose's or Major's written yes.",
+  "notes": "From 2026-12-16 the live JB-1 already runs with G4, so real trades should all tag allow; a block tag then means the live read (IEX bars) and the replay read disagreed. The live desk gate is not identical to the research NEWBASE gate (for example declared choppy days); the comparison uses the research gate so it matches batches 137 and 138.",
+  "label": "shadow, not a trade"
+}

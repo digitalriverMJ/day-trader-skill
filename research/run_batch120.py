@@ -92,7 +92,14 @@ TODAY (15 Dec 2026): QQQ 1-minute bars from Yahoo's chart JSON, scratchpad/b120/
 A PASS is evidence only: nothing is approved here; a change goes live only if Jose or Major decide.
 Usage: RESEARCH_DATA=... nice -n 10 python3 -I research/run_batch120.py > trader/research/batch120_out.txt
 
-AMENDMENTS: none.
+AMENDMENTS:
+  A1 (before the first run, Tue 15 Dec 2026 about 13:15 ET). Commit e13243a put a new rule live while this batch
+     was being written: in a choppy market F2 is cancelled on EVERY line, CHOP = batch 116's XONLY read (from 10:30,
+     4 or more VWAP crosses in the last 60 closed 1-minute bars); DAY, OPEN before 10:30, F1 and F4 still apply.
+     Added as an extra variant with the pass rule, vs the same BASE (the desk before e13243a):
+       CHOPOFF-XONLY-ALL  F2 read as NEUTRAL on every line while CHOP XONLY is on at the entry minute (the
+                          override above with scope every line and condition CHOP XONLY).
+     Its entries let through are reported per line as for BM30-ALL; on 15 Dec it is shown with the others.
 """
 import datetime as dt
 import inspect
@@ -527,7 +534,8 @@ def main():
     print()
     sys.stdout.flush()
     OV = [("BM25", bm(0.25), "jb"), ("BM30", bm(0.30), "jb"), ("BM40", bm(0.40), "jb"), ("BMATR", bmatr, "jb"),
-          ("BMVOL", bmvol, "jb"), ("CHOPOFF", chop("X"), "jb"), ("BM30-ALL", bm(0.30), "all")]
+          ("BMVOL", bmvol, "jb"), ("CHOPOFF", chop("X"), "jb"), ("BM30-ALL", bm(0.30), "all"),
+          ("CHOPOFF-XONLY-ALL", chop("XONLY"), "all")]
     INFO = [("CHOPOFF-XONLY", chop("XONLY"), "jb"), ("CHOPOFF-F2", chop("F2"), "jb")]
     res, ovr = {"BASE": mine}, {}
     for name, cond, scope in OV + INFO:
@@ -584,7 +592,7 @@ def main():
         k = ovr[name].keys
         fr = [r for r in res[name] if (r[0], r[1], r[6]) in k]
         print("   %-14s let through %5d, traded %5d | %s" % (name, len(k), len(fr), b112.line_stats(fr)))
-        if name == "BM30-ALL":
+        if name in ("BM30-ALL", "CHOPOFF-XONLY-ALL"):
             by = {}
             for r in fr:
                 by.setdefault(r[6], []).append(r)

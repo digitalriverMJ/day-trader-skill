@@ -94,6 +94,23 @@ AMENDMENTS:
      Reported like the others (desk, periods, bootstrap, PASS / fail, JB-1's own trades, run before entry, today).
      Run: with B124_ONLY=A1 the script runs BASE (and its checks) and only these three variants, bootstrap seed 124
      drawn in this order, and the output is appended to batch124_out.txt; a full run gives every variant.
+  A2 (before any of its variants was run, Tue 15 Dec 2026 about 14:20 ET; A1 was running). Jose: "When there's a
+     huge breakout, a strong, powerful candle that breaks that blue line [the BB20 middle line], if it be a red
+     candle or a green candle, backtest that position to do a buy or a sell." Three extra variants with the pass
+     rule, vs the same BASE:
+       MIDX-STRONG    Signal bar i (a 1-minute candle; M[i] = the 20-close middle line including bar i, as drawn on
+                      the chart): a green candle (close > open) with open[i] < M[i] < close[i] is a long; a red
+                      candle (close < open) with open[i] > M[i] > close[i] is a short. Strong: body = |close - open|
+                      >= 1.5 x the mean body of the 20 previous candles i-20..i-1 (from 09:30 that day; mean > 0)
+                      AND body >= 60% of the candle's own high - low range. No slope condition. Market entry at the
+                      open of bar i+1 (as live). Stop = low[i] - 0.02 (long) / high[i] + 0.02 (short), its distance
+                      from the entry held between 0.05% (floor) and 0.25% (cap) of the entry price; no trade when the
+                      entry open is already at or beyond that raw stop, or the risk is <= 0.02. Everything else as
+                      live (15:30 / 15:54 cut-offs, one at a time, gate of BASE).
+       MIDX-STRONG2   as MIDX-STRONG with body >= 2.0 x the mean body.
+       MIDX-STRONG-CHOPFREE  MIDX-STRONG, with no trend gate for JB-1 while CHOP XONLY is on (as TOUCH-CHOPFREE).
+     Reported like the others. Run: B124_ONLY=A2 runs BASE (and its checks) and only these three, bootstrap seed
+     124 drawn in this order, output appended to batch124_out.txt.
 """
 import datetime as dt
 import os
@@ -135,8 +152,15 @@ VARIANTS = [  # name, n, k, mode, chopfree, information only
     ("MIDX", 20, 2.0, "midx", False, False),
     ("MIDX-NOSLOPE", 20, 2.0, "midx-noslope", False, False),
     ("MIDX-CHOPFREE", 20, 2.0, "midx", True, False),
+    ("MIDX-STRONG", 20, 2.0, "strong15", False, False),
+    ("MIDX-STRONG2", 20, 2.0, "strong20", False, False),
+    ("MIDX-STRONG-CHOPFREE", 20, 2.0, "strong15", True, False),
 ]
 A1 = ("MIDX", "MIDX-NOSLOPE", "MIDX-CHOPFREE")
+A2 = ("MIDX-STRONG", "MIDX-STRONG2", "MIDX-STRONG-CHOPFREE")
+AMEND = {"A1": A1, "A2": A2}
+STRONG_N, STRONG_RANGE, STRONG_PAD = 20, 0.60, 0.02
+STRONG_MULT = {"strong15": 1.5, "strong20": 2.0}
 MIDX_SLOPE_BARS = 3
 MIDX_MIN, MIDX_MAX = 0.0005, 0.0025
 
@@ -233,6 +257,38 @@ def jb_events124(D, n, k, mode, cache=None):
             if side * (P - opp) <= 0:
                 continue
             dist = min(max(side * (P - opp), P * MIDX_MIN), P * MIDX_MAX)
+            stop = P - side * dist
+            if abs(P - stop) <= 0.02:
+                continue
+            ev.append((g, side, stop))
+        return ev
+    if mode in STRONG_MULT:
+        mult = STRONG_MULT[mode]
+        body = [abs(b["c"] - b["o"]) for b in sub]
+        for i in range(max(n - 1, STRONG_N), len(sub) - 1):
+            g = k0 + i
+            if g + 1 >= D["F"]:
+                break
+            if sub[i + 1]["m"] >= LAST_ENTRY_M:
+                break
+            b = sub[i]
+            m = bd[i][1]
+            avg = sum(body[i - STRONG_N:i]) / float(STRONG_N)
+            bo, rg = body[i], b["h"] - b["l"]
+            if avg <= 0 or bo < mult * avg - 1e-12 or bo < STRONG_RANGE * rg - 1e-12:
+                continue
+            side = 0
+            if b["c"] > b["o"] and b["o"] < m < b["c"]:
+                side = 1
+            elif b["c"] < b["o"] and b["o"] > m > b["c"]:
+                side = -1
+            if not side:
+                continue
+            P = sub[i + 1]["o"]
+            raw = b["l"] - STRONG_PAD if side > 0 else b["h"] + STRONG_PAD
+            if side * (P - raw) <= 0:
+                continue
+            dist = min(max(side * (P - raw), P * MIDX_MIN), P * MIDX_MAX)
             stop = P - side * dist
             if abs(P - stop) <= 0.02:
                 continue
@@ -433,10 +489,11 @@ def main():
         return
     print()
     sys.stdout.flush()
-    only = os.environ.get("B124_ONLY") == "A1"
-    run_v = [v for v in VARIANTS if (v[0] in A1) or not only]
+    only = AMEND.get(os.environ.get("B124_ONLY", ""))
+    run_v = [v for v in VARIANTS if not only or v[0] in only]
     if only:
-        print("AMENDMENT A1 RUN (B124_ONLY=A1): BASE and %s only." % ", ".join(A1))
+        print("AMENDMENT %s RUN (B124_ONLY=%s): BASE and %s only." % (
+            os.environ["B124_ONLY"], os.environ["B124_ONLY"], ", ".join(only)))
     res = {"BASE": base}
     stats = {"BASE": jb_entry_stats(base, by_d)}
     for name, n, k, mode, chopfree, _info in run_v:
@@ -492,7 +549,7 @@ def main():
           + ". Nothing is approved by this batch.")
     print()
     sys.stdout.flush()
-    today_report(None if not only else ["BASE"] + list(A1))
+    today_report(None if not only else ["BASE"] + list(only))
 
 
 if __name__ == "__main__":

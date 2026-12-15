@@ -685,6 +685,8 @@ def card_filter(card):
     c = (card or "").lower()
     if "-mp" in c:
         return "F1"                      # MP lines: nothing passed; F1 by Jose's rule
+    if "jb1-bb" in c:
+        return "F2"                      # JB-1 v5, 15 Dec 2026 (Jose: "Switch JB-1 to J-F2"; batch 114 J-F2 passed)
     if "control" in c or "i2c" in c or "jb" in c or "46" in c:
         return "F4"                      # control, JB: F4 passed; Card 46: F4 so it is covered from 10:00
     if "o1" in c or "lag1" in c or "vc-" in c:

@@ -1,4 +1,10 @@
-"""Card JB-1 (v-qqq-jb1-bb): Jose's Bollinger break on QQQ. Paper line. VERSION 4 (cap 3, trade WITH the trend).
+"""Card JB-1 (v-qqq-jb1-bb): Jose's Bollinger break on QQQ. Paper line. VERSION 5 (cap 3, never against F2).
+
+VERSION 5, from Tue 15 Dec 2026 about 11:05 ET (Jose: "Switch JB-1 to J-F2"): JB-1's Rule One filter is F2
+(VWAP + 5-minute EMA50) instead of F4, set in trader-desk/desk.py card_filter. The gate blocks a long when F2 or
+DAY (or OPEN before 10:30) says DOWN, and a short when one says UP; F2 NEUTRAL does not block. Evidence: batch 114
+(research/run_batch114.py, variant J-F2: passed its frozen rule, flagged "could be luck"; v4's J-F2A failed).
+The v4 check below is removed; version 4 text is kept as history.
 
 VERSION 4, from Tue 15 Dec 2026 about 11:05 ET (Jose, after the 10:51 long in a falling market was stopped out:
 "I told you we only buy when the market is going up, not when it's going down"): a LONG needs F2 UP (QQQ above
@@ -44,7 +50,7 @@ NY = ZoneInfo("America/New_York")
 CARD = "v-qqq-jb1-bb"
 SYM = "QQQ"
 QTY = 74
-MAX_ENTRIES = 3  # v3/v4, 15 Dec 2026 (v2 was 1, v1 was 3)
+MAX_ENTRIES = 3  # v3 to v5, 15 Dec 2026 (v2 was 1, v1 was 3)
 LAST_ENTRY = "15:30"
 STOP_OFF = 0.10
 STOP_CAP = 0.0025
@@ -205,7 +211,7 @@ def main():
                 open_oid = r.get("order_id")
             elif r.get("event") in ("exit", "closed") and r.get("order_id") == open_oid:
                 open_oid = None
-    say(f"started (v4, cap {MAX_ENTRIES} a day, with the F2 trend only), entries today {entries}, until {until}")
+    say(f"started (v5, cap {MAX_ENTRIES} a day, gate filter F2), entries today {entries}, until {until}")
     while now().strftime("%H:%M") < until:
         try:
             if open_oid and not order_open(open_oid):
@@ -234,8 +240,6 @@ def main():
                         say(f"signal {side} ignored: {MAX_ENTRIES} entries used ({why})")
                     elif t >= LAST_ENTRY:
                         say(f"signal {side} ignored: after 15:30 ({why})")
-                    elif f2_read() != ("UP" if side == "buy" else "DOWN"):
-                        say(f"signal {side} BLOCKED (v4): F2 trend does not agree ({why})")
                     else:
                         q = qqq_qty()
                         if (side == "sell" and q > 0) or (side == "buy" and q < 0):

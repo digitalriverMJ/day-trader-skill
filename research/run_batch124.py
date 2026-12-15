@@ -77,7 +77,23 @@ TODAY (15 Dec 2026): QQQ 1-minute bars from Yahoo's chart JSON, one request save
 A PASS is evidence only: nothing is approved here; a change goes live only if Jose or Major decide.
 Usage: nice -n 10 python3 -I research/run_batch124.py > trader/research/batch124_out.txt
 
-AMENDMENTS: none.
+AMENDMENTS:
+  A1 (before any of its variants was run, Tue 15 Dec 2026 about 14:10 ET; the seven variants above were already
+     running). Jose's further earlier-entry idea: enter when the price crosses the Bollinger MIDDLE line (the
+     20-minute average). Three extra variants with the pass rule, vs the same BASE:
+       MIDX           20 / 2.0 band. Signal bar i: close[i] < M[i] after close[i-1] >= M[i-1] is a short, close[i] >
+                      M[i] after close[i-1] <= M[i-1] is a long (each M is that bar's own 20-close middle line).
+                      The middle line must slope the trade's way over 3 bars: M[i] < M[i-3] for a short, M[i] >
+                      M[i-3] for a long. Market entry at the open of bar i+1 (as live). Stop = the opposite band
+                      (L[i] for a long, U[i] for a short), its distance from the entry held between 0.05% (floor)
+                      and 0.25% (cap) of the entry price; no trade when the entry open is already at or beyond the
+                      opposite band, or the risk is <= 0.02. Everything else as live (15:30 / 15:54 cut-offs, one
+                      at a time, gate of BASE).
+       MIDX-NOSLOPE   MIDX without the slope condition.
+       MIDX-CHOPFREE  MIDX, with no trend gate for JB-1 while CHOP XONLY is on (as TOUCH-CHOPFREE).
+     Reported like the others (desk, periods, bootstrap, PASS / fail, JB-1's own trades, run before entry, today).
+     Run: with B124_ONLY=A1 the script runs BASE (and its checks) and only these three variants, bootstrap seed 124
+     drawn in this order, and the output is appended to batch124_out.txt; a full run gives every variant.
 """
 import datetime as dt
 import os
@@ -116,7 +132,13 @@ VARIANTS = [  # name, n, k, mode, chopfree, information only
     ("BB10-K15-TOUCH", 10, 1.5, "touch", False, False),
     ("TOUCH-CHOPFREE", 20, 2.0, "touch", True, False),
     ("CHOPFREE", 20, 2.0, "close", True, True),
+    ("MIDX", 20, 2.0, "midx", False, False),
+    ("MIDX-NOSLOPE", 20, 2.0, "midx-noslope", False, False),
+    ("MIDX-CHOPFREE", 20, 2.0, "midx", True, False),
 ]
+A1 = ("MIDX", "MIDX-NOSLOPE", "MIDX-CHOPFREE")
+MIDX_SLOPE_BARS = 3
+MIDX_MIN, MIDX_MAX = 0.0005, 0.0025
 
 
 # ---------------------------------------------------------------- the one engine change: an event's own fill price
@@ -186,6 +208,33 @@ def jb_events124(D, n, k, mode, cache=None):
             P = sub[i + 1]["o"]
             stop = min(m + 0.10, P * 1.0025) if side < 0 else max(m - 0.10, P * 0.9975)
             if abs(P - stop) <= 0.02 or side * (P - stop) <= 0:
+                continue
+            ev.append((g, side, stop))
+        return ev
+    if mode in ("midx", "midx-noslope"):
+        for i in range(n - 1 + MIDX_SLOPE_BARS, len(sub) - 1):
+            g = k0 + i
+            if g + 1 >= D["F"]:
+                break
+            if sub[i + 1]["m"] >= LAST_ENTRY_M:
+                break
+            u, m, lo = bd[i]
+            m1 = bd[i - 1][1]
+            m3 = bd[i - MIDX_SLOPE_BARS][1]
+            side = 0
+            if c[i] < m and c[i - 1] >= m1 and (mode == "midx-noslope" or m < m3):
+                side = -1
+            elif c[i] > m and c[i - 1] <= m1 and (mode == "midx-noslope" or m > m3):
+                side = 1
+            if not side:
+                continue
+            P = sub[i + 1]["o"]
+            opp = lo if side > 0 else u
+            if side * (P - opp) <= 0:
+                continue
+            dist = min(max(side * (P - opp), P * MIDX_MIN), P * MIDX_MAX)
+            stop = P - side * dist
+            if abs(P - stop) <= 0.02:
                 continue
             ev.append((g, side, stop))
         return ev
@@ -287,7 +336,7 @@ def ref_b120():
 
 # ---------------------------------------------------------------- today
 
-def today_report():
+def today_report(names=None):
     path = os.environ.get("B124_TODAY") or TODAY_FILE
     print("15 DEC 2026 (Yahoo 1-minute, %s)" % path)
     if not os.path.exists(path):
@@ -307,6 +356,8 @@ def today_report():
           % (n, hm(bars[-1]["m"]), "over" if over else "NOT over (open trades marked at the last close)"))
     jb = [c for c in b109.JB if c["cid"] == JB1]
     allv = [("BASE", 20, 2.0, "close")] + [(v[0], v[1], v[2], v[3]) for v in VARIANTS if v[0] != "CHOPFREE"]
+    if names:
+        allv = [v for v in allv if v[0] in names]
     m2i = {b["m"]: i for i, b in enumerate(bars)}
     for name, nn, kk, mode in allv:
         D["ev"] = {"jb1": jb_events124(D, nn, kk, mode)}
@@ -382,9 +433,13 @@ def main():
         return
     print()
     sys.stdout.flush()
+    only = os.environ.get("B124_ONLY") == "A1"
+    run_v = [v for v in VARIANTS if (v[0] in A1) or not only]
+    if only:
+        print("AMENDMENT A1 RUN (B124_ONLY=A1): BASE and %s only." % ", ".join(A1))
     res = {"BASE": base}
     stats = {"BASE": jb_entry_stats(base, by_d)}
-    for name, n, k, mode, chopfree, _info in VARIANTS:
+    for name, n, k, mode, chopfree, _info in run_v:
         set_events(DAYS, n, k, mode)
         g = chopfree_gate(gate) if chopfree else gate
         res[name] = b108.sim_desk(cards, g, DAYS, MODE)
@@ -400,7 +455,7 @@ def main():
     bp = b112.per(base)
     bdd = b108d.maxdd([r[3] for r in base])
     bd = b108.daily(base, dates)
-    order = [v[0] for v in VARIANTS]
+    order = [v[0] for v in run_v]
     info = set(v[0] for v in VARIANTS if v[5])
     print("DESK RESULTS vs BASE (pass = beats BASE in dev, check and hold AND maxDD <= BASE's)")
     print("%-14s %6s %6s %10s %8s | %9s %9s %9s | %-5s | %5s %5s" % (
@@ -437,7 +492,7 @@ def main():
           + ". Nothing is approved by this batch.")
     print()
     sys.stdout.flush()
-    today_report()
+    today_report(None if not only else ["BASE"] + list(A1))
 
 
 if __name__ == "__main__":

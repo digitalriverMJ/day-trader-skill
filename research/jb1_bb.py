@@ -1,4 +1,9 @@
-"""Card JB-1 (v-qqq-jb1-bb): Jose's Bollinger break on QQQ. Paper line. VERSION 5 (cap 3, never against F2).
+"""Card JB-1 (v-qqq-jb1-bb): Jose's Bollinger break on QQQ. Paper line. VERSION 6 (NO daily cap, gate filter F2).
+
+VERSION 6, from Tue 15 Dec 2026 about 11:50 ET (Jose: "cancel the 3 trades a day and it trades whenever it sees a
+signal to trade"): no limit on entries a day. Everything else as version 5 (gate filter F2, one open at a time, no
+new entry at or after 15:30, $100 risk, keeper, $750 daily loss limit, flat by 15:54). Tested as NOCAP in batch 112
+(failed vs a cap of 3); Jose's decision.
 
 VERSION 5, from Tue 15 Dec 2026 about 11:05 ET (Jose: "Switch JB-1 to J-F2"): JB-1's Rule One filter is F2
 (VWAP + 5-minute EMA50) instead of F4, set in trader-desk/desk.py card_filter. The gate blocks a long when F2 or
@@ -50,7 +55,7 @@ NY = ZoneInfo("America/New_York")
 CARD = "v-qqq-jb1-bb"
 SYM = "QQQ"
 QTY = 74
-MAX_ENTRIES = 3  # v3 to v5, 15 Dec 2026 (v2 was 1, v1 was 3)
+MAX_ENTRIES = None  # v6, 15 Dec 2026: no daily cap (v3-v5 were 3, v2 was 1, v1 was 3)
 LAST_ENTRY = "15:30"
 STOP_OFF = 0.10
 STOP_CAP = 0.0025
@@ -211,7 +216,7 @@ def main():
                 open_oid = r.get("order_id")
             elif r.get("event") in ("exit", "closed") and r.get("order_id") == open_oid:
                 open_oid = None
-    say(f"started (v5, cap {MAX_ENTRIES} a day, gate filter F2), entries today {entries}, until {until}")
+    say(f"started (v6, no daily cap, gate filter F2), entries today {entries}, until {until}")
     while now().strftime("%H:%M") < until:
         try:
             if open_oid and not order_open(open_oid):
@@ -236,7 +241,7 @@ def main():
                     why = f"bar close {x['c']} {'below lower' if side == 'sell' else 'above upper'} {l if side == 'sell' else u:.2f}, mid {m:.2f} {'falling' if side == 'sell' else 'rising'}"
                     if open_oid:
                         say(f"signal {side} ignored: JB-1 already open ({why})")
-                    elif entries >= MAX_ENTRIES:
+                    elif MAX_ENTRIES is not None and entries >= MAX_ENTRIES:
                         say(f"signal {side} ignored: {MAX_ENTRIES} entries used ({why})")
                     elif t >= LAST_ENTRY:
                         say(f"signal {side} ignored: after 15:30 ({why})")

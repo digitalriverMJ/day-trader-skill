@@ -769,6 +769,9 @@ def trend_read(sym, now_ts=None, day=None):
         series.append(ema)
     r["vwap"], r["ema50"] = vw, series[-1]
     last = m1[-1]["c"]
+    # G4 inputs (JB-1 v7, batch 137/138): the day's 09:30 open and the last 5-minute EMA50 step (vs the bar before)
+    r["day_open"] = m1[0]["o"]
+    r["ema50_step"] = (series[-1] - series[-2]) if len(series) >= 2 else 0.0
     r["F2"] = _dir(last < vw and series[-1] < series[-7], last > vw and series[-1] > series[-7])
     # CHOP read (Jose, Tue 15 Dec 2026 ~13:10 ET: "Choppy market F2 is cancelled because it does not allow for JB1
     # to be able to make a position when it sees that there's a huge move. That's a rule now."). Batch 116's
@@ -801,6 +804,7 @@ F2_OFF_DAYS = {"2026-12-15"}      # Jose, 15 Dec 2026 ~13:12 ET: "F2 is off for 
 # is on, the trend gate blocks nothing on any line (DAY, OPEN, F1, F2, F4 all off). NOT backtested.
 CHOP_DAYS = {"2026-12-15"}
 CHOP_AUTO = False   # the automatic VWAP-crosses chop read is off (Jose, 15 Dec ~15:40: "take that one off")
+JB1_G4_FROM = "2026-12-16"   # JB-1 v7 G4 gate in force from this New York date (Jose, 15 Dec ~17:00)
 
 
 def trend_gate(order, price, card="", now_ts=None, day=None):
@@ -826,6 +830,25 @@ def trend_gate(order, price, card="", now_ts=None, day=None):
                                                 r.get("vwap_crosses_60")))
     if chop:
         return None                      # choppy market: nothing blocked, longs and shorts (Jose, 15 Dec ~13:18)
+    # JB-1 v7, G4 DAY-DIRECTION GATE. Jose, Tue 15 Dec 2026 ~17:00 ET: "Do the back test. If it passes the back
+    # test, then we'll run it tomorrow." G4 passed the frozen pass rule in batch 137 (research/run_batch137.py) and
+    # 5 of 7 neighbours passed in batch 138 (research/run_batch138.py); card research/cards/jb1-v7-g4.json.
+    # JB-1 buys only when the last closed 1-minute price is above the day's 09:30 open AND above VWAP AND the
+    # 5-minute EMA50 rose on its last step; shorts the mirror. From JB1_G4_FROM on; exits never come here.
+    if "jb1-bb" in str(card).lower() and (day or core.now_ny().date()).isoformat() >= JB1_G4_FROM:
+        side0 = str(order.get("side", "")).lower()
+        last, op, vw, st = r["last"], r.get("day_open"), r.get("vwap"), r.get("ema50_step", 0.0)
+        if op is None or vw is None:
+            return "trend gate: G4 inputs missing, no new JB-1 entry"
+        if side0 == "buy":
+            bad = [n for n, ok in (("below the day's open %.2f" % op, last > op), ("below VWAP %.2f" % vw, last > vw),
+                                   ("5-minute EMA50 not rising", st > 0)) if not ok]
+        else:
+            bad = [n for n, ok in (("above the day's open %.2f" % op, last < op), ("above VWAP %.2f" % vw, last < vw),
+                                   ("5-minute EMA50 not falling", st < 0)) if not ok]
+        if bad:
+            return ("trend gate: G4 (JB-1 v7) blocks a new %s at %s (QQQ %.2f): %s"
+                    % ("long" if side0 == "buy" else "short", r["time"], last, ", ".join(bad)))
     side = str(order.get("side", "")).lower()
     against = "DOWN" if side == "buy" else "UP"
     f = card_filter(card)

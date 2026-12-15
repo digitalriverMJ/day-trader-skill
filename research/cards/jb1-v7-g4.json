@@ -1,0 +1,12 @@
+{
+  "id": "v-qqq-jb1-bb-v7-g4",
+  "name": "JB-1 v7: JB-1 with the G4 day-direction gate",
+  "base": "JB-1 (v-qqq-jb1-bb): 1-minute Bollinger(20, 2) close beyond the band with the middle band sloping the same way, as live; all exits, risk and limits unchanged",
+  "change": "New JB-1 entries pass the G4 gate. Long only when the last closed 1-minute price is above the day's 09:30 open AND above the session VWAP AND the 5-minute EMA50 rose on its last step. Short only when it is below the open AND below VWAP AND the 5-minute EMA50 fell on its last step. The desk's other trend reads and the choppy-day block still apply. Exits are never blocked.",
+  "source": "Jose, Tue 15 Dec 2026: 'Jb- 1 works on trending days' / 'Not chopping' / 'Do the back test. If it passes the back test, then we'll run it tomorrow.'",
+  "evidence": "Batch 137 (research/run_batch137.py, pre-registered, commit 6843c1f): G4 was the only one of five real-time gates to pass the frozen pass rule (beat the comparison desk in 2016-21, 2022-23 and 2024-end, max drawdown no worse). Batch 138 (research/run_batch138.py, commit 1f56222): 5 of 7 neighbouring settings also pass; the 'day's open' condition carries it. Bootstrap below 0.95: could be luck. Results are kept outside git.",
+  "code": "trader-desk/desk.py trend_gate, JB1_G4_FROM",
+  "in_force_from": "2026-12-16",
+  "judged_by": "trader/desk/jb1_g4_shadow.jsonl via research/jb1_g4_shadow.py (JB-1 with and without G4, same days), reviewed after 20 trading days with Jose and Major",
+  "status": "paper test on Jose's word; not approved"
+}

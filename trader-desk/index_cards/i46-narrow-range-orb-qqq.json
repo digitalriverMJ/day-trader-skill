@@ -11,9 +11,11 @@
     "stretch_days": 10,
     "entry_until": "10:30",
     "flat_at": "15:59",
-    "sizing": "risk_1pct_4x"
+    "sizing": "risk_1pct_4x",
+    "max_trades": 99
   },
   "source": "Crabel narrow range; Ewan Li rule (ewanli.com/trading/strategies/syseq.intra.crabel); NorthTape numbers.",
   "backtest": "Claude, 3 Dec 2026, Alpaca SIP 1-minute 2016-2026, $0.0035/share + 1 cent each side: 759 trades, win 54%, +0.14R, +168%, t 3.25, max drawdown 12.4%. About 70 trades a year.",
-  "approved_for": "paper forward test from 4 Dec 2026 (Jose, 3 Dec 2026). Every order needs Jose's YES. Status stays draft until Jose decides after the test."
+  "approved_for": "paper forward test from 4 Dec 2026 (Jose, 3 Dec 2026). Every order needs Jose's YES. Status stays draft until Jose decides after the test.",
+  "note_15dec": "15 Dec 2026 ~12:05 ET, Jose: \"every card carries on trading\": re-entries allowed (max_trades 99, was 1), the same as Card 46C."
 }

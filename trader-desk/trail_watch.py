@@ -188,7 +188,10 @@ def leg_fill(x):
 # cancels that line's stop leg and closes that line's shares at market (now +$400, see below). Other lines keep running. Major's per-line
 # lock (+$100 once a line is up +$200) and the 0.5% trail still run below the take.
 # Raised to +$400 per line (Jose, Mon 14 Dec 2026 ~21:00 ET: "We're 400. We're 400, please."), batch 108's frozen pick.
-TAKE_USD = 400.0
+# Lowered to +$200 per line (Jose, Tue 15 Dec 2026 ~12:30 ET: "It's better to bank 200 at a time and carry on the
+# whole day banking, instead of waiting for one miracle bank of 400."). Batch 108 P200 (passed). The take now fires
+# at the same +$200 that arms Major's lock, so a line that reaches +$200 is closed and banked.
+TAKE_USD = 200.0
 
 
 def take_profit(s, px, dry=False):

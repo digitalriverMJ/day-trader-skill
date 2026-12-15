@@ -35,8 +35,8 @@ JB-1 RULE (research/jb1_bb.py v6, Major's rule as in trail_watch.py --mode major
   Size: shares = floor(100 / risk per share).
   Management (every variant on the same 30-second bars, the keeper checks every 15 s and the stop leg sits at the
   broker): at the open of each later 30-second bar a price at or past the stop exits there (stop), at or past the
-  take exits there (take); inside the bar the stop is checked first (exit at the stop), then the take at +$400 open
-  profit (exit at P +/- 400 / shares); then the best price updates and, once the best price is +$200 on the shares,
+  take exits there (take); inside the bar the stop is checked first (exit at the stop), then the take at +$200 open
+  profit (exit at P +/- 200 / shares; see AMENDMENTS); then the best price updates and, once the best price is +$200 on the shares,
   the line is armed: the stop moves to the tighter of lock +$100 (P +/- 100 / shares, cents rounded toward the
   trade) and 0.5% behind the best price, only in the trade's favour, from the next bar. Flat at the open of the
   15:54:00 30-second bar.
@@ -68,7 +68,11 @@ Usage
   python3 -I research/run_batch118.py --fetch [--today]          # download (stores compact bars only)
   python3 -I research/run_batch118.py [--six] > trader/research/batch118_out.txt
 
-AMENDMENTS: none.
+AMENDMENTS
+  1. 2026-12-15, before any backtest run (no output exists; only the download had started): take-profit per line
+     changed from +$400 to +$200 to match the live keeper (trail_watch.py TAKE_USD, commit 0403eaa, live since
+     15 Dec 2026 about 12:30 ET). The take now fires at the same +$200 that arms the lock, so the lock and the 0.5%
+     trail never act; they stay in the code unchanged.
 """
 import calendar
 import concurrent.futures as cf
@@ -98,7 +102,7 @@ TODAY = dt.date(2026, 12, 15)
 N30, N60 = 780, 390
 LAST_ENTRY_SLOT = 720       # 15:30:00 as a 30-second slot
 FLAT_SLOT = 744             # 15:54:00
-RISK, ARM, LOCK, TAKE, TRAIL, CAP = 100.0, 200.0, 100.0, 400.0, 0.005, 0.0025
+RISK, ARM, LOCK, TAKE, TRAIL, CAP = 100.0, 200.0, 100.0, 200.0, 0.005, 0.0025
 COST = 0.01 + 0.0035        # a share a side
 SEED, DRAWS, BLOCK = 118, 10000, 5
 VARIANTS = {               # name: (bar seconds, band bars, stop kind)

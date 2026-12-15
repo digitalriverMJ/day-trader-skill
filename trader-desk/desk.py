@@ -790,6 +790,10 @@ def trend_read(sym, now_ts=None, day=None):
 
 
 F2_OFF_DAYS = {"2026-12-15"}      # Jose, 15 Dec 2026 ~13:12 ET: "F2 is off for today"
+# Jose, Tue 15 Dec 2026 ~13:18 ET: "If it's a choppy day, nothing is blocked. Not buying, no selling. You're just now
+# trying to get the best position because it's a choppy market." On a CHOP day (listed here) or while the CHOP read
+# is on, the trend gate blocks nothing on any line (DAY, OPEN, F1, F2, F4 all off). NOT backtested.
+CHOP_DAYS = {"2026-12-15"}
 
 
 def trend_gate(order, price, card="", now_ts=None, day=None):
@@ -804,6 +808,8 @@ def trend_gate(order, price, card="", now_ts=None, day=None):
         r = trend_read(sig, now_ts, day)
     except Exception as e:  # fail closed for new entries
         return "trend gate: trend read failed (%s), no new entry" % e
+    if r.get("CHOP") or (day or core.now_ny().date()).isoformat() in CHOP_DAYS:
+        return None                      # choppy market: nothing blocked, longs and shorts (Jose, 15 Dec ~13:18)
     side = str(order.get("side", "")).lower()
     against = "DOWN" if side == "buy" else "UP"
     f = card_filter(card)
@@ -841,10 +847,12 @@ def cmd_trend(a, cfg):
     out("QQQ trend read at %s (last %.2f, VWAP %.2f, yesterday %.2f):" % (r["time"], r["last"], r["vwap"], r["prev_close"]))
     for k in ("DAY", "OPEN", "F1", "F2", "F4"):
         out("  %-4s %s" % (k, r[k]))
-    out("  CHOP %s (%d VWAP crosses in the last 60 minutes; CHOP = F2 cancelled on every line)"
+    out("  CHOP %s (%d VWAP crosses in the last 60 minutes; CHOP = the gate blocks nothing)"
         % ("YES" if r["CHOP"] else "no", r["vwap_crosses_60"]))
-    if day.isoformat() in F2_OFF_DAYS:
-        out("  F2 OFF ALL DAY today on every line (Jose)")
+    if day.isoformat() in CHOP_DAYS:
+        out("  CHOP DAY (Jose): the gate blocks nothing today, longs and shorts on every line")
+    elif r["CHOP"]:
+        out("  CHOP now: the gate blocks nothing while it lasts")
     for card in ("i2-noise-band-qqq", "i2-noise-band-qqq-control", "v-qqq-o1", "card46", "v-qqq-mauricio-v1",
                  "v-qqq-card2-mp", "v-qqq-vc-lag1", "v-qqq-m-retest", "v-qqq-jb1-bb"):
         ok = [s for s in ("buy", "sell") if not trend_gate({"symbol": "QQQ", "side": s}, None, card, ts, day)]

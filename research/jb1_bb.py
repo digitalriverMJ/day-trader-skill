@@ -1,4 +1,10 @@
-"""Card JB-1 (v-qqq-jb1-bb): Jose's Bollinger break on QQQ. Paper line. VERSION 3 (cap of 3 entries a day).
+"""Card JB-1 (v-qqq-jb1-bb): Jose's Bollinger break on QQQ. Paper line. VERSION 4 (cap 3, trade WITH the trend).
+
+VERSION 4, from Tue 15 Dec 2026 about 11:05 ET (Jose, after the 10:51 long in a falling market was stopped out:
+"I told you we only buy when the market is going up, not when it's going down"): a LONG needs F2 UP (QQQ above
+VWAP and the 5-minute EMA50 rising) and a SHORT needs F2 DOWN (below VWAP, EMA50 falling), read from
+`desk.py trend` just before sending; F2 NEUTRAL or a failed read = no entry. Rule One still applies on top.
+Cap stays 3. Untested when switched on: batch 114 (research/run_batch114.py, variant J-F2A) tests this exact rule.
 
 VERSION 3, from Tue 15 Dec 2026 about 10:50 ET (Jose: "take the 1 trade per day off", then "go back to 3
 trades"): at most THREE entries a day again, the same as version 1. Nothing else changed. Version 2 below is
@@ -38,7 +44,7 @@ NY = ZoneInfo("America/New_York")
 CARD = "v-qqq-jb1-bb"
 SYM = "QQQ"
 QTY = 74
-MAX_ENTRIES = 3  # v3, 15 Dec 2026 ~10:50 ET (v2 was 1, v1 was 3)
+MAX_ENTRIES = 3  # v3/v4, 15 Dec 2026 (v2 was 1, v1 was 3)
 LAST_ENTRY = "15:30"
 STOP_OFF = 0.10
 STOP_CAP = 0.0025
@@ -109,6 +115,20 @@ def qqq_qty():
 def day_loss():
     a = http("GET", f"{PAPER}/account")
     return max(0.0, float(a["last_equity"]) - float(a["equity"])), a["cash"]
+
+
+def f2_read():
+    """v4: the F2 read (VWAP + 5-minute EMA50) from desk.py trend. Returns UP, DOWN, NEUTRAL or None."""
+    try:
+        out = subprocess.run(["python3", os.path.join(ROOT, "trader-desk", "desk.py"), "trend"],
+                             capture_output=True, text=True, cwd=ROOT, timeout=60)
+        for line in out.stdout.splitlines():
+            parts = line.split()
+            if len(parts) == 2 and parts[0] == "F2":
+                return parts[1]
+    except Exception:
+        return None
+    return None
 
 
 def guard(cmd, order, price, cash):
@@ -185,7 +205,7 @@ def main():
                 open_oid = r.get("order_id")
             elif r.get("event") in ("exit", "closed") and r.get("order_id") == open_oid:
                 open_oid = None
-    say(f"started (v3, cap {MAX_ENTRIES} a day), entries today {entries}, until {until}")
+    say(f"started (v4, cap {MAX_ENTRIES} a day, with the F2 trend only), entries today {entries}, until {until}")
     while now().strftime("%H:%M") < until:
         try:
             if open_oid and not order_open(open_oid):
@@ -214,6 +234,8 @@ def main():
                         say(f"signal {side} ignored: {MAX_ENTRIES} entries used ({why})")
                     elif t >= LAST_ENTRY:
                         say(f"signal {side} ignored: after 15:30 ({why})")
+                    elif f2_read() != ("UP" if side == "buy" else "DOWN"):
+                        say(f"signal {side} BLOCKED (v4): F2 trend does not agree ({why})")
                     else:
                         q = qqq_qty()
                         if (side == "sell" and q > 0) or (side == "buy" and q < 0):

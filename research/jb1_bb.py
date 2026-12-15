@@ -1,4 +1,8 @@
-"""Card JB-1 (v-qqq-jb1-bb): Jose's Bollinger break on QQQ. Paper line. VERSION 2 (cap of 1 entry a day).
+"""Card JB-1 (v-qqq-jb1-bb): Jose's Bollinger break on QQQ. Paper line. VERSION 3 (cap of 3 entries a day).
+
+VERSION 3, from Tue 15 Dec 2026 about 10:50 ET (Jose: "take the 1 trade per day off", then "go back to 3
+trades"): at most THREE entries a day again, the same as version 1. Nothing else changed. Version 2 below is
+kept as history; read "Max 1" as "Max 3" from now on.
 
 VERSION 2, from Tue 15 Dec 2026 (Jose, about 09:10 ET: "Switch JB-1 to cap 1"): at most ONE entry a day
 (was 3). Evidence: research/run_batch113.py (CAP1 passed its frozen rule vs CAP3; flagged "could be luck", and the
@@ -34,7 +38,7 @@ NY = ZoneInfo("America/New_York")
 CARD = "v-qqq-jb1-bb"
 SYM = "QQQ"
 QTY = 74
-MAX_ENTRIES = 1  # v2, 15 Dec 2026 (was 3)
+MAX_ENTRIES = 3  # v3, 15 Dec 2026 ~10:50 ET (v2 was 1, v1 was 3)
 LAST_ENTRY = "15:30"
 STOP_OFF = 0.10
 STOP_CAP = 0.0025
@@ -181,7 +185,7 @@ def main():
                 open_oid = r.get("order_id")
             elif r.get("event") in ("exit", "closed") and r.get("order_id") == open_oid:
                 open_oid = None
-    say(f"started (v2, cap {MAX_ENTRIES} a day), entries today {entries}, until {until}")
+    say(f"started (v3, cap {MAX_ENTRIES} a day), entries today {entries}, until {until}")
     while now().strftime("%H:%M") < until:
         try:
             if open_oid and not order_open(open_oid):

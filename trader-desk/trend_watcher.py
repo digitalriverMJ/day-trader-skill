@@ -19,6 +19,8 @@ BROKEN. A dip under the line that is taken back within 10 minutes counts as a to
 redrawn under it); BROKEN = the last two completed 5-minute closes under the line drawn before them.
 
 From 14 Dec ~14:57 the report comes every 5 minutes (Jose: "make it every 5 minutes").
+From Tue 15 Dec 2026 ~09:15 ET it comes every 3 minutes (Jose: "change the check it does from every 5 mins to every
+3 mins"): REPORT_EVERY below. The market is still read every minute (--every 60).
 
 TREND REPORT (information only, untested; batch 104 scores this kind of read): a zigzag on today's
 1-minute closes at two sizes. INTERMEDIATE trend: it turns only after a move of 0.25 x ADR20 against it;
@@ -61,6 +63,8 @@ import trend_turn_watch as turn  # noqa: E402
 
 LOG = os.path.join(ROOT, "trader", "desk", "watcher.jsonl")
 KEYS = ("DAY", "OPEN", "F1", "F2", "F4")
+
+REPORT_EVERY = 3  # minutes between TREND REPORTs (was 5; Jose, 15 Dec 2026)
 
 
 def verdict(r):
@@ -688,10 +692,10 @@ def replay_b3(day, raw):
 
 
 def replay_zz(bars, R):
-    """The zigzag TREND REPORT as said every 5 minutes (said at HH:M0 / HH:M5 on the bars closed by then)."""
+    """The zigzag TREND REPORT as said every REPORT_EVERY minutes (on the bars closed by then)."""
     out, cur = [], 0
     for i, x in enumerate(bars):
-        if (x["m"] + 1) % 5 == 0:
+        if (x["m"] + 1) % REPORT_EVERY == 0:
             z = zigzag(bars[:i + 1], R)
             cur = SIGN.get(z["dir"], 0) if z else 0
         out.append(cur)
@@ -1032,7 +1036,7 @@ def main():
                             t["extreme_time"], "ceiling" if side > 0 else "floor", t["ceiling"], t["last"],
                             t["stop_idea"], n, tot, ", ".join("%s %s" % (k2, "yes" if v else "no") for k2, v in det.items())),
                             {"date": turn.ny_now().strftime("%Y-%m-%d"), "time": t["time"], "kind": "turn", "dir": name, "stage": word, "votes": n, "of": tot, **t})
-            if int(hm[-2:]) % 5 == 0 and hm != last_summary:
+            if int(hm[-2:]) % REPORT_EVERY == 0 and hm != last_summary:
                 last_summary = hm
                 say(*trend_report(hm, r, now, b, cs, adr))
         except Exception as e:  # keep watching on a data error

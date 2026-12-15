@@ -770,6 +770,22 @@ def trend_read(sym, now_ts=None, day=None):
     r["vwap"], r["ema50"] = vw, series[-1]
     last = m1[-1]["c"]
     r["F2"] = _dir(last < vw and series[-1] < series[-7], last > vw and series[-1] > series[-7])
+    # CHOP read (Jose, Tue 15 Dec 2026 ~13:10 ET: "Choppy market F2 is cancelled because it does not allow for JB1
+    # to be able to make a position when it sees that there's a huge move. That's a rule now."). Batch 116's
+    # XONLY version: from 10:30, CHOP = 4 or more VWAP crosses in the last 60 closed 1-minute bars. A cross = a
+    # bar's close on the other side of the session VWAP (at that bar) from the last counted side; the day's first
+    # side is not a cross. NOT backtested as an F2 switch: batch 120 (CHOPOFF) tests it.
+    vws = core.vwap_series(m1)
+    crosses, side = [], None
+    for b, v in zip(m1, vws):
+        s = 1 if b["c"] > v else (-1 if b["c"] < v else 0)
+        if s and side is not None and s != side:
+            crosses.append(b["t"])
+        if s:
+            side = s
+    win0 = m1[-1]["t"] - 59 * 60
+    r["vwap_crosses_60"] = sum(1 for t in crosses if t >= win0)
+    r["CHOP"] = bool(mins >= 60 and r["vwap_crosses_60"] >= 4)
     return r
 
 
@@ -799,6 +815,10 @@ def trend_gate(order, price, card="", now_ts=None, day=None):
     # is always checked, so no line buys when F2 says DOWN and no line shorts when F2 says UP.
     if "F2" not in checks:
         checks.append("F2")
+    # JOSE'S RULE from Tue 15 Dec 2026 ~13:10 ET: in a choppy market F2 is cancelled, on every line (CHOP read in
+    # trend_read). The other reads (DAY, OPEN before 10:30, F1, F4) still apply.
+    if r.get("CHOP"):
+        checks = [k for k in checks if k != "F2"]
     for k in checks:
         if r.get(k) == against:
             return ("trend gate: %s says %s at %s (QQQ %.2f), %s, no new %s [line %s uses %s]"
@@ -816,6 +836,8 @@ def cmd_trend(a, cfg):
     out("QQQ trend read at %s (last %.2f, VWAP %.2f, yesterday %.2f):" % (r["time"], r["last"], r["vwap"], r["prev_close"]))
     for k in ("DAY", "OPEN", "F1", "F2", "F4"):
         out("  %-4s %s" % (k, r[k]))
+    out("  CHOP %s (%d VWAP crosses in the last 60 minutes; CHOP = F2 cancelled on every line)"
+        % ("YES" if r["CHOP"] else "no", r["vwap_crosses_60"]))
     for card in ("i2-noise-band-qqq", "i2-noise-band-qqq-control", "v-qqq-o1", "card46", "v-qqq-mauricio-v1",
                  "v-qqq-card2-mp", "v-qqq-vc-lag1", "v-qqq-m-retest", "v-qqq-jb1-bb"):
         ok = [s for s in ("buy", "sell") if not trend_gate({"symbol": "QQQ", "side": s}, None, card, ts, day)]

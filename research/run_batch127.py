@@ -99,7 +99,10 @@ TODAY (15 Dec 2026): if 15 Dec is not in the research data, the Yahoo 1-minute f
 A PASS is evidence only: nothing is approved here; a change goes live only if Jose or Major decide.
 Usage: nice -n 10 python3 -I research/run_batch127.py > trader/research/batch127_out.txt
 
-AMENDMENTS: none.
+AMENDMENTS:
+  A1 (after the first run, which stopped before any result): ref_newbase read batch 126's line "NEWBASE vs batch 116
+     ..." instead of the NEWBASE results row and crashed. Fix: skip a NEWBASE line whose second word is not a
+     number. Reading the reference only; no rule, variant, period or pass rule changed.
 """
 import datetime as dt
 import math
@@ -513,6 +516,8 @@ def ref_newbase():
         for ln in open(B126_OUT):
             if ln.startswith("NEWBASE "):
                 x = re.split(r"\s+", ln.strip())
+                if not x[1].isdigit():
+                    continue
                 return int(x[1]), float(x[3]), float(x[4]), float(x[6]), float(x[7]), float(x[8])
     except OSError:
         return None

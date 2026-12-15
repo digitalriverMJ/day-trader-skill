@@ -191,7 +191,9 @@ def leg_fill(x):
 # Lowered to +$200 per line (Jose, Tue 15 Dec 2026 ~12:30 ET: "It's better to bank 200 at a time and carry on the
 # whole day banking, instead of waiting for one miracle bank of 400."). Batch 108 P200 (passed). The take now fires
 # at the same +$200 that arms Major's lock, so a line that reaches +$200 is closed and banked.
-TAKE_USD = 200.0
+# Back to +$400 per line (Jose, Tue 15 Dec 2026 ~12:58 ET: "Back to 400"), after batch 119 showed the live desk with
+# JB-1 v6 makes less at +$200 than at +$400 in every period.
+TAKE_USD = 400.0
 
 
 def take_profit(s, px, dry=False):

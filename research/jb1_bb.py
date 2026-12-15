@@ -289,7 +289,7 @@ def main():
                                                  "target": round(tgt, 2), "why": why, "bar": t})
         except Exception as e:
             say(f"error {e}")
-        time.sleep(10)
+        time.sleep(2)  # 15 Dec 2026 ~11:55: was 10 s; a closed bar is seen within about 2 s (Jose: "can you fix it")
     say("ended")
 
 

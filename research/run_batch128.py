@@ -157,7 +157,10 @@ CODE CHECK BEFORE THE FIRST RUN: B128_SMOKE=1 runs the signal code on 2016-04..2
 A PASS is evidence only: nothing is approved here; a change goes live only if Jose or Major decide.
 Usage: nice -n 10 python3 -I research/run_batch128.py > trader/research/batch128_out.txt
 
-AMENDMENTS: none.
+AMENDMENTS:
+  A0 (before the first run, nothing run yet): ref_b126 would have matched batch 126's line "NEWBASE vs batch 116 ..."
+     before the NEWBASE results row (the bug batch 127's A1 fixed). Fix: skip a NEWBASE line whose second word is not
+     a number. Reading the reference only; no rule, variant, parameter, period or pass rule changed.
 """
 import datetime as dt
 import inspect
@@ -823,6 +826,8 @@ def ref_b126():
         for ln in open(B126_OUT):
             if ln.startswith("NEWBASE "):
                 x = re.split(r"\s+", ln.strip())
+                if not x[1].isdigit():
+                    continue
                 return int(x[1]), float(x[3]), float(x[4]), float(x[6]), float(x[7]), float(x[8])
     except OSError:
         return None

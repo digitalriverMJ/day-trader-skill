@@ -111,6 +111,13 @@ E. FOLLOW-THROUGH CHECK (real data; for every passing detector, or if none passe
   (same day; the last bar at or before that minute) / touch close) / (sigma_1min at the touch x sqrt(15 or 30)),
   i.e. in random-walk SD units (positive = the bounce went the right way). Per period: mean move on flagged and on
   unflagged days, touches, days, and a t-stat of the difference from day-level means (Welch).
+
+AMENDMENT A1 (after the first run, committed before the re-run; information only, the pass rule and the
+  recommendation are unchanged): nothing passed, and the fallback for section E (top 2 rows by dev excess lift) picked
+  rows that flag 1 to 4 days, so it showed nothing. Section E now uses, when nothing passes, the first two nearest
+  misses (in the printed order) from different families whose dev flag rate is in [15%, 50%], plus XONLY at 12:00 as
+  the old live read. The summary also prints a caution line: an excess lift can come from a PERM lift below 1 on a
+  detector that rarely flags on permuted days, so each nearest miss is shown with its real lift and its PERM flag rate.
 """
 import datetime as dt
 import math
@@ -823,8 +830,16 @@ def main():
         print("  nearest misses (information only):")
         for r in near:
             print("    %d of 9 criteria: %s" % (sum(r["crit"]), line(r)))
-        show = sorted(pool, key=lambda r: -(r["dev"]["exc"] if r["dev"]["exc"] == r["dev"]["exc"] else -9))[:2]
-        print("  top 2 by dev excess lift (for section E, information only): " + "; ".join(
+        print("  caution (A1): real lift and PERM flag rate (all periods) of each nearest miss: " + "; ".join(
+            "%s %s %s real %.2f/%.2f/%.2f PERM flag %.1f%%" % ((hm(r["T"]), r["L"], r["name"]) + tuple(
+                r[p]["lift"] for p in ("dev", "check", "hold")) + (100 * r["perm_flag"],)) for r in near))
+        show = []
+        for r in sorted(pool, key=lambda r: (-sum(r["crit"]), -(r["dev"]["exc"] if r["dev"]["exc"] == r["dev"]["exc"]
+                                                                 else -9))):
+            if len(show) < 2 and 0.15 <= r["dev"]["flag"] <= 0.50 and all(r["fam"] != x["fam"] for x in show):
+                show.append(r)
+        show += [r for r in pool if r["name"] == "XONLY" and r["T"] == 720 and r["L"] == "L3"]
+        print("  section E rows (A1, information only): " + "; ".join(
             "%s %s %s" % (hm(r["T"]), r["L"], r["name"]) for r in show))
 
     print()

@@ -1,4 +1,4 @@
-"""Batch 145: CAN CARD 46/46C ON NASDAQ STOCKS BE ADJUSTED TOWARD $200 A DAY? (stocks desk, research only)
+"""Batch 146: CAN CARD 46/46C ON NASDAQ STOCKS BE ADJUSTED TOWARD $200 A DAY? (stocks desk, research only)
 
 Jose, Wed 16 Dec 2026 ~14:07 ET (passed on by the Trading Desk session): "The test is we need to be banking $200 a
 day. So either you start looking for new strategies to make it work, or start perfecting the strategy we have now
@@ -28,14 +28,14 @@ CHOICE (dev years only): the variant with the highest average desk-day $ over 20
   = $0), at 2x costs. Ties by the grid order above.
 TEST (once, on the chosen variant): check 2022-2023 and hold-out 2024-2026, at 2x costs.
   T1 hold-out average desk day > 0;   T2 check average desk day > 0;   T3 hold-out per-trade t >= 2 (at 1x costs);
-  T4 moving block bootstrap of the hold-out desk days (blocks of 20, 2,000 draws, seed 145): share > 0 >= 0.90.
+  T4 moving block bootstrap of the hold-out desk days (blocks of 20, 2,000 draws, seed 146): share > 0 >= 0.90.
   PASSES = T1..T4. A pass is a candidate for a SHADOW on paper, never live, and only with Jose's and Major's words.
 THE $200 GOAL (reported, not a gate): per variant and period, the share of desk days >= +$200, the average, the worst
   day and the 5th percentile; and for the chosen variant the risk per trade that would make its hold-out average
   $200 a day if everything scaled linearly (Judgment: it does not, fills and the $750 limit change; shown only to say
   how far away the goal is).
-ALL 24 variants are printed for every period, chosen or not. Output to reports/batch145_stocks46.md (outside git).
-Usage: B143_DATA=<scratchpad>/b143 python3 -I research/run_batch145_stocks46.py
+ALL 24 variants are printed for every period, chosen or not. Output to reports/batch146_stocks46.md (outside git).
+Usage: B143_DATA=<scratchpad>/b143 python3 -I research/run_batch146_stocks46.py
 
 AMENDMENTS: none.
 """
@@ -49,7 +49,7 @@ REPO = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import run_batch143_stocks as b143  # noqa: E402
 
-SEED = 145
+SEED = 146
 TAKES = ("P200", "P400", "PNONE")
 WINDOWS = ("1030", "1000")
 SIDES = ("both", "long")
@@ -58,7 +58,7 @@ DEV = ("2016-01-01", "2021-12-31")
 CHECK = ("2022-01-01", "2023-12-31")
 HOLD = ("2024-01-01", "2099-12-31")
 LIMIT, RISK = 750.0, 100.0
-REPORT = os.path.join(REPO, "reports", "batch145_stocks46.md")
+REPORT = os.path.join(REPO, "reports", "batch146_stocks46.md")
 
 
 def collect():
@@ -165,8 +165,8 @@ def main():
     trs, nsd = collect()
     cal = [d.isoformat() for d in b143.trading_calendar() if b143.START <= d <= b143.END]
     years = b143.TOP10
-    L = ["# Batch 145: Card 46/46C on Nasdaq stocks, adjusted toward $200 a day (walk-forward)", "",
-         "Research only. Pre-registered in research/run_batch145_stocks46.py. Sample A stock-days %d. Desk day = all the "
+    L = ["# Batch 146: Card 46/46C on Nasdaq stocks, adjusted toward $200 a day (walk-forward)", "",
+         "Research only. Pre-registered in research/run_batch146_stocks46.py. Sample A stock-days %d. Desk day = all the "
          "day's stocks in one account, $750 limit, 2x costs." % nsd, "",
          "| variant | dev avg $/day | dev >=200 | check avg | check >=200 | hold avg | hold >=200 | hold worst | "
          "hold t (1x) | trades dev/check/hold |", "|---|---|---|---|---|---|---|---|---|---|"]

@@ -96,4 +96,12 @@ see what works."
 
 ## AMENDMENTS
 
-None yet.
+- A1 (Wed 16 Dec 2026, written after the first full run, committed before the re-run). My own variant 2, JOINT: for
+  each line, one IS choice among 9 options, drop, or a take in {+$100, +$200, +$400, none} with the gate on or off; the
+  option with the highest in-desk IS total (1x) wins (drop counts as $0; ties: keep the live setting first, then the
+  smaller take, then gate on). TQQQ lines (no IS trades) stay live. Then one desk run. Needs three extra 1x desk runs
+  (every line at +$200 / +$400 / none with the gate off; +$100 with the gate off is GATEOFF). Reason: the first run
+  showed (a) and (b) interact: (a) dropped O1, Lag-1 and JB-1 using the +$100 take, but O1 and JB-1 are positive IS
+  at +$400 or with no take. JOINT is judged by the same three gates vs LIVE. The first run's output is kept as
+  trader/research/batch145_out_run1_registered.txt; every registered figure must come out the same.
+  Also a print fix: the reference block B144-TP100 printed its 1x rows as 2x; it now prints the real 2x run.

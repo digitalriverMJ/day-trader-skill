@@ -214,7 +214,10 @@ def main(smoke=False):
     live_spec = tuple((c, 100.0) for c in cids)
 
     # ---------------- stage 1: everything that needs no choice
-    jobs = [("CHECK144", 1, live_spec, "b144", None)]
+    jobs = [("CHECK144", 1, live_spec, "b144", None), ("CHECK144", 2, live_spec, "b144", None)]
+    # A1: every line at +200 / +400 / none with the gate off (1x), for JOINT's IS choice
+    for tk in (200.0, None, 400.0):
+        jobs.append(("OFFTAKE" + TNAME[tk].replace("+", ""), 1, tuple((c, tk) for c in cids), "off", None))
     for m in (1, 2):
         jobs += [("LIVE", m, live_spec, "live", None),
                  ("GATEOFF", m, live_spec, "off", None),
@@ -252,7 +255,7 @@ def main(smoke=False):
     print("   OOS days with any trade: %.1f%%. Goal +$200 a day: OOS mean is %.1f%% of the goal." % (
         100 * m["tdays"], 100 * m["mean"] / GOAL))
     print("   Batch 144 gate (JB-1 XONLY chop block) with the +$100 take, for reference:")
-    block("B144-TP100", chk, chk, dates, masks)
+    block("B144-TP100", chk, res[("CHECK144", 2)], dates, masks)
     print()
 
     # ---------------- (2) per line alone and inside LIVE
@@ -304,6 +307,37 @@ def main(smoke=False):
         print("       %-8s %+8.0f / %+8.0f -> %s" % (SHORT.get(c, c), line_is(live1, c, None), line_is(goff, c, None),
                                                   "OFF" if c in offset else "on"))
     keep = [c for c in cids if c not in drop]
+    # A1: JOINT, one IS choice per line over drop / take x gate
+    offres = {100.0: goff, 200.0: res[("OFFTAKE200", 1)], 400.0: res[("OFFTAKE400", 1)], None: res[("OFFTAKEnone", 1)]}
+    jkeep, jtake, joff = [], {}, set()
+    print("   (A1 JOINT) per line, IS $ for take +100 / +200 / +400 / none, gate on | gate off -> choice (drop = $0):")
+    for c in cids:
+        on = [line_is(take_res[tk], c, None) for tk in TAKES]
+        of_ = [line_is(offres[tk], c, None) for tk in TAKES]
+        if not has_is(live1, c):
+            ch = ("keep", 100.0, False)
+        else:
+            opts = [(on[0], 0, ("keep", 100.0, False))]
+            rank = 1
+            for i, tk in enumerate(TAKES):
+                for off, vals in ((False, on), (True, of_)):
+                    if (tk, off) == (100.0, False):
+                        continue
+                    opts.append((vals[i], rank, ("keep", tk, off)))
+                    rank += 1
+            opts.append((0.0, rank, ("drop", None, False)))
+            best = max(v for v, _, _ in opts)
+            ch = min((r, o) for v, r, o in opts if v == best)[1]
+        if ch[0] == "keep":
+            jkeep.append(c)
+            jtake[c] = ch[1]
+            if ch[2]:
+                joff.add(c)
+        print("       %-8s %s | %s -> %s" % (SHORT.get(c, c), " / ".join("%+7.0f" % x for x in on),
+                                            " / ".join("%+7.0f" % x for x in of_),
+                                            "DROP" if ch[0] == "drop" else "take %s, gate %s" % (
+                                                TNAME[ch[1]], "OFF" if ch[2] else "on")))
+    joff = frozenset(joff)
     print("   (f) COMBO: lines %s; takes %s; gate off on %s" % (
         ", ".join(SHORT.get(c, c) for c in keep), ", ".join("%s %s" % (SHORT.get(c, c), TNAME[pick[c]]) for c in keep),
         ", ".join(SHORT.get(c, c) for c in keep if c in offset) or "none"))
@@ -315,11 +349,12 @@ def main(smoke=False):
         jobs2 += [("DROP", m, tuple((c, 100.0) for c in keep), "live", None),
                   ("TAKE", m, tuple((c, pick[c]) for c in cids), "live", None),
                   ("GATECARD", m, live_spec, ("off_for", offset), None),
-                  ("COMBO", m, tuple((c, pick[c]) for c in keep), ("off_for", offset), None)]
+                  ("COMBO", m, tuple((c, pick[c]) for c in keep), ("off_for", offset), None),
+                  ("JOINT", m, tuple((c, jtake[c]) for c in jkeep), ("off_for", joff), None)]
     res.update(run_all(jobs2, procs))
 
     # ---------------- (3) variants vs LIVE
-    order = ["DROP", "TAKE", "TAKE200", "TAKE400", "TAKEnone", "GATEOFF", "GATECARD", "BANK200", "COMBO"]
+    order = ["DROP", "TAKE", "TAKE200", "TAKE400", "TAKEnone", "GATEOFF", "GATECARD", "BANK200", "COMBO", "JOINT"]
     print("(3) VARIANTS (each block: FULL / IS / OOS at 1x and 2x)")
     print(HDR)
     block("LIVE", live1, live2, dates, masks)

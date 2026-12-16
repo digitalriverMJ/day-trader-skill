@@ -50,7 +50,7 @@ EXECUTION MODEL (pre-registered; meant to match what Alpaca really allows)
        0.005) (trail 0.5%)), moving only in the trade's favour.
   TARGET (PM-REV only): a resting sell (buy) limit at the target placed right after the entry fill; it fills AT the
     target when a bar from the entry bar on trades through it by a cent (long: high >= target + 0.01; short: low <=
-    target - 0.01), checked before the bar's close checks. A limit fill pays commission but no half-spread.
+    target - 0.01), checked before the bar's close checks. [Replaced by amendment A2: open or close, not the wick.] A limit fill pays commission but no half-spread.
   TIME EXIT: when the clock reaches the arm's exit minute X with the position open, a marketable limit fills at the
     open of the first bar starting in X .. the session's last minute (PM 09:29, AH 19:59). PM only: if there is no
     09:29 bar, the fill is the open of the 09:30 bar (the opening print, the first chance; PM half-spread). Bars
@@ -121,7 +121,22 @@ Usage:
   B142_SMOKE=1 python3 -I research/run_batch142.py           (2016-01..2016-06, counts only, no $)
   nice -n 10 python3 -I research/run_batch142.py > trader/research/batch142_out.txt
 
-AMENDMENTS: none.
+AMENDMENTS (written after the first full run, committed before the re-run; the first run's output is kept as
+trader/research/batch142_out_run1_registered.txt and both are reported):
+  A1 (bug fix, HALF DAYS). The registered half-day test ("last RTH bar starts before 15:00") found 0 half days on QQQ,
+    because on an early-close day the after-hours bars 13:00..15:59 sit in the RTH minutes. So on the 22 early closes
+    the "prior close" and "RTH close" were after-hours prices, and the AH arms ran on those days. Fix: half days = the
+    fixed NYSE early-close list 2016-2026 (HALF_DAYS below; checked against the data: on each of them the 13:00..15:59
+    volume is <= 0.25 x the 09:30..12:59 volume, on every other day >= 0.325). On a half day the RTH session is
+    09:30..12:59 (rclose = the last bar starting 09:30..12:59); the rest is as registered.
+  A2 (fill model, TARGET). Found after looking at the first run's outcome (PM-REV passed strongly): most of PM-REV's
+    target fills came only from a bar's WICK (high / low), mostly single stray prints far from the bar's open and
+    close (median 38 bps beyond the bar body; e.g. 10 Aug 2018 08:00 bar o 171.14 h 172.14 l 171.14 c 171.14). A
+    resting limit order would not be filled by such prints in thin extended-hours trading. New rule: the target limit
+    fills AT the target only when the bar's OPEN or CLOSE is through the target by a cent (long: max(open, close) >=
+    target + 0.01; short: min(open, close) <= target - 0.01). Everything else unchanged. Because A2 was chosen after
+    seeing a result, PM-REV's amended result is treated as a NEW, post-hoc test: even a pass is "could be luck" and
+    shadow-only at most. The output also shows each arm's $ by exit type (information).
 """
 import datetime as dt
 import json
@@ -151,6 +166,9 @@ COMM = 0.01
 MIN_STOP = 0.0005
 VALID = 5
 PM0, PM1, RTH0, RTH1, AH0, AH1 = 240, 569, 570, 959, 960, 1199
+HALF_DAYS = {20161125, 20170703, 20171124, 20180703, 20181123, 20181224, 20190703, 20191129, 20191224, 20201127,
+             20201224, 20211126, 20221125, 20230703, 20231124, 20240703, 20241129, 20241224, 20250703, 20251128,
+             20251224, 20261127}  # A1: NYSE early closes (13:00)
 PERIODS = [("dev", 20160101, 20211231), ("check", 20220101, 20231231), ("hold", 20240101, 20261215)]
 ARMS = ["PM-MOM", "PM-REV", "MACRO-0830", "AH-CONT", "AH-REV", "EXT-JB1", "EXT-NOISE"]
 PRIOR_VARIANTS = 100
@@ -253,8 +271,8 @@ class Day:
     def __init__(self, d, m, o, h, l, c, v):
         self.d, self.m, self.o, self.h, self.l, self.c, self.v = d, m, o, h, l, c, v
         self.pc = None
-        rth = np.nonzero((m >= RTH0) & (m <= RTH1))[0]
-        self.half = bool(m[rth[-1]] < 900) if len(rth) else True
+        self.half = d in HALF_DAYS  # A1
+        rth = np.nonzero((m >= RTH0) & (m <= (779 if self.half else RTH1)))[0]
         self.rclose = float(c[rth[-1]]) if len(rth) else None
 
     def first_at_or_after(self, lo, hi):
@@ -364,7 +382,8 @@ def run_trade(D, side, T, stop_fn, X, s_end, hs, target=None):
                 last = j - 1
                 kind, ex_ref, ex_i, stranded = "time", float(D.c[last]), last, True
             break
-        if target is not None and ((side > 0 and D.h[j] >= target + 0.01) or (side < 0 and D.l[j] <= target - 0.01)):
+        if target is not None and ((side > 0 and max(D.o[j], D.c[j]) >= target + 0.01) or
+                                   (side < 0 and min(D.o[j], D.c[j]) <= target - 0.01)):  # A2: body, not wick
             kind, ex_ref, ex_i, limit_exit = "target", float(target), j, True
             break
         c = float(D.c[j])
@@ -694,6 +713,10 @@ def report(res, days):
         strand = sum(1 for t in trs if t["stranded"])
         longs = [t["pnl1"] for t in trs if t["side"] > 0]
         shorts = [t["pnl1"] for t in trs if t["side"] < 0]
+        byk = {}
+        for t in trs:
+            byk[t["kind"]] = byk.get(t["kind"], 0.0) + t["pnl1"]
+        print("  %-11s $ by exit type (1x): %s" % (a, ", ".join("%s %.0f" % kv for kv in sorted(byk.items()))))
         print("  %-11s t %.2f | boot %.3f | exits %s | stop/trail exits worse than stop %d / %d (%.0f%%), worst gap "
               "$%.0f | worst loss $%.0f | maxDD $%.0f | stranded %d | longs %d ($%.0f) shorts %d ($%.0f) | median "
               "shares %s" % (

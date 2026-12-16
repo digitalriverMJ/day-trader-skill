@@ -366,6 +366,44 @@ def book_close(x, why):
     return None
 
 
+def own_close(x, why):
+    """Close one card's own open line at market (card flip, Jose 16 Dec 2026 ~14:50 ET: "Build card flip").
+    A book line closes through book_close. An Alpaca-stop line has its own stop leg cancelled first (only its own),
+    then the market order; if that leg filled meanwhile, the line was stopped and nothing more is sent."""
+    if x.get("local"):
+        return book_close(x, why)
+    oid = x.get("stop_order_id")
+    if oid:
+        http("DELETE", PAPER + "/orders/" + oid)
+        o = None
+        for _ in range(10):
+            time.sleep(0.5)
+            st, o = http("GET", PAPER + "/orders/" + oid)
+            if isinstance(o, dict) and o.get("status") in ("canceled", "filled", "expired", "rejected"):
+                break
+        if isinstance(o, dict) and o.get("status") == "filled":
+            x.update(status="closed", exit=float(o["filled_avg_price"]), why="stop",
+                     closed=now().isoformat(timespec="seconds"))
+            log(event="closed", card=x["card"], exit=x["exit"], why="stop (leg filled before the flip close)")
+            return x["exit"]
+        if not (isinstance(o, dict) and o.get("status") in ("canceled", "expired")):
+            log(event="own close REFUSED", card=x["card"], leg=oid,
+                answer=str(o.get("status") if isinstance(o, dict) else o)[:200])
+            return None
+        x.update(stop_order_id=None, alpaca_leg_cancelled=oid)
+    fill, n, ids, errs = send_delta(x["symbol"], -x["side"] * x["qty"], "own close %s: %s" % (x["card"], why))
+    if n >= x["qty"]:
+        x.update(status="closed", exit=fill, why=why, closed=now().isoformat(timespec="seconds"))
+        log(event="closed", card=x["card"], exit=fill, why=why, orders=ids)
+        return fill
+    if n:
+        x["qty"] -= n
+    # the leg is gone: keep the rest under a local stop so it is never left without one
+    x.update(local=True)
+    log(event="own close INCOMPLETE", card=x["card"], filled=n, left=x["qty"], errors=errs)
+    return None
+
+
 def book_reconcile(s, px_syms):
     """If the account is flat while the book holds open local lines, they were closed elsewhere: mark them closed."""
     for sym in px_syms:
@@ -581,7 +619,7 @@ def main():
     md = sp.add_parser("mode", help="prints book or oto: how a new line on --side must be sent")
     md.add_argument("--symbol", required=True, choices=["QQQ", "TQQQ"])
     md.add_argument("--side", required=True, type=int)
-    cl = sp.add_parser("closeline", help="close a card's open book line at market (signal exit)")
+    cl = sp.add_parser("closeline", help="close a card's own open line at market (signal exit or card flip; book or Alpaca-stop line)")
     cl.add_argument("--card", required=True)
     cl.add_argument("--why", default="signal")
     cdl = sp.add_parser("cardloss", help="this card's own daily loss limit: realised today and room for a new trade")
@@ -631,10 +669,9 @@ def main():
         with Locked() as s:
             xs = [x for x in s["lines"] if x["card"] == a.card and x["status"] == "open" and not x["sim"]]
             for x in xs:
-                if x.get("local"):
-                    print(json.dumps({"card": x["card"], "exit": book_close(x, a.why)}))
-                else:
-                    print(json.dumps({"card": x["card"], "note": "not a book line: cancel its stop leg and close as before"}))
+                print(json.dumps({"card": x["card"], "side": x["side"], "qty": x["qty"], "exit": own_close(x, a.why)}))
+            if not xs:
+                print(json.dumps({"card": a.card, "note": "no open line"}))
         return
     if a.cmd == "major":
         print(json.dumps(major_size(a.entry, a.stop, 1 if a.side > 0 else -1)))

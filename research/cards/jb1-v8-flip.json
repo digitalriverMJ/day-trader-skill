@@ -1,0 +1,12 @@
+{
+  "id": "v-qqq-jb1-bb-v8-flip",
+  "name": "JB-1 v8: JB-1 v7 with the card flip",
+  "base": "JB-1 v7 (research/cards/jb1-v7-g4.json): 1-minute Bollinger(20, 2) break with the middle band sloping the same way, G4 gate, F2 filter, $100 risk, keeper, +$100 take, no daily cap, no new entry at or after 15:30, flat by 15:54",
+  "change": "A signal on the OTHER side while JB-1 is open is no longer ignored. First the new side is checked: JB-1's own daily loss limit, then guard yes / guard check (G4 and F2 trend gates). If it passes, JB-1's own line is closed at market through trail_watch.py closeline (its own Alpaca stop leg is cancelled, or its book line is closed; never another card's orders) and the new side is entered as usual. If the new side is blocked, the old line stays with its stop. A signal on the SAME side while open is still ignored (no stacking, risk stays $100 per card). No flip at or after 15:30.",
+  "source": "Jose, Wed 16 Dec 2026 ~14:50 ET: 'I want every strategy trading whenever a trade comes in, and I don't want one trade blocking another trade', then 'Build card flip'",
+  "evidence": "None yet: untested when switched on. A backtest of v7 with and without the flip follows after the close (pre-registered first). Results are kept outside git.",
+  "code": "research/jb1_bb.py flip_own, trader-desk/trail_watch.py own_close / closeline",
+  "in_force_from": "2026-12-16",
+  "judged_by": "the after-close backtest (v7 vs v8 on the same days) and the live paper log trader/desk/jb1.jsonl, reviewed with Jose and Major",
+  "status": "paper test on Jose's word; not approved"
+}

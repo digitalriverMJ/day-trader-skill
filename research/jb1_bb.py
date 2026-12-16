@@ -1,4 +1,12 @@
-"""Card JB-1 (v-qqq-jb1-bb): Jose's Bollinger break on QQQ. Paper line. VERSION 7 (G4 day-direction gate, NO daily cap, gate filter F2).
+"""Card JB-1 (v-qqq-jb1-bb): Jose's Bollinger break on QQQ. Paper line. VERSION 8 (v7 + card flip).
+
+VERSION 8, from Wed 16 Dec 2026 about 14:55 ET (Jose: "I want every strategy trading whenever a trade comes in, and I
+don't want one trade blocking another trade", then "Build card flip"): a signal on the OTHER side while JB-1 is open
+is no longer ignored. The new side is first checked by the guard (G4/F2 trend gates) and JB-1's own daily loss limit;
+if it passes, JB-1's own line is closed at market (trail_watch.py closeline: its own stop leg is cancelled, never
+another card's) and the new side is entered as usual. If the new side is blocked, the old line stays with its stop.
+A signal on the SAME side while open is still ignored (no stacking). No flip at or after 15:30. Untested: no
+backtest of the flip yet (batch to follow after the close). Card research/cards/jb1-v8-flip.json.
 
 VERSION 7, from Wed 16 Dec 2026 (Jose, 15 Dec: "Yes lift the halt tomorrow, run JB-1 v7"): the G4 gate in
 trader-desk/desk.py trend_gate (JB1_G4_FROM) lets a long in only above the day's open, above VWAP and with the
@@ -208,6 +216,45 @@ def book_mode(side):
     return m if m in ("book", "oto") else None
 
 
+def plan(side, m):
+    """(ref, stop, risk, target) for a new JB-1 trade on side, from the middle band m."""
+    ref = last_price()
+    if side == "sell":
+        stop = min(m + STOP_OFF, ref * (1 + STOP_CAP))
+        risk = stop - ref
+        return ref, stop, risk, ref - 2 * risk
+    stop = max(m - STOP_OFF, ref * (1 - STOP_CAP))
+    risk = ref - stop
+    return ref, stop, risk, ref + 2 * risk
+
+
+def flip_own(side, m, why):
+    """v8 card flip: probe the new side through the guard (yes + check on the oto ticket), then close JB-1's own line
+    through the keeper (trail_watch.py closeline). Returns 'closed ...' or the reason the flip did not happen."""
+    ref, stop, risk, tgt = plan(side, m)
+    if risk <= 0.02:
+        return "price already past the new side's stop level"
+    _, cash = day_loss()
+    order, qn = build_order(side, risk, stop, tgt)
+    if card_loss() + risk * qn > DAY_LIMIT:
+        return "new side blocked by JB-1's own daily loss limit"
+    guard("yes", order, ref, cash)
+    g2 = guard("check", order, last_price(), cash)
+    if not g2.startswith("OK to send"):
+        return "new side blocked by the guard: " + g2[:220]
+    r = subprocess.run(TW + ["closeline", "--card", CARD, "--why", "card flip: " + why[:80]], capture_output=True,
+                       text=True)
+    subprocess.run(TW + ["ensure"], capture_output=True, text=True)
+    try:
+        rows = [json.loads(x) for x in r.stdout.strip().splitlines() if x.startswith("{")]
+    except ValueError:
+        rows = []
+    done = [x for x in rows if x.get("exit")]
+    if not done:
+        return "close of the old line FAILED, nothing entered: " + (r.stdout + r.stderr).strip()[-250:]
+    return "closed the old line at %s" % done[0]["exit"]
+
+
 def order_open(oid):
     if MAJOR:
         try:
@@ -230,16 +277,16 @@ def order_open(oid):
 
 def main():
     until = sys.argv[1] if len(sys.argv) > 1 else "15:54"
-    entries, open_oid, seen = 0, None, None
+    entries, open_oid, open_side, seen = 0, None, None, None
     if os.path.exists(LOG):
         for line in open(LOG):
             r = json.loads(line)
             if r.get("ts", "").startswith(now().date().isoformat()) and r.get("event") == "entry":
                 entries += 1
-                open_oid = r.get("order_id")
+                open_oid, open_side = r.get("order_id"), r.get("side")
             elif r.get("event") in ("exit", "closed") and r.get("order_id") == open_oid:
                 open_oid = None
-    say(f"started (v7, G4 gate, no daily cap, gate filter F2), entries today {entries}, until {until}")
+    say(f"started (v8: v7 + card flip, G4 gate, no daily cap, gate filter F2), entries today {entries}, until {until}")
     while now().strftime("%H:%M") < until:
         try:
             if open_oid and not order_open(open_oid):
@@ -262,8 +309,24 @@ def main():
                 t = now().strftime("%H:%M")
                 if side and not first:
                     why = f"bar close {x['c']} {'below lower' if side == 'sell' else 'above upper'} {l if side == 'sell' else u:.2f}, mid {m:.2f} {'falling' if side == 'sell' else 'rising'}"
+                    flip_msg = None
+                    if open_oid and open_side == side:
+                        say(f"signal {side} ignored: JB-1 already open on this side ({why})")
+                    elif open_oid and t >= LAST_ENTRY:
+                        say(f"signal {side} ignored: after 15:30, no flip, the {open_side} line keeps its stop ({why})")
+                    elif open_oid:
+                        # v8 CARD FLIP (Jose, 16 Dec 2026 ~14:50 ET: "Build card flip"): an opposite signal while open
+                        # closes JB-1's own line and enters the new side, but only if the new side passes the guard
+                        # (trend gates G4/F2) first; if it is blocked, the old line stays with its stop.
+                        flip_msg = flip_own(side, m, why)
+                        if flip_msg.startswith("closed"):
+                            log({"event": "closed", "order_id": open_oid, "why": "card flip"})
+                            say(f"FLIP: {flip_msg}; now entering {side} ({why})")
+                            open_oid, open_side = None, None
+                        else:
+                            say(f"signal {side}: flip skipped, {flip_msg}; the {open_side} line keeps its stop ({why})")
                     if open_oid:
-                        say(f"signal {side} ignored: JB-1 already open ({why})")
+                        pass  # kept: same side, after 15:30, or the flip was blocked
                     elif MAX_ENTRIES is not None and entries >= MAX_ENTRIES:
                         say(f"signal {side} ignored: {MAX_ENTRIES} entries used ({why})")
                     elif t >= LAST_ENTRY:
@@ -317,6 +380,7 @@ def main():
                                         else:
                                             entries += 1
                                             open_oid = br["orders"][0]
+                                            open_side = side
                                             word = "SOLD SHORT" if side == "sell" else "BOUGHT"
                                             say(f"{word} {br['qty']} QQQ through the book (own line, local stop kept by the keeper), fill {br['fill']} (ref {ref}), stop {stop:.2f}, bank at +$100, risk ${abs(br['fill'] - stop) * br['qty']:.0f}, orders {[i[:8] for i in br['orders']]} | {why}")
                                             log({"event": "entry", "order_id": open_oid, "side": side, "ref": ref,
@@ -332,6 +396,7 @@ def main():
                                             f = http("GET", f"{PAPER}/orders/{o['id']}")
                                             entries += 1
                                             open_oid = o["id"]
+                                            open_side = side
                                             word = "SOLD SHORT" if side == "sell" else "BOUGHT"
                                             kp = after_fill(o["id"], f.get("filled_avg_price"), side, qn, stop)
                                             say(f"{word} {qn} QQQ, fill {f.get('filled_avg_price')} (ref {ref}), stop {stop:.2f}, " + ("no target: at +$200 lock +$100, trail 0.5% (" + kp + ")" if MAJOR else f"target {tgt:.2f}") + f", risk ${risk * qn:.0f}, order {o['id'][:8]} | {why}")

@@ -76,3 +76,19 @@ has its own stop daily loss limit. Like that, we can test everyone." Before: one
 lines. Now each card may lose at most $750 a day of its OWN realised trades. Before a NEW entry run
 `W cardloss --card <id> --risk <risk>`: "OK" = it fits; "BLOCKED by this card's daily loss limit" = no entry for that
 card today. Other cards' losses do not count. The $100 risk per trade is unchanged.
+
+## 8. Card flip (Jose, Wed 16 Dec 2026 ~14:50 ET)
+
+Jose: "I want every strategy trading whenever a trade comes in, and I don't want one trade blocking another trade",
+then "Build card flip".
+
+- A card that is open and gets a signal on the OTHER side checks the new side first: its own daily loss limit
+  (`W cardloss`) and the guard (`G yes` / `G check`, with the trend gates).
+- If the new side passes, the card closes its OWN line at market (`W closeline --card <id> --why "card flip"`: its own
+  Alpaca stop leg is cancelled, or its book line is closed; never another card's orders) and enters the new side as a
+  NEW entry ($100 risk at the card's stop, `W mode` book or oto).
+- If the new side is blocked, the old line stays with its stop.
+- A signal on the SAME side while open is ignored: no stacking, so the risk stays $100 per card.
+- No flip at or after 15:30 for JB-1; for the 30-minute cards, no new entry at or after 15:54 (flatten).
+- Built in JB-1 (research/jb1_bb.py, v8) and in the scheduled checks for Card 2 (already flipped), Mauricio v1, O1,
+  Card 2 MP and O1 MP. Untested when switched on: a backtest follows after the close.

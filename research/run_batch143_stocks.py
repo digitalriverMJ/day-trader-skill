@@ -121,6 +121,23 @@ AMENDMENTS:
   P3 (before any result was seen; a code-path smoke test on 40 AAPL days printed no $): the twins' entry windows
      are given as the ENTRY bar's start minute (m = 570 for 09:30), so Card 2 / O1 enter on bars 10:00-15:30
      (m 600-930), the control 10:15-15:45 (615-945), JB-1 09:52-15:29 (592-929); they were one minute late.
+  A1 (Jose's order relayed by the Trading Desk, 16 Dec ~11:42 ET, live in trader-desk/trail_watch.py TAKE_USD = 100,
+     commit 65d7192; written before any card run): the take per line is +$100 ("Every time we are plus 100 in the
+     trade, you bank it, regardless of anything"). P100 (sim mode with take 100, everything else as P400; the +$200
+     arm then never comes into play) is now the MAIN rule and P400 the comparison. Every card, side mode, variant,
+     gate, twin and verdict is run and reported for both takes; the twins use the same take as their trade.
+  A2 (Jose, 16 Dec ~12:36 ET: "TEST NOW"; written before any card run): a PRELIMINARY run now, before the 16:00
+     download restart, on the Sample A symbol-years already downloaded (77 of 112; MSFT, NVDA, TSLA, PEP, NFLX,
+     PYPL, PLTR and some later years missing) with Sample A daily bars fetched now (fetch-daily-a, about 20 paced
+     calls; the shared key's limit is respected). Flag --partial; results PRE_A_<card>.json and
+     reports/batch143_stocks_preliminary.md. Same rules and gates, no Sample B, so no card can PASS on it; the
+     verdict stays the full frozen run after 16:00 ET.
+  A3 (written AFTER the preliminary results of c2, ctl, o1 and c46 were seen; a design fault, counted as such): the
+     pre-registered twins drew their entry from the WHOLE window, so a twin could enter before the card's signal in
+     the direction the card later chose, which is hindsight (the twins of every card showed a large profit). G4 now
+     draws each twin's entry at or after the card trade's own entry bar, to the end of the window (batch 74's
+     control: "a random entry on the same day at or after its signal"). The original control is still computed and
+     shown as "orig twins diff"; both are reported. No other rule changed.
 """
 import argparse
 import bisect
@@ -159,8 +176,10 @@ COMM, COMM_MIN, SLIP = 0.0035, 0.35, 0.01
 NTWIN, BLOCK, NBOOT = 20, 20, 2000
 GAP_PROXY = 0.05
 THREADS = 1
+PARTIAL = False
 PAUSE = 1.0
 VARIANTS = ("BOTH-IN", "LONG-IN", "BOTH-EX", "LONG-EX")
+TAKES = ("P100", "P400")      # amendment A1: P100 is the main rule, P400 the comparison
 PERIODS = (("dev", dt.date(2016, 1, 1), dt.date(2021, 12, 31)), ("check", dt.date(2022, 1, 1), dt.date(2023, 12, 31)),
            ("hold", dt.date(2024, 1, 1), dt.date(2099, 1, 1)), ("2023+", dt.date(2023, 1, 1), dt.date(2099, 1, 1)))
 TOP10 = {
@@ -283,6 +302,14 @@ def daily_both(symbols, start, end):
             d[k] = [r[1], r[2], r[3], r[4], r[5], (a / r[4]) if (a and r[4]) else 1.0]
         out[sym] = d
     return out
+
+
+def cmd_fetch_daily_a(_a):
+    """Amendment A2: Sample A daily bars only (about 20 paced calls), for the preliminary run."""
+    syms = sorted(set(s for v in TOP10.values() for s in v))
+    path = os.path.join(DATA, "A", "daily.json")
+    jdump(daily_both(syms, START - dt.timedelta(days=90), END), path)
+    log("Sample A daily bars: %d symbols" % len(syms))
 
 
 def cmd_fetch_a(_a):
@@ -495,6 +522,8 @@ def engine():
     ns = dict(vars(b108))
     ns["DAY_LIMIT"] = float("inf")
     ns["COST"] = 0.0
+    ns["MODES"] = dict(b108.MODES)
+    ns["MODES"]["P100"] = {"shared": False, "take": 100.0, "half": False}   # amendment A1
     exec(compile(src, "<sim143>", "exec"), ns)
     return ns["sim143"]
 
@@ -597,23 +626,26 @@ def run_day(D, key, card, sim):
     src = card["src"]
     allev = D["ev"].get(src) or []
     out = []
-    for mode in ("both", "long"):
+    for tk in TAKES:
+      for mode in ("both", "long"):
         D["ev"][src] = list(allev) if mode == "both" else [x for x in allev if x[1] > 0]
         lg = []
-        sim([card], fs.no_gate, [D], "P400", lg)
+        sim([card], fs.no_gate, [D], tk, lg)
         for x in lg:
-            out.append({"d": D["d"].isoformat(), "s": D["sym"], "mode": mode, "e": x["e"], "m": B[x["e"]]["m"],
+            out.append({"d": D["d"].isoformat(), "s": D["sym"], "mode": mode, "tk": tk, "e": x["e"],
+                        "m": B[x["e"]]["m"],
                         "side": x["side"], "P": x["P"], "S0": x["S0"], "q": x["q"], "x": x["x"], "why": x["why"],
                         "g": x["pnl"]})
     D["ev"][src] = allev
     return out
 
 
-def twins(D, tr, key, sim, k):
+def twins(D, tr, key, sim, k, after=True):
+    tk = tr.get("tk", "P400")
     """Random-entry twins of one trade (seeded), managed by Major's rule only (no signal exit)."""
     lo, hi = WINDOW[key]
     B = D["B"]
-    idx = [i for i, b in enumerate(B) if lo <= b["m"] <= hi and i < D["F"] and i >= 1]
+    idx = [i for i, b in enumerate(B) if lo <= b["m"] <= hi and i < D["F"] and i >= 1 and (not after or i >= tr["e"])]
     if not idx:
         return []
     rng = random.Random("%d|%s|%s|%s|%d|%d" % (SEED + k, D["sym"], tr["d"], key, tr["e"], tr["side"]))
@@ -629,7 +661,7 @@ def twins(D, tr, key, sim, k):
         D2["ev"] = {"twin": [(e - 1, side, istop)]}
         D2["chk"] = {}
         lg = []
-        sim([card], fs.no_gate, [D2], "P400", lg)
+        sim([card], fs.no_gate, [D2], tk, lg)
         if lg:
             x = lg[0]
             out.append(x["pnl"] - cost(x["q"], x["P"], x["x"]))
@@ -662,6 +694,13 @@ def iter_sample(sample):
                 bysym.setdefault(s, []).append(y)
         for s, ys in sorted(bysym.items()):
             rows = []
+            have = [y for y in ys if os.path.exists(os.path.join(DATA, "A", "%s_%d.json" % (s, y)))]
+            if PARTIAL:
+                ys = have
+            elif len(have) < len(ys):
+                raise SystemExit("Sample A file missing for %s (run fetch-a, or use --partial)" % s)
+            if not ys:
+                continue
             for y in ys:
                 rows += jload(os.path.join(DATA, "A", "%s_%d.json" % (s, y)), [])
             rows = sorted({r[0]: r for r in rows}.values())
@@ -701,16 +740,16 @@ def cmd_run(a):
             trs = run_day(D, key, card, sim)
             memo = {}
             for tr in trs:
-                k = (tr["e"], tr["side"], tr["P"], tr["S0"])
+                k = (tr["tk"], tr["e"], tr["side"], tr["P"], tr["S0"])
                 if sample == "A" and k not in memo:
-                    memo[k] = twins(D, tr, key, sim, 0)
-                tr["tw"] = memo.get(k, [])
+                    memo[k] = (twins(D, tr, key, sim, 0), twins(D, tr, key, sim, 0, after=False))
+                tr["tw"], tr["tw0"] = memo.get(k, ([], []))
                 tr["gap"] = D["B"][0]["o"] / D["pc"] - 1 if D["pc"] else 0.0
             out += trs
         log("%s %s %s: %d stock-days, %d trades, %.0fs" % (sample, key, sym, nsd, len(out), time.time() - t0))
     chk = engine_check(first) if first else None
     jdump({"card": key, "sample": sample, "stock_days": nsd, "trades": out, "engine_check": chk},
-          os.path.join(RES, "%s_%s.json" % (sample, key)))
+          os.path.join(RES, "%s%s_%s.json" % ("PRE_" if PARTIAL else "", sample, key)))
     log("DONE %s %s: %d stock-days, %d trades; engine check %s" % (sample, key, nsd, len(out), chk))
 
 
@@ -742,11 +781,11 @@ def boot_share(daily_vals, rng):
     return pos / float(NBOOT)
 
 
-def variant_rows(trs, v, earn):
+def variant_rows(trs, v, earn, tk="P100"):
     out = []
     want = "long" if v.startswith("LONG") else "both"
     for t in trs:
-        if t.get("mode", "both") != want:
+        if t.get("mode", "both") != want or t.get("tk", "P400") != tk:
             continue
         if v.endswith("EX") and is_earn(t, earn):
             continue
@@ -788,6 +827,13 @@ def judge(trs, cal_dates, rng, with_twins=True):
         s["twin_total"] = tw_tot
         s["diff_avg"] = (sum(diffs) / len(diffs)) if diffs else 0.0
         s["diff_t"] = tstat(diffs)
+        d0 = []
+        for t, x in zip(trs, xs):
+            tw = [y for y in t.get("tw0") or [] if y is not None]
+            if tw:
+                d0.append(x - sum(tw) / len(tw))
+        s["g4_orig"] = bool(d0) and sum(d0) > 0 and tstat(d0) >= 2
+        s["diff0_avg"], s["diff0_t"] = ((sum(d0) / len(d0)) if d0 else 0.0), tstat(d0)
     ex = {}
     for t in trs:
         ex[t["why"]] = ex.get(t["why"], 0) + 1
@@ -813,62 +859,66 @@ def cmd_report(_a):
     W("# Batch 143: the desk's QQQ cards on individual Nasdaq stocks")
     W("")
     W("Research only, no orders. Rules pre-registered in research/run_batch143_stocks.py (committed before the run).")
-    W("Costs $0.0035/share (min $0.35) + 1 cent each side; 2x check doubles both. Major's rule, $100 risk, P400.")
+    W("Costs $0.0035/share (min $0.35) + 1 cent each side; 2x check doubles both. Major's rule, $100 risk; take +$100 (main, A1) and +$400 (comparison).")
     W("")
     verdicts = []
-    for key in CARD_KEYS:
-        A = jload(os.path.join(RES, "A_%s.json" % key))
-        B = jload(os.path.join(RES, "B_%s.json" % key))
-        if not A:
-            W("## %s: no Sample A result file" % key)
-            continue
-        W("## %s (%s)" % (key, card_of(key)["name"]))
+    for tk in TAKES:
+        W("# Take %s per line%s" % (tk[1:], " (MAIN rule, amendment A1)" if tk == "P100" else " (comparison)"))
         W("")
-        W("Sample A stock-days %d, trades %d (both sides); engine check %s" % (A["stock_days"], len(variant_rows(A["trades"], "BOTH-IN", {})),
-                                                                  A.get("engine_check")))
-        W("")
-        W("| variant | n | L/S | avg $ | t | total $ | 2x total $ | dev $ | check $ | hold $ | 2023+ $ (t) | boot | "
-          "twins total $ | diff avg $ (t) | G1-G5 |")
-        W("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
-        res = {}
-        for v in VARIANTS:
-            rng = random.Random(SEED)
-            s = judge(variant_rows(A["trades"], v, earn), caldates, rng)
-            res[v] = s
-            g = "".join("Y" if s["gates"][k] else "n" for k in ("G1", "G2", "G3", "G4", "G5"))
-            W("| %s | %d | %d/%d | %+.2f | %.2f | %+.0f | %+.0f | %+.0f | %+.0f | %+.0f | %+.0f (%.2f) | %.3f | %+.0f | "
-              "%+.2f (%.2f) | %s |" % (v, s["n"], s["long_n"], s["short_n"], s["avg"], s["t"], s["total"],
-                                       s["total2x"], s["dev"]["total"], s["check"]["total"], s["hold"]["total"],
-                                       s["2023+"]["total"], s["2023+"]["t"], s["boot"], s["twin_total"],
-                                       s["diff_avg"], s["diff_t"], g))
-        W("")
-        W("Exits (primary): " + ", ".join("%s %d" % kv for kv in sorted(res["BOTH-IN"]["exits"].items())))
-        bres = {}
-        if B:
+        for key in CARD_KEYS:
+            A = jload(os.path.join(RES, "%sA_%s.json" % ("PRE_" if PARTIAL else "", key)))
+            B = None if PARTIAL else jload(os.path.join(RES, "B_%s.json" % key))
+            if not A:
+                W("## %s: no Sample A result file" % key)
+                continue
+            W("## %s (%s), take %s" % (key, card_of(key)["name"], tk))
             W("")
-            W("Sample B (travel) stock-days %d, trades %d (both sides)" % (B["stock_days"], len(variant_rows(B["trades"], "BOTH-IN", {}))))
+            W("Sample A stock-days %d, trades %d (both sides); engine check %s" % (A["stock_days"], len(variant_rows(A["trades"], "BOTH-IN", {}, tk)),
+                                                                      A.get("engine_check")))
             W("")
-            W("| variant | n | avg $ | t | total $ | 2x total $ | B check |")
-            W("|---|---|---|---|---|---|---|")
+            W("| variant | n | L/S | avg $ | t | total $ | 2x total $ | dev $ | check $ | hold $ | 2023+ $ (t) | boot | "
+              "twins total $ | diff avg $ (t) | G1-G5 | orig twins diff (t) |")
+            W("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+            res = {}
             for v in VARIANTS:
-                s = judge(variant_rows(B["trades"], v, earn), caldates, random.Random(SEED), with_twins=False)
-                s["bpass"] = s["total"] > 0 and s["t"] >= 2
-                bres[v] = s
-                W("| %s | %d | %+.2f | %.2f | %+.0f | %+.0f | %s |" % (v, s["n"], s["avg"], s["t"], s["total"],
-                                                                      s["total2x"], "Y" if s["bpass"] else "n"))
-        W("")
-        prim = res["BOTH-IN"]
-        okA = all(prim["gates"].values())
-        okB = bool(bres) and bres["BOTH-IN"]["bpass"]
-        others = [v for v in VARIANTS[1:] if all(res[v]["gates"].values()) and bres and bres[v]["bpass"]]
-        verdict = "PASSES ON STOCKS" if (okA and okB) else ("variant only: %s" % ", ".join(others) if others
-                                                           else "FAILS")
-        why = [k for k, ok in prim["gates"].items() if not ok] + ([] if okB else ["B check"])
-        W("**Verdict (frozen rule, Verified): %s**%s" % (verdict, "" if okA and okB else " (primary misses: %s)"
-                                                         % ", ".join(why)))
-        W("")
-        verdicts.append((key, card_of(key)["name"], verdict, prim, why))
-    W("## Ranking (primary variant, Sample A total $ after costs)")
+                rng = random.Random(SEED)
+                s = judge(variant_rows(A["trades"], v, earn, tk), caldates, rng)
+                res[v] = s
+                g = "".join("Y" if s["gates"][k] else "n" for k in ("G1", "G2", "G3", "G4", "G5"))
+                W("| %s | %d | %d/%d | %+.2f | %.2f | %+.0f | %+.0f | %+.0f | %+.0f | %+.0f | %+.0f (%.2f) | %.3f | %+.0f | "
+                  "%+.2f (%.2f) | %s | %+.2f (%.2f) |" % (v, s["n"], s["long_n"], s["short_n"], s["avg"], s["t"],
+                                           s["total"], s["total2x"], s["dev"]["total"], s["check"]["total"],
+                                           s["hold"]["total"], s["2023+"]["total"], s["2023+"]["t"], s["boot"],
+                                           s["twin_total"], s["diff_avg"], s["diff_t"], g, s["diff0_avg"],
+                                           s["diff0_t"]))
+            W("")
+            W("Exits (primary): " + ", ".join("%s %d" % kv for kv in sorted(res["BOTH-IN"]["exits"].items())))
+            bres = {}
+            if B:
+                W("")
+                W("Sample B (travel) stock-days %d, trades %d (both sides)" % (B["stock_days"], len(variant_rows(B["trades"], "BOTH-IN", {}, tk))))
+                W("")
+                W("| variant | n | avg $ | t | total $ | 2x total $ | B check |")
+                W("|---|---|---|---|---|---|---|")
+                for v in VARIANTS:
+                    s = judge(variant_rows(B["trades"], v, earn, tk), caldates, random.Random(SEED), with_twins=False)
+                    s["bpass"] = s["total"] > 0 and s["t"] >= 2
+                    bres[v] = s
+                    W("| %s | %d | %+.2f | %.2f | %+.0f | %+.0f | %s |" % (v, s["n"], s["avg"], s["t"], s["total"],
+                                                                          s["total2x"], "Y" if s["bpass"] else "n"))
+            W("")
+            prim = res["BOTH-IN"]
+            okA = all(prim["gates"].values())
+            okB = bool(bres) and bres["BOTH-IN"]["bpass"]
+            others = [v for v in VARIANTS[1:] if all(res[v]["gates"].values()) and bres and bres[v]["bpass"]]
+            verdict = "PASSES ON STOCKS" if (okA and okB) else ("variant only: %s" % ", ".join(others) if others
+                                                               else "FAILS")
+            why = [k for k, ok in prim["gates"].items() if not ok] + ([] if okB else ["B check"])
+            W("**Verdict (frozen rule, Verified): %s**%s" % (verdict, "" if okA and okB else " (primary misses: %s)"
+                                                             % ", ".join(why)))
+            W("")
+            verdicts.append((key, card_of(key)["name"] + " " + tk, verdict, prim, why))
+    W("## Ranking (primary variant, Sample A total $ after costs; both takes)")
     W("")
     for key, name, verdict, prim, why in sorted(verdicts, key=lambda r: (r[2] != "PASSES ON STOCKS", -r[3]["total"])):
         W("- %s: %s; t %.2f, total %+.0f, 2023+ %+.0f, beats twins by %+.2f a trade (t %.2f)" % (
@@ -878,7 +928,11 @@ def cmd_report(_a):
     W("Earnings: SEC 8-K item 2.02 for %d symbols; %d symbols had no CIK and used the 5%% gap proxy." % (
         len(earn) - nb, nb))
     os.makedirs(os.path.dirname(REPORT), exist_ok=True)
-    with open(REPORT, "w") as f:
+    rp = REPORT.replace(".md", "_preliminary.md") if PARTIAL else REPORT
+    if PARTIAL:
+        L.insert(1, "\nPRELIMINARY (amendment A2): only the Sample A symbol-years downloaded by 11:39 ET; no Sample B. "
+                    "Not the verdict; the full frozen run follows after 16:00 ET.")
+    with open(rp, "w") as f:
         f.write("\n".join(L) + "\n")
     print("\n".join(L))
 
@@ -886,13 +940,18 @@ def cmd_report(_a):
 def main():
     ap = argparse.ArgumentParser(description="Batch 143: QQQ cards on Nasdaq stocks (research only, no orders)")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for c in ("fetch-a", "universe-b", "fetch-b", "earnings", "report"):
+    for c in ("fetch-a", "fetch-daily-a", "universe-b", "fetch-b", "earnings"):
         sub.add_parser(c)
+    rp = sub.add_parser("report")
+    rp.add_argument("--partial", action="store_true")
     r = sub.add_parser("run")
+    r.add_argument("--partial", action="store_true")
     r.add_argument("--card", choices=CARD_KEYS, required=True)
     r.add_argument("--sample", choices=("A", "B"), default="A")
     a = ap.parse_args()
-    {"fetch-a": cmd_fetch_a, "universe-b": cmd_universe_b, "fetch-b": cmd_fetch_b, "earnings": cmd_earnings,
+    global PARTIAL
+    PARTIAL = bool(getattr(a, "partial", False))
+    {"fetch-a": cmd_fetch_a, "fetch-daily-a": cmd_fetch_daily_a, "universe-b": cmd_universe_b, "fetch-b": cmd_fetch_b, "earnings": cmd_earnings,
      "run": cmd_run, "report": cmd_report}[a.cmd](a)
 
 

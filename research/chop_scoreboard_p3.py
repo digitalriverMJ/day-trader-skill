@@ -64,6 +64,8 @@ NOT_SCORED = [
     ("106 LIVE", "the same rule and trades as batch 105's LIVE (scored there)"),
     ("108b, 108c base modes", "re-runs of batch 108's modes; only their new modes P250 / P350 are scored (in 108)"),
     ("108 alone pooled", "each card alone under the LIVE gate = batch 107's LIVE alone lines (scored there)"),
+    ("122 recoup trades", "the trades the recoup take closed are picked by their exit (an outcome), not a line; "
+                          "batch 122 (a rule on every line) is scored on DESK"),
     ("113 CAP3", "the same run as batch 112's CAP3 (used as the base)"),
     ("114 BASE", "the same gate and desk as batch 112's CAP3 (used as the base)"),
     ("117 NOJB", "the same run as batch 115's NOJB (scored there)"),
@@ -448,7 +450,6 @@ def fam_122(F):
     for name, f in b122.VARIANTS:
         rows = b122.sim_desk122(base_cards, P["lgate"], P["DAYS"], b122.MODE, recoup=f)
         F.add(name, "DESK", tr_desk(rows), "desk", "BASE")
-        F.add(name, "recoup trades", tr_desk([r for r in rows if r[5] == "recoup"]), "desk")
 
 
 def fam_123(F):

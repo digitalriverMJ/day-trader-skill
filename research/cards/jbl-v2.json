@@ -1,0 +1,13 @@
+{
+ "id": "jbl-v2",
+ "name": "JBL v2: JB-1's Bollinger signal turned around (fade)",
+ "status": "research: pre-registered backtest; not approved; not trading",
+ "source": "Jose, Wed 16 Dec 2026 ~14:00 ET: \"Every time the JB1 makes a buy or a sell, the position's already over and it goes against it ... once it hits where it thinks it should do the buy, actually do a short.\" Then: \"yes lock it in and start the test\".",
+ "signal": "JB-1's raw signal on QQQ 1-minute bars (Bollinger 20/2): a bar closes above the upper band with the middle band rising -> JBL SHORTS; a bar closes below the lower band with the middle band falling -> JBL BUYS. Entry at the next bar's open.",
+ "stop": "signal bar's high + 0.10 (short) / low - 0.10 (long), never more than 0.25% from the signal close",
+ "size": "$100 risk: floor(100 / |entry - stop|) shares",
+ "take": "+$100 per trade",
+ "limits": "one position at a time; no daily cap; signal bars from 09:49; entry before 15:30; flat at 15:54",
+ "test": "research/run_jbl_v2.py: QQQ 1-min SIP; main 2024-12-03..2026-12-02, long check 2016-2024; costs 1c (2c stress); gates G1-G4 as batches 85/87; comparison JB1-R (JB-1's own direction, same mechanics)",
+ "pass_rule": "all of G1 (2y > 0 at 1c and t >= 2), G2 (both years > 0), G3 (2y > 0 at 2c), G4 (2016-2024 > 0). A pass is proposed to Jose, never approved."
+}

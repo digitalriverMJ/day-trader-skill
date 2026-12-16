@@ -900,6 +900,32 @@ def cmd_trend(a, cfg):
     return 0
 
 
+# DAILY GOAL (Jose, Wed 16 Dec 2026 ~13:48 ET): "We need to bank minimum 200 USD a day. Otherwise, this whole thing
+# finishes. That is the daily goal. So you need to be actively looking for trades." It is a goal, not a risk rule:
+# it never loosens the $100 risk per trade, the $750 daily loss limit, the trend gate or the guard (Jose's
+# 16 Dec lesson: the pressure to make money does not allow breaking the risk rules). Shown at every guard status.
+DAILY_GOAL_USD = 200.0
+
+
+def daily_goal_line():
+    """Print today's banked (realised) P&L on the main paper account against the daily goal, from a live call."""
+    try:
+        import trail_watch as tw
+        s1, acct = tw.http("GET", tw.PAPER + "/account")
+        s2, pos = tw.http("GET", tw.PAPER + "/positions")
+        if s1 != 200 or s2 != 200:
+            out("Daily goal +$%.0f: account read failed (HTTP %s/%s)." % (DAILY_GOAL_USD, s1, s2))
+            return
+        day = float(acct["equity"]) - float(acct["last_equity"])
+        open_pl = sum(float(p.get("unrealized_intraday_pl") or 0) for p in pos)
+        banked = day - open_pl
+        out("Daily goal +$%.0f banked (Jose 16 Dec): banked today %+.2f, open %+.2f, still to bank %.2f (%s ET). "
+            "The goal never loosens the risk rules." % (DAILY_GOAL_USD, banked, open_pl,
+                                                       max(0.0, DAILY_GOAL_USD - banked), core.now_ny().strftime("%H:%M")))
+    except Exception as e:  # the goal line must never break the guard
+        out("Daily goal +$%.0f: could not read the account (%s)." % (DAILY_GOAL_USD, e))
+
+
 def cmd_guard(a, cfg):
     """Jose's YES bound to the exact ticket, the approval log and the HALT file (approved 5 Dec 2026)."""
     if a.action == "status":
@@ -908,6 +934,7 @@ def cmd_guard(a, cfg):
             if h else "Not halted.")
         ok, n = guard.verify_chain()
         out("Approval log: %s (%d records)." % ("intact" if ok else "BROKEN at line %d" % n, n if ok else 0))
+        daily_goal_line()
         return 0 if ok else 1
     if a.action == "halt":
         h = guard.halt(a.reason)

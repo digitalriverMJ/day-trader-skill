@@ -118,6 +118,9 @@ AMENDMENTS:
   P2 (plumbing, before any card run): the Alpaca key is shared with the live desk, which got HTTP 429 from these
      downloads; at the Trading Desk's request (16 Dec ~11:38 ET) downloads stopped until after 16:00 ET and now
      use 1 thread, at least 1 s between calls and a 60 s wait on 429. No rule, sample or gate changed.
+  P3 (before any result was seen; a code-path smoke test on 40 AAPL days printed no $): the twins' entry windows
+     are given as the ENTRY bar's start minute (m = 570 for 09:30), so Card 2 / O1 enter on bars 10:00-15:30
+     (m 600-930), the control 10:15-15:45 (615-945), JB-1 09:52-15:29 (592-929); they were one minute late.
 """
 import argparse
 import bisect
@@ -178,7 +181,7 @@ FUND_WORDS = re.compile(r"\b(ETF|ETFs|ETN|ETNs|Fund|Funds|Trust|ProShares|Direxi
                         r"Warrants?|Units?|Rights?|Depositary Shares|Preferred|Notes|Debentures|Index|Ultra|"
                         r"Daily|2X|3X|Bull|Bear|Inverse)\b", re.I)
 # the card's own entry window (minute of the day of the ENTRY bar, inclusive) for the random twins
-WINDOW = {"c2": (601, 931), "ctl": (616, 946), "o1": (601, 931), "c46": (570, 629), "jb1": (591, 930)}
+WINDOW = {"c2": (600, 930), "ctl": (615, 945), "o1": (600, 930), "c46": (570, 629), "jb1": (592, 929)}
 CARD_KEYS = ("c2", "ctl", "o1", "c46", "jb1")
 
 ALPACA = "https://data.alpaca.markets/v2/stocks/bars"

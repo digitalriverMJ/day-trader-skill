@@ -1,0 +1,51 @@
+{
+  "id": "free-shadow-live-v1",
+  "name": "Free shadow live v1: the free shadow desk (every block off) with real paper orders on a SECOND paper account",
+  "status": "shadow on a second paper account; not approved",
+  "kind": "pre-registered live runner for a second Alpaca PAPER account; dry run by default; refuses the main account; never an approved card",
+  "source": "Jose, Wed 16 Dec 2026 ~10:25 ET: \"do two [paper] accounts running. One with the market watcher, the watcher, and the whatever we called it, and so we can see them trading live, but on a second account.\"",
+  "background": [
+    "Jose, Wed 16 Dec 2026 ~10:09 ET: \"I want you to do all the same trades. I want you to put them into a shadow trade ... with no trade watcher. Remove the trade watcher, remove any blocks, and trade freely ... I want to test you following the trends and you not following the trends.\"",
+    "Jose, ~10:17 ET: \"On the shadow trades, remember, there's no trend watcher, there's no blocks. You're trading how you was trading before, okay? Before we set up the trending stuff.\""
+  ],
+  "accounts": {
+    "account 1": "the main paper account PA3Z6NPEH: the live desk with all its rules (trend gate, G4, choppy days, MP pivot filter, account check, $750 limit, Watcher), unchanged. This runner never sends it an order.",
+    "account 2": "a new Alpaca paper account (not created when this card was written): this runner, every block off, real paper orders and fills."
+  },
+  "tool": "research/free_shadow_live.py check | run [--live] | run --replay DATE | status [--dry | --replay DATE]",
+  "safety": [
+    "Paper only: the only order URL is https://paper-api.alpaca.markets/v2; any other URL, or an APCA_API_BASE_URL that is not the paper URL, is refused.",
+    "At start and before EVERY order action (new order, cancel, stop change) GET /v2/account is read; if account_number is PA3Z6NPEH, or is not equal to the env var SHADOW_ACCOUNT_NUMBER (which must be set), nothing is sent and it prints REFUSED: not the shadow account.",
+    "Dry run is the default: run without --live prints each order it would send and sends none; replay walks a past day and sends nothing.",
+    "Keys are never printed or stored (headers from the environment, the word placeholder when a proxy injects them)."
+  ],
+  "signals": "Exactly research/free_shadow.py and research/cards/free-shadow-v1.json (commit b0719a9), imported, not copied: the same 11 lines (JB-1, Card 46/46C, Card 2, Control, Mauricio v1, O1, Card 2 MP and O1 MP on QQQ and TQQQ, Lag-1), the same pre-trend card versions, all the blocks in free-shadow-v1's blocks_off list switched off, each line independent. Every minute from 09:31 to 15:53 ET the runner rebuilds the day from the closed 1-minute bars (Alpaca IEX) plus the forming minute (open = high = low = close = the latest trade) and runs free_shadow's engine line by line.",
+  "acting_on_the_signals": [
+    "A replay trade that opens at the forming minute = a market entry now, with the replay's shares and stop ($100 at the card's stop).",
+    "A replay trade that opened 1 or 2 minutes ago and is still open (a Card 46 band touch inside the last closed minute) = a late market entry now, shares recomputed as floor(100 / |price - stop|); older ones are not taken.",
+    "A replay signal exit (Card 2, Control, MP check wants flat or the other side) of a trade the line holds = a market exit now; a flip enters the other side the same minute.",
+    "Stops, the keeper and the take are run live on account 2, not copied from the replay. A line whose live trade ended differently from the replay waits for the replay's next entry; a replay entry on the same side while the live line still holds is skipped; on the other side it closes the live trade first. Each case is printed once.",
+    "Replay trades from before the runner started are not taken (printed as SKIP)."
+  ],
+  "netting": [
+    "Account 2 nets every QQQ line in one QQQ position and the TQQQ lines in one TQQQ position. Each line's own shares are kept in trader/desk/shadow_acct/ledger.json and every order is sized to that line's change only.",
+    "Same side as every open line in the symbol (or flat): market OTO with the line's own stop leg at Alpaca.",
+    "Other side: every Alpaca stop leg in that symbol is cancelled and kept by the local keeper instead (Alpaca cannot hold both sides, and legs hold shares: held_for_orders, incident 14 Dec 13:32), then plain market orders for the line's shares, split at zero (close down to flat, then open the rest) so no single order crosses from long to short. The line's stop is local.",
+    "Invariant: Alpaca stop legs exist only while every open line in the symbol is on one side.",
+    "If Alpaca still rejects (insufficient qty, held_for_orders, wash trade), the symbol's legs go to the local keeper and the order is retried once as plain market. Alpaca's exact message is printed; a fill is never invented: a rejected entry is no trade, a rejected exit stays open and is retried every pass."
+  ],
+  "keeper": "Major's rule per line (trader-desk/MAJOR_RULE.md), account 2 only, state in trader/desk/shadow_acct/ (never trader/desk/trail_state.json): at +$200 open profit the stop jumps to lock +$100, then trails 0.5% behind the best price, only in the trade's favour; take +$400 per line (cancel the leg, close the line's shares at market). Alpaca legs are moved with PATCH; local stops are checked every 5 s on the latest trade and closed at market. Arm, lock and rounding from trader-desk/trail_watch.py (imported constants).",
+  "close": "15:54 ET: every line closed at market (Lag-1 too: on account 1 and in free-shadow-v1 it exits at the 15:59 close), any open QQQ/TQQQ order on account 2 cancelled, any residual QQQ/TQQQ position closed. Same day only; early-close days are not traded.",
+  "limit": "The $750 daily loss limit is off. The first entry it would have refused is printed (LIMIT-OFF) and kept in the ledger as limit_hit.",
+  "sanity": "Non-trend checks only: symbol QQQ or TQQQ, whole shares >= 1, notional <= $200,000, the reference price within 2% of the last bar, the stop on the loss side within 5%. No trend gate, no G4, no chop, no pivot, no shared-account block, no $750 limit.",
+  "output": "One stdout line per event (START, ENTRY, EXIT, WOULD-SEND, SPLIT, LEG->LOCAL, STOP-MOVED, ARMED, REJECTED, REFUSED, NO-ENTRY, EXIT-FAILED, SKIP, NOTE, LIMIT-OFF, FLAT) naming the line, side, shares, fill and why, for a Monitor to relay. Real fills: trader/desk/shadow_acct/fills.jsonl. Dry runs write to shadow_acct/dry/, replays to shadow_acct/replay/DATE/ (fills marked assumed). All outside git.",
+  "known_differences_from_free_shadow_v1": [
+    "Card 46: a band touch is seen when the minute closes and entered at market the next minute (free-shadow-v1 fills a resting stop entry at the band).",
+    "Lag-1 is closed at 15:54, not at the 15:59 close.",
+    "Fills are real paper fills (slippage, rejections, buying power), not bar prices; a live trade can end differently from the replay, and the line then waits for the replay's next entry."
+  ],
+  "checks_before_first_live_run": "Dry-run only in the session that built it (its proxy holds the main account's keys): check and run --live both print REFUSED on PA3Z6NPEH; run --replay on past days reproduces free_shadow.py's engine trade for trade on every line except Card 46 (late market entry, as above).",
+  "judged": "No pass rule and no verdict: account 2 is information for Jose and Major, compared with account 1 by day. A few days are a tiny sample; the 2016-2026 backtests remain the evidence for each rule.",
+  "decision": "This card changes nothing on account 1. No rule, gate, card or schedule changes because of it without Jose's or Major's own written words.",
+  "label": "shadow on a second paper account; not approved"
+}

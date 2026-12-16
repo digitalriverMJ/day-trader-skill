@@ -77,7 +77,12 @@ Usage: RESEARCH_DATA=<data dir> nice -n 10 python3 -I research/run_batch144_lock
        B144_SMOKE=1 RESEARCH_DATA=<data dir> python3 -I research/run_batch144_lock.py   (crash check, counts only)
        APCA_API_KEY_ID=placeholder APCA_API_SECRET_KEY=placeholder python3 -I research/run_batch144_lock.py today
 
-AMENDMENTS: none.
+AMENDMENTS:
+  A1 (Wed 16 Dec 2026 ~11:50 ET, written after the first full run, committed before the re-run): one extra variant,
+     TP100 = take +$100 per line, no step (everything else as BASE), because Jose set the live keeper to a +$100 take
+     per line at ~11:42 ET ("instead of 400, it's 100. Every time we are plus 100 in the trade, you bank it"). Judged
+     by the same frozen pass rule vs BASE; it is drawn LAST from the bootstrap generator, so the first run's figures
+     for the other variants are unchanged. Counted as an extra variant.
 """
 import datetime as dt
 import inspect
@@ -107,7 +112,7 @@ BOOT_MIN = 0.95
 OUT = os.path.join(b123.REPO, "trader", "research")
 B139_OUT = os.path.join(OUT, "batch139_out.txt")
 NY = ZoneInfo("America/New_York")
-ORDER = ("BASE", "BE100", "L50at100", "L100at150", "T100", "TP200")
+ORDER = ("BASE", "BE100", "L50at100", "L100at150", "T100", "TP200", "TP100")
 TESTED = ORDER[1:]
 LABELS = ("take", "trail", "step", "stop", "flat", "signal", "close", "time", "open (marked)")
 SHORT = dict(b139.SHORT)
@@ -147,8 +152,8 @@ def step_t100(l, s, cost):
 
 
 STEPS = {"BASE": None, "BE100": step_be100, "L50at100": step_l50at100, "L100at150": step_l100at150,
-         "T100": step_t100, "TP200": None}
-MODE_OF = {v: ("P200" if v == "TP200" else "P400") for v in ORDER}
+         "T100": step_t100, "TP200": None, "TP100": None}
+MODE_OF = {v: {"TP200": "P200", "TP100": "P100"}.get(v, "P400") for v in ORDER}
 
 
 # ---------------------------------------------------------------- the engine (batch 131's, plus the step)
@@ -195,6 +200,7 @@ def _build_engine():
     ns = dict(vars(b108))
     ns["entry_px"] = b131.entry_px131
     ns["STEP"] = None
+    ns["MODES"] = dict(ns["MODES"], P100={"shared": False, "take": 100.0, "half": False})
     exec(compile(src, "<sim_desk144>", "exec"), ns)
     return ns
 
@@ -435,7 +441,7 @@ def walk(v, bars, cost=0.01):
     s, q, P = T_SIDE, T_Q, T_P
     l = {"P": P, "q0": q, "best": P, "lock": _cs(P + s * b108.LOCK / q, s)}
     S, armed, ev = T_S, False, []
-    take = P + s * (200.0 if v == "TP200" else 400.0) / q
+    take = P + s * {"TP200": 200.0, "TP100": 100.0}.get(v, 400.0) / q
     for i, b in enumerate(bars):
         hm = b["t"].strftime("%H:%M")
         if i > 0 and s * (b["o"] - S) <= 0:

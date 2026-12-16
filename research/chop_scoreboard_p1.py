@@ -663,10 +663,14 @@ def fam_b12():
 def fam_n4():
     import run_batch6 as b6
     days, _prev, _ = qqq()
+    import pool_series as ps
     n2 = b6.atr_stop(days, daily())
     yes, no = b6.agree_days(days)
-    add("B2", "b7_N4", "b7 N4 N2 on big-five agree days", {d: v for d, v in n2.items() if d in yes}, base="b6_N2")
-    add("B2", "b7_N4c", "b7 N4c N2 on the other days", {d: v for d, v in n2.items() if d in no}, base="b6_N2")
+    # sized as the pool sizes b6_N2 (1% risk, at most 4x), so the lines are in bp like their base
+    add("B2", "b7_N4", "b7 N4 N2 on big-five agree days", ps._conv({d: v for d, v in n2.items() if d in yes}),
+        base="b6_N2")
+    add("B2", "b7_N4c", "b7 N4c N2 on the other days", ps._conv({d: v for d, v in n2.items() if d in no}),
+        base="b6_N2")
 
 
 @family("A4", "O1 robustness R4 / R5 / R6 (batch 24 information lines)")
@@ -955,6 +959,9 @@ def main():
         b = ids.get(x["base"])
         if b is None:
             w("   %-16s %-16s base line not scored" % (x["id"], x["base"]))
+            continue
+        if b["unit"] != x["unit"]:
+            w("   %-16s %-16s units differ (%s vs %s): not compared" % (x["id"], x["base"], x["unit"], b["unit"]))
             continue
         r, rb = x["res"], b["res"]
         g = lambda rr, ls: rr[(ls, "ALL")]["avg"]  # noqa: E731

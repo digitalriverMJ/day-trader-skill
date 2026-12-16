@@ -1,0 +1,109 @@
+{
+  "id": "original-cards-v1",
+  "name": "ORIGINAL CARDS v1: Card 2, O1 and Card 46 with their original settings, each trading on its own, on the third Alpaca paper account PA3I64VLC",
+  "status": "paper test on Jose's word; not approved",
+  "evidence": "None yet",
+  "kind": "pre-registered live runner for the Alpaca PAPER account PA3I64VLC; dry run by default; refuses every other account; never an approved card",
+  "source": "Jose, Wed 16 Dec 2026 ~17:00 ET: \"go back to the original settings before we started making adjustments ... call it original cards ... it's only going to trade the original trading cards ... Each card has its own stop loss. It's not shared. And I want each card to be trading independently of each other.\" He chose the account PA3I64VLC (Alpaca \"Paper Trading\").",
+  "accounts": {
+    "PA3I64VLC": "this runner only (Original Cards).",
+    "PA3Z6NPEH": "the main desk: never touched by this runner.",
+    "PA3U28DVH": "Account 2 (free shadow live): never touched by this runner."
+  },
+  "tool": "research/original_cards_live.py check | run [--live] | run --replay DATE | run --sim-clock DATE | status [--dry | --replay DATE] | causal DATE",
+  "original_settings_from": "the card files as they stood at commit cf60ff8 (11 Dec 2026): trader-desk/index_cards/i2-noise-band-qqq.json, trader-desk/index_cards/i46-narrow-range-orb-qqq.json, trader-desk/variant_cards/v-qqq-o1.json. Those shared files are NOT edited; the runner reads the params below and overrides the live ones.",
+  "cards": [
+    {
+      "key": "oc2",
+      "id": "i2-noise-band-qqq",
+      "name": "Card 2",
+      "book": "index",
+      "family": "noise_band",
+      "status": "draft",
+      "symbol": "QQQ",
+      "params": {
+        "check_every_min": 30,
+        "check_offset_min": 0,
+        "sigma_days": 14,
+        "sigma_min_days": 10,
+        "sizing": "1x"
+      },
+      "shares": 74,
+      "safety_stop_pct": 1.0,
+      "rules": "14-day noise band (Zarattini, Aziz and Barbon) AND the same side of VWAP, checked on the bars closing at 10:00, 10:30, ... 15:30; enter at the next minute's open; exit only at a later check whose signal no longer holds (flat or the other side; the other side flips), or at the end of the day. ADDED on Jose's word (\"each card has its own stop loss\"): a 1% safety stop from the fill, held as a stop leg at Alpaca (or by the local keeper when the account holds another card the other way). No take-profit. After a safety stop Card 2 may enter again at a later check that wants long or short (desk_index.checks_bracket_trades: bracket_stop_pct 1.0, no target)."
+    },
+    {
+      "key": "oo1",
+      "id": "v-qqq-o1",
+      "name": "O1",
+      "book": "index",
+      "family": "noise_band",
+      "status": "draft",
+      "symbol": "QQQ",
+      "params": {
+        "check_every_min": 30,
+        "check_offset_min": 0,
+        "sigma_days": 14,
+        "sigma_min_days": 10,
+        "sizing": "1x",
+        "exit": "band_stop_target",
+        "vwap": false,
+        "stop_sigma": 0.24,
+        "stop_cap_pct": 0.3,
+        "target_sigma": 1.5,
+        "max_losses": 4,
+        "last_check_min": 360
+      },
+      "shares": 74,
+      "rules": "Card 2's band without VWAP, same checks (10:00 ... 15:30), next minute's open. Stop = the band line -/+ 0.24 sigma, never more than 0.3% from the entry; target = entry +/- 1.5 sigma. Exits ONLY at the stop, the target or the end of the day. A later check may enter again; no new entry after 4 losing trades in a day (max_losses 4, NOT the later 99). Stop leg at Alpaca (or local), target watched by the local keeper."
+    },
+    {
+      "key": "oc46",
+      "id": "i46-narrow-range-orb-qqq",
+      "name": "Card 46",
+      "book": "index",
+      "family": "narrow_range_orb",
+      "status": "draft",
+      "symbol": "QQQ",
+      "params": {
+        "stretch_days": 10,
+        "entry_until": "10:30",
+        "flat_at": "15:59",
+        "sizing": "risk_1pct_4x",
+        "max_trades": 1
+      },
+      "shares": 74,
+      "rules": "Armed when yesterday was NR4, NR7 or an inside day. Bands = today's open +/- the 10-day stretch (mean of min(high - open, open - low)). From 09:30 to 10:29 the first touch of a band enters (long the upper, short the lower; a minute touching both skips the day). Stop at the other band; once 1R in profit the stop trails 1R behind the best price; flat at 15:59. ONE trade a day (max_trades 1, NOT the later 99). 74 shares, as on paper in the week of 7 Dec (the book's risk_1pct_4x sizing is for its own scoring only)."
+    }
+  ],
+  "off": "NO trend gate (Rule One, DAY, OPEN, F1, F2, F4), NO G4, NO Major take / lock / trail, NO $100-risk sizing, NO card flip, NO chop block, NO Watcher, NO daily goal, NO shared $750 limit.",
+  "per_card_daily_loss_limit": "$750 per card, independent, not shared: when a card's realised loss today (its own closed trades, fill to fill, before costs) reaches $750, that card takes no new entry for the rest of the day. Exits are never blocked.",
+  "flat": "Every open card is closed at market at 15:59 ET (same day only, no overnight). The book exits Card 2 at the 16:00 close; the runner exits it at 15:59 (expected difference, reported). Any open QQQ order and any residual QQQ position on PA3I64VLC is cancelled / closed at 15:59.",
+  "signal_engine": "trader-desk/desk_index.py (the index book that scored these cards in trader/desk/reports/index-2026-12-*.md), imported, not copied: noise_band_day (Card 2 with bracket_stop_pct 1.0 and no target; O1 band_stop_target_day) and narrow_range_day (Card 46). Inputs as desk.py index now: 14 earlier full SIP sessions for sigma, Alpaca daily bars for the previous close, dividend, Card 46 arming and stretch; today's 1-minute bars from Alpaca IEX live (SIP for replays of past days). Today's dividend is taken as 0 live, as index now does.",
+  "point_in_time": "Every minute the book is run with final=False on the CLOSED bars of the day plus the forming minute, whose open = high = low = close = the latest trade (the price a market order gets now). The forming minute is never a check bar for an entry (a check on it would need its close), so no decision uses a price that is not known yet.",
+  "mirror": [
+    "A book trade that opens at the forming minute = a market entry now, 74 shares, with the card's own stop (Card 2: 1% from the fill; O1: the book's stop and target; Card 46: the other band).",
+    "A book trade that opened in the last 2 minutes, is still open and was not entered (a restart, or a Card 46 touch the price watch missed) = a late market entry now, unless the price is already past the stop. Older ones are skipped and printed.",
+    "Card 46: between minute passes the latest trade is watched every few seconds until 10:30; a touch of a band enters at market at once (the book fills a resting stop entry at the band). A touch inside the 09:30 minute is seen at about 09:31 (the bands need the IEX 09:30 open).",
+    "A book exit of a trade the card holds (Card 2 signal exit at the forming minute, or a stop, target or trail on a closed bar that the live stop did not catch) = a market exit now.",
+    "Between passes: the stop leg at Alpaca (or the local keeper, every few seconds on the latest trade), O1's target by the local keeper, Card 46's 1R trail moved once a minute from the closed bars (PATCH of the leg, or local).",
+    "A card whose live trade ended differently from the book waits for the book's next entry; a book entry on the same side while the card still holds is skipped (no stacking); on the other side the card's trade is closed first."
+  ],
+  "independence_on_one_account": "Alpaca holds one net QQQ position per account. Each card's shares, side, entry, stop and target are kept in a per-card ledger (trader/desk/original_acct/ledger.json, outside git), so each card's P&L and stop are its own. Netting as research/free_shadow_live.py (imported): same side as every open card (or flat) = market OTO with the card's stop leg at Alpaca; other side = cancel that symbol's legs (the stops move to the local keeper) and plain market orders split at zero; a rejected entry is no trade, a rejected exit is retried every pass; fills in trader/desk/original_acct/fills.jsonl.",
+  "safety": [
+    "Paper only: the only order URL is https://paper-api.alpaca.markets/v2 (free_shadow_live.http).",
+    "Before EVERY order action (new order, cancel, stop change) and at start, GET /v2/account is read; nothing is sent unless account_number == the env var ORIGINAL_ACCOUNT_NUMBER == PA3I64VLC, and never when it is PA3Z6NPEH or PA3U28DVH. Otherwise it prints REFUSED: not the Original Cards account.",
+    "Dry run is the default; replay and the simulated clock send nothing and make no account call except check.",
+    "QQQ only. No options, crypto or futures. Whole shares, notional at most $200,000, the stop on the loss side within 5%, the price within 2% of the last bar.",
+    "Keys are never printed or stored (APCA_API_KEY_ID / APCA_API_SECRET_KEY = placeholder; a proxy injects the real ones)."
+  ],
+  "tests_before_first_live_run": [
+    "Replay 4, 7, 8, 9, 10, 11, 14, 15 and 16 Dec 2026 on cached SIP bars minute by minute: for Card 2 (with the 1% stop), O1 (max_losses 4) and Card 46 (max_trades 1) the runner's trades (entry time, side, entry price, exit time, exit price) must equal the book's full-day trades (desk_index, final=True) with the same params, except the expected end-of-day difference for Card 2 (15:59 vs 16:00) and entries refused by a card's own $750 limit. The plain Card 2 book (no stop) is listed beside it to show where the 1% stop bites.",
+    "Causality: on each of those days the book run point in time (closed bars only, final=False) at every minute from 09:31 to 16:00 must agree with the full-day run: every trade it shows as closed equals a full-day trade, every open position equals the full-day trade's entry, and at the end the two lists are the same.",
+    "Dry-run clock smoke test (simulated clock on 16 Dec cached bars, no orders).",
+    "check prints REFUSED in the session that built it (its proxy holds the main account's keys). run --live is never started there."
+  ],
+  "judged": "No pass rule: Original Cards is a paper test on Jose's word, information for Jose and Major, reported per card in real paper dollars. A few days are a tiny sample.",
+  "decision": "This card changes nothing on the main desk or Account 2: no edit to the shared card files, desk.py, trail_watch.py, the keeper, free_shadow_live.py or any scheduled task.",
+  "label": "paper test on Jose's word; not approved"
+}

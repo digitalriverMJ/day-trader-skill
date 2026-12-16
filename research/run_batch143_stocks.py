@@ -142,6 +142,10 @@ AMENDMENTS:
      verdict changes): per card, take and variant, all Sample A stocks of the day together (each card on each stock
      at $100 risk, no daily limit), at 2x costs, over every trading day from the first trade on (no trade = $0):
      share of days >= +$200, average $ a day, worst day, 5th percentile day.
+  P4 (before any Sample B card run): a drawn Sample B day with no eligible name is skipped (2016-02-08: Alpaca's
+     daily history starts 2016-01-04, so no name had 25 earlier bars; fetch-b stopped on it with HTTP 400), and GOOG
+     is dropped on days that also list GOOGL (one company; batch 74 did the same). Reported, not changed: Alpaca's
+     exchange field is the CURRENT listing, so a few names (e.g. GM) count as Nasdaq in years they were not.
 """
 import argparse
 import bisect
@@ -412,9 +416,15 @@ def cmd_universe_b(_a):
         len(out), sum(len(v) for v in out.values()), len(set().union(*out.values()))))
 
 
+def b_names(U, d):
+    """Amendment P4: the day's names with GOOG dropped when GOOGL is listed (one company, as batch 74)."""
+    names = U["days"][d]
+    return [s for s in names if not (s == "GOOG" and "GOOGL" in names)]
+
+
 def cmd_fetch_b(_a):
     U = jload(os.path.join(DATA, "B", "universe.json"))
-    days = sorted(U["days"])
+    days = sorted(d for d in U["days"] if b_names(U, d))
     cal = trading_calendar()
 
     def one(d):
@@ -424,7 +434,7 @@ def cmd_fetch_b(_a):
         day = dt.date.fromisoformat(d)
         i = bisect.bisect_left(cal, day)
         a = cal[max(0, i - HIST_SESSIONS)]
-        syms = U["days"][d]
+        syms = b_names(U, d)
         got = bars(syms, a, day)
         dl = daily_both(syms, a - dt.timedelta(days=60), day)
         jdump({"min": got, "daily": dl}, p)
@@ -718,7 +728,7 @@ def iter_sample(sample):
             if not X:
                 continue
             day = dt.date.fromisoformat(d)
-            for s in U["days"][d]:
+            for s in b_names(U, d):
                 rows = X["min"].get(s) or []
                 if not rows:
                     continue

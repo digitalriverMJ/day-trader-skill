@@ -115,6 +115,9 @@ Usage (APCA keys = the literal placeholder, the proxy injects the real ones):
 AMENDMENTS:
   P1 (plumbing, before any card run): downloads retry up to 14 times with waits capped at 60 s and use 2 threads
      (Alpaca answered HTTP 429 to 2 x 4 threads). No rule, sample or gate changed.
+  P2 (plumbing, before any card run): the Alpaca key is shared with the live desk, which got HTTP 429 from these
+     downloads; at the Trading Desk's request (16 Dec ~11:38 ET) downloads stopped until after 16:00 ET and now
+     use 1 thread, at least 1 s between calls and a 60 s wait on 429. No rule, sample or gate changed.
 """
 import argparse
 import bisect
@@ -152,7 +155,8 @@ HIST_SESSIONS = 22
 COMM, COMM_MIN, SLIP = 0.0035, 0.35, 0.01
 NTWIN, BLOCK, NBOOT = 20, 20, 2000
 GAP_PROXY = 0.05
-THREADS = 2
+THREADS = 1
+PAUSE = 1.0
 VARIANTS = ("BOTH-IN", "LONG-IN", "BOTH-EX", "LONG-EX")
 PERIODS = (("dev", dt.date(2016, 1, 1), dt.date(2021, 12, 31)), ("check", dt.date(2022, 1, 1), dt.date(2023, 12, 31)),
            ("hold", dt.date(2024, 1, 1), dt.date(2099, 1, 1)), ("2023+", dt.date(2023, 1, 1), dt.date(2099, 1, 1)))
@@ -193,6 +197,7 @@ def log(*a):
 
 def get_json(url, headers, tries=14):
     for k in range(tries):
+        time.sleep(PAUSE)
         try:
             req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=60) as r:
@@ -200,7 +205,10 @@ def get_json(url, headers, tries=14):
         except urllib.error.HTTPError as e:
             code = e.code
             e.close()
-            if code in (429, 500, 502, 503, 504) and k < tries - 1:
+            if code == 429 and k < tries - 1:
+                time.sleep(60)
+                continue
+            if code in (500, 502, 503, 504) and k < tries - 1:
                 time.sleep(min(60, 2 ** k))
                 continue
             raise RuntimeError("%s answered HTTP %d" % (url.split("?")[0], code))

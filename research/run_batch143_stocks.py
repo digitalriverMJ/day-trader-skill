@@ -138,6 +138,10 @@ AMENDMENTS:
      draws each twin's entry at or after the card trade's own entry bar, to the end of the window (batch 74's
      control: "a random entry on the same day at or after its signal"). The original control is still computed and
      shown as "orig twins diff"; both are reported. No other rule changed.
+  A4 (Jose, 16 Dec ~14:07 ET via the Trading Desk: "we need to be banking $200 a day"; reporting only, no gate or
+     verdict changes): per card, take and variant, all Sample A stocks of the day together (each card on each stock
+     at $100 risk, no daily limit), at 2x costs, over every trading day from the first trade on (no trade = $0):
+     share of days >= +$200, average $ a day, worst day, 5th percentile day.
 """
 import argparse
 import bisect
@@ -816,6 +820,15 @@ def judge(trs, cal_dates, rng, with_twins=True):
     for t, x in zip(trs, xs):
         byd[t["d"]] = byd.get(t["d"], 0.0) + x
     s["boot"] = boot_share([byd.get(d, 0.0) for d in cal_dates], rng)
+    # amendment A4: Jose's $200 a day goal, at 2x costs, every trading day of the sample (no trade = $0)
+    d2 = {}
+    for t in trs:
+        d2[t["d"]] = d2.get(t["d"], 0.0) + net(t, 2.0)
+    first = min(byd) if byd else None
+    days = [d2.get(d, 0.0) for d in cal_dates if first and d >= first]
+    s["goal"] = {"days": len(days), "hit": sum(1 for x in days if x >= 200) / float(len(days) or 1),
+                 "avg": sum(days) / float(len(days) or 1), "worst": min(days) if days else 0.0,
+                 "p5": sorted(days)[len(days) // 20] if days else 0.0}
     if with_twins:
         diffs, tw_tot = [], 0.0
         for t, x in zip(trs, xs):
@@ -893,6 +906,11 @@ def cmd_report(_a):
                                            s["diff0_t"]))
             W("")
             W("Exits (primary): " + ", ".join("%s %d" % kv for kv in sorted(res["BOTH-IN"]["exits"].items())))
+            W("")
+            W("$200-a-day goal (A4; all Sample A stocks together, 2x costs, every trading day): " + "; ".join(
+                "%s %.1f%% of days >= +$200, avg %+.0f a day, worst %+.0f, 5th pct %+.0f" % (
+                    v, 100 * res[v]["goal"]["hit"], res[v]["goal"]["avg"], res[v]["goal"]["worst"], res[v]["goal"]["p5"])
+                for v in VARIANTS))
             bres = {}
             if B:
                 W("")

@@ -126,6 +126,12 @@ AMENDMENTS:
      trade, you bank it, regardless of anything"). P100 (sim mode with take 100, everything else as P400; the +$200
      arm then never comes into play) is now the MAIN rule and P400 the comparison. Every card, side mode, variant,
      gate, twin and verdict is run and reported for both takes; the twins use the same take as their trade.
+  A2 (Jose, 16 Dec ~12:36 ET: "TEST NOW"; written before any card run): a PRELIMINARY run now, before the 16:00
+     download restart, on the Sample A symbol-years already downloaded (77 of 112; MSFT, NVDA, TSLA, PEP, NFLX,
+     PYPL, PLTR and some later years missing) with Sample A daily bars fetched now (fetch-daily-a, about 20 paced
+     calls; the shared key's limit is respected). Flag --partial; results PRE_A_<card>.json and
+     reports/batch143_stocks_preliminary.md. Same rules and gates, no Sample B, so no card can PASS on it; the
+     verdict stays the full frozen run after 16:00 ET.
 """
 import argparse
 import bisect
@@ -164,6 +170,7 @@ COMM, COMM_MIN, SLIP = 0.0035, 0.35, 0.01
 NTWIN, BLOCK, NBOOT = 20, 20, 2000
 GAP_PROXY = 0.05
 THREADS = 1
+PARTIAL = False
 PAUSE = 1.0
 VARIANTS = ("BOTH-IN", "LONG-IN", "BOTH-EX", "LONG-EX")
 TAKES = ("P100", "P400")      # amendment A1: P100 is the main rule, P400 the comparison
@@ -289,6 +296,14 @@ def daily_both(symbols, start, end):
             d[k] = [r[1], r[2], r[3], r[4], r[5], (a / r[4]) if (a and r[4]) else 1.0]
         out[sym] = d
     return out
+
+
+def cmd_fetch_daily_a(_a):
+    """Amendment A2: Sample A daily bars only (about 20 paced calls), for the preliminary run."""
+    syms = sorted(set(s for v in TOP10.values() for s in v))
+    path = os.path.join(DATA, "A", "daily.json")
+    jdump(daily_both(syms, START - dt.timedelta(days=90), END), path)
+    log("Sample A daily bars: %d symbols" % len(syms))
 
 
 def cmd_fetch_a(_a):
@@ -673,6 +688,13 @@ def iter_sample(sample):
                 bysym.setdefault(s, []).append(y)
         for s, ys in sorted(bysym.items()):
             rows = []
+            have = [y for y in ys if os.path.exists(os.path.join(DATA, "A", "%s_%d.json" % (s, y)))]
+            if PARTIAL:
+                ys = have
+            elif len(have) < len(ys):
+                raise SystemExit("Sample A file missing for %s (run fetch-a, or use --partial)" % s)
+            if not ys:
+                continue
             for y in ys:
                 rows += jload(os.path.join(DATA, "A", "%s_%d.json" % (s, y)), [])
             rows = sorted({r[0]: r for r in rows}.values())
@@ -721,7 +743,7 @@ def cmd_run(a):
         log("%s %s %s: %d stock-days, %d trades, %.0fs" % (sample, key, sym, nsd, len(out), time.time() - t0))
     chk = engine_check(first) if first else None
     jdump({"card": key, "sample": sample, "stock_days": nsd, "trades": out, "engine_check": chk},
-          os.path.join(RES, "%s_%s.json" % (sample, key)))
+          os.path.join(RES, "%s%s_%s.json" % ("PRE_" if PARTIAL else "", sample, key)))
     log("DONE %s %s: %d stock-days, %d trades; engine check %s" % (sample, key, nsd, len(out), chk))
 
 
@@ -831,8 +853,8 @@ def cmd_report(_a):
         W("# Take %s per line%s" % (tk[1:], " (MAIN rule, amendment A1)" if tk == "P100" else " (comparison)"))
         W("")
         for key in CARD_KEYS:
-            A = jload(os.path.join(RES, "A_%s.json" % key))
-            B = jload(os.path.join(RES, "B_%s.json" % key))
+            A = jload(os.path.join(RES, "%sA_%s.json" % ("PRE_" if PARTIAL else "", key)))
+            B = None if PARTIAL else jload(os.path.join(RES, "B_%s.json" % key))
             if not A:
                 W("## %s: no Sample A result file" % key)
                 continue
@@ -892,7 +914,11 @@ def cmd_report(_a):
     W("Earnings: SEC 8-K item 2.02 for %d symbols; %d symbols had no CIK and used the 5%% gap proxy." % (
         len(earn) - nb, nb))
     os.makedirs(os.path.dirname(REPORT), exist_ok=True)
-    with open(REPORT, "w") as f:
+    rp = REPORT.replace(".md", "_preliminary.md") if PARTIAL else REPORT
+    if PARTIAL:
+        L.insert(1, "\nPRELIMINARY (amendment A2): only the Sample A symbol-years downloaded by 11:39 ET; no Sample B. "
+                    "Not the verdict; the full frozen run follows after 16:00 ET.")
+    with open(rp, "w") as f:
         f.write("\n".join(L) + "\n")
     print("\n".join(L))
 
@@ -900,13 +926,18 @@ def cmd_report(_a):
 def main():
     ap = argparse.ArgumentParser(description="Batch 143: QQQ cards on Nasdaq stocks (research only, no orders)")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for c in ("fetch-a", "universe-b", "fetch-b", "earnings", "report"):
+    for c in ("fetch-a", "fetch-daily-a", "universe-b", "fetch-b", "earnings"):
         sub.add_parser(c)
+    rp = sub.add_parser("report")
+    rp.add_argument("--partial", action="store_true")
     r = sub.add_parser("run")
+    r.add_argument("--partial", action="store_true")
     r.add_argument("--card", choices=CARD_KEYS, required=True)
     r.add_argument("--sample", choices=("A", "B"), default="A")
     a = ap.parse_args()
-    {"fetch-a": cmd_fetch_a, "universe-b": cmd_universe_b, "fetch-b": cmd_fetch_b, "earnings": cmd_earnings,
+    global PARTIAL
+    PARTIAL = bool(getattr(a, "partial", False))
+    {"fetch-a": cmd_fetch_a, "fetch-daily-a": cmd_fetch_daily_a, "universe-b": cmd_universe_b, "fetch-b": cmd_fetch_b, "earnings": cmd_earnings,
      "run": cmd_run, "report": cmd_report}[a.cmd](a)
 
 

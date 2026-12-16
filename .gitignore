@@ -2,3 +2,5 @@
 trader/
 __pycache__/
 *.pyc
+reports/
+research_notes/

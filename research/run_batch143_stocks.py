@@ -112,7 +112,9 @@ Usage (APCA keys = the literal placeholder, the proxy injects the real ones):
   python3 -I research/run_batch143_stocks.py run --card c2 [--sample A|B]
   python3 -I research/run_batch143_stocks.py report
 
-AMENDMENTS: none.
+AMENDMENTS:
+  P1 (plumbing, before any card run): downloads retry up to 14 times with waits capped at 60 s and use 2 threads
+     (Alpaca answered HTTP 429 to 2 x 4 threads). No rule, sample or gate changed.
 """
 import argparse
 import bisect
@@ -150,6 +152,7 @@ HIST_SESSIONS = 22
 COMM, COMM_MIN, SLIP = 0.0035, 0.35, 0.01
 NTWIN, BLOCK, NBOOT = 20, 20, 2000
 GAP_PROXY = 0.05
+THREADS = 2
 VARIANTS = ("BOTH-IN", "LONG-IN", "BOTH-EX", "LONG-EX")
 PERIODS = (("dev", dt.date(2016, 1, 1), dt.date(2021, 12, 31)), ("check", dt.date(2022, 1, 1), dt.date(2023, 12, 31)),
            ("hold", dt.date(2024, 1, 1), dt.date(2099, 1, 1)), ("2023+", dt.date(2023, 1, 1), dt.date(2099, 1, 1)))
@@ -188,7 +191,7 @@ def log(*a):
 
 # ---------------------------------------------------------------- downloads (GETs only)
 
-def get_json(url, headers, tries=6):
+def get_json(url, headers, tries=14):
     for k in range(tries):
         try:
             req = urllib.request.Request(url, headers=headers)
@@ -198,12 +201,12 @@ def get_json(url, headers, tries=6):
             code = e.code
             e.close()
             if code in (429, 500, 502, 503, 504) and k < tries - 1:
-                time.sleep(2 ** k)
+                time.sleep(min(60, 2 ** k))
                 continue
             raise RuntimeError("%s answered HTTP %d" % (url.split("?")[0], code))
         except (urllib.error.URLError, OSError, ValueError):
             if k < tries - 1:
-                time.sleep(2 ** k)
+                time.sleep(min(60, 2 ** k))
                 continue
             raise
 
@@ -292,7 +295,7 @@ def cmd_fetch_a(_a):
         jdump(got, path)
         log("A %s %d: %d bars" % (s, y, len(got)))
 
-    with ThreadPoolExecutor(4) as ex:
+    with ThreadPoolExecutor(THREADS) as ex:
         list(ex.map(one, jobs))
     syms = sorted(years)
     path = os.path.join(DATA, "A", "daily.json")
@@ -333,7 +336,7 @@ def cmd_universe_b(_a):
         jdump({s: [[r[0], r[4], r[5]] for r in rows] for s, rows in got.items() if rows}, p)
         log("dvol chunk %d/%d" % (k + 1, len(chunks)))
 
-    with ThreadPoolExecutor(4) as ex:
+    with ThreadPoolExecutor(THREADS) as ex:
         list(ex.map(one, range(len(chunks))))
     # per date: {sym: (close, volume)}, and each symbol's count of earlier bars
     byday, seen = {}, {}
@@ -385,7 +388,7 @@ def cmd_fetch_b(_a):
         jdump({"min": got, "daily": dl}, p)
         log("B %s: %d symbols, %d bars" % (d, len(syms), sum(len(v) for v in got.values())))
 
-    with ThreadPoolExecutor(4) as ex:
+    with ThreadPoolExecutor(THREADS) as ex:
         list(ex.map(one, days))
 
 

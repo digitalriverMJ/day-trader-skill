@@ -249,7 +249,7 @@ def take_profit(s, px, dry=False):
 # trail_state.json; Alpaca only sees the net. A local stop is checked every 5 s on the latest trade and closed at
 # market. If the account is found flat while the book still has open lines (the 15:54 flatten or a hand close), the
 # book lines are marked closed and nothing is sent. Same design as the shadow account (research/free_shadow_live.py).
-# Risk rules are unchanged: $100 risk per card, the $750 daily loss limit and the guard still apply to every entry.
+# Risk rules are unchanged: $100 risk per card, the daily loss limit (per card from 16 Dec ~14:30 ET) and the guard.
 
 def net_qty(sym):
     st, p = http("GET", PAPER + "/positions/" + sym)
@@ -380,6 +380,35 @@ def book_reconcile(s, px_syms):
                     x.update(status="closed", exit=0.0, why="closed elsewhere (account flat)",
                              closed=now().isoformat(timespec="seconds"))
                     log(event="closed", card=x["card"], why="closed elsewhere (account flat)")
+
+
+# PER-CARD DAILY LOSS LIMIT (Jose, Wed 16 Dec 2026 ~14:30 ET: "All cards can't share the same 750-day loss limit.
+# Make it for each card so they're not shared ... Each card has its own stop daily loss limit. Like that, we can test
+# everyone."). Was one $750 limit shared by all paper lines on the account. Now each card may lose at most $750 a day
+# of its OWN realised trades (from this file's closed lines, real fills only): a new entry needs the card's realised
+# loss today + the new trade's risk <= $750. Other cards' losses do not count. The $100 risk per trade is unchanged.
+CARD_DAY_LIMIT = 750.0
+
+
+def card_day(card, s=None):
+    """(realised P&L today for this card, closed lines today with no known exit price)."""
+    if s is None:
+        try:
+            s = json.load(open(STATE))
+        except (OSError, ValueError):
+            s = {"lines": []}
+    today = now().date().isoformat()
+    pnl, unknown = 0.0, 0
+    for x in s["lines"]:
+        if x.get("card") != card or x.get("sim") or x.get("status") != "closed":
+            continue
+        if not str(x.get("closed") or x.get("opened") or "").startswith(today):
+            continue
+        if not x.get("exit"):
+            unknown += 1
+            continue
+        pnl += x["side"] * (float(x["exit"]) - float(x["entry"])) * x["qty"]
+    return round(pnl, 2), unknown
 
 
 def flip_close(keep_side, why, dry=False):
@@ -555,6 +584,9 @@ def main():
     cl = sp.add_parser("closeline", help="close a card's open book line at market (signal exit)")
     cl.add_argument("--card", required=True)
     cl.add_argument("--why", default="signal")
+    cdl = sp.add_parser("cardloss", help="this card's own daily loss limit: realised today and room for a new trade")
+    cdl.add_argument("--card", required=True)
+    cdl.add_argument("--risk", type=float, default=100.0, help="the new trade's risk in dollars")
     sp.add_parser("ensure")
     sp.add_parser("status")
     sp.add_parser("run")
@@ -569,6 +601,15 @@ def main():
     if a.cmd == "flip":
         for r in flip_close(1 if a.side > 0 else -1, a.why, a.dry):
             print(json.dumps(r))
+        return
+    if a.cmd == "cardloss":
+        pnl, unknown = card_day(a.card)
+        loss = max(0.0, -pnl)
+        ok = loss + a.risk <= CARD_DAY_LIMIT
+        print(json.dumps({"card": a.card, "realised_today": pnl, "unknown_exits": unknown, "limit": CARD_DAY_LIMIT,
+                          "risk": a.risk, "verdict": "OK" if ok else "BLOCKED by this card's daily loss limit"}))
+        if not ok:
+            sys.exit(3)
         return
     if a.cmd == "mode":
         try:

@@ -42,7 +42,7 @@ Target: 2 x risk from the reference price.
 Size 74 shares. Bracket order (stop and target legs). Max 1 entry a day (v2; was 3), one open
 at a time, no new entries at or after 15:30, flat by 15:54 (desk flatten).
 Against another card's open line it trades through the keeper's per-card book (16 Dec 2026), not blocked. $750 daily loss limit:
-(loss so far today on the account) + (this trade's risk) must stay within $750.
+(JB-1's OWN loss so far today, from the keeper, per card since 16 Dec ~14:30 ET) + (this trade's risk) <= $750.
 Every entry goes through desk.py guard yes / guard check before it is sent.
 """
 import datetime as dt
@@ -189,6 +189,15 @@ def after_fill(oid, fill, side, qty, stop):
     return "keeper registered" if r.returncode == 0 else "keeper add failed: " + (r.stderr or r.stdout)[-200:]
 
 
+def card_loss():
+    """JB-1's own realised loss today from the keeper (per-card daily loss limit, Jose 16 Dec 2026 ~14:30 ET)."""
+    r = subprocess.run(TW + ["cardloss", "--card", CARD, "--risk", "0"], capture_output=True, text=True)
+    try:
+        return max(0.0, -float(json.loads(r.stdout.strip().splitlines()[-1])["realised_today"]))
+    except (ValueError, IndexError, KeyError):
+        return DAY_LIMIT  # cannot read it: treat the limit as used, no new entry
+
+
 def book_mode(side):
     """'book' or 'oto' from the keeper (trail_watch.py mode); None if it cannot be read."""
     if not MAJOR:
@@ -281,12 +290,13 @@ def main():
                             if risk <= 0.02:
                                 say(f"signal {side} skipped: price already past the stop level ({why})")
                             else:
-                                loss, cash = day_loss()
+                                _, cash = day_loss()
+                                loss = card_loss()  # this card's own loss today (Jose 16 Dec ~14:30: per-card limit)
                                 order, qn = build_order(side, risk, stop, tgt)
                                 if mode == "book":
                                     order = {k: v for k, v in order.items() if k not in ("order_class", "stop_loss")}
                                 if loss + risk * qn > DAY_LIMIT:
-                                    say(f"signal {side} BLOCK by daily loss limit: loss {loss:.2f} + risk {risk * qn:.2f} > 750")
+                                    say(f"signal {side} BLOCK by JB-1's own daily loss limit: loss {loss:.2f} + risk {risk * qn:.2f} > 750")
                                 else:
                                     g1 = guard("yes", order, ref, cash)
                                     g2 = guard("check", order, last_price(), cash)

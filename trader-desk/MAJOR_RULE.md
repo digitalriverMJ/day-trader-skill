@@ -69,3 +69,10 @@ single one." No card is blocked by another card's open position any more. Before
   stop, own +$100 bank). Signal exits of a book line: `W closeline --card <id>`.
 The $100 risk, the $750 daily loss limit, the trend gate and the guard are unchanged. Local stops depend on the
 keeper running: `W ensure` at every check.
+
+## 7. Daily loss limit PER CARD (Jose, Wed 16 Dec 2026 ~14:30 ET)
+Jose: "All cards can't share the same 750-day loss limit. Make it for each card so they're not shared ... Each card
+has its own stop daily loss limit. Like that, we can test everyone." Before: one $750 limit shared by all paper
+lines. Now each card may lose at most $750 a day of its OWN realised trades. Before a NEW entry run
+`W cardloss --card <id> --risk <risk>`: "OK" = it fits; "BLOCKED by this card's daily loss limit" = no entry for that
+card today. Other cards' losses do not count. The $100 risk per trade is unchanged.

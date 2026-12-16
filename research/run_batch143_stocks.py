@@ -132,6 +132,12 @@ AMENDMENTS:
      calls; the shared key's limit is respected). Flag --partial; results PRE_A_<card>.json and
      reports/batch143_stocks_preliminary.md. Same rules and gates, no Sample B, so no card can PASS on it; the
      verdict stays the full frozen run after 16:00 ET.
+  A3 (written AFTER the preliminary results of c2, ctl, o1 and c46 were seen; a design fault, counted as such): the
+     pre-registered twins drew their entry from the WHOLE window, so a twin could enter before the card's signal in
+     the direction the card later chose, which is hindsight (the twins of every card showed a large profit). G4 now
+     draws each twin's entry at or after the card trade's own entry bar, to the end of the window (batch 74's
+     control: "a random entry on the same day at or after its signal"). The original control is still computed and
+     shown as "orig twins diff"; both are reported. No other rule changed.
 """
 import argparse
 import bisect
@@ -634,12 +640,12 @@ def run_day(D, key, card, sim):
     return out
 
 
-def twins(D, tr, key, sim, k):
+def twins(D, tr, key, sim, k, after=True):
     tk = tr.get("tk", "P400")
     """Random-entry twins of one trade (seeded), managed by Major's rule only (no signal exit)."""
     lo, hi = WINDOW[key]
     B = D["B"]
-    idx = [i for i, b in enumerate(B) if lo <= b["m"] <= hi and i < D["F"] and i >= 1]
+    idx = [i for i, b in enumerate(B) if lo <= b["m"] <= hi and i < D["F"] and i >= 1 and (not after or i >= tr["e"])]
     if not idx:
         return []
     rng = random.Random("%d|%s|%s|%s|%d|%d" % (SEED + k, D["sym"], tr["d"], key, tr["e"], tr["side"]))
@@ -736,8 +742,8 @@ def cmd_run(a):
             for tr in trs:
                 k = (tr["tk"], tr["e"], tr["side"], tr["P"], tr["S0"])
                 if sample == "A" and k not in memo:
-                    memo[k] = twins(D, tr, key, sim, 0)
-                tr["tw"] = memo.get(k, [])
+                    memo[k] = (twins(D, tr, key, sim, 0), twins(D, tr, key, sim, 0, after=False))
+                tr["tw"], tr["tw0"] = memo.get(k, ([], []))
                 tr["gap"] = D["B"][0]["o"] / D["pc"] - 1 if D["pc"] else 0.0
             out += trs
         log("%s %s %s: %d stock-days, %d trades, %.0fs" % (sample, key, sym, nsd, len(out), time.time() - t0))
@@ -821,6 +827,13 @@ def judge(trs, cal_dates, rng, with_twins=True):
         s["twin_total"] = tw_tot
         s["diff_avg"] = (sum(diffs) / len(diffs)) if diffs else 0.0
         s["diff_t"] = tstat(diffs)
+        d0 = []
+        for t, x in zip(trs, xs):
+            tw = [y for y in t.get("tw0") or [] if y is not None]
+            if tw:
+                d0.append(x - sum(tw) / len(tw))
+        s["g4_orig"] = bool(d0) and sum(d0) > 0 and tstat(d0) >= 2
+        s["diff0_avg"], s["diff0_t"] = ((sum(d0) / len(d0)) if d0 else 0.0), tstat(d0)
     ex = {}
     for t in trs:
         ex[t["why"]] = ex.get(t["why"], 0) + 1
@@ -864,8 +877,8 @@ def cmd_report(_a):
                                                                       A.get("engine_check")))
             W("")
             W("| variant | n | L/S | avg $ | t | total $ | 2x total $ | dev $ | check $ | hold $ | 2023+ $ (t) | boot | "
-              "twins total $ | diff avg $ (t) | G1-G5 |")
-            W("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+              "twins total $ | diff avg $ (t) | G1-G5 | orig twins diff (t) |")
+            W("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
             res = {}
             for v in VARIANTS:
                 rng = random.Random(SEED)
@@ -873,10 +886,11 @@ def cmd_report(_a):
                 res[v] = s
                 g = "".join("Y" if s["gates"][k] else "n" for k in ("G1", "G2", "G3", "G4", "G5"))
                 W("| %s | %d | %d/%d | %+.2f | %.2f | %+.0f | %+.0f | %+.0f | %+.0f | %+.0f | %+.0f (%.2f) | %.3f | %+.0f | "
-                  "%+.2f (%.2f) | %s |" % (v, s["n"], s["long_n"], s["short_n"], s["avg"], s["t"], s["total"],
-                                           s["total2x"], s["dev"]["total"], s["check"]["total"], s["hold"]["total"],
-                                           s["2023+"]["total"], s["2023+"]["t"], s["boot"], s["twin_total"],
-                                           s["diff_avg"], s["diff_t"], g))
+                  "%+.2f (%.2f) | %s | %+.2f (%.2f) |" % (v, s["n"], s["long_n"], s["short_n"], s["avg"], s["t"],
+                                           s["total"], s["total2x"], s["dev"]["total"], s["check"]["total"],
+                                           s["hold"]["total"], s["2023+"]["total"], s["2023+"]["t"], s["boot"],
+                                           s["twin_total"], s["diff_avg"], s["diff_t"], g, s["diff0_avg"],
+                                           s["diff0_t"]))
             W("")
             W("Exits (primary): " + ", ".join("%s %d" % kv for kv in sorted(res["BOTH-IN"]["exits"].items())))
             bres = {}

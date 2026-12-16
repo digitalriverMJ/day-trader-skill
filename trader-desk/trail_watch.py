@@ -193,7 +193,11 @@ def leg_fill(x):
 # at the same +$200 that arms Major's lock, so a line that reaches +$200 is closed and banked.
 # Back to +$400 per line (Jose, Tue 15 Dec 2026 ~12:58 ET: "Back to 400"), after batch 119 showed the live desk with
 # JB-1 v6 makes less at +$200 than at +$400 in every period.
-TAKE_USD = 400.0
+# Lowered to +$100 per line (Jose, Wed 16 Dec 2026 ~11:42 ET, an executive decision for him and Major: "instead
+# of 400, it's 100. Every time we are plus 100 in the trade, you bank it, regardless of anything ... at least we
+# secure the 100 every time"). The $100 risk at the card's stop stays. Not backtested yet (batch 144 has the lock
+# and take variants); a line that reaches +$100 is closed and banked, so Major's +$200 lock no longer comes into play.
+TAKE_USD = 100.0
 
 
 def take_profit(s, px, dry=False):

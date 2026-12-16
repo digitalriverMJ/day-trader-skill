@@ -22,7 +22,10 @@ limit and the 15:54 flatten stay as they were. Paper account PA3Z6NPEH only.
    for a simulated fill), then `python3 trader-desk/trail_watch.py ensure`.
 5. The keeper (every 15 s): when the trade is +$200 (2:1), the stop jumps to lock +$100, then trails 0.5% behind
    the best price, only in the trade's favour. The stop leg sits at Alpaca the whole time.
-5a. Take-profit PER LINE at +$400 again from Tue 15 Dec 2026 ~12:58 ET (Jose: "Back to 400", after batch 119: the live
+5a. Take-profit PER LINE at +$100 from Wed 16 Dec 2026 ~11:42 ET (Jose, an executive decision for him and Major:
+   "instead of 400, it's 100. Every time we are plus 100 in the trade, you bank it, regardless of anything").
+   The $100 risk at the card's stop stays; a line that reaches +$100 is closed at market and banked, so the +$200
+   lock no longer comes into play. Not backtested yet (batch 144). Before that: take-profit per line at +$400 again from Tue 15 Dec 2026 ~12:58 ET (Jose: "Back to 400", after batch 119: the live
    desk with JB-1 v6 made less at +$200 in every period). Between ~12:30 and ~12:58 it was +$200 (Jose: "It's better to bank 200 at a time and carry
    on the whole day banking, instead of waiting for one miracle bank of 400"; batch 108 P200, passed). Before that:
    +$400 per line (Jose, Mon 14 Dec 2026 ~21:00 ET: "We're 400. We're 400, please."; it was

@@ -57,3 +57,15 @@ limit and the 15:54 flatten stay as they were. Paper account PA3Z6NPEH only.
 | 15 | Lag-1 (v-qqq-vc-lag1) | entry -/+ 0.5% (it had none); its market-on-close exit stays |
 
 A share count under 1 means the stop is too far for $100: no entry, say so.
+
+## 6. Per-card books (Jose, Wed 16 Dec 2026 ~13:58 ET)
+Jose: "fix that the pot isn't shared ... One strategy cannot affect the other strategy because we're testing every
+single one." No card is blocked by another card's open position any more. Before sending a NEW entry, run
+`W mode --symbol <QQQ|TQQQ> --side 1|-1`:
+- `oto`: send the usual oto order (market entry + stop leg) and `W add` as before.
+- `book`: run the guard on the plain market ticket (no stop leg), then `W book --card <id> --symbol <sym> --side 1|-1
+  --qty <qty> --stop <S>`. The keeper moves every open line on that symbol to a local stop (it cancels their Alpaca
+  stop legs), sends the shares as market orders split at zero, and registers the card's own line (own shares, own
+  stop, own +$100 bank). Signal exits of a book line: `W closeline --card <id>`.
+The $100 risk, the $750 daily loss limit, the trend gate and the guard are unchanged. Local stops depend on the
+keeper running: `W ensure` at every check.

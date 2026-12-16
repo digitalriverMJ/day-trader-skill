@@ -212,6 +212,12 @@ def take_profit(s, px, dry=False):
         if dry:
             continue
         fill = None
+        if not x["sim"] and x.get("local"):
+            if now().strftime("%H:%M") >= "15:54":
+                continue
+            if book_close(x, "take profit: this line +$%.0f" % pnl) is None:
+                log(event="take profit REFUSED", symbol=sym, card=x["card"], answer="book close incomplete")
+            continue
         if not x["sim"]:
             if x.get("stop_order_id"):
                 http("DELETE", PAPER + "/orders/" + x["stop_order_id"])
@@ -233,6 +239,149 @@ def take_profit(s, px, dry=False):
                  closed=now().isoformat(timespec="seconds"))
 
 
+# PER-CARD BOOKS (Jose, Wed 16 Dec 2026 ~13:58 ET: "fix that the pot isn't shared ... One strategy cannot affect
+# the other strategy because we're testing every single one"). All main-account cards trade in one Alpaca account,
+# which keeps ONE net QQQ position and holds stop legs against it, so a card could not open against another card's
+# position (JB-1 buys were blocked 11:44-13:50 by the Card 46 short). Book mode: when a card opens against another
+# card's open line, or any line on the symbol is already in book mode, every open line on that symbol moves to a
+# LOCAL stop kept here (its Alpaca stop leg is cancelled), and the new card's shares go as plain market orders split
+# at zero (no single order crosses long/short). Each card keeps its own shares, stop, +$100 bank and result in
+# trail_state.json; Alpaca only sees the net. A local stop is checked every 5 s on the latest trade and closed at
+# market. If the account is found flat while the book still has open lines (the 15:54 flatten or a hand close), the
+# book lines are marked closed and nothing is sent. Same design as the shadow account (research/free_shadow_live.py).
+# Risk rules are unchanged: $100 risk per card, the $750 daily loss limit and the guard still apply to every entry.
+
+def net_qty(sym):
+    st, p = http("GET", PAPER + "/positions/" + sym)
+    if st == 404:
+        return 0
+    if st != 200 or not isinstance(p, dict):
+        raise RuntimeError("position read failed: HTTP %s %s" % (st, str(p)[:200]))
+    return int(round(float(p["qty"])))
+
+
+def wait_fill(oid, tries=30):
+    for _ in range(tries):
+        time.sleep(1)
+        st, o = http("GET", PAPER + "/orders/" + oid)
+        if isinstance(o, dict) and o.get("status") == "filled":
+            return float(o["filled_avg_price"]), int(round(float(o["filled_qty"])))
+        if isinstance(o, dict) and o.get("status") in ("canceled", "rejected", "expired"):
+            return None, int(round(float(o.get("filled_qty") or 0)))
+    return None, 0
+
+
+def send_delta(sym, signed, why):
+    """Plain market orders for `signed` shares of sym, split at zero. Returns (avg fill, shares filled, ids, errors)."""
+    net = net_qty(sym)
+    parts = [-net, signed + net] if (net != 0 and (net > 0) != (signed > 0) and abs(signed) > abs(net)) else [signed]
+    tot, val, ids, errs = 0, 0.0, [], []
+    for q in parts:
+        st, o = http("POST", PAPER + "/orders", {"symbol": sym, "qty": str(abs(q)), "side": "buy" if q > 0 else "sell",
+                                                 "type": "market", "time_in_force": "day"})
+        if st not in (200, 201) or not isinstance(o, dict) or not o.get("id"):
+            errs.append("Alpaca HTTP %s: %s" % (st, str(o)[:300]))
+            break
+        ids.append(o["id"])
+        f, n = wait_fill(o["id"])
+        if f is None:
+            errs.append("order %s not filled (filled %d)" % (o["id"], n))
+            break
+        tot += n
+        val += f * n
+    fill = round(val / tot, 6) if tot else None
+    log(event="book order", symbol=sym, shares=signed, net_before=net, parts=parts, fill=fill, filled=tot, orders=ids,
+        errors=errs, why=why)
+    return fill, tot, ids, errs
+
+
+def book_active(s, sym):
+    return any(x["status"] == "open" and x["symbol"] == sym and x.get("local") and not x["sim"] for x in s["lines"])
+
+
+def needs_book(s, sym, side):
+    """True when a new line on `side` must go through the book (another card is open the other way, or book mode)."""
+    return book_active(s, sym) or any(x["status"] == "open" and x["symbol"] == sym and x["side"] != side
+                                      and not x["sim"] for x in s["lines"])
+
+
+def to_local(s, sym):
+    """Move every open real line on sym to a local stop: cancel its Alpaca stop leg (a leg that already filled closes
+    the line instead)."""
+    for x in s["lines"]:
+        if x["status"] != "open" or x["symbol"] != sym or x["sim"] or x.get("local"):
+            continue
+        oid = x.get("stop_order_id")
+        if oid:
+            http("DELETE", PAPER + "/orders/" + oid)
+            for _ in range(10):
+                time.sleep(0.5)
+                st, o = http("GET", PAPER + "/orders/" + oid)
+                if isinstance(o, dict) and o.get("status") in ("canceled", "filled", "expired", "rejected"):
+                    break
+            if isinstance(o, dict) and o.get("status") == "filled":
+                x.update(status="closed", exit=float(o["filled_avg_price"]), why="stop",
+                         closed=now().isoformat(timespec="seconds"))
+                log(event="closed", card=x["card"], exit=x["exit"], why="stop (leg filled while moving to book)")
+                continue
+            if not (isinstance(o, dict) and o.get("status") in ("canceled", "expired")):
+                raise RuntimeError("could not cancel the stop leg %s of %s (status %s)"
+                                   % (oid, x["card"], o.get("status") if isinstance(o, dict) else o))
+        x.update(local=True, stop_order_id=None, alpaca_leg_cancelled=oid)
+        log(event="moved to book (local stop)", card=x["card"], stop=x["stop"], leg=oid)
+
+
+def book_open(card, sym, side, qty, stop):
+    """Open a card's line through the book: move lines on sym to local stops, send split market orders, register."""
+    with Locked() as s:
+        to_local(s, sym)
+        fill, n, ids, errs = send_delta(sym, side * qty, "book open " + card)
+        if not n:
+            return {"ok": False, "errors": errs}
+        m = {"arm": cents(fill + side * MAJOR["arm_usd"] / n, side, "target"),
+             "lock": cents(fill + side * MAJOR["lock_usd"] / n, side, "stop")}
+        for x in s["lines"]:
+            if x["card"] == card and x["status"] == "open":
+                x["status"] = "replaced"
+        line = {"card": card, "symbol": sym, "side": side, "qty": n, "entry": fill, "mode": "major",
+                "risk": round(abs(fill - stop) * n, 2), "arm": m["arm"], "lock": m["lock"],
+                "trail_pct": MAJOR["trail_pct"], "armed": False, "best": fill, "stop": stop, "target": None,
+                "stop_order_id": None, "parent_id": ids[0], "orders": ids, "local": True, "sim": False,
+                "status": "open", "opened": now().isoformat(timespec="seconds")}
+        s["lines"].append(line)
+        log(event="add", **line)
+    return {"ok": True, "fill": fill, "qty": n, "orders": ids, "errors": errs, "line": line}
+
+
+def book_close(x, why):
+    """Close one local line at market (split at zero). Returns the fill or None."""
+    fill, n, ids, errs = send_delta(x["symbol"], -x["side"] * x["qty"], "book close %s: %s" % (x["card"], why))
+    if n >= x["qty"]:
+        x.update(status="closed", exit=fill, why=why, closed=now().isoformat(timespec="seconds"))
+        log(event="closed", card=x["card"], exit=fill, why=why, orders=ids)
+        return fill
+    if n:
+        x["qty"] -= n
+    log(event="book close INCOMPLETE", card=x["card"], filled=n, left=x["qty"], errors=errs)
+    return None
+
+
+def book_reconcile(s, px_syms):
+    """If the account is flat while the book holds open local lines, they were closed elsewhere: mark them closed."""
+    for sym in px_syms:
+        loc = [x for x in s["lines"] if x["status"] == "open" and x["symbol"] == sym and x.get("local") and not x["sim"]]
+        if not loc:
+            continue
+        ledger = sum(x["side"] * x["qty"] for x in s["lines"] if x["status"] == "open" and x["symbol"] == sym
+                     and not x["sim"])
+        if ledger != 0 and net_qty(sym) == 0:
+            for x in s["lines"]:
+                if x["status"] == "open" and x["symbol"] == sym and not x["sim"]:
+                    x.update(status="closed", exit=0.0, why="closed elsewhere (account flat)",
+                             closed=now().isoformat(timespec="seconds"))
+                    log(event="closed", card=x["card"], why="closed elsewhere (account flat)")
+
+
 def flip_close(keep_side, why, dry=False):
     """Jose's trend-flip rule (14 Dec 2026): when the trend turns, close every open line on the
     other side (cancel its stop leg, one market order per symbol), so the desk can trade the new side."""
@@ -252,19 +401,12 @@ def flip_close(keep_side, why, dry=False):
                     http("DELETE", PAPER + "/orders/" + x["stop_order_id"])
             time.sleep(1)
             qty = sum(x["qty"] for x in xs)
-            st, o = http("POST", PAPER + "/orders", {"symbol": sym, "qty": str(qty), "side": "buy" if side < 0 else "sell",
-                                                     "type": "market", "time_in_force": "day"})
-            if st not in (200, 201) or not isinstance(o, dict):
-                log(event="trend flip close REFUSED", symbol=sym, http=st, answer=str(o)[:300])
-                out.append((sym, side, [x["card"] for x in xs], "REFUSED %s %s" % (st, str(o)[:200])))
+            fill, n, ids, errs = send_delta(sym, -side * qty, "trend flip close")
+            o = {"id": ids[0] if ids else None}
+            if n < qty:
+                log(event="trend flip close REFUSED", symbol=sym, filled=n, answer="; ".join(errs)[:300])
+                out.append((sym, side, [x["card"] for x in xs], "REFUSED %s" % "; ".join(errs)[:200]))
                 continue
-            fill = None
-            for _ in range(20):
-                time.sleep(1)
-                st2, o2 = http("GET", PAPER + "/orders/" + o["id"])
-                if isinstance(o2, dict) and o2.get("status") == "filled":
-                    fill = float(o2["filled_avg_price"])
-                    break
             for x in xs:
                 x.update(status="closed", exit=fill, why="trend flip: " + why, closed=now().isoformat(timespec="seconds"))
             log(event="trend flip close filled", symbol=sym, qty=qty, fill=fill, order=o.get("id"))
@@ -278,6 +420,8 @@ def one_pass(dry=False):
         if not open_:
             return 0
         px = prices({x["symbol"] for x in open_})
+        if not dry:
+            book_reconcile(s, {x["symbol"] for x in open_})
         take_profit(s, px, dry)
         open_ = [x for x in open_ if x["status"] == "open"]
         for x in open_:
@@ -291,6 +435,12 @@ def one_pass(dry=False):
                     continue
             if p is None:
                 continue
+            if x.get("local") and not x["sim"] and not dry:
+                if now().strftime("%H:%M") >= "15:54":
+                    continue  # the 15:54 flatten closes the account; the book only reconciles after it
+                if (side > 0 and p <= x["stop"]) or (side < 0 and p >= x["stop"]):
+                    book_close(x, "stop (local %.2f, last %.2f)" % (x["stop"], p))
+                    continue
             if x["sim"]:
                 if (side > 0 and p <= x["stop"]) or (side < 0 and p >= x["stop"]):
                     ex = round(min(p, x["stop"]) - 0.01, 2) if side > 0 else round(max(p, x["stop"]) + 0.01, 2)
@@ -316,6 +466,10 @@ def one_pass(dry=False):
             better = (new > x["stop"] + 0.004) if side > 0 else (new < x["stop"] - 0.004)
             room = (new <= p - 0.02) if side > 0 else (new >= p + 0.02)
             if not (better and room):
+                continue
+            if x.get("local") and not dry:
+                log(event="trail (local)", card=x["card"], old=x["stop"], new=new, price=p)
+                x["stop"] = new
                 continue
             if x["sim"] or dry:
                 log(event="trail" + (" dry" if dry else " sim"), card=x["card"], old=x["stop"], new=new, price=p)
@@ -389,6 +543,18 @@ def main():
     fl.add_argument("--side", required=True, type=int, help="the NEW trend side to keep: 1 up, -1 down")
     fl.add_argument("--why", default="watcher confirmed a new trend")
     fl.add_argument("--dry", action="store_true")
+    bk = sp.add_parser("book", help="open a card's line through the per-card book (local stop, split market orders)")
+    bk.add_argument("--card", required=True)
+    bk.add_argument("--symbol", required=True, choices=["QQQ", "TQQQ"])
+    bk.add_argument("--side", required=True, type=int)
+    bk.add_argument("--qty", required=True, type=int)
+    bk.add_argument("--stop", required=True, type=float)
+    md = sp.add_parser("mode", help="prints book or oto: how a new line on --side must be sent")
+    md.add_argument("--symbol", required=True, choices=["QQQ", "TQQQ"])
+    md.add_argument("--side", required=True, type=int)
+    cl = sp.add_parser("closeline", help="close a card's open book line at market (signal exit)")
+    cl.add_argument("--card", required=True)
+    cl.add_argument("--why", default="signal")
     sp.add_parser("ensure")
     sp.add_parser("status")
     sp.add_parser("run")
@@ -403,6 +569,31 @@ def main():
     if a.cmd == "flip":
         for r in flip_close(1 if a.side > 0 else -1, a.why, a.dry):
             print(json.dumps(r))
+        return
+    if a.cmd == "mode":
+        try:
+            s = json.load(open(STATE))
+        except (OSError, ValueError):
+            s = {"lines": []}
+        print("book" if needs_book(s, a.symbol, 1 if a.side > 0 else -1) else "oto")
+        return
+    if a.cmd == "book":
+        side = 1 if a.side > 0 else -1
+        if (side > 0 and a.stop >= 1e9) or a.qty < 1:
+            raise SystemExit("bad qty")
+        r = book_open(a.card, a.symbol, side, a.qty, a.stop)
+        print(json.dumps({k: r.get(k) for k in ("ok", "fill", "qty", "orders", "errors")}))
+        if not r["ok"]:
+            sys.exit(2)
+        return
+    if a.cmd == "closeline":
+        with Locked() as s:
+            xs = [x for x in s["lines"] if x["card"] == a.card and x["status"] == "open" and not x["sim"]]
+            for x in xs:
+                if x.get("local"):
+                    print(json.dumps({"card": x["card"], "exit": book_close(x, a.why)}))
+                else:
+                    print(json.dumps({"card": x["card"], "note": "not a book line: cancel its stop leg and close as before"}))
         return
     if a.cmd == "major":
         print(json.dumps(major_size(a.entry, a.stop, 1 if a.side > 0 else -1)))

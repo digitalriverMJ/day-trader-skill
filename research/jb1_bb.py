@@ -41,7 +41,7 @@ Stop:  middle band at the signal bar +/- 0.10, but never more than 0.25% from th
 Target: 2 x risk from the reference price.
 Size 74 shares. Bracket order (stop and target legs). Max 1 entry a day (v2; was 3), one open
 at a time, no new entries at or after 15:30, flat by 15:54 (desk flatten).
-No entry while the account holds QQQ the other way. $750 daily loss limit:
+Against another card's open line it trades through the keeper's per-card book (16 Dec 2026), not blocked. $750 daily loss limit:
 (loss so far today on the account) + (this trade's risk) must stay within $750.
 Every entry goes through desk.py guard yes / guard check before it is sent.
 """
@@ -189,6 +189,16 @@ def after_fill(oid, fill, side, qty, stop):
     return "keeper registered" if r.returncode == 0 else "keeper add failed: " + (r.stderr or r.stdout)[-200:]
 
 
+def book_mode(side):
+    """'book' or 'oto' from the keeper (trail_watch.py mode); None if it cannot be read."""
+    if not MAJOR:
+        return "oto"
+    r = subprocess.run(TW + ["mode", "--symbol", SYM, "--side", "1" if side == "buy" else "-1"],
+                       capture_output=True, text=True)
+    m = r.stdout.strip()
+    return m if m in ("book", "oto") else None
+
+
 def order_open(oid):
     if MAJOR:
         try:
@@ -251,7 +261,12 @@ def main():
                         say(f"signal {side} ignored: after 15:30 ({why})")
                     else:
                         q = qqq_qty()
-                        if (side == "sell" and q > 0) or (side == "buy" and q < 0):
+                        # Per-card books (Jose, 16 Dec 2026 ~13:58 ET: "fix that the pot isn't shared"): a card
+                        # opening against another card goes through the keeper's book instead of being blocked.
+                        mode = book_mode(side)
+                        if mode is None:
+                            say(f"signal {side} skipped: could not read the keeper's book mode ({why})")
+                        elif mode != "book" and ((side == "sell" and q > 0) or (side == "buy" and q < 0)):
                             say(f"signal {side} BLOCKED: account holds QQQ {q} the other way ({why})")
                         else:
                             ref = last_price()
@@ -268,6 +283,8 @@ def main():
                             else:
                                 loss, cash = day_loss()
                                 order, qn = build_order(side, risk, stop, tgt)
+                                if mode == "book":
+                                    order = {k: v for k, v in order.items() if k not in ("order_class", "stop_loss")}
                                 if loss + risk * qn > DAY_LIMIT:
                                     say(f"signal {side} BLOCK by daily loss limit: loss {loss:.2f} + risk {risk * qn:.2f} > 750")
                                 else:
@@ -275,6 +292,26 @@ def main():
                                     g2 = guard("check", order, last_price(), cash)
                                     if not g2.startswith("OK to send"):
                                         say(f"DO NOT SEND from guard: {g2} | {g1}")
+                                    elif mode == "book":
+                                        r = subprocess.run(TW + ["book", "--card", CARD, "--symbol", SYM, "--side",
+                                                                 "1" if side == "buy" else "-1", "--qty", str(qn),
+                                                                 "--stop", f"{stop:.2f}"], capture_output=True, text=True)
+                                        try:
+                                            br = json.loads(r.stdout.strip().splitlines()[-1])
+                                        except (ValueError, IndexError):
+                                            br = {"ok": False, "errors": [(r.stderr or r.stdout)[-300:]]}
+                                        subprocess.run(TW + ["ensure"], capture_output=True, text=True)
+                                        if not br.get("ok"):
+                                            say(f"REJECTED (book) by Alpaca: {br.get('errors')}")
+                                            log({"event": "rejected", "order": order, "message": str(br.get("errors")), "why": why})
+                                        else:
+                                            entries += 1
+                                            open_oid = br["orders"][0]
+                                            word = "SOLD SHORT" if side == "sell" else "BOUGHT"
+                                            say(f"{word} {br['qty']} QQQ through the book (own line, local stop kept by the keeper), fill {br['fill']} (ref {ref}), stop {stop:.2f}, bank at +$100, risk ${abs(br['fill'] - stop) * br['qty']:.0f}, orders {[i[:8] for i in br['orders']]} | {why}")
+                                            log({"event": "entry", "order_id": open_oid, "side": side, "ref": ref,
+                                                 "fill": br["fill"], "stop": round(stop, 2), "target": round(tgt, 2),
+                                                 "why": why, "bar": t, "book": True})
                                     else:
                                         o = http("POST", f"{PAPER}/orders", order)
                                         if not o.get("id"):

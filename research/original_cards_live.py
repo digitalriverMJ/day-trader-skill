@@ -1,19 +1,24 @@
-"""ORIGINAL CARDS v1: Card 2, O1 and Card 46 with their original settings, each trading on its own, on the third
-Alpaca paper account PA3I64VLC.
+"""ORIGINAL CARDS v2: the six original paper lines (Card 2, Control, Card 46, Card 46C, Mauricio v1, O1) with their
+original settings, each trading on its own, on the third Alpaca paper account PA3I64VLC. (v1 = Card 2, O1 and Card 46
+only; still loadable with --v1 for replays.)
 
 Jose, Wed 16 Dec 2026 ~17:00 ET: "go back to the original settings before we started making adjustments ... call it
 original cards ... it's only going to trade the original trading cards ... Each card has its own stop loss. It's not
 shared. And I want each card to be trading independently of each other." He chose PA3I64VLC (Alpaca "Paper
-Trading"). The main desk PA3Z6NPEH and Account 2 PA3U28DVH are never touched by this runner.
+Trading"). ~20:00 ET: "ok yes trade all originals that we green lighted for paper trades" (v2). The main desk
+PA3Z6NPEH and Account 2 PA3U28DVH are never touched by this runner.
 
-Pre-registered in research/cards/original-cards-v1.json and research/original_cards_prereg.md (status "paper test on
-Jose's word; not approved", evidence "None yet") before this code was written.
+Pre-registered in research/cards/original-cards-v2.json (v1: original-cards-v1.json) and
+research/original_cards_prereg.md (status "paper test on Jose's word; not approved", evidence "None yet") before the
+code was written.
 
 THE CARDS (params as at commit cf60ff8, read from the card file; the shared index_cards / variant_cards files are not
-edited): Card 2 (noise band + VWAP, check exits, 74 shares, plus a 1% safety stop from the fill and re-entry at a later
-check), O1 (band without VWAP, stop past the band capped at 0.3%, target 1.5 sigma, max_losses 4, 74 shares) and Card
-46 (narrow-range opening breakout, other-band stop, 1R trail, max_trades 1, 74 shares). No trend gate, G4, Major's
-keeper, $100 sizing, card flip, chop block or Watcher. Per-card daily loss limit $750 (own realised loss). Flat 15:59.
+edited), 74 shares each: Card 2 (noise band + VWAP, check exits, plus a 1% safety stop from the fill and re-entry at a
+later check), Control (Card 2 with checks at :15 / :45, same 1% safety stop), Card 46 (narrow-range opening breakout,
+other-band stop, 1R trail, max_trades 1), Card 46C (Card 46 with re-entries before 10:30, max_trades 99), Mauricio v1
+(Card 2 entries, 1% stop and 2% target from the fill; the target is a local exit, not a limit leg), O1 (band without
+VWAP, stop past the band capped at 0.3%, target 1.5 sigma, max_losses 4). No trend gate, G4, Major's keeper, $100
+sizing, card flip, chop block or Watcher. Per-card daily loss limit $750 (own realised loss). Flat 15:59.
 
 SIGNAL ENGINE: trader-desk/desk_index.py, imported. Every minute the book runs with final=False on the CLOSED bars of
 the day plus the forming minute (open = high = low = close = the latest trade, the price a market order gets now),
@@ -22,7 +27,9 @@ card holds = a market exit now. Between passes the stops sit at Alpaca (OTO leg)
 and Card 46's band touch are watched on the latest trade, and Card 46's 1R trail is moved from the closed bars.
 
 NETTING: research/free_shadow_live.py's Runner (imported): per-card ledger, OTO with the card's stop leg when every
-open card is on the same side, otherwise the legs move to the local keeper and plain market orders are split at zero.
+open card is on the same side (same-side cards stack on one Alpaca position, one stop leg per card, at most 6 x 74 =
+444 shares), otherwise the legs move to the local keeper and plain market orders are split at zero. A card's exit
+cancels only its own leg and sends only its own shares.
 
 SAFETY: every order action (new order, cancel, stop change) first reads GET /v2/account and is refused unless
 account_number == ORIGINAL_ACCOUNT_NUMBER == PA3I64VLC; never PA3Z6NPEH or PA3U28DVH. Paper URL only. Dry run is the
@@ -36,6 +43,7 @@ Usage (APCA_API_KEY_ID=placeholder APCA_API_SECRET_KEY=placeholder in front of e
   python3 research/original_cards_live.py run --sim-clock 2026-12-16     dry run of the clock loop on a past day
   python3 research/original_cards_live.py verify 2026-12-04 2026-12-07 ... replay + book compare + causality
   python3 research/original_cards_live.py status [--dry | --replay DATE | --sim DATE]
+  add --v1 after run / verify / causal / status to use the v1 card file (replays, sim clock and tests only)
 """
 import argparse
 import contextlib
@@ -57,13 +65,14 @@ fs, core, data, NY = fsl.fs, fsl.core, fsl.data, fsl.NY
 dix = fs.dix
 http, PAPER, DATA = fsl.http, fsl.PAPER, fsl.DATA
 
-CARD = "research/cards/original-cards-v1.json"
+CARD_V1 = "research/cards/original-cards-v1.json"
+CARD_V2 = "research/cards/original-cards-v2.json"
+KEYS_BY_CARD = {CARD_V1: ("oc2", "oo1", "oc46"), CARD_V2: ("oc2", "oc2c", "oc46", "oc46c", "omv1", "oo1")}
 LABEL = "paper test on Jose's word; not approved"
 ORIGINAL = "PA3I64VLC"
 FORBIDDEN = {"PA3Z6NPEH": "the MAIN desk account", "PA3U28DVH": "Account 2 (free shadow live)"}
 BASE = os.path.join(ROOT, "trader", "desk", "original_acct")
 SYM = "QQQ"
-KEYS = ("oc2", "oo1", "oc46")
 FIRST_MIN = 9 * 60 + 31
 LATE_MAX = 2                # minutes: a book entry seen this late is still taken at market
 DAY_LOSS = 750.0            # per card, its own realised loss today
@@ -88,8 +97,8 @@ def flat_min(day):
 
 # ---------------------------------------------------------------- the cards (from the pre-registered file)
 
-def load_cards():
-    doc = json.load(open(os.path.join(ROOT, CARD)))
+def load_cards(path):
+    doc = json.load(open(os.path.join(ROOT, path)))
     out = {}
     for c in doc["cards"]:
         base = {"id": c["id"], "name": c["name"], "book": "index", "family": c["family"], "status": "draft",
@@ -102,16 +111,54 @@ def load_cards():
             bad = dix.validate(card)
             if bad:
                 raise SystemExit("card %s: %s" % (c["key"], "; ".join(bad)))
-        out[c["key"]] = {"key": c["key"], "name": c["name"], "id": c["id"], "shares": int(c["shares"]),
-                         "safety": c.get("safety_stop_pct"), "book": live, "plain": base}
-    if tuple(out) != KEYS:
-        raise SystemExit("card file lists %s, expected %s" % (tuple(out), KEYS))
+        p = c["params"]
+        lv = c.get("levels_from_fill") or {}
+        if c.get("safety_stop_pct") is not None and lv:
+            raise SystemExit("card %s: safety_stop_pct and levels_from_fill together" % c["key"])
+        if lv and (p.get("exit") != "stop_target" or float(lv["stop_pct"]) != float(p["stop_pct"]) or
+                   float(lv["target_pct"]) != float(p["target_pct"])):
+            raise SystemExit("card %s: levels_from_fill must equal the stop_target params" % c["key"])
+        out[c["key"]] = {
+            "key": c["key"], "name": c["name"], "id": c["id"], "family": c["family"], "shares": int(c["shares"]),
+            "safety": c.get("safety_stop_pct"),
+            # the card's own stop / target in % from the FILL (Card 2, Control: 1% stop; Mauricio v1: 1% / 2%)
+            "fill_stop": c.get("safety_stop_pct") if c.get("safety_stop_pct") is not None else lv.get("stop_pct"),
+            "fill_target": lv.get("target_pct"),
+            "book_target": p.get("exit") == "band_stop_target",          # O1: the book's stop and target
+            "target_gap_open": p.get("exit") == "stop_target",           # Mauricio v1: a gap through the target
+            "max_trades": int(p.get("max_trades", 1)) if c["family"] == "narrow_range_orb" else None,
+            "book": live, "plain": base}
+    want = KEYS_BY_CARD.get(path)
+    if want is None or tuple(out) != want:
+        raise SystemExit("card file %s lists %s, expected %s" % (path, tuple(out), want))
     return out
 
 
-CARDS = load_cards()
-LINES = {k: (k, c["name"], [c["id"]], {"sym": SYM, "name": c["name"]}) for k, c in CARDS.items()}
-fsl.LINE_BY_KEY.update(LINES)          # this process only: lets the imported Runner methods name our cards
+CARD, CARDS, KEYS, C46, LINES = None, {}, (), (), {}
+
+
+def setup(path):
+    """Load a pre-registered card file (v2 by default; v1 for replays) into the module globals."""
+    global CARD, CARDS, KEYS, C46, LINES
+    CARD = path
+    CARDS = load_cards(path)
+    KEYS = tuple(CARDS)
+    C46 = tuple(k for k in KEYS if CARDS[k]["family"] == "narrow_range_orb")
+    LINES = {k: (k, c["name"], [c["id"]], {"sym": SYM, "name": c["name"]}) for k, c in CARDS.items()}
+    fsl.LINE_BY_KEY.update(LINES)      # this process only: lets the imported Runner methods name our cards
+    p0 = CARDS[C46[0]]["book"]["params"] if C46 else None
+    for k in C46[1:]:
+        q = CARDS[k]["book"]["params"]
+        if (q.get("stretch_days"), q.get("entry_until"), q.get("flat_at")) != (
+                p0.get("stretch_days"), p0.get("entry_until"), p0.get("flat_at")):
+            raise SystemExit("Card 46 family cards must share bands (stretch, entry_until, flat_at)")
+
+
+def vtag():
+    return "" if CARD == CARD_V2 else "-v1"
+
+
+setup(CARD_V2)
 
 
 def norm(x, is_open=False):
@@ -121,7 +168,7 @@ def norm(x, is_open=False):
 
 
 def run_book(bars, I, final, plain=False):
-    """The index book on `bars` for the three cards: {key: {"trades": [...], "info": {...}}} (open trade last)."""
+    """The index book on `bars` for every card: {key: {"trades": [...], "info": {...}}} (open trade last)."""
     out = {}
     for key, c in CARDS.items():
         card = c["plain"] if plain else c["book"]
@@ -308,8 +355,8 @@ class OCRunner(fsl.Runner):
         self.day = day
         self.feed = "iex"
         self.I = I
-        sub = {"live": None, "dry": "dry", "sim": os.path.join("sim", day.isoformat()),
-               "replay": os.path.join("replay", day.isoformat())}[mode]
+        sub = {"live": None, "dry": "dry" + vtag(), "sim": os.path.join("sim" + vtag(), day.isoformat()),
+               "replay": os.path.join("replay" + vtag(), day.isoformat())}[mode]
         self.dir = os.path.join(BASE, sub) if sub else BASE
         os.makedirs(self.dir, exist_ok=True)
         self.ledger_path = os.path.join(self.dir, "ledger.json")
@@ -335,7 +382,7 @@ class OCRunner(fsl.Runner):
             with open(os.path.join(self.dir, "ledger_history.jsonl"), "a") as f:
                 f.write(json.dumps(L) + "\n")
         return {"date": self.day.isoformat(), "mode": self.mode, "card": CARD, "label": LABEL, "account": None,
-                "started": None, "trades": [], "acted": [], "noted": [], "c46_done": None}
+                "started": None, "trades": [], "acted": [], "noted": [], "c46_skip": {}}
 
     def say(self, event, line, text):
         tag = {"live": "LIVE", "dry": "DRY-RUN", "sim": "SIM-CLOCK", "replay": "REPLAY"}[self.mode]
@@ -355,8 +402,22 @@ class OCRunner(fsl.Runner):
         return sum(t["usd"] for t in self.L["trades"]
                    if t["line"] == key and t["status"] == "closed" and t.get("usd") is not None)
 
-    def c46_done(self):
-        return bool(self.L.get("c46_done")) or any(t["line"] == "oc46" for t in self.L["trades"])
+    # ------------------------------------------------ Card 46 / 46C: one trade a day, or re-entries before 10:30
+    def c46_trades(self, key):
+        return [t for t in self.L["trades"] if t["line"] == key and not t["id"].endswith("p")]
+
+    def c46_done(self, key):
+        """No more entries today: the day was skipped (both bands in one minute) or max_trades reached."""
+        return bool(self.L.setdefault("c46_skip", {}).get(key)) or \
+            len(self.c46_trades(key)) >= CARDS[key]["max_trades"]
+
+    def c46_ok(self, key, minute):
+        """May this card enter on a touch in `minute`? Not done, flat, and the minute is after its last exit (the
+        book re-enters only from the minute after the exit minute)."""
+        if self.c46_done(key) or any(t["line"] == key for t in self.open_trades()):
+            return False
+        ex = [t.get("exit_t") or 0 for t in self.L["trades"] if t["line"] == key and t["status"] == "closed"]
+        return minute > max(ex or [0])
 
     def close_filled(self, t, px, why, oid):
         if why.startswith("stop") and t.get("armed"):
@@ -374,7 +435,7 @@ class OCRunner(fsl.Runner):
             t["stop"], t["armed"] = new, True
             t["moves"] = t.get("moves", 0) + 1
             return
-        if t["line"] == "oc46":
+        if t["line"] in C46:
             t["armed"] = True
         fsl.Runner.move_stop(self, t, new, price)
 
@@ -392,7 +453,8 @@ class OCRunner(fsl.Runner):
         return None
 
     def open_card(self, key, x, ref, why, last_close):
-        """Market entry of one card (74 shares) with its own stop: OTO leg at Alpaca, or local when netted."""
+        """Market entry of one card (74 shares) with its own stop: OTO leg at Alpaca, or local when netted. Several
+        cards on the same side stack on one Alpaca position; each keeps its own ledger line, leg, stop and target."""
         c, line = CARDS[key], LINES[key]
         side, qty = x["side"], CARDS[key]["shares"]
         if self.card_realised(key) <= -DAY_LOSS:
@@ -400,10 +462,16 @@ class OCRunner(fsl.Runner):
                            "entry for this card today (exits never blocked)" % (c["name"], self.card_realised(key),
                                                                               DAY_LOSS))
             return None
-        if c["safety"] is not None:
-            stop = ref * (1 - side * float(c["safety"]) / 100.0)
-        else:
+        if c["fill_stop"] is not None:              # Card 2, Control, Mauricio v1: % from the price (then the fill)
+            stop = ref * (1 - side * float(c["fill_stop"]) / 100.0)
+        else:                                       # O1: the book's stop; Card 46 / 46C: the other band
             stop = x["stop"]
+        if c["fill_target"] is not None:            # Mauricio v1: 2% target, the card's own local exit
+            target = ref * (1 + side * float(c["fill_target"]) / 100.0)
+        elif c["book_target"]:                      # O1: the book's 1.5-sigma target, local
+            target = x.get("target")
+        else:
+            target = None
         bad = self.sanity(side, qty, ref, stop, last_close)
         if bad:
             self.say("SANITY", line, "entry %s %s %d not sent: %s" % (SYM, SIDEW[side], qty, bad))
@@ -452,26 +520,32 @@ class OCRunner(fsl.Runner):
         t = {"id": "%s-%s-%d" % (key, hm_ts(self.ts()).replace(":", ""), len(self.L["trades"]) + 1), "line": key,
              "name": c["name"], "card": c["id"], "symbol": SYM, "side": side, "qty": got, "ref": ref,
              "entry": round(fill, 4), "entry_t": x["entry_t"], "book_entry": x["entry"], "stop": stop, "stop0": stop,
-             "target": x.get("target") if key == "oo1" else None, "stop_where": "alpaca" if leg else "local",
+             "target": target, "stop_where": "alpaca" if leg else "local",
              "stop_order_id": leg, "parent_id": oid, "armed": False,
-             "best": x["entry"], "r0": abs(x["entry"] - x["stop"]) if key == "oc46" else None,
+             "best": x["entry"], "r0": abs(x["entry"] - x["stop"]) if key in C46 else None,
              "status": "open", "opened": self.iso(), "opened_hm": hm_ts(self.ts()), "sim_key": "%d|%d" % (
                  x["entry_t"], side), "why_in": why, "exit": None, "why": None, "usd": None}
+        if c["fill_target"] is not None and abs(fill - ref) >= 0.005:    # Mauricio v1: 2% from the FILL
+            t["target"] = fill * (1 + side * float(c["fill_target"]) / 100.0)
         self.L["trades"].append(t)
         self.log_fill(line, SYM, word, got, fill, oid, "entry", why)
         self.say("ENTRY", line, "%s %s %d | fill %.2f (ref %.2f) | stop %.2f %s%s | %s | why: %s" % (
             SYM, word.upper(), got, fill, ref, stop, "at Alpaca (leg %s)" % leg[:8] if leg else "LOCAL keeper",
             (" | target %.2f (local)" % t["target"]) if t["target"] is not None else "", how, why))
-        if c["safety"] is not None and abs(fill - ref) >= 0.005:     # Card 2: 1% from the FILL
-            new = tw.cents(fill * (1 - side * float(c["safety"]) / 100.0), side, "stop")
+        if c["fill_stop"] is not None and abs(fill - ref) >= 0.005:  # Card 2, Control, Mauricio v1: from the FILL
+            new = tw.cents(fill * (1 - side * float(c["fill_stop"]) / 100.0), side, "stop")
             self.move_stop(t, new, fill)
         self.save()
         return t
 
     # ------------------------------------------------ the mirror (once a minute)
     def match(self, key, t, rows):
-        if key == "oc46":                              # one trade a day: the same side is the same trade
-            return next((x for x in rows if x["side"] == t["side"]), None)
+        if key in C46:
+            same = [x for x in rows if x["side"] == t["side"]]
+            if CARDS[key]["max_trades"] <= 1:          # one trade a day: the same side is the same trade
+                return same[0] if same else None
+            near = [x for x in same if abs(x["entry_t"] - t["entry_t"]) <= 120]   # 46C: the nearest touch
+            return min(near, key=lambda x: abs(x["entry_t"] - t["entry_t"])) if near else None
         return next((x for x in rows if x["entry_t"] == t["entry_t"] and x["side"] == t["side"]), None)
 
     def on_minute(self, Y, p, T):
@@ -492,11 +566,11 @@ class OCRunner(fsl.Runner):
                                    "revised or a live-only touch); its stop and the 15:59 flat still hold" % (
                                        t["opened_hm"], SIDEW[t["side"]].lower()))
                     continue
-                if key == "oc46" and x["entry"] != t["book_entry"]:
+                if key in C46 and x["entry"] != t["book_entry"]:
                     t["book_entry"], t["r0"] = x["entry"], abs(x["entry"] - x["stop"])
                 if x["exit_t"] is not None and x["exit_t"] <= T:
                     self.close(t, "book: %s at %s" % (x["why"], hm_ts(x["exit_t"])), p)
-                elif key == "oc46" and self.mode != "replay":
+                elif key in C46 and self.mode != "replay":
                     self.trail46(t, closed, p)
             for x in rows:
                 ak = "%s|%d|%d" % (key, x["entry_t"], x["side"])
@@ -504,11 +578,21 @@ class OCRunner(fsl.Runner):
                     continue
                 self.L["acted"].append(ak)
                 ehm = hm_ts(x["entry_t"])
-                if key == "oc46" and self.c46_done():
-                    if not any(t["line"] == "oc46" and t["side"] == x["side"] for t in self.L["trades"]):
-                        self.say("SKIP", line, "book entry %s at %s: Card 46 already traded or skipped today (one "
-                                 "trade a day)" % (SIDEW[x["side"]], ehm))
-                    continue
+                if key in C46:
+                    mine = [t for t in self.L["trades"] if t["line"] == key and t["side"] == x["side"] and
+                            abs(t["entry_t"] - x["entry_t"]) <= 120]
+                    if mine:                           # the price watch already took this touch
+                        continue
+                    if self.c46_done(key):
+                        self.say("SKIP", line, "book entry %s at %s: %s is done for today (%s)" % (
+                            SIDEW[x["side"]], ehm, CARDS[key]["name"], self.L["c46_skip"].get(key) or
+                            "%d trade(s), max %d" % (len(self.c46_trades(key)), CARDS[key]["max_trades"])))
+                        continue
+                    if not self.c46_ok(key, x["entry_t"]):
+                        if not any(t["line"] == key for t in self.open_trades()):
+                            self.say("SKIP", line, "book entry %s at %s: not after this card's last exit (its live "
+                                     "trade ended differently from the book)" % (SIDEW[x["side"]], ehm))
+                            continue
                 late = (T - x["entry_t"]) // 60
                 if late > LATE_MAX:
                     self.say("SKIP", line, "book entry %s at %s seen %d minutes late: not taken" % (
@@ -530,28 +614,32 @@ class OCRunner(fsl.Runner):
                 if any(t["line"] == key for t in self.open_trades()):
                     self.say("SKIP", line, "entry %s not sent: the card's earlier trade could not be closed" % ehm)
                     continue
-                if late and key != "oc2" and x["side"] * (p - x["stop"]) <= 0.02:
+                if late and CARDS[key]["fill_stop"] is None and x["side"] * (p - x["stop"]) <= 0.02:
                     self.say("SKIP", line, "late entry (%s, %d min): price %.2f already at or past the stop %.2f" % (
                         ehm, late, p, x["stop"]))
                     continue
-                if key == "oc46":
-                    self.L["c46_done"] = "traded"
                 why = self.entry_why(key, x) + (" (seen %d min late: market now)" % late if late else "")
-                self.open_card(key, x, p, why, last_close)
+                t = self.open_card(key, x, p, why, last_close)
+                if key in C46:
+                    self.c46_done(key)              # makes sure c46_skip exists
+                    self.c46_failed(key, t, x["entry_t"])
         self.save()
 
     def entry_why(self, key, x):
-        if key == "oc46":
+        if key in C46:
             b = self.c46 or {}
-            return "Card 46 band touch at %s (bands %.2f / %.2f, %s)" % (hm_ts(x["entry_t"]), b.get("dn", 0),
-                                                                        b.get("up", 0), b.get("why"))
+            return "%s band touch at %s (bands %.2f / %.2f, %s)" % (CARDS[key]["name"], hm_ts(x["entry_t"]),
+                                                                   b.get("dn", 0), b.get("up", 0), b.get("why"))
         return "%s check on the %s bar wants %s" % (CARDS[key]["name"], hm_ts(x["entry_t"] - 60), SIDEW[x["side"]])
 
-    # ------------------------------------------------ Card 46: bands, touch, 1R trail
+    # ------------------------------------------------ Card 46 / 46C: bands, touch, 1R trail
     def bands46(self, first):
+        if not C46:
+            return {"armed": False, "why": None}
         ok, why = dix.armed(self.I.daily_prev)
-        n = int(CARDS["oc46"]["book"]["params"].get("stretch_days", 10))
-        info = {"armed": False, "why": why, "until": core.ts_at(self.day, CARDS["oc46"]["book"]["params"]["entry_until"])}
+        p46 = CARDS[C46[0]]["book"]["params"]
+        n = int(p46.get("stretch_days", 10))
+        info = {"armed": False, "why": why, "until": core.ts_at(self.day, p46["entry_until"])}
         if ok:
             st = sum(min(r["h"] - r["o"], r["o"] - r["l"]) for r in self.I.daily_prev[-n:]) / n
             if st > 0:
@@ -559,24 +647,32 @@ class OCRunner(fsl.Runner):
         if first["t"] != core.ts_at(self.day, "09:30"):
             info["armed"] = False
             info["why"] = "no 09:30 bar"
-        self.say("NOTE", LINES["oc46"], ("ARMED (%s): bands %.2f / %.2f (open %.2f +/- stretch %.2f) until %s" % (
+        self.say("NOTE", LINES[C46[0]], ("ARMED (%s): bands %.2f / %.2f (open %.2f +/- stretch %.2f) until %s" % (
             ", ".join(info["why"]), info["dn"], info["up"], first["o"], info["stretch"], hm_ts(info["until"])))
                  if info["armed"] else "not armed today (%s)" % (info["why"] or "no NR4, NR7 or inside day"))
         return info
 
     def touch46(self, b=None, p=None, now_ts=None):
-        """A band touch: replay on a bar (fill at the band, or the open if it opened beyond), live on a price."""
+        """A band touch: replay on a bar (fill at the band, or the open if it opened beyond), live on a price. Each
+        Card 46 family card that may enter now (c46_ok) takes it as its own 74-share line."""
         B = self.c46
-        if not B or not B.get("armed") or self.c46_done():
+        if not B or not B.get("armed"):
             return
         t_ = b["t"] if b else now_ts
         if t_ >= B["until"] or mins(t_) >= self.flat_m:
             return
+        minute = t_ // 60 * 60
+        keys = [k for k in C46 if self.c46_ok(k, minute)]
+        if not keys:
+            return
         if b:
             hu, hd = b["h"] >= B["up"], b["l"] <= B["dn"]
             if hu and hd:
-                self.L["c46_done"] = "both bands in one minute"
-                self.say("SKIP", LINES["oc46"], "the %s minute touched both bands: no Card 46 trade today" % hm_ts(t_))
+                for k in keys:
+                    self.L["c46_skip"][k] = "both bands in the %s minute" % hm_ts(t_)
+                    self.say("SKIP", LINES[k], "the %s minute touched both bands: no more %s entries today" % (
+                        hm_ts(t_), CARDS[k]["name"]))
+                self.save()
                 return
         else:
             hu, hd = p >= B["up"], p <= B["dn"]
@@ -587,15 +683,22 @@ class OCRunner(fsl.Runner):
             ref = max(B["up"], b["o"]) if side > 0 else min(B["dn"], b["o"])
         else:
             ref = p
-        minute = t_ // 60 * 60
         x = {"side": side, "entry_t": minute, "entry": B["up"] if side > 0 else B["dn"],
              "stop": B["dn"] if side > 0 else B["up"], "target": None}
         if b:
             x["entry"] = ref
-        self.L["acted"].append("oc46|%d|%d" % (minute, side))
-        self.L["c46_done"] = "traded"
-        self.open_card("oc46", x, ref, "Card 46 band touch at %s (price %.2f, band %.2f, %s)" % (
-            hm_ts(minute), ref, B["up"] if side > 0 else B["dn"], ", ".join(B["why"])), None)
+        for k in keys:
+            self.L["acted"].append("%s|%d|%d" % (k, minute, side))
+            t = self.open_card(k, x, ref, "%s band touch at %s (price %.2f, band %.2f, %s)" % (
+                CARDS[k]["name"], hm_ts(minute), ref, B["up"] if side > 0 else B["dn"], ", ".join(B["why"])), None)
+            self.c46_failed(k, t, minute)
+
+    def c46_failed(self, key, t, minute):
+        """An entry that did not open (own day limit, sanity, Alpaca refusal) ends this card's entries today, as v1:
+        the price watch never re-sends it every few seconds."""
+        if t is None and key in C46:
+            self.L["c46_skip"][key] = "the %s entry did not open" % hm_ts(minute)
+            self.save()
 
     def trail46(self, t, closed, p):
         """Live and dry: the 1R trail from the closed bars since the entry bar (the book's walk())."""
@@ -654,6 +757,9 @@ class OCRunner(fsl.Runner):
             if at_open:
                 if t["entry_t"] < b["t"] and s * (b["o"] - t["stop"]) <= 0:
                     self.stop_out(t, b["o"], "stop (opened through it)")
+                elif t["entry_t"] < b["t"] and CARDS[t["line"]]["target_gap_open"] and t.get("target") is not None \
+                        and s * (b["o"] - t["target"]) >= 0:     # Mauricio v1, as desk_index.stop_target_trades
+                    self.close(t, "target (opened through it)", b["o"])
                 continue
             if (s > 0 and b["l"] <= t["stop"]) or (s < 0 and b["h"] >= t["stop"]):
                 self.stop_out(t, t["stop"], "stop")
@@ -662,7 +768,7 @@ class OCRunner(fsl.Runner):
             if tg is not None and ((s > 0 and b["h"] >= tg) or (s < 0 and b["l"] <= tg)):
                 self.close(t, "target", tg)
                 continue
-            if t["line"] == "oc46":
+            if t["line"] in C46:
                 t["best"] = max(t["best"], b["h"]) if s > 0 else min(t["best"], b["l"])
                 if s * (t["best"] - t["book_entry"]) >= t["r0"]:
                     new = t["best"] - s * t["r0"]
@@ -724,7 +830,8 @@ def run_replay(day, quiet=False):
 
 
 def compare(R, bars, I):
-    """The runner's closed trades vs the book's full-day trades (final=True), per card. Returns (lines, ok)."""
+    """The runner's closed trades vs the book's full-day trades (final=True), per card. Returns (lines, ok).
+    Expected difference: a card the book exits at the 16:00 close (Card 2, Control, Mauricio v1) is flat at 15:59."""
     full = run_book(bars, I, final=True)
     plain = run_book(bars, I, final=True, plain=True)
     L, ok = [], True
@@ -744,7 +851,7 @@ def compare(R, bars, I):
             if x and t and x["side"] == t["side"] and x["entry_t"] == t["entry_t"] and \
                     abs(x["entry"] - t["entry"]) < 5e-4 and x["exit_t"] == t["exit_t"] and abs(x["exit"] - t["exit"]) < 5e-4:
                 verdict = "MATCH"
-            elif x and t and key == "oc2" and x["why"] == "close" and x["exit_t"] == close_ts and \
+            elif x and t and x["why"] == "close" and x["exit_t"] == close_ts and \
                     x["side"] == t["side"] and x["entry_t"] == t["entry_t"] and abs(x["entry"] - t["entry"]) < 5e-4 \
                     and t["exit_t"] == core.ts_at(R.day, fsl.hm(R.flat_m)):
                 verdict = "MATCH (expected: book exits at the %s close, runner flat at %s)" % (
@@ -753,11 +860,12 @@ def compare(R, bars, I):
                 verdict = "MISMATCH"
                 ok = False
             L.append("    book   %s\n    runner %s\n    -> %s" % (bs, rs, verdict))
-        if key == "oc2":
-            p = plain["oc2"]["trades"]
+        if CARDS[key]["safety"] is not None:
+            p = plain[key]["trades"]
             same = [(x["side"], x["entry_t"], x["exit_t"]) for x in p] == [(x["side"], x["entry_t"], x["exit_t"])
                                                                          for x in book]
-            L.append("    plain Card 2 (no 1%% stop): %s" % ("same trades: the 1% stop did not bite" if same else
+            L.append("    plain %s (no 1%% stop): %s" % (CARDS[key]["name"], "same trades: the 1% stop did not bite"
+                                                           if same else
                                                             "; ".join("%s %s->%s (%s)" % (
                                                                 SIDEW[x["side"]], hm_ts(x["entry_t"]),
                                                                 hm_ts(x["exit_t"]), x["why"]) for x in p) +
@@ -887,6 +995,12 @@ def run_clock(mode, sim_day=None):
                     p = feed.price(int(clock.now().timestamp()))
                     if p:
                         R.on_minute(closed + [forming(T, p)], p, T)
+                    if mode == "live":           # stacked cards: the account's QQQ = the sum of the open card lines
+                        n_, ln_ = R.net(SYM), R.ledger_net(SYM)
+                        if n_ != ln_:
+                            R.note_once("net|%d|%d" % (n_, ln_), "NOTE", None, "PA3I64VLC holds QQQ %+d, the open "
+                                        "card lines add up to %+d (a stop leg that just filled shows until the keeper "
+                                        "reads it)" % (n_, ln_))
             except Exception as e:  # keep running: the stops at Alpaca and the local keeper still protect
                 R.say("ERROR", None, "minute %s: %r" % (hm_ts(T), e))
         now_ts = int(clock.now().timestamp())
@@ -922,7 +1036,7 @@ def status_print(L, p=None):
                                                      (" open $%+.2f" % o) if p else "")
         tr += r
         to += o
-        print("  %-8s %2d closed $%+9.2f | now %s%s" % (CARDS[key]["name"], len([t for t in ts if t["status"] ==
+        print("  %-12s %2d closed $%+9.2f | now %s%s" % (CARDS[key]["name"], len([t for t in ts if t["status"] ==
                                                                                  "closed"]), r, pos,
                                                           " | LIMIT reached" if r <= -DAY_LOSS else ""))
     print("  TOTAL realised $%+.2f, open $%+.2f, day $%+.2f (fill to fill, before costs)" % (tr, to, tr + to))
@@ -930,7 +1044,8 @@ def status_print(L, p=None):
 
 
 def status(which, rdate):
-    d = {"live": BASE, "dry": os.path.join(BASE, "dry")}.get(which) or os.path.join(BASE, which, rdate)
+    d = {"live": BASE, "dry": os.path.join(BASE, "dry" + vtag())}.get(which) or os.path.join(BASE, which + vtag(),
+                                                                                              rdate)
     try:
         L = json.load(open(os.path.join(d, "ledger.json")))
     except (OSError, ValueError):
@@ -952,7 +1067,7 @@ def verify(days):
     D = Data()
     D.daily(max(days))                     # one daily fetch (2 calls) covers every replay day
     rep = []
-    tdir = os.path.join(BASE, "tests")
+    tdir = os.path.join(BASE, "tests" if CARD == CARD_V1 else "tests-v2")
     os.makedirs(tdir, exist_ok=True)
     all_ok = True
     for day in days:
@@ -978,24 +1093,35 @@ def verify(days):
 
 def main():
     ap = argparse.ArgumentParser(description="ORIGINAL CARDS on paper account %s (%s)" % (ORIGINAL, LABEL))
+    vp = argparse.ArgumentParser(add_help=False)
+    vp.add_argument("--v1", action="store_true", help="use the v1 card file (Card 2, O1, Card 46): replays, the sim "
+                    "clock and tests only; live and dry runs always use v2")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check", help="read GET /v2/account and say whether orders would be allowed")
-    r = sub.add_parser("run", help="dry run by default; --live sends real paper orders to PA3I64VLC only")
+    r = sub.add_parser("run", parents=[vp], help="dry run by default; --live sends real paper orders to PA3I64VLC only")
     g = r.add_mutually_exclusive_group()
     g.add_argument("--live", action="store_true", help="REAL paper orders (needs ORIGINAL_ACCOUNT_NUMBER=PA3I64VLC)")
     g.add_argument("--dry-run", action="store_true", default=True, help="print the orders, send none (default)")
     g.add_argument("--replay", metavar="DATE", help="walk DATE minute by minute on cached bars; no orders")
     g.add_argument("--sim-clock", metavar="DATE", help="the clock loop on a simulated clock over DATE; no orders")
-    s = sub.add_parser("status", help="per card position and today's dollars (from the ledger)")
+    s = sub.add_parser("status", parents=[vp], help="per card position and today's dollars (from the ledger)")
     s.add_argument("--dry", action="store_true")
     s.add_argument("--replay", metavar="DATE")
     s.add_argument("--sim", metavar="DATE")
-    v = sub.add_parser("verify", help="replay + book compare + causality for each DATE")
+    v = sub.add_parser("verify", parents=[vp], help="replay + book compare + causality for each DATE")
     v.add_argument("dates", nargs="+")
-    c = sub.add_parser("causal", help="point-in-time book vs full-day book for each DATE")
+    c = sub.add_parser("causal", parents=[vp], help="point-in-time book vs full-day book for each DATE")
     c.add_argument("dates", nargs="+")
     a = ap.parse_args()
     os.makedirs(BASE, exist_ok=True)
+    if getattr(a, "v1", False):
+        if a.cmd == "run" and not (a.replay or a.sim_clock):
+            print("--v1 is for replays, the sim clock and tests only: live and dry runs use v2 (%s)" % CARD_V2)
+            return 2
+        if a.cmd == "status" and not (a.replay or a.sim):
+            print("--v1 is for replay / sim status only")
+            return 2
+        setup(CARD_V1)
     if a.cmd == "check":
         ok, seen, why = account_check()
         print(("OK: %s; orders would be allowed" % why) if ok else ("REFUSED: not the Original Cards account (%s)" % why))

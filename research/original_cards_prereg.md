@@ -98,3 +98,47 @@ Tests before the first v2 live run (results stay outside git):
 5. `check` prints REFUSED in the session that built it. `run --live` is never run there.
 
 A mismatch is reported with its cause; fixed in code before the first live run, or written down as not fixed.
+
+## v3: each card its own buying-power pot (from Thu 17 Dec 2026)
+
+Written Wed 16 Dec 2026 ~20:30 ET, committed and pushed BEFORE any v3 code change and before any v3 replay. Rules
+only, no results. Full card: `research/cards/original-cards-v3.json` (status "paper test on Jose's word; not
+approved", evidence "None yet"). It supersedes v2 from Thu 17 Dec 2026; v1 and v2 stay loadable for replays, the sim
+clock and tests only (`--v1`, `--v2`).
+
+Why: Jose, Wed 16 Dec 2026 ~20:15 ET: "I want each one to have its own power, i.e. its own limits, so it doesn't
+affect the others." Facts that day: PA3I64VLC has equity $100,000 and buying_power $200,000 (2x); the balance cannot
+be changed and 4x is not available. All six cards long at 74 shares (444 QQQ, about $280k) is more than that, so in
+v2 a later card could be refused by Alpaca because earlier cards had used the buying power.
+
+The rule (only change from v2):
+
+- At the first check of each day (before 09:30 ET) the runner reads the account's buying_power B from a live
+  GET /v2/account. Each card's own pot P = B / 6, fixed for the day. B and P are logged. A restart the same day
+  reuses the B and P saved in that day's ledger (B is not read again).
+- When a card enters, its shares = min(74, floor(P / price)), where price = the latest trade used for that entry. If
+  that is 0, the card takes no trade and the reason is logged.
+- A card's pot is used only by that card; no card may use another card's pot. Pots are not pooled, an unused pot
+  stays unused, and a pot does not grow or shrink with the day's P&L.
+- Card 46 / 46C: this runner enters them at market on the band touch (no stop orders), so the price is the latest
+  trade at the touch; in replays the band, or the open of a minute that opened beyond the band (the replay's fill).
+  Were they stop-order entries, the band price.
+- If buying_power cannot be read live (or is not above 0), P = 0 and no card trades that day (logged).
+- Replays, the sim clock, tests and a dry run off PA3I64VLC take B from `--buying-power` (default 200000,
+  PA3I64VLC's buying_power on 16 Dec 2026), logged as assumed.
+
+Everything else as v2: the six cards and their own stops (incl. the 1% safety stop of Card 2 and the Control),
+Mauricio v1 1% / 2% from the fill, O1 max_losses 4, Card 46 max_trades 1, Card 46C re-entries, own $750 day limit per
+card, flat 15:59, netting (free_shadow_live.Runner), account guard PA3I64VLC only. An entry Alpaca refuses is still no
+trade for that card and is printed (Alpaca's own buying power moves with the day's P&L). Status and reports: per-card
+shares and dollars as before, plus the pot.
+
+Tests before the first v3 live run (results stay outside git):
+
+1. Replay 4, 7, 8, 9, 10, 11, 14, 15, 16 Dec on cached SIP bars with B = 200000: every card's trade times, sides and
+   prices equal the index book (and the v2 replay); only share counts differ (about 52 at a price near 640).
+2. Pots: 2026-11-09 (all six cards long at once; offline research data, no data calls), B = 200000: the sum over the
+   open cards of shares x entry price never exceeds B at any moment; the largest sum is reported.
+3. Causality: point-in-time book = full-day book at every minute, all six cards, all those days.
+4. Dry-run clock smoke test on 10 Dec cached bars.
+5. `check` prints REFUSED in the session that built it. `run --live` is never run there.

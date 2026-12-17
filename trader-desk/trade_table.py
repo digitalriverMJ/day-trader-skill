@@ -44,6 +44,9 @@ Usage:
   python3 trade_table.py [--date YYYY-MM-DD] [--root DIR] [--no-save] [--slip 0.02]
   python3 trade_table.py --replay trader/desk/ema_acct/replay/2026-12-16-bp200000-h60 --no-save
   python3 trade_table.py --verify
+  python3 trade_table.py --import FILE   (rows another window built and sent: JSON lines; the desk keeps one
+                                         table for all windows; rows already in it are skipped, the chain is
+                                         recomputed here, nothing else is changed)
 Bars come from Alpaca (1-minute, IEX feed, the feed paper accounts trade on); in a cloud session whose proxy
 adds the keys, set ALPACA_KEYS_VIA_PROXY=1.
 """
@@ -436,8 +439,23 @@ def main():
     ap.add_argument("--slip", type=float, default=0.02, help="$/share per side for the stressed R (default 0.02)")
     ap.add_argument("--no-save", action="store_true")
     ap.add_argument("--verify", action="store_true")
+    ap.add_argument("--import", dest="imp", help="JSON-lines file of rows built by another window")
     a = ap.parse_args()
     if a.verify:
+        return verify()
+    if a.imp:
+        rows = []
+        with open(a.imp) as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith("{"):
+                    r = json.loads(line)
+                    r.pop("chain", None)
+                    if not r.get("trade_id") or not r.get("window"):
+                        raise SystemExit("refused: a row with no trade_id or window: %s" % line[:120])
+                    rows.append(r)
+        new, total = append(rows)
+        print("Imported %d new row(s) of %d read; table now %d rows" % (new, len(rows), total))
         return verify()
     if a.replay:
         trades, day = collect_replay(a.replay)

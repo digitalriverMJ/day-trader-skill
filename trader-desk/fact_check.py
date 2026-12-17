@@ -12,8 +12,8 @@ What it reports for each number in the draft:
   WRONG SIGN  the source has the same size with the opposite sign: a made-up number (FACT_CHECK.md rule 2)
   ROUNDED     the source has it at more decimals and the draft rounded it differently (a slip to fix)
   NOT FOUND   no source and no sum: fetch it, or replace it with "[] (not fetched)"
-Skipped as not facts: clock times (11:45, 11:45:30), dates (2026-12-17, 17 Dec), and whole numbers up to 31 with
-no $ or decimals (counts like "3 windows"). Use --strict to check those too.
+Skipped as not facts: clock times (11:45, 11:45:30), dates (2026-12-17, 17 Dec), bare years (2016 to 2021) and
+whole numbers up to 31 with no $ or decimals (counts like "3 windows"). Use --strict to check those too.
 
 Usage:
   python3 fact_check.py --draft draft.md --source alpaca_w1.json --source w2.txt [--strict]
@@ -47,8 +47,8 @@ def numbers(text, strict=False):
         v = float(whole.replace(",", "") + (frac or ""))
         if sign in ("-", "−"):
             v = -v
-        if not strict and not dollar and not frac and not pct and abs(v) <= 31:
-            continue
+        if not strict and not dollar and not frac and not pct and (abs(v) <= 31 or 1990 <= v <= 2100):
+            continue                     # small counts and bare years (2016-2021) are labels, not facts
         out.append((m.group(0).strip(), v, dec, bool(dollar)))
     return out
 

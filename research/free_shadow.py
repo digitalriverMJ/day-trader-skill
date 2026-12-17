@@ -23,15 +23,15 @@ BLOCKS OFF: Rule One (DAY, OPEN, F1, F2, F4), G4 on JB-1, declared choppy days, 
   shared take), the $750 daily loss limit (the time it WOULD first have refused a shadow entry is printed), loser
   limits, the Watcher, HALTs and missed checks.
 MECHANICS KEPT: $100 risk at each card's own stop (shares = floor(100 / |entry - stop|)); Major's keeper per line
-  (at +$200 lock +$100, then trail 0.5% behind the best price; take +$400); each card's own exits (Card 2 / control
+  (at +$200 lock +$100, then trail 0.5% behind the best price; take = the live TAKE_USD, +$100 now); each card's own exits (Card 2 / control
   exit or flip at their checks, v1 / O1 / MP O1 only at the stop, keeper or close, Card 46 re-entry on a band touch
   until 10:29 after any exit, JB-1 one position at a time and no entry from 15:30); flat at the open of the 15:54
   minute (Lag-1 at the 15:59 close); same day only.
 FILLS: a bar-close signal fills at the OPEN of the next 1-minute bar after the signal bar. A Card 46 touch fills at
   the band (or the minute's open if it opened beyond it), as a resting stop entry. A stop fills at the stop, or at the
-  bar's open if the bar opened through it. The take fills at +$400, or the open if gapped through. One minute
+  bar's open if the bar opened through it. The take fills at its price, or the open if gapped through. One minute
   reaching both the stop and the take counts as the stop.
-ENGINE: research/run_batch108.py sim_desk in mode P400 (the live keeper), run one line at a time, with the daily
+ENGINE: research/run_batch108.py sim_desk in mode P<live take> (card free-shadow-v2; v1 used P400), run one line at a time, with the daily
   limit removed and Card 46 re-entry after any exit (stop, trail or take), as the live line now does. Signals from
   research/run_batch107.py prep_day (the index engine's own functions in trader-desk/desk_index.py); JB-1 signals
   computed here on the raw IEX bars as research/jb1_bb.py reads them.
@@ -58,6 +58,7 @@ import datetime as dt
 import inspect
 import json
 import math
+import re
 import os
 import statistics as st
 import sys
@@ -76,7 +77,7 @@ import desk  # noqa: E402
 b107 = b108.b107
 core, dix, data = desk.core, desk.dix, desk.data
 NY = ZoneInfo("America/New_York")
-CARD = "research/cards/free-shadow-v1.json"
+CARD = "research/cards/free-shadow-v2.json"
 LABEL = "shadow, information only; not approved"
 START = "2026-12-16"
 OUT = os.path.join(ROOT, "trader", "desk", "free_shadow.jsonl")
@@ -86,7 +87,17 @@ PAPER_SIM = os.path.join(ROOT, "trader", "desk", "paper_sim.json")
 JB1_LOG = os.path.join(ROOT, "trader", "desk", "jb1.jsonl")
 VC_LOG = os.path.join(ROOT, "trader", "desk", "vc_shadow.jsonl")
 HIST_CAL_DAYS = 70
-MODE = "P400"
+def live_take():
+    """The live keeper take per line, read (not imported) from trader-desk/trail_watch.py TAKE_USD."""
+    src = open(os.path.join(ROOT, "trader-desk", "trail_watch.py")).read()
+    m = re.search(r"^TAKE_USD\s*=\s*([0-9.]+)", src, re.M)
+    if not m:
+        raise SystemExit("free_shadow: TAKE_USD not found in trader-desk/trail_watch.py")
+    return float(m.group(1))
+
+
+TAKE = live_take()
+MODE = "P%d" % TAKE
 COST = b108.COST
 DAY_LIMIT, RISK = 750.0, 100.0
 TOOK_WINDOW = (-90, 360)            # seconds around the shadow entry minute
@@ -148,6 +159,7 @@ def _engine():
     src = src.replace("def sim_desk(", "def sim_free(")
     ns = dict(vars(b108))
     ns["DAY_LIMIT"] = float("inf")          # no daily loss limit: the would-be time is worked out after the run
+    ns["MODES"] = dict(ns["MODES"], **{MODE: {"shared": False, "take": TAKE, "half": False}})
     exec(compile(src, "<sim_free>", "exec"), ns)
     return ns["sim_free"]
 
@@ -555,7 +567,7 @@ def print_result(r, mode):
     print("FREE SHADOW DESK %s %s (%s). Card %s." % (mode.upper(), r["date"], LABEL, CARD))
     print("No orders, no account calls. Blocks OFF: Rule One (DAY/OPEN/F1/F2/F4), G4, choppy-day block, MP pivot "
           "filter, account-other-way, $750 limit, loser limit, Watcher.")
-    print("Kept: $100 risk at each card's stop, keeper (+$200 lock +$100, trail 0.5%, take +$400 per line), each "
+    print("Kept: $100 risk at each card's stop, keeper (+$200 lock +$100, trail 0.5%%, take +$%d per line), each " % TAKE +
           "card's exits, flat 15:54. Fills: next bar open (Card 46: at the band).")
     print("Data: QQQ 1-min %s %d bars %s..%s (%d minutes filled flat), TQQQ %d bars; history %d SIP sessions; prev "
           "close %.2f.%s" % (r["feed"].upper(), r["bars"], r["first_bar"], r["last_bar"], r["filled"], r["n_tq"],
@@ -635,7 +647,8 @@ def save(r):
                                          for k in ("TOOK", "BLOCKED", "LIVE BUSY", "NOT SEEN")}},
                      "real": {"trades": len(res["real"]), "usd": res["real_usd"]},
                      "trades": [{k: v for k, v in t.items() if k not in ("E", "e", "exit_ts")} for t in res["trades"]],
-                     "real_trades": res["real"], "limit_hit": r["limit_hit"], "written": r["written"]})
+                     "real_trades": res["real"], "limit_hit": r["limit_hit"], "written": r["written"],
+                     "shadow_card": CARD, "take": TAKE})
     keep.sort(key=lambda j: (j.get("date", ""), [l[0] for l in LINES].index(j["line"]) if j.get("line") in
                              [l[0] for l in LINES] else 99))
     tmp = OUT + ".tmp"

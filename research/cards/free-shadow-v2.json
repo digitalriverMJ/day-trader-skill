@@ -1,0 +1,59 @@
+{
+  "id": "free-shadow-v2",
+  "name": "Free shadow desk v2: the same card signals as the live paper desk, every block switched off",
+  "status": "shadow, information only; not approved",
+  "kind": "pre-registered daily shadow replay; places no orders; touches no account; never an approved card",
+  "source": "Jose, Wed 16 Dec 2026 ~10:09 ET: \"I want you to do all the same trades. I want you to put them into a shadow trade ... with no trade watcher. Remove the trade watcher, remove any blocks, and trade freely ... on the shadow tests, you've got no trading, no trending rules. I want to test you following the trends and you not following the trends.\"",
+  "clarification": "Jose, Wed 16 Dec 2026 ~10:17 ET: \"On the shadow trades, remember, there's no trend watcher, there's no blocks. You're trading how you was trading before, okay? Before we set up the trending stuff.\" So every line uses its card's own entry and exit signal as it was before the trend layer (TREND_GATE.md and the F1/F2/F4 card filters from 14 Dec, G4 from 16 Dec, the choppy-day block, the MP pivot side filter, the shared-account block); Major's trade management and the 15:54 flat are kept.",
+  "versions_used": {
+    "JB-1": "The raw signal of research/jb1_bb.py, which has been the same since v1 (10 Dec): Bollinger 20/2 close beyond the band with the middle sloping the same way, stop middle +/- 0.10 capped at 0.25%, no entry from 15:30. v4 (15 Dec ~11:05) added an F2 check inside the script; v5 removed it again and moved F2 into the desk gate; v7 added G4 in the desk gate. None of those is used here. No daily cap (v6, Jose 15 Dec: \"cancel the 3 trades a day\"); a cap is not a trend rule.",
+    "Card 46/46C": "Card 46 and 46C as the index cards define them (Crabel narrow range, bands open +/- stretch, stop at the other band), with re-entries before 10:30 (max_trades 99, Jose 15 Dec: \"every card carries on trading\"). The gate-era rule that a gated band is ignored for the morning does not apply (no gate).",
+    "Card 2, Control": "i2-noise-band-qqq / i2c-noise-band-qqq-control as approved 3 Dec 2026 (noise band and the same side of VWAP: the VWAP condition is part of Card 2's own published rule, Zarattini, Aziz and Barbon, not a trend layer). Stops 0.40% / 0.75% from MAJOR_RULE.md.",
+    "Mauricio v1, O1": "variant_cards/v-qqq-mauricio-v1.json and v-qqq-o1.json signals as the index engine computes them (O1 vwap false, no loser limit since 15 Dec).",
+    "MP lines (QQQ, TQQQ)": "Card 2's checks and O1's entries WITHOUT Major's weekly / monthly pivot side filter (the filter is removed as part of the trend layer, as instructed), stops 2.70 (QQQ) and 0.33 (TQQQ) from MAJOR_RULE.md.",
+    "Lag-1": "The vc_shadow lag-1 side for the day, unchanged (it has no trend filter of its own)."
+  },
+  "question": "Over the same days, does the desk make more or less with its trend rules and other blocks (REAL, the live paper fills) than the same card signals with every block removed (SHADOW)?",
+  "tool": "research/free_shadow.py now | eod [--date YYYY-MM-DD] | status",
+  "start_date": "2026-12-16 (2026-12-15 is replayed as a check and shown in status as a day before the start)",
+  "lines": {
+    "JB-1 v7 (v-qqq-jb1-bb)": "QQQ 1-minute Bollinger(20, 2, population std) on the bars as the live script reads them (Alpaca IEX, no gap filling): a bar closing below the lower band with the middle band falling = short, above the upper band with the middle rising = long. Stop middle band +/- 0.10, capped at 0.25% of the entry. No new entry from the 15:30 bar on. One JB-1 position at a time. The first bar the live script sees (the 21st) is not a signal, as live.",
+    "Card 46/46C (card46)": "Armed after an NR4, NR7 or inside day (official daily bars). Bands = 09:30 open +/- stretch (mean of min(h - o, o - l) over the last 10 sessions). The first band touch before 10:30 enters (upper long, lower short); a minute touching both bands ends the morning. Stop at the other band, shares floor(100 / (2 x stretch)) as live. After any exit before 10:30 the next band touch enters again (live since 15 Dec: Card 46 and 46C are one paper line with re-entries).",
+    "Card 2 (v-qqq-card2-tp250)": "Signal of i2-noise-band-qqq at the 10:00 ... 15:30 checks (close beyond the noise band and the same side of VWAP). Flat or the other side wanted = exit at the next minute's open, a flip enters the other side at once. Stop entry -/+ 0.40%.",
+    "Control (v-qqq-control-tp250)": "The same rule checked at 10:15 ... 15:45 (i2c-noise-band-qqq-control). Stop 0.75%.",
+    "Mauricio v1 (v-qqq-mauricio-v1)": "Enters when the index engine's v1 enters at a check; exits only at the stop (1%), the keeper or 15:54.",
+    "O1 (v-qqq-o1)": "Enters when the index engine's O1 enters at a check; stop past the band (cap 0.3%) as the index engine prints it; exits only at the stop, the keeper or 15:54.",
+    "Card 2 MP QQQ (v-qqq-card2-mp)": "Card 2's signal WITHOUT Major's pivot side filter. Stop entry -/+ 2.70.",
+    "O1 MP QQQ (v-qqq-o1-mp)": "O1's entries WITHOUT Major's pivot side filter. Stop entry -/+ 2.70.",
+    "Card 2 MP TQQQ (v-tqqq-card2-mp)": "The Card 2 MP QQQ signal (no pivot filter) filled on TQQQ the same minute. Stop -/+ 0.33.",
+    "O1 MP TQQQ (v-tqqq-o1-mp)": "The O1 MP QQQ entries (no pivot filter) filled on TQQQ. Stop -/+ 0.33.",
+    "Lag-1 (v-qqq-vc-lag1)": "The day's side from trader/desk/vc_shadow.jsonl (the 08:41 signal job); entry at the 15:30 open, stop 0.5%, exit at the 15:59 close. No signal = no trade."
+  },
+  "blocks_off": [
+    "Rule One trend gate: DAY read, OPEN read (before 10:30), F1, F2 (on every line) and F4 (trader-desk/desk.py trend_gate, card_filter)",
+    "G4 day-direction gate on JB-1",
+    "declared choppy days (CHOP_DAYS): JB-1 off on those days",
+    "Major's pivot side filter on the MP lines (Card 2 MP, O1 MP, QQQ and TQQQ)",
+    "the account holds QQQ the other way (JB-1): each shadow line is independent, as if it had its own account (no netting, no shared take)",
+    "the $750 daily loss limit (the time it WOULD first have refused a shadow entry, desk-wide, is printed)",
+    "the loser limit (already off live since 15 Dec)",
+    "the Watcher (no input of any kind)",
+    "a HALT, a missed check, a delayed order: the shadow takes every signal on time"
+  ],
+  "mechanics_kept": [
+    "$100 risk at each card's own stop: shares = floor(100 / |entry - stop|), stop rounded to the cent toward the entry; under 1 share = no entry",
+    "Major's keeper per line (trader-desk/MAJOR_RULE.md): at +$200 open profit lock +$100, then trail 0.5% behind the best price, only in the trade's favour, from the next minute; take per line = the live TAKE_USD (+$100 now)",
+    "each card's own exit rules (Card 2 and control exit or flip on their check, v1 / O1 / MP O1 only at the stop, keeper or close, Card 46 re-entry on a band touch until 10:29, JB-1 one position at a time)",
+    "flat at the open of the 15:54 minute (Lag-1 at the 15:59 close); same day only; early-close days are not replayed"
+  ],
+  "fills": "Bar-close signals (Card 2, control, v1, O1, MP lines, JB-1, Lag-1) fill at the OPEN of the next 1-minute bar after the signal bar. Card 46 touches fill at the band (or that minute's open if it opened beyond the band), as a resting stop entry. A stop fills at the stop price, or at the bar's open if the bar opened through it (gap). The take fills at its price, or the open if gapped through. One minute reaching both the stop and the take counts as the stop. Engine: research/run_batch108.py sim_desk, mode P<live take> (the keeper as live), run one line at a time, with no daily limit and Card 46 re-entry after any exit; dollars are shown before costs (shadow after a 1 cent a share a side cost is stored too).",
+  "data": "QQQ and TQQQ 1-minute regular-session bars of the day from Alpaca's data API, IEX by default (the feed the live JB-1 and trend gate read; minutes missing from IEX are filled flat at the last close to keep the check clock), SIP with --feed sip for a past day. History for the noise band sigma: about 45 earlier sessions of SIP 1-minute bars. Previous close, dividends, Card 46 arming and pivots: Alpaca daily bars. Market-data GETs only.",
+  "tags": "Each shadow trade is tagged: TOOK (a live paper trade of that line, same side, opened from 90 s before to 6 min after the shadow entry minute), BLOCKED (and by which rule: the live trend_gate as it is in trader-desk/desk.py now, run read-only at that minute; the MP pivot filter; JB-1's account-holds-the-other-way check; the $750 limit; a known HALT), LIVE BUSY (the live line already held a trade then) or NOT SEEN (no live entry and none of those rules blocks it). Live trades with no shadow match are listed as REAL ONLY.",
+  "real": "REAL per line = the live paper fills of the day: trader/desk/trail_log.jsonl and trader/desk/trail_state.json (the keeper's state, what trail_watch.py status prints), with trader/desk/paper_sim.json and trader/desk/jb1.jsonl as cross-checks. Real $ = side x (exit - entry) x shares, before costs; an open real position is marked at the last bar's close in now mode.",
+  "recorded": "eod appends one JSON row per line per day to trader/desk/free_shadow.jsonl (outside git; a re-run replaces that day's rows): shadow trades with their tags, real trades, shadow $ and real $, the desk-wide time the $750 limit would have been hit.",
+  "judged": "No pass rule and no verdict: this is information for Jose and Major. status prints the running SHADOW (no rules) vs REAL (rules) dollars per line since the first day. A few days are a tiny sample and say nothing about the rules on their own; the 2016-2026 backtests (batches 95 to 141) remain the evidence for each rule.",
+  "decision": "This card changes nothing live. No rule, gate, card or schedule changes because of it without Jose's or Major's own written words.",
+  "label": "shadow, information only; not approved",
+  "supersedes": "free-shadow-v1",
+  "change_from_v1": "The keeper take follows the live take, read from TAKE_USD in trader-desk/trail_watch.py at run time (+$100 per line since Jose's change on 16 Dec 2026 about 11:42 ET; v1 kept +$400). Engine mode P<take>. Nothing else changed. Asked by Jose 17 Dec 2026 about 15:00 ET: 'fix both' (the shadow should use the take that is live)."
+}

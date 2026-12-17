@@ -43,7 +43,9 @@ SHORT_N, LONG_N, MIN_N = 20, 100, 5
 K_SD = 0.25
 # live card names that differ from the backtest's card ids
 ALIASES = {"card2": "i2-noise-band-qqq", "control": "i2c-noise-band-qqq-control", "v1": "v-qqq-mauricio-v1",
-           "o1": "v-qqq-o1", "jb-1": "v-qqq-jb1-bb", "jb1": "v-qqq-jb1-bb"}
+           "o1": "v-qqq-o1", "jb-1": "v-qqq-jb1-bb", "jb1": "v-qqq-jb1-bb",
+           "card46": "i46c-narrow-range-orb-qqq-reentry", "46c": "i46c-narrow-range-orb-qqq-reentry",
+           "i46-narrow-range-orb-qqq": "i46c-narrow-range-orb-qqq-reentry"}
 
 
 def load_table(window=None, card=None):

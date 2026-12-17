@@ -143,3 +143,12 @@ stop, own ledger line, $750 day limit per card, flat at 15:54, no overnight, IEX
 Reason, in the trader's own words after seeing batch 148: "run them on paper with own exit". v2 is the live default;
 v1 stays selectable with --v1 for replays only. Card file: research/cards/ema-cards-v2.json. Status: forward paper
 test on the trader's word; not approved.
+
+## v3 (pre-registered Thu 17 Dec 2026 about 09:37 ET, before any v3 code)
+
+One change from v2: the account. Jose's Alpaca account list labels PA3WILC1Z as "6" and PA38KEE0K as "5", and Jose
+said (17 Dec, 09:36 ET): "PA38KEE0K is window 5, PA3WILC1Z is 6, connect 6". So v3 trades only on PA3WILC1Z
+(window 6) and always refuses PA38KEE0K (window 5), with the same refusals as before for PA3Z6NPEH, PA3I64VLC,
+PA3U28DVH, PA31UCWGG and any number not starting "PA". Card file research/cards/ema-cards-v3.json. Every card rule,
+pot, size, exit (own exit only, as v2), day limit and flat time is unchanged from v2. The start is late today (after
+09:30); the runner's own late-start handling applies and is noted in its log.

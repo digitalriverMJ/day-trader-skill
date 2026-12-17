@@ -1,0 +1,196 @@
+{
+  "id": "original-cards-v4",
+  "name": "ORIGINAL CARDS v4: v3 (six original paper lines, own pots, own stops) plus window 1's take-profit per line",
+  "status": "paper test on Jose's word; not approved",
+  "evidence": "None yet",
+  "supersedes": "original-cards-v3 (research/cards/original-cards-v3.json), from Thu 17 Dec 2026 when the PA3I64VLC runner is restarted with v4 (Jose types the restart in that window). v1, v2 and v3 stay loadable for replays, the sim clock and tests (--v1 / --v2 / --v3).",
+  "kind": "pre-registered live runner for the Alpaca PAPER account PA3I64VLC; dry run by default; refuses every other account; never an approved card",
+  "source": "Jose, Wed 16 Dec 2026 ~17:00 ET: \"go back to the original settings before we started making adjustments ... call it original cards ... it's only going to trade the original trading cards ... Each card has its own stop loss. It's not shared. And I want each card to be trading independently of each other.\" Then Wed 16 Dec 2026 ~20:00 ET: \"ok yes trade all originals that we green lighted for paper trades\" = the six original paper lines as they stood at commit cf60ff8 (11 Dec 2026; HANDOVER section 3). NOT included: MIX-A (Jose removed it 14 Dec) and the MP lines (later variants under Major's rule). Then Wed 16 Dec 2026 ~20:15 ET (v3): \"I want each one to have its own power, i.e. its own limits, so it doesn't affect the others.\" Facts that day: PA3I64VLC has equity $100,000 and buying_power $200,000 (2x); the balance cannot be changed and 4x is not available; all six cards long at 74 shares (444 QQQ, about $280k) is more than that. Then Thu 17 Dec 2026 ~14:50 ET (v4): \"Make the same rules as for coming out of a position and selling. I want the same as the QQQ Trend Watcher window. Take profits. So adjust this card so that it takes profits same as the QQQ Trend Watcher window.\"",
+  "accounts": {
+    "PA3I64VLC": "this runner only (Original Cards).",
+    "PA3Z6NPEH": "the main desk: never touched by this runner.",
+    "PA3U28DVH": "Account 2 (free shadow live): never touched by this runner."
+  },
+  "tool": "research/original_cards_live.py check | run [--live] | run --replay DATE | run --sim-clock DATE | status [--dry | --replay DATE] | verify DATE ... | causal DATE ... ; add --v1 or --v2 to replay, verify or sim-clock with the v1 or v2 card file; --buying-power N sets B for dry runs off PA3I64VLC, replays, the sim clock and tests (default 200000)",
+  "original_settings_from": "the card files as they stood at commit cf60ff8 (11 Dec 2026): trader-desk/index_cards/i2-noise-band-qqq.json, i2c-noise-band-qqq-control.json, i46-narrow-range-orb-qqq.json, i46c-narrow-range-orb-qqq-reentry.json, trader-desk/variant_cards/v-qqq-mauricio-v1.json, v-qqq-o1.json. Those shared files are NOT edited; the runner reads the params below and overrides the live ones.",
+  "pot": {
+    "cards": 6,
+    "max_shares": 74,
+    "rule": "At the first check of each day (before 09:30 ET) the runner reads the account's buying_power B from a live GET /v2/account. Each card's own pot P = B / 6, fixed for the whole day (a restart the same day reuses the B and P saved in that day's ledger; B is not read again). B and P are logged. When a card enters, its shares = min(74, floor(P / price)), where price = the latest trade used for that entry. If that is 0, the card takes no trade and the reason is logged. A card's pot is used only by that card; no card may use another card's pot (pots are not pooled, an unused pot stays unused, and a pot does not grow or shrink with the day's P&L).",
+    "price_used": "Card 2, Control, Mauricio v1 and O1: the latest trade the market entry is sent at (replays: the minute's open, the price the replay fills at). Card 46 and 46C: this runner enters them at market on the band touch (no stop orders), so the price is the latest trade at the touch (replays: the band, or the open of a minute that opened beyond the band, the price the replay fills at); were they stop-order entries, the band price.",
+    "not_read": "If buying_power cannot be read live (or is not above 0), P = 0 and no card trades that day; logged.",
+    "dry_and_replays": "Replays, the sim clock, tests and a dry run off PA3I64VLC take B from --buying-power (default 200000, PA3I64VLC's buying_power on 16 Dec 2026), logged as assumed. A dry run on PA3I64VLC reads the real B.",
+    "example": "B = 200000: P = 33,333.33; at a price of 640 a card takes floor(33333.33 / 640) = 52 shares."
+  },
+  "cards": [
+    {
+      "key": "oc2",
+      "id": "i2-noise-band-qqq",
+      "name": "Card 2",
+      "book": "index",
+      "family": "noise_band",
+      "status": "draft",
+      "symbol": "QQQ",
+      "params": {
+        "check_every_min": 30,
+        "check_offset_min": 0,
+        "sigma_days": 14,
+        "sigma_min_days": 10,
+        "sizing": "1x"
+      },
+      "shares": 74,
+      "safety_stop_pct": 1.0,
+      "rules": "14-day noise band (Zarattini, Aziz and Barbon) AND the same side of VWAP, checked on the bars closing at 10:00, 10:30, ... 15:30; enter at the next minute's open; exit at a later check whose signal no longer holds (flat or the other side; the other side flips), or at the end of the day. Safety stop (as v1, on Jose's word \"each card has its own stop loss\"): 1% from the fill, a stop leg at Alpaca (or the local keeper when the account holds another card the other way). No take-profit. After a safety stop a later check that wants long or short may enter again (desk_index.checks_bracket_trades: bracket_stop_pct 1.0, no target).",
+      "shares_rule": "min(74, floor(P / price at entry)); P = this card's own pot (B / 6)"
+    },
+    {
+      "key": "oc2c",
+      "id": "i2c-noise-band-qqq-control",
+      "name": "Control",
+      "book": "index",
+      "family": "noise_band",
+      "status": "draft",
+      "symbol": "QQQ",
+      "params": {
+        "check_every_min": 30,
+        "check_offset_min": 15,
+        "sigma_days": 14,
+        "sigma_min_days": 10,
+        "sizing": "1x"
+      },
+      "shares": 74,
+      "safety_stop_pct": 1.0,
+      "rules": "Card 2's rule with the checks on the bars closing at 10:15, 10:45, ... 15:45 (check_offset_min 15); enter at the next minute's open; exit at a later check whose signal no longer holds, or at the end of the day. It had no stop originally; like Card 2 it gets a 1% safety stop from the fill (Jose: each card has its own stop), with re-entry at a later check after the stop. No take-profit.",
+      "shares_rule": "min(74, floor(P / price at entry)); P = this card's own pot (B / 6)"
+    },
+    {
+      "key": "oc46",
+      "id": "i46-narrow-range-orb-qqq",
+      "name": "Card 46",
+      "book": "index",
+      "family": "narrow_range_orb",
+      "status": "draft",
+      "symbol": "QQQ",
+      "params": {
+        "stretch_days": 10,
+        "entry_until": "10:30",
+        "flat_at": "15:59",
+        "sizing": "risk_1pct_4x",
+        "max_trades": 1
+      },
+      "shares": 74,
+      "rules": "Armed when yesterday was NR4, NR7 or an inside day. Bands = today's open +/- the 10-day stretch (mean of min(high - open, open - low)). From 09:30 to 10:29 the first touch of a band enters (long the upper, short the lower; a minute touching both skips the day). Stop at the other band; once 1R in profit the stop trails 1R behind the best price; flat at 15:59. ONE trade a day (max_trades 1, NOT the later 99). At most 74 shares, sized from its own pot (the book's risk_1pct_4x sizing is for its own scoring only).",
+      "shares_rule": "min(74, floor(P / price at entry)); P = this card's own pot (B / 6)"
+    },
+    {
+      "key": "oc46c",
+      "id": "i46c-narrow-range-orb-qqq-reentry",
+      "name": "Card 46C",
+      "book": "index",
+      "family": "narrow_range_orb",
+      "status": "draft",
+      "symbol": "QQQ",
+      "params": {
+        "stretch_days": 10,
+        "entry_until": "10:30",
+        "flat_at": "15:59",
+        "sizing": "risk_1pct_4x",
+        "max_trades": 99
+      },
+      "shares": 74,
+      "rules": "Card 46 plus re-entries (its original rule, max_trades 99): the same bands, stop at the other band, 1R trail and 15:59 flat; after a trade closes, the next band touch in a LATER minute before 10:30 enters again (either band, same bands and stops); a minute touching both bands while it is flat ends its entries for the day. Its first trade is the same as Card 46's and is a separate line with its own pot, shares and stop.",
+      "shares_rule": "min(74, floor(P / price at entry)); P = this card's own pot (B / 6)"
+    },
+    {
+      "key": "omv1",
+      "id": "v-qqq-mauricio-v1",
+      "name": "Mauricio v1",
+      "book": "index",
+      "family": "noise_band",
+      "status": "draft",
+      "symbol": "QQQ",
+      "params": {
+        "check_every_min": 30,
+        "check_offset_min": 0,
+        "sigma_days": 14,
+        "sigma_min_days": 10,
+        "sizing": "1x",
+        "exit": "stop_target",
+        "stop_pct": 1.0,
+        "target_pct": 2.0
+      },
+      "shares": 74,
+      "levels_from_fill": {
+        "stop_pct": 1.0,
+        "target_pct": 2.0
+      },
+      "rules": "Entries exactly as Card 2 (noise band + VWAP at 10:00, 10:30, ... 15:30, at the next minute's open). Every entry gets a 1% stop and a 2% target from the fill. The half-hour checks do NOT close the trade: it exits only at the stop, the target or the end of the day (15:59). After an exit, a later check may enter again. Stop = a stop leg at Alpaca (or the local keeper when the account holds another card the other way); target = the card's own exit, watched by the local keeper on the latest trade and sent as a market order for this card's own shares (no limit leg, so the stacked position's legs stay plain OTO stops). Replays: a minute opening through the target exits at its open, as desk_index.stop_target_trades.",
+      "shares_rule": "min(74, floor(P / price at entry)); P = this card's own pot (B / 6)"
+    },
+    {
+      "key": "oo1",
+      "id": "v-qqq-o1",
+      "name": "O1",
+      "book": "index",
+      "family": "noise_band",
+      "status": "draft",
+      "symbol": "QQQ",
+      "params": {
+        "check_every_min": 30,
+        "check_offset_min": 0,
+        "sigma_days": 14,
+        "sigma_min_days": 10,
+        "sizing": "1x",
+        "exit": "band_stop_target",
+        "vwap": false,
+        "stop_sigma": 0.24,
+        "stop_cap_pct": 0.3,
+        "target_sigma": 1.5,
+        "max_losses": 4,
+        "last_check_min": 360
+      },
+      "shares": 74,
+      "rules": "Card 2's band without VWAP, same checks (10:00 ... 15:30), next minute's open. Stop = the band line -/+ 0.24 sigma, never more than 0.3% from the entry; target = entry +/- 1.5 sigma. Exits ONLY at the stop, the target or the end of the day. A later check may enter again; no new entry after 4 losing trades in a day (max_losses 4, NOT the later 99). Stop leg at Alpaca (or local), target watched by the local keeper.",
+      "shares_rule": "min(74, floor(P / price at entry)); P = this card's own pot (B / 6)"
+    }
+  ],
+  "off": "NO trend gate (Rule One, DAY, OPEN, F1, F2, F4), NO G4, NO Major lock / trail (the take IS on in v4, see take_per_line), NO $100-risk sizing, NO card flip, NO chop block, NO Watcher, NO daily goal, NO shared $750 limit, NO MIX-A, NO MP lines.",
+  "per_card_daily_loss_limit": "$750 per card, independent, not shared: when a card's realised loss today (its own closed trades, fill to fill, before costs) reaches $750, that card takes no new entry for the rest of the day. Exits are never blocked.",
+  "flat": "Every open card is closed at market at 15:59 ET (12:59 on early closes; same day only, no overnight). The book exits Card 2, the Control and Mauricio v1 at the 16:00 close; the runner exits them at 15:59 (expected difference, reported). Any open QQQ order and any residual QQQ position on PA3I64VLC is cancelled / closed at 15:59.",
+  "signal_engine": "trader-desk/desk_index.py (the index book that scored these cards in trader/desk/reports/index-2026-12-*.md), imported, not copied: noise_band_day (Card 2 and the Control with bracket_stop_pct 1.0 and no target; Mauricio v1 stop_target_trades; O1 band_stop_target_day) and narrow_range_day (Card 46 max_trades 1, Card 46C max_trades 99). Inputs as desk.py index now: 14 earlier full SIP sessions for sigma, Alpaca daily bars for the previous close, dividend, Card 46 arming and stretch; today's 1-minute bars from Alpaca IEX live (SIP for replays of past days). Today's dividend is taken as 0 live, as index now does.",
+  "point_in_time": "Every minute the book is run with final=False on the CLOSED bars of the day plus the forming minute, whose open = high = low = close = the latest trade (the price a market order gets now). The forming minute is never a check bar for an entry, so no decision uses a price that is not known yet.",
+  "mirror": [
+    "A book trade that opens at the forming minute = a market entry now, shares from the card's own pot, with the card's own stop (Card 2 and Control: 1% from the fill; Mauricio v1: 1% stop and 2% target from the fill; O1: the book's stop and target; Card 46 and 46C: the other band).",
+    "A book trade that opened in the last 2 minutes, is still open and was not entered (a restart, or a band touch the price watch missed) = a late market entry now, unless the price is already past the stop. Older ones are skipped and printed.",
+    "Card 46 and 46C: between minute passes the latest trade is watched every few seconds until 10:30; a touch of a band enters at market at once. Card 46C re-enters only in a minute after its last exit, while flat.",
+    "A book exit of a trade the card holds (a check exit at the forming minute, or a stop, target or trail on a closed bar that the live stop did not catch) = a market exit now.",
+    "Between passes: the stop legs at Alpaca (or the local keeper, every few seconds on the latest trade), O1's and Mauricio v1's targets by the local keeper, the Card 46 / 46C 1R trail moved once a minute from the closed bars (PATCH of the leg, or local).",
+    "A book entry on the same side while the card still holds is skipped (no stacking inside one card); on the other side the card's own trade is closed first."
+  ],
+  "independence_on_one_account": "Alpaca holds one net QQQ position per account. Card 2, the Control, Mauricio v1 and O1 share Card 2's band signal family and Card 46 / 46C share one band touch, so several cards are often long (or short) at once: same-side cards STACK on one Alpaca position (each card at most its own pot P = B / 6, so the open cards together at most B at their entry prices). Each card's shares, side, entry, stop, target and P&L are kept in a per-card ledger line (trader/desk/original_acct/ledger.json, outside git). Netting as research/free_shadow_live.py (imported): same side as every open card (or flat) = market OTO with the card's own stop leg at Alpaca (one leg per card, sized to that card's own shares); other side = cancel that symbol's legs (the stops move to the local keeper) and plain market orders split at zero; a card's exit cancels only its own leg and sends only its own shares; a rejected entry is no trade (for example insufficient buying power), a rejected exit is retried every pass; fills in trader/desk/original_acct/fills.jsonl. Live: once a minute the account's QQQ position is compared with the sum of the open card lines and any difference is printed. Alpaca's own buying power moves with the day's P&L (losses lower it); an entry Alpaca refuses is still no trade for that card and is printed, as in v2.",
+  "safety": [
+    "Paper only: the only order URL is https://paper-api.alpaca.markets/v2 (free_shadow_live.http).",
+    "Before EVERY order action (new order, cancel, stop change) and at start, GET /v2/account is read; nothing is sent unless account_number == the env var ORIGINAL_ACCOUNT_NUMBER == PA3I64VLC, and never when it is PA3Z6NPEH or PA3U28DVH. Otherwise it prints REFUSED: not the Original Cards account.",
+    "Dry run is the default; replay and the simulated clock send nothing and make no account call except check.",
+    "QQQ only. No options, crypto or futures. Whole shares, notional at most $200,000 an order, the stop on the loss side within 5%, the price within 2% of the last bar.",
+    "Keys are never printed or stored (APCA_API_KEY_ID / APCA_API_SECRET_KEY = placeholder; a proxy injects the real ones)."
+  ],
+  "status_and_reports": "Per card: shares and dollars as in v2, plus its pot P (and B for the day).",
+  "tests_before_first_live_run": [
+    "Replay 4, 7, 8, 9, 10, 11, 14, 15 and 16 Dec 2026 on cached SIP bars with B = 200000: every card's trades (entry time, side, entry price, exit time, exit price) must equal the index book's full-day trades and the v2 replay; only the share counts differ (about 52 at a price near 640). Expected differences as in v2 (15:59 vs the 16:00 close; an entry refused by a card's own $750 limit).",
+    "Pots: on 2026-11-09 (all six cards long at once; offline research data, no data calls) with B = 200000, the sum over the open cards of shares x entry price must never exceed B at any moment; the largest sum is reported (also at market prices, for information).",
+    "Causality: point-in-time book = full-day book at every minute, all six cards, all those days.",
+    "Dry-run clock smoke test on 10 Dec cached bars (B = 200000).",
+    "check prints REFUSED in the session that built it. run --live is never started there."
+  ],
+  "judged": "No pass rule: Original Cards is a paper test on Jose's word, information for Jose and Major, reported per card in real paper dollars. A few days are a tiny sample. Card 2, the Control and Mauricio v1 share entries; O1 shares the band; Card 46C's first trade is Card 46's: the six lines are not independent evidence.",
+  "decision": "This card changes nothing on the main desk or Account 2: no edit to the shared card files, desk.py, trail_watch.py, the keeper, free_shadow_live.py or any scheduled task. Major is told at tonight's meeting (Jose asked for it directly).",
+  "label": "paper test on Jose's word; not approved",
+  "take_per_line": {
+    "rule": "Each open card line is closed at market as soon as its open profit, side x (latest trade - its fill) x its shares, is at or above the take, the same test as the main desk keeper (trader-desk/trail_watch.py take_profit). The take is read from trail_watch.py TAKE_USD at start (+$100 since Jose's change on 16 Dec ~11:42 ET), so it follows window 1.",
+    "applies_to": "all six cards, including trades already open when the runner restarts with v4 (their take is worked out from their recorded fill and shares).",
+    "after_a_take": "The card is flat. It enters again only on a NEW entry of its own book (a book trade with a later entry time); the book trade the take closed is not re-entered. Window 1's Card 2 style lines re-enter at the next check while the card still wants that side; that re-entry is NOT part of v4.",
+    "replays": "A minute that opens through the take closes at that open; otherwise a minute whose high (long) or low (short) reaches the take closes at the take price. The stop is checked first, as in v3 and the main desk.",
+    "unchanged": "Entries, pots, each card's own stop, O1 / Mauricio v1 targets, Card 46 trail, the per-card $750 limit, the 15:59 flat, netting and safety are exactly v3."
+  }
+}

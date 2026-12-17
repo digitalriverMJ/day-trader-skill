@@ -1,24 +1,32 @@
-"""ORIGINAL CARDS v2: the six original paper lines (Card 2, Control, Card 46, Card 46C, Mauricio v1, O1) with their
-original settings, each trading on its own, on the third Alpaca paper account PA3I64VLC. (v1 = Card 2, O1 and Card 46
-only; still loadable with --v1 for replays.)
+"""ORIGINAL CARDS v3: the six original paper lines (Card 2, Control, Card 46, Card 46C, Mauricio v1, O1) with their
+original settings, each trading on its own with its own buying-power pot, on the third Alpaca paper account
+PA3I64VLC. (v2 = the same six cards at 74 shares each, no pots; v1 = Card 2, O1 and Card 46 only; both still loadable
+with --v2 / --v1 for replays, the sim clock and tests.)
 
 Jose, Wed 16 Dec 2026 ~17:00 ET: "go back to the original settings before we started making adjustments ... call it
 original cards ... it's only going to trade the original trading cards ... Each card has its own stop loss. It's not
 shared. And I want each card to be trading independently of each other." He chose PA3I64VLC (Alpaca "Paper
-Trading"). ~20:00 ET: "ok yes trade all originals that we green lighted for paper trades" (v2). The main desk
-PA3Z6NPEH and Account 2 PA3U28DVH are never touched by this runner.
+Trading"). ~20:00 ET: "ok yes trade all originals that we green lighted for paper trades" (v2). ~20:15 ET: "I want
+each one to have its own power, i.e. its own limits, so it doesn't affect the others." (v3). The main desk PA3Z6NPEH
+and Account 2 PA3U28DVH are never touched by this runner.
 
-Pre-registered in research/cards/original-cards-v2.json (v1: original-cards-v1.json) and
+Pre-registered in research/cards/original-cards-v3.json (v2, v1: original-cards-v2.json, -v1.json) and
 research/original_cards_prereg.md (status "paper test on Jose's word; not approved", evidence "None yet") before the
 code was written.
 
 THE CARDS (params as at commit cf60ff8, read from the card file; the shared index_cards / variant_cards files are not
-edited), 74 shares each: Card 2 (noise band + VWAP, check exits, plus a 1% safety stop from the fill and re-entry at a
+edited), at most 74 shares each: Card 2 (noise band + VWAP, check exits, plus a 1% safety stop from the fill and re-entry at a
 later check), Control (Card 2 with checks at :15 / :45, same 1% safety stop), Card 46 (narrow-range opening breakout,
 other-band stop, 1R trail, max_trades 1), Card 46C (Card 46 with re-entries before 10:30, max_trades 99), Mauricio v1
 (Card 2 entries, 1% stop and 2% target from the fill; the target is a local exit, not a limit leg), O1 (band without
 VWAP, stop past the band capped at 0.3%, target 1.5 sigma, max_losses 4). No trend gate, G4, Major's keeper, $100
 sizing, card flip, chop block or Watcher. Per-card daily loss limit $750 (own realised loss). Flat 15:59.
+
+POTS (v3): at the first check of the day (before 09:30) the runner reads the account's buying_power B (live GET
+/v2/account); each card's own pot P = B / 6, fixed for the day (a same-day restart reuses the B and P in the ledger).
+A card's entry takes min(74, floor(P / price)) shares, price = the latest trade used for that entry; 0 = no trade
+(logged). No card uses another card's pot. Replays, the sim clock and a dry run off PA3I64VLC use --buying-power
+(default 200000), logged as assumed.
 
 SIGNAL ENGINE: trader-desk/desk_index.py, imported. Every minute the book runs with final=False on the CLOSED bars of
 the day plus the forming minute (open = high = low = close = the latest trade, the price a market order gets now),
@@ -27,8 +35,8 @@ card holds = a market exit now. Between passes the stops sit at Alpaca (OTO leg)
 and Card 46's band touch are watched on the latest trade, and Card 46's 1R trail is moved from the closed bars.
 
 NETTING: research/free_shadow_live.py's Runner (imported): per-card ledger, OTO with the card's stop leg when every
-open card is on the same side (same-side cards stack on one Alpaca position, one stop leg per card, at most 6 x 74 =
-444 shares), otherwise the legs move to the local keeper and plain market orders are split at zero. A card's exit
+open card is on the same side (same-side cards stack on one Alpaca position, one stop leg per card, each card at
+most its own pot), otherwise the legs move to the local keeper and plain market orders are split at zero. A card's exit
 cancels only its own leg and sends only its own shares.
 
 SAFETY: every order action (new order, cancel, stop change) first reads GET /v2/account and is refused unless
@@ -43,7 +51,8 @@ Usage (APCA_API_KEY_ID=placeholder APCA_API_SECRET_KEY=placeholder in front of e
   python3 research/original_cards_live.py run --sim-clock 2026-12-16     dry run of the clock loop on a past day
   python3 research/original_cards_live.py verify 2026-12-04 2026-12-07 ... replay + book compare + causality
   python3 research/original_cards_live.py status [--dry | --replay DATE | --sim DATE]
-  add --v1 after run / verify / causal / status to use the v1 card file (replays, sim clock and tests only)
+  add --v1 or --v2 after run / verify / causal / status to use the v1 or v2 card file (replays, sim clock, tests only)
+  add --buying-power N after run / verify to set B for replays, the sim clock and a dry run off PA3I64VLC (200000)
 """
 import argparse
 import contextlib
@@ -51,6 +60,7 @@ import datetime as dt
 import fcntl
 import io
 import json
+import math
 import os
 import sys
 import time
@@ -67,7 +77,9 @@ http, PAPER, DATA = fsl.http, fsl.PAPER, fsl.DATA
 
 CARD_V1 = "research/cards/original-cards-v1.json"
 CARD_V2 = "research/cards/original-cards-v2.json"
-KEYS_BY_CARD = {CARD_V1: ("oc2", "oo1", "oc46"), CARD_V2: ("oc2", "oc2c", "oc46", "oc46c", "omv1", "oo1")}
+CARD_V3 = "research/cards/original-cards-v3.json"
+SIX = ("oc2", "oc2c", "oc46", "oc46c", "omv1", "oo1")
+KEYS_BY_CARD = {CARD_V1: ("oc2", "oo1", "oc46"), CARD_V2: SIX, CARD_V3: SIX}
 LABEL = "paper test on Jose's word; not approved"
 ORIGINAL = "PA3I64VLC"
 FORBIDDEN = {"PA3Z6NPEH": "the MAIN desk account", "PA3U28DVH": "Account 2 (free shadow live)"}
@@ -80,6 +92,7 @@ NO_TARGET_PCT = 1e6         # Card 2's bracket has no take-profit
 MAX_NOTIONAL = 200000.0
 KEEP_S = 3                  # seconds between keeper passes on the latest trade
 SIDEW = fsl.SIDEW
+DEFAULT_BP = 200000.0       # PA3I64VLC's buying_power on 16 Dec 2026: B for replays, the sim clock and tests
 
 
 def hm_ts(ts):
@@ -134,14 +147,18 @@ def load_cards(path):
     return out
 
 
-CARD, CARDS, KEYS, C46, LINES = None, {}, (), (), {}
+CARD, CARDS, KEYS, C46, LINES, POT = None, {}, (), (), {}, None
 
 
 def setup(path):
-    """Load a pre-registered card file (v2 by default; v1 for replays) into the module globals."""
-    global CARD, CARDS, KEYS, C46, LINES
+    """Load a pre-registered card file (v3 by default; v2 / v1 for replays) into the module globals."""
+    global CARD, CARDS, KEYS, C46, LINES, POT
     CARD = path
     CARDS = load_cards(path)
+    POT = json.load(open(os.path.join(ROOT, path))).get("pot")
+    if POT is not None:
+        if int(POT["cards"]) != len(CARDS) or any(c["shares"] != int(POT["max_shares"]) for c in CARDS.values()):
+            raise SystemExit("card file %s: pot cards / max_shares do not fit the cards" % path)
     KEYS = tuple(CARDS)
     C46 = tuple(k for k in KEYS if CARDS[k]["family"] == "narrow_range_orb")
     LINES = {k: (k, c["name"], [c["id"]], {"sym": SYM, "name": c["name"]}) for k, c in CARDS.items()}
@@ -155,10 +172,10 @@ def setup(path):
 
 
 def vtag():
-    return "" if CARD == CARD_V2 else "-v1"
+    return {CARD_V3: "", CARD_V2: "-v2"}.get(CARD, "-v1")
 
 
-setup(CARD_V2)
+setup(CARD_V3)
 
 
 def norm(x, is_open=False):
@@ -247,6 +264,15 @@ class Data(object):
 
 def forming(T, p):
     return {"t": T, "o": p, "h": p, "l": p, "c": p, "v": 0, "forming": True}
+
+
+def read_buying_power():
+    """B for the pots: buying_power from a live GET /v2/account (None if it cannot be read). A read only."""
+    st, a = http("GET", PAPER + "/account")
+    try:
+        return float(a["buying_power"]) if st == 200 and isinstance(a, dict) else None
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 def latest_price():
@@ -382,7 +408,7 @@ class OCRunner(fsl.Runner):
             with open(os.path.join(self.dir, "ledger_history.jsonl"), "a") as f:
                 f.write(json.dumps(L) + "\n")
         return {"date": self.day.isoformat(), "mode": self.mode, "card": CARD, "label": LABEL, "account": None,
-                "started": None, "trades": [], "acted": [], "noted": [], "c46_skip": {}}
+                "started": None, "trades": [], "acted": [], "noted": [], "c46_skip": {}, "pot": None}
 
     def say(self, event, line, text):
         tag = {"live": "LIVE", "dry": "DRY-RUN", "sim": "SIM-CLOCK", "replay": "REPLAY"}[self.mode]
@@ -401,6 +427,54 @@ class OCRunner(fsl.Runner):
     def card_realised(self, key):
         return sum(t["usd"] for t in self.L["trades"]
                    if t["line"] == key and t["status"] == "closed" and t.get("usd") is not None)
+
+    # ------------------------------------------------ v3 pots: B read once a day, P = B / 6 per card, fixed
+    def set_pot(self, B, source):
+        """Fix today's pots (v3 card files only). A pot already in today's ledger is kept (a same-day restart)."""
+        if POT is None:
+            return
+        old = self.L.get("pot")
+        if old and old.get("date") == self.day.isoformat():
+            self.say("POT", None, "today's pots kept from the ledger (restart): B $%.2f (%s, %s), each card's pot P = "
+                     "B / %d = $%.2f" % (old["B"], old["source"], old["read"], old["n"], old["P"]))
+            return
+        B = float(B) if B is not None and B > 0 else 0.0
+        n = int(POT["cards"])
+        P = B / n
+        self.L["pot"] = {"date": self.day.isoformat(), "B": round(B, 2), "P": round(P, 2), "P_exact": P, "n": n,
+                         "max_shares": int(POT["max_shares"]), "source": source, "read": self.stamp()}
+        self.say("POT", None, "buying_power B $%.2f (%s, read %s); each card's own pot P = B / %d = $%.2f, fixed for "
+                 "the day; shares = min(%d, floor(P / price at entry))%s" % (
+                     B, source, self.stamp(), n, P, int(POT["max_shares"]),
+                     "" if B > 0 else ". B is 0 or unreadable: NO card trades today"))
+        self.save()
+
+    def pot_shares(self, key, price):
+        """(shares, why). v3: min(74, floor(P / price)) from this card's own pot; v1 / v2: the card's 74 shares."""
+        cap = CARDS[key]["shares"]
+        if POT is None:
+            return cap, None
+        pot = self.L.get("pot")
+        if not pot or pot.get("date") != self.day.isoformat():
+            return 0, "today's pot was never set (B not read)"
+        if not price or price <= 0:
+            return 0, "no price to size from"
+        q = min(cap, int(math.floor(pot["P_exact"] / price)))
+        while q > 0 and q * price > pot["P_exact"]:          # float guard: shares x price never above P
+            q -= 1
+        why = "pot $%.2f / price %.2f -> min(%d, %d) = %d shares ($%.2f)" % (
+            pot["P_exact"], price, cap, int(math.floor(pot["P_exact"] / price)), q, q * price)
+        return q, why
+
+    def track(self, p=None):
+        """Tests: the largest sum over the open cards of shares x entry ref / fill (and x price p, at market)."""
+        pk = self.__dict__.setdefault("peak", {"ref": (0.0, None, 0), "fill": (0.0, None, 0),
+                                                       "mkt": (0.0, None, 0)})
+        op = self.open_trades(SYM)
+        for k, v in (("ref", sum(t["qty"] * t["ref"] for t in op)), ("fill", sum(t["qty"] * t["entry"] for t in op)),
+                     ("mkt", sum(t["qty"] * p for t in op) if p else 0.0)):
+            if v > pk[k][0]:
+                pk[k] = (v, self.stamp(), len(op))
 
     # ------------------------------------------------ Card 46 / 46C: one trade a day, or re-entries before 10:30
     def c46_trades(self, key):
@@ -456,7 +530,12 @@ class OCRunner(fsl.Runner):
         """Market entry of one card (74 shares) with its own stop: OTO leg at Alpaca, or local when netted. Several
         cards on the same side stack on one Alpaca position; each keeps its own ledger line, leg, stop and target."""
         c, line = CARDS[key], LINES[key]
-        side, qty = x["side"], CARDS[key]["shares"]
+        side = x["side"]
+        qty, potwhy = self.pot_shares(key, ref)
+        if qty < 1:
+            self.say("NO-ENTRY", line, "%s %s not opened: 0 shares from this card's own pot (%s); no trade" % (
+                SYM, SIDEW[side], potwhy))
+            return None
         if self.card_realised(key) <= -DAY_LOSS:
             self.note_once("limit|" + key, "LIMIT", line, "%s's own realised loss today $%+.2f reached $%.0f: no new "
                            "entry for this card today (exits never blocked)" % (c["name"], self.card_realised(key),
@@ -524,14 +603,17 @@ class OCRunner(fsl.Runner):
              "stop_order_id": leg, "parent_id": oid, "armed": False,
              "best": x["entry"], "r0": abs(x["entry"] - x["stop"]) if key in C46 else None,
              "status": "open", "opened": self.iso(), "opened_hm": hm_ts(self.ts()), "sim_key": "%d|%d" % (
-                 x["entry_t"], side), "why_in": why, "exit": None, "why": None, "usd": None}
+                 x["entry_t"], side), "why_in": why, "exit": None, "why": None, "usd": None,
+             "pot": (self.L.get("pot") or {}).get("P"), "pot_why": potwhy}
         if c["fill_target"] is not None and abs(fill - ref) >= 0.005:    # Mauricio v1: 2% from the FILL
             t["target"] = fill * (1 + side * float(c["fill_target"]) / 100.0)
         self.L["trades"].append(t)
+        self.track()
         self.log_fill(line, SYM, word, got, fill, oid, "entry", why)
-        self.say("ENTRY", line, "%s %s %d | fill %.2f (ref %.2f) | stop %.2f %s%s | %s | why: %s" % (
+        self.say("ENTRY", line, "%s %s %d | fill %.2f (ref %.2f) | stop %.2f %s%s | %s | why: %s%s" % (
             SYM, word.upper(), got, fill, ref, stop, "at Alpaca (leg %s)" % leg[:8] if leg else "LOCAL keeper",
-            (" | target %.2f (local)" % t["target"]) if t["target"] is not None else "", how, why))
+            (" | target %.2f (local)" % t["target"]) if t["target"] is not None else "", how, why,
+            (" | %s" % potwhy) if potwhy else ""))
         if c["fill_stop"] is not None and abs(fill - ref) >= 0.005:  # Card 2, Control, Mauricio v1: from the FILL
             new = tw.cents(fill * (1 - side * float(c["fill_stop"]) / 100.0), side, "stop")
             self.move_stop(t, new, fill)
@@ -554,6 +636,7 @@ class OCRunner(fsl.Runner):
         if self.c46 is None and closed:
             self.c46 = self.bands46(closed[0])
         res = run_book(Y, self.I, final=False)
+        self.track(p)
         m_now = mins(T)
         last_close = closed[-1]["c"] if closed else None
         for key in KEYS:
@@ -798,8 +881,8 @@ class OCRunner(fsl.Runner):
 
 # ---------------------------------------------------------------- modes
 
-def run_replay(day, quiet=False):
-    """Walk a past day minute by minute (cached SIP bars). Returns (runner, bars, inputs) or None."""
+def run_replay(day, quiet=False, bp=DEFAULT_BP):
+    """Walk a past day minute by minute (cached SIP bars). Returns (runner, bars, inputs) or None. bp = B (v3)."""
     D = Data()
     bars = dix.session_bars(D.minute(day), day)
     if len(bars) < (150 if dix.is_early_close(day) else 300):
@@ -812,6 +895,8 @@ def run_replay(day, quiet=False):
         print("OC REPLAY %s (%s). Card %s. No orders: every order is printed as DRY-RUN would send. %d SIP bars "
               "%s..%s. Fills assumed at the minute's open (stops at the stop, O1's target at the target, Card 46 at "
               "the band)." % (day, LABEL, CARD, len(bars), hm_ts(bars[0]["t"]), hm_ts(bars[-1]["t"])))
+        R.clock = core.ts_at(day, "09:25")
+        R.set_pot(bp, "assumed (replay, --buying-power)")
         flat_ts = core.ts_at(day, fsl.hm(R.flat_m))
         for k, b in enumerate(bars):
             if mins(b["t"]) < FIRST_MIN:
@@ -824,6 +909,7 @@ def run_replay(day, quiet=False):
             R.on_minute(bars[:k] + [forming(b["t"], b["o"])], b["o"], b["t"])
             R.touch46(b=b)
             R.keep_bar(b)
+            R.track(b["h"])
         status_print(R.L, None)
     R.out = out.getvalue() if quiet else None
     return R, bars, I
@@ -846,8 +932,8 @@ def compare(R, bars, I):
             t = mine[i] if i < len(mine) else None
             bs = ("%s %s @%.2f -> %s @%.2f (%s)" % (SIDEW[x["side"]], hm_ts(x["entry_t"]), x["entry"],
                                                      hm_ts(x["exit_t"]), x["exit"], x["why"])) if x else "-"
-            rs = ("%s %s @%.2f -> %s @%.2f (%s)" % (SIDEW[t["side"]], hm_ts(t["entry_t"]), t["entry"],
-                                                     hm_ts(t["exit_t"]), t["exit"], t["why"])) if t else "-"
+            rs = ("%s %s @%.2f -> %s @%.2f (%s) x%d" % (SIDEW[t["side"]], hm_ts(t["entry_t"]), t["entry"],
+                                                         hm_ts(t["exit_t"]), t["exit"], t["why"], t["qty"])) if t else "-"
             if x and t and x["side"] == t["side"] and x["entry_t"] == t["entry_t"] and \
                     abs(x["entry"] - t["entry"]) < 5e-4 and x["exit_t"] == t["exit_t"] and abs(x["exit"] - t["exit"]) < 5e-4:
                 verdict = "MATCH"
@@ -914,7 +1000,7 @@ def causal(day, D=None):
     return not bad, txt
 
 
-def run_clock(mode, sim_day=None):
+def run_clock(mode, sim_day=None, bp=DEFAULT_BP):
     clock = SimClock(dt.datetime.combine(sim_day, dt.time(9, 25), NY)) if mode == "sim" else RealClock()
     day = clock.now().date()
     ok, seen, why = (False, None, "skipped (simulated clock)") if mode == "sim" else account_check()
@@ -946,6 +1032,15 @@ def run_clock(mode, sim_day=None):
             mode.upper(), why if mode == "sim" else ("OK, " if ok else "REFUSED: not the Original Cards account, ") + why))
     R.say("NOTE", None, "history %d sessions, previous close %.2f, today's dividend taken as 0 (as index now); "
           "flat at %s" % (len(I.hist), I.pc, fsl.hm(R.flat_m)))
+    if POT is not None:                   # v3: B once a day, at the first check (the runner starts before 09:30)
+        if mode == "live" or (mode == "dry" and ok):
+            have = R.L.get("pot")
+            B = None if have and have.get("date") == day.isoformat() else read_buying_power()
+            late = clock.now().hour * 60 + clock.now().minute >= 9 * 60 + 30
+            R.set_pot(B, "GET /v2/account buying_power of %s%s" % (seen, ", read LATE (after 09:30): open positions "
+                                                                       "or orders may have lowered it" if late else ""))
+        else:
+            R.set_pot(bp, "assumed (%s, --buying-power; not read from PA3I64VLC)" % mode)
     if R.L.get("started") is None:
         R.L["started"] = clock.now().isoformat()
     if mode == "live":
@@ -1021,7 +1116,13 @@ def run_clock(mode, sim_day=None):
 
 def status_print(L, p=None):
     print("ORIGINAL CARDS status %s (%s, mode %s, account %s). Card %s." % (
-        L.get("date"), LABEL, L.get("mode"), L.get("account") or "-", CARD))
+        L.get("date"), LABEL, L.get("mode"), L.get("account") or "-", L.get("card") or CARD))
+    pot = L.get("pot")
+    if pot:
+        print("  pots: B $%.2f (%s, read %s); each card's own pot P = B / %d = $%.2f; shares = min(%d, floor(P / price))"
+              % (pot["B"], pot["source"], pot["read"], pot["n"], pot["P"], pot["max_shares"]))
+    elif POT is not None:
+        print("  pots: NOT SET for this ledger (B not read yet): no card can enter until it is")
     tr, to = 0.0, 0.0
     for key in KEYS:
         ts = [t for t in L.get("trades", []) if t["line"] == key]
@@ -1036,11 +1137,17 @@ def status_print(L, p=None):
                                                      (" open $%+.2f" % o) if p else "")
         tr += r
         to += o
-        print("  %-12s %2d closed $%+9.2f | now %s%s" % (CARDS[key]["name"], len([t for t in ts if t["status"] ==
-                                                                                 "closed"]), r, pos,
-                                                          " | LIMIT reached" if r <= -DAY_LOSS else ""))
+        sh = ",".join(str(t["qty"]) for t in ts if not t["id"].endswith("p")) or "-"
+        used = sum(t["qty"] * t.get("ref", t["entry"]) for t in op)
+        print("  %-12s %2d closed $%+9.2f | shares %s | now %s%s%s" % (
+            CARDS[key]["name"], len([t for t in ts if t["status"] == "closed"]), r, sh, pos,
+            (" | pot $%.2f, in use $%.2f" % (pot["P"], used)) if pot else "", " | LIMIT reached" if r <= -DAY_LOSS else ""))
     print("  TOTAL realised $%+.2f, open $%+.2f, day $%+.2f (fill to fill, before costs)" % (tr, to, tr + to))
     print("  ledger net QQQ %+d" % sum(t["side"] * t["qty"] for t in L.get("trades", []) if t["status"] == "open"))
+    if pot:
+        print("  open cards' entry notional $%.2f of B $%.2f" % (sum(t["qty"] * t.get("ref", t["entry"]) for t in
+                                                                     L.get("trades", []) if t["status"] == "open"),
+                                                                 pot["B"]))
 
 
 def status(which, rdate):
@@ -1063,15 +1170,15 @@ def status(which, rdate):
     return 0
 
 
-def verify(days):
+def verify(days, bp=DEFAULT_BP):
     D = Data()
     D.daily(max(days))                     # one daily fetch (2 calls) covers every replay day
     rep = []
-    tdir = os.path.join(BASE, "tests" if CARD == CARD_V1 else "tests-v2")
+    tdir = os.path.join(BASE, {CARD_V1: "tests", CARD_V2: "tests-v2"}.get(CARD, "tests-v3"))
     os.makedirs(tdir, exist_ok=True)
     all_ok = True
     for day in days:
-        r = run_replay(day, quiet=True)
+        r = run_replay(day, quiet=True, bp=bp)
         if r is None:
             rep.append("%s: no data" % day)
             all_ok = False
@@ -1081,6 +1188,14 @@ def verify(days):
         cok, ctxt = causal(day, D)
         all_ok = all_ok and ok and cok
         block = "== %s: replay vs book %s; %s\n%s" % (day, "MATCH" if ok else "MISMATCH", ctxt, "\n".join(lines))
+        if POT is not None:
+            pk, pot = R.peak, R.L["pot"]
+            over = pk["ref"][0] > pot["B"] + 1e-6
+            all_ok = all_ok and not over
+            block += ("\n  pots: B $%.2f, P $%.2f; largest open entry notional $%.2f at %s (%d cards) %s B; at the fills "
+                      "$%.2f; at market (minute highs) $%.2f at %s" % (
+                          pot["B"], pot["P"], pk["ref"][0], pk["ref"][1], pk["ref"][2], "ABOVE" if over else "<=",
+                          pk["fill"][0], pk["mkt"][0], pk["mkt"][1]))
         rep.append(block)
         with open(os.path.join(tdir, "replay-%s.txt" % day), "w") as f:
             f.write(R.out + "\n" + block + "\n")
@@ -1094,11 +1209,18 @@ def verify(days):
 def main():
     ap = argparse.ArgumentParser(description="ORIGINAL CARDS on paper account %s (%s)" % (ORIGINAL, LABEL))
     vp = argparse.ArgumentParser(add_help=False)
-    vp.add_argument("--v1", action="store_true", help="use the v1 card file (Card 2, O1, Card 46): replays, the sim "
-                    "clock and tests only; live and dry runs always use v2")
+    vg = vp.add_mutually_exclusive_group()
+    vg.add_argument("--v1", action="store_true", help="use the v1 card file (Card 2, O1, Card 46): replays, the sim "
+                    "clock and tests only; live and dry runs always use v3")
+    vg.add_argument("--v2", action="store_true", help="use the v2 card file (six cards, 74 shares, no pots): replays, "
+                    "the sim clock and tests only; live and dry runs always use v3")
+    bpp = argparse.ArgumentParser(add_help=False)
+    bpp.add_argument("--buying-power", type=float, default=DEFAULT_BP, metavar="B",
+                     help="B for the v3 pots in replays, the sim clock, tests and a dry run off PA3I64VLC (default "
+                     "%.0f); live always reads it from PA3I64VLC" % DEFAULT_BP)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check", help="read GET /v2/account and say whether orders would be allowed")
-    r = sub.add_parser("run", parents=[vp], help="dry run by default; --live sends real paper orders to PA3I64VLC only")
+    r = sub.add_parser("run", parents=[vp, bpp], help="dry run by default; --live sends real paper orders to PA3I64VLC only")
     g = r.add_mutually_exclusive_group()
     g.add_argument("--live", action="store_true", help="REAL paper orders (needs ORIGINAL_ACCOUNT_NUMBER=PA3I64VLC)")
     g.add_argument("--dry-run", action="store_true", default=True, help="print the orders, send none (default)")
@@ -1108,20 +1230,27 @@ def main():
     s.add_argument("--dry", action="store_true")
     s.add_argument("--replay", metavar="DATE")
     s.add_argument("--sim", metavar="DATE")
-    v = sub.add_parser("verify", parents=[vp], help="replay + book compare + causality for each DATE")
+    v = sub.add_parser("verify", parents=[vp, bpp], help="replay + book compare + causality for each DATE")
     v.add_argument("dates", nargs="+")
     c = sub.add_parser("causal", parents=[vp], help="point-in-time book vs full-day book for each DATE")
     c.add_argument("dates", nargs="+")
     a = ap.parse_args()
     os.makedirs(BASE, exist_ok=True)
-    if getattr(a, "v1", False):
+    old = "--v1" if getattr(a, "v1", False) else ("--v2" if getattr(a, "v2", False) else None)
+    if old:
         if a.cmd == "run" and not (a.replay or a.sim_clock):
-            print("--v1 is for replays, the sim clock and tests only: live and dry runs use v2 (%s)" % CARD_V2)
+            print("%s is for replays, the sim clock and tests only: live and dry runs use v3 (%s)" % (old, CARD_V3))
             return 2
         if a.cmd == "status" and not (a.replay or a.sim):
-            print("--v1 is for replay / sim status only")
+            print("%s is for replay / sim status only" % old)
             return 2
-        setup(CARD_V1)
+        setup(CARD_V1 if old == "--v1" else CARD_V2)
+    if getattr(a, "buying_power", DEFAULT_BP) <= 0:
+        print("--buying-power must be above 0")
+        return 2
+    if a.cmd == "run" and a.live and a.buying_power != DEFAULT_BP:
+        print("--buying-power is not used live: B is read from PA3I64VLC")
+        return 2
     if a.cmd == "check":
         ok, seen, why = account_check()
         print(("OK: %s; orders would be allowed" % why) if ok else ("REFUSED: not the Original Cards account (%s)" % why))
@@ -1133,7 +1262,7 @@ def main():
             return status("sim", a.sim)
         return status("dry" if a.dry else "live", None)
     if a.cmd == "verify":
-        return verify([core.parse_date(d) for d in a.dates])
+        return verify([core.parse_date(d) for d in a.dates], a.buying_power)
     if a.cmd == "causal":
         D = Data()
         okall = True
@@ -1143,14 +1272,14 @@ def main():
             print(txt)
         return 0 if okall else 1
     if a.replay:
-        res = run_replay(core.parse_date(a.replay))
+        res = run_replay(core.parse_date(a.replay), bp=a.buying_power)
         if res:
             lines, ok = compare(*res)
             print("Replay vs the index book (final=True, same params):\n" + "\n".join(lines))
         return 0
     if a.sim_clock:
-        return run_clock("sim", core.parse_date(a.sim_clock))
-    return run_clock("live" if a.live else "dry")
+        return run_clock("sim", core.parse_date(a.sim_clock), a.buying_power)
+    return run_clock("live" if a.live else "dry", bp=a.buying_power)
 
 
 if __name__ == "__main__":

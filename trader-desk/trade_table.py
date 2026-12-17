@@ -28,7 +28,9 @@ Tags (fixed rules, so a count means the same thing every day):
   rule outcome  WIN_TAKE (closed at the card's take, target or +$100 bank), LOSS_STOP_CLEAN (stop, R between
                 -1.25 and -0.75), TIME_EXIT (flat by the close), TREND_FLIP, MANUAL, OTHER_EXIT
   execution     RISK_OVER_PLAN (risk at the fill > 1.15 x planned), FILL_WORSE (entry slippage > 0.15R),
-                STOP_SLIPPED (stop exit worse than the stop by > 0.10R), STOP_WRONG_SIDE (stop not beyond entry)
+                STOP_SLIPPED (stop exit worse than the stop by > 0.10R), STOP_WRONG_SIDE (stop not beyond entry),
+                PNL_MISMATCH (the P&L from the fill prices and the P&L the window logged differ by more than $1
+                or 1%: FACT_CHECK.md rule 1, work P&L out twice; neither is stated as fact until checked)
   exit quality  GAVE_BACK (MFE >= 1R and the trade kept <= 0.25R), NO_ROOM (never reached +0.5R)
   information   LATE (the move in the 30 minutes before the entry was >= 1.5 x the stop distance; batches
                 117, 124 and 136 showed late entries are mostly the price of catching strong moves, so this
@@ -320,6 +322,10 @@ def measure(t, bars, prev_close, slip):
             tags.append("NO_ROOM")
     if r["run_before_x"] is not None and r["run_before_x"] >= 1.5:
         tags.append("LATE")
+    # P&L worked out twice (FACT_CHECK.md rule 1): from the fill prices here, and as the window logged it
+    lu = t.get("logged_usd")
+    if lu is not None and abs(pnl - lu) > max(1.0, 0.01 * abs(pnl)):
+        tags.append("PNL_MISMATCH")
     r["tags"] = tags
     return r
 

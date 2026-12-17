@@ -78,8 +78,9 @@ http, PAPER, DATA = fsl.http, fsl.PAPER, fsl.DATA
 CARD_V1 = "research/cards/original-cards-v1.json"
 CARD_V2 = "research/cards/original-cards-v2.json"
 CARD_V3 = "research/cards/original-cards-v3.json"
+CARD_V4 = "research/cards/original-cards-v4.json"
 SIX = ("oc2", "oc2c", "oc46", "oc46c", "omv1", "oo1")
-KEYS_BY_CARD = {CARD_V1: ("oc2", "oo1", "oc46"), CARD_V2: SIX, CARD_V3: SIX}
+KEYS_BY_CARD = {CARD_V1: ("oc2", "oo1", "oc46"), CARD_V2: SIX, CARD_V3: SIX, CARD_V4: SIX}
 LABEL = "paper test on Jose's word; not approved"
 ORIGINAL = "PA3I64VLC"
 FORBIDDEN = {"PA3Z6NPEH": "the MAIN desk account", "PA3U28DVH": "Account 2 (free shadow live)"}
@@ -147,15 +148,17 @@ def load_cards(path):
     return out
 
 
-CARD, CARDS, KEYS, C46, LINES, POT = None, {}, (), (), {}, None
+CARD, CARDS, KEYS, C46, LINES, POT, TAKE = None, {}, (), (), {}, None, None
 
 
 def setup(path):
     """Load a pre-registered card file (v3 by default; v2 / v1 for replays) into the module globals."""
-    global CARD, CARDS, KEYS, C46, LINES, POT
+    global CARD, CARDS, KEYS, C46, LINES, POT, TAKE
     CARD = path
     CARDS = load_cards(path)
-    POT = json.load(open(os.path.join(ROOT, path))).get("pot")
+    doc = json.load(open(os.path.join(ROOT, path)))
+    POT = doc.get("pot")
+    TAKE = float(tw.TAKE_USD) if doc.get("take_per_line") else None    # v4: window 1's take per line
     if POT is not None:
         if int(POT["cards"]) != len(CARDS) or any(c["shares"] != int(POT["max_shares"]) for c in CARDS.values()):
             raise SystemExit("card file %s: pot cards / max_shares do not fit the cards" % path)
@@ -172,10 +175,10 @@ def setup(path):
 
 
 def vtag():
-    return {CARD_V3: "", CARD_V2: "-v2"}.get(CARD, "-v1")
+    return {CARD_V4: "", CARD_V3: "-v3", CARD_V2: "-v2"}.get(CARD, "-v1")
 
 
-setup(CARD_V3)
+setup(CARD_V4)
 
 
 def norm(x, is_open=False):
@@ -401,6 +404,10 @@ class OCRunner(fsl.Runner):
         except (OSError, ValueError):
             L = None
         if L and L.get("date") == self.day.isoformat() and self.mode in ("live", "dry"):
+            if L.get("card") != CARD:            # a same-day restart on a new card version (v3 -> v4 on 17 Dec)
+                L.setdefault("card_history", []).append({"from": L.get("card"), "to": CARD,
+                                                         "at": dt.datetime.now(NY).isoformat(timespec="seconds")})
+                L["card"] = CARD
             return L
         if L and L.get("date") != self.day.isoformat():
             if any(t["status"] == "open" for t in L.get("trades", [])):
@@ -802,6 +809,13 @@ class OCRunner(fsl.Runner):
         self.move_stop(t, tw.cents(new, s, "stop"), p)
 
     # ------------------------------------------------ the keeper
+    @staticmethod
+    def take_px(t):
+        """v4: the price at which this line's open profit reaches the take (from its fill and shares)."""
+        if TAKE is None or not t.get("qty"):
+            return None
+        return t["entry"] + t["side"] * TAKE / t["qty"]
+
     def keep_tick(self, p):
         """Live, dry and sim: legs at Alpaca are read; local stops and O1's target are checked on the latest trade."""
         for t in list(self.open_trades()):
@@ -828,6 +842,11 @@ class OCRunner(fsl.Runner):
             if (self.mode != "live" or t["stop_where"] == "local") and s * (p - t["stop"]) <= 0:
                 self.stop_out(t, p, "stop")
                 continue
+            tk = self.take_px(t)
+            if tk is not None and s * (p - tk) >= 0:
+                self.close(t, "take +$%.0f (this line, as window 1): %+.2f open" % (
+                    TAKE, s * (p - t["entry"]) * t["qty"]), p)
+                continue
             if t.get("target") is not None and s * (p - t["target"]) >= 0:
                 self.close(t, "target %.2f (local keeper)" % t["target"], p)
         self.save()
@@ -843,9 +862,15 @@ class OCRunner(fsl.Runner):
                 elif t["entry_t"] < b["t"] and CARDS[t["line"]]["target_gap_open"] and t.get("target") is not None \
                         and s * (b["o"] - t["target"]) >= 0:     # Mauricio v1, as desk_index.stop_target_trades
                     self.close(t, "target (opened through it)", b["o"])
+                elif t["entry_t"] < b["t"] and self.take_px(t) is not None and s * (b["o"] - self.take_px(t)) >= 0:
+                    self.close(t, "take +$%.0f (opened through it)" % TAKE, b["o"])
                 continue
             if (s > 0 and b["l"] <= t["stop"]) or (s < 0 and b["h"] >= t["stop"]):
                 self.stop_out(t, t["stop"], "stop")
+                continue
+            tk = self.take_px(t)
+            if tk is not None and ((s > 0 and b["h"] >= tk) or (s < 0 and b["l"] <= tk)):
+                self.close(t, "take +$%.0f (this line, as window 1)" % TAKE, tk)
                 continue
             tg = t.get("target")
             if tg is not None and ((s > 0 and b["h"] >= tg) or (s < 0 and b["l"] <= tg)):
@@ -1211,9 +1236,11 @@ def main():
     vp = argparse.ArgumentParser(add_help=False)
     vg = vp.add_mutually_exclusive_group()
     vg.add_argument("--v1", action="store_true", help="use the v1 card file (Card 2, O1, Card 46): replays, the sim "
-                    "clock and tests only; live and dry runs always use v3")
+                    "clock and tests only; live and dry runs always use v4")
     vg.add_argument("--v2", action="store_true", help="use the v2 card file (six cards, 74 shares, no pots): replays, "
-                    "the sim clock and tests only; live and dry runs always use v3")
+                    "the sim clock and tests only; live and dry runs always use v4")
+    vg.add_argument("--v3", action="store_true", help="use the v3 card file (pots, no take): replays, the sim clock "
+                    "and tests only; live and dry runs always use v4")
     bpp = argparse.ArgumentParser(add_help=False)
     bpp.add_argument("--buying-power", type=float, default=DEFAULT_BP, metavar="B",
                      help="B for the v3 pots in replays, the sim clock, tests and a dry run off PA3I64VLC (default "
@@ -1236,15 +1263,16 @@ def main():
     c.add_argument("dates", nargs="+")
     a = ap.parse_args()
     os.makedirs(BASE, exist_ok=True)
-    old = "--v1" if getattr(a, "v1", False) else ("--v2" if getattr(a, "v2", False) else None)
+    old = "--v1" if getattr(a, "v1", False) else ("--v2" if getattr(a, "v2", False) else
+                                                   ("--v3" if getattr(a, "v3", False) else None))
     if old:
         if a.cmd == "run" and not (a.replay or a.sim_clock):
-            print("%s is for replays, the sim clock and tests only: live and dry runs use v3 (%s)" % (old, CARD_V3))
+            print("%s is for replays, the sim clock and tests only: live and dry runs use v4 (%s)" % (old, CARD_V4))
             return 2
         if a.cmd == "status" and not (a.replay or a.sim):
             print("%s is for replay / sim status only" % old)
             return 2
-        setup(CARD_V1 if old == "--v1" else CARD_V2)
+        setup({"--v1": CARD_V1, "--v2": CARD_V2, "--v3": CARD_V3}[old])
     if getattr(a, "buying_power", DEFAULT_BP) <= 0:
         print("--buying-power must be above 0")
         return 2

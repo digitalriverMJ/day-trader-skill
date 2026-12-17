@@ -131,3 +131,15 @@ A mismatch is reported with its cause and fixed in code before the first live ru
 No pass rule: a forward paper test on Jose's word, information for Jose and Major, reported per card in real paper
 dollars. A day or a week is a tiny sample. E1-200 shares E1's signals; E7 and E2 share E1's 9/20 lines: the eight lines
 are not independent evidence.
+
+## v2 (pre-registered Thu 17 Dec 2026 before the open, before any v2 code)
+
+One change from v1: each of the eight lines uses the card's OWN exit only, as batch 148's "-OWN" lines (version (a) in
+research/batch148_prereg.md). The +$100 take per line is removed. A card with its own price target (E4's 2R) keeps it,
+measured from the real fill (target = fill + side x R multiple x |fill - stop|). Everything else is as v1: account,
+refusals, pot = buying power / 8 read before 09:30, shares = min(floor(100 / |entry - stop|), floor(P / entry)), own
+stop, own ledger line, $750 day limit per card, flat at 15:54, no overnight, IEX intraday, batch 148 signal code.
+
+Reason, in the trader's own words after seeing batch 148: "run them on paper with own exit". v2 is the live default;
+v1 stays selectable with --v1 for replays only. Card file: research/cards/ema-cards-v2.json. Status: forward paper
+test on the trader's word; not approved.

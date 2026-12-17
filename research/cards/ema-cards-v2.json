@@ -1,0 +1,117 @@
+{
+ "id": "ema-cards-v2",
+ "name": "EMA CARDS v2: the eight batch 148 lines (E1, E1-200, E7, E3, E5, E4, E8, E2), version OWN (each card's own exit only, no +$100 take), each its own buying-power pot (B / 8), on the window 6 paper account PA38KEE0K",
+ "status": "forward paper test on Jose's word; not approved",
+ "evidence": "None yet",
+ "kind": "pre-registered live runner for an Alpaca PAPER account (window 6, PA38KEE0K); dry run by default; refuses every other account; never an approved card",
+ "source": "Jose, Wed 16 Dec 2026 evening, about the eight batch 148 lines: \"let's not waste a window. Let's test these ones on paper trades tomorrow.\" Then \"use window 6 for the EMA cards\" (the desk window relayed: the EMA cards trade in window 6, account PA38KEE0K). A forward paper test, not an approval of any card.",
+ "rules_from": "research/batch148_prereg.md (the batch 148 pre-registration): every card rule, time window, filter, warm-up, gate and fill rule, version (b) T100. Nothing is changed here.",
+ "signal_engine": "research/run_batch148.py (the batch 148 runner), imported, not re-written; if it is not on the branch when the runner is written, the rules of research/batch148_prereg.md are implemented and the runner header says so.",
+ "accounts": {
+  "PA38KEE0K": "this runner only (window 6, the EMA cards).",
+  "PA3Z6NPEH": "the main desk: always refused.",
+  "PA3I64VLC": "Original Cards: always refused.",
+  "PA3U28DVH": "Account 2: always refused.",
+  "PA31UCWGG": "window 4: refused (allowed later only by a new pre-registered version on Jose's word).",
+  "PA3WILC1Z": "window 5: refused (allowed later only by a new pre-registered version on Jose's word).",
+  "other": "any account number not starting PA (not paper): refused."
+ },
+ "env": "EMA_ACCOUNT_NUMBER must be set and equal both the account read from GET /v2/account and PA38KEE0K. APCA_API_KEY_ID=placeholder APCA_API_SECRET_KEY=placeholder (the environment's proxy injects the real keys; keys are never printed, stored or asked for).",
+ "tool": "research/ema_cards_live.py check | run [--live] | run --replay DATE | verify DATE ... | causal DATE ... | status [--dry | --replay DATE]; --buying-power N sets B for replays, tests and a dry run off PA38KEE0K (default 200000)",
+ "version": "OWN: each card's own exit only, exactly as batch 148's -OWN lines (research/batch148_prereg.md version (a)); no +$100 take. A card with its own price target (E4's 2R) keeps it, measured from the real fill: target = fill + side x (target R multiple) x |fill - stop|. Everything else as v1.",
+ "cards": [
+  {
+   "key": "e1",
+   "line": "E1",
+   "name": "E1 9/20 cross (control)",
+   "entry": "stop",
+   "rules": "batch148_prereg.md E1: 5-min EMA9 crosses EMA20 with close beyond EMA20, signal bars closing 09:45..15:00; buy stop high + 0.01 working the next 5-minute bucket; stop signal bar low - 0.01; exit the opposite cross at the next 1-minute open (which may also enter the other side)."
+  },
+  {
+   "key": "e1g",
+   "line": "E1-200",
+   "name": "E1 + 200 EMA",
+   "entry": "stop",
+   "rules": "E1 with a 5-minute EMA200 gate: long only if close > EMA200 (warm), short only if close < EMA200."
+  },
+  {
+   "key": "e7",
+   "line": "E7",
+   "name": "E7 9/20 + VWAP",
+   "entry": "stop",
+   "rules": "E1's signal, signal bars closing 09:45..15:30, long only above the session VWAP (short below); stop signal bar low - 0.01 or 1% from the entry level if nearer; exit the 9 crossing back over the 20."
+  },
+  {
+   "key": "e3",
+   "line": "E3",
+   "name": "E3 8/21 rotation zone",
+   "entry": "stop",
+   "rules": "batch148_prereg.md E3: 2 to 4 zone bars after a separated rising 8/21 setup; buy stop above the zone run's highest high + 0.01; fills 09:30..12:29 and 15:00..15:53; hourly zone filter; stop the lower of the zone low and EMA21 - 0.01; exit a swing-low trail."
+  },
+  {
+   "key": "e5",
+   "line": "E5",
+   "name": "E5 9/21/50 stack",
+   "entry": "market",
+   "rules": "batch148_prereg.md E5: 5-minute stack EMA9 > EMA21 > EMA50 all rising; 1-minute pullback to the 5-minute EMA21 and hold, then a green 1-minute trigger with volume over the 20-bar mean within 5 minutes; market at the next 1-minute open; fills 10:00..11:29 and 14:00..15:29; stop the nearer of EMA50 and the pullback low - 0.01; exit the first 5-minute close under EMA21."
+  },
+  {
+   "key": "e4",
+   "line": "E4",
+   "name": "E4 20 EMA + 30-min OR",
+   "entry": "market",
+   "rules": "batch148_prereg.md E4: one entry a day, fills 10:00..11:59; long only with the close above the 09:30-09:59 high (short mirror); pullback to the 5-minute EMA20 and a recovery candle; market at the next 1-minute open; stop low of bars k-2..k - 0.01; exit 2R (and the +$100 take, the nearer)."
+  },
+  {
+   "key": "e8",
+   "line": "E8",
+   "name": "E8 9 EMA x VWAP",
+   "entry": "market",
+   "rules": "batch148_prereg.md E8: 5-minute EMA9 crosses the session VWAP, signal bars closing 09:40..15:30; market at the next 1-minute open; stop signal bar low - 0.01; exit the opposite cross, which also enters the other side within the day limit and the 15:30 cut-off."
+  },
+  {
+   "key": "e2",
+   "line": "E2",
+   "name": "E2 9/20 value zone",
+   "entry": "stop",
+   "rules": "batch148_prereg.md E2: 9 over 20 both rising and the 15-minute 9 over 20; a 1..12 bar pullback inside the 9/20 zone, then a close back over the 9; buy stop high + 0.01; stop the pullback low - 0.05; VWAP, tangle and prior-high-within-2R filters; exit the first 5-minute close under EMA9."
+  }
+ ],
+ "pot": {
+  "cards": 8,
+  "rule": "Before 09:30 ET the runner reads the account's buying_power B ONCE from a live GET /v2/account and logs a POT line. Each card's own pot P = B / 8, fixed for the day (a same-day restart reuses the saved pot; a first read after 09:30 is marked LATE). shares = min(floor(100 / |entry - stop|), floor(P / entry price)); 0 = no trade (logged). Never more than the pot. Pots are not pooled and do not move with P&L. B unreadable or 0: no card trades that day.",
+  "entry_price_used": "stop-order entries: the order level (batch 148 sizes on it); market entries: the latest trade the order is sent at (replays: the 1-minute open).",
+  "replays": "--buying-power B (default 200000). The batch 148 match test uses B = 1600000 (P = 200000 = batch 148's floor(200,000 / entry) cap)."
+ },
+ "live_mapping": [
+  "Today's 1-minute bars from Alpaca IEX (closed bars only, a missing minute filled flat at the last close), plus the forming minute (open = high = low = close = the latest trade). History: at least 60 earlier sessions of SIP 1-minute bars (past days only; recent SIP returns 403 on this plan).",
+  "Every minute from 09:31 the imported batch 148 logic runs point in time on history + today's closed bars + the forming minute; the runner mirrors it per card.",
+  "Market entries (E4, E5, E8) and signal exits: market order at the first minute pass after the signal bar closes.",
+  "Stop-order entries (E1, E1-200, E7, E3, E2): held by the runner (never rested at Alpaca), watched every 3 s on the latest IEX trade while the order works; a touch = market order at once; a minute opening beyond the level = market at the minute pass.",
+  "Stops: OTO stop leg at Alpaca while all open cards are on one side, else the local keeper (3 s) and plain market orders split at zero. E3's trail moves the leg (PATCH) or the local stop. The stop price is the card's own (not moved to the fill).",
+  "Take +$100 per line from the real fill, local keeper, market order for that card's own shares.",
+  "A book exit of a held trade that the live stop or take did not catch = market exit now. A book entry seen up to 2 minutes late = market now unless the price is already at or past its stop; later ones skipped and printed."
+ ],
+ "per_card": "One position per card; same-side signals while open ignored; own stop, own ledger line, own $750 day limit (no entry when the card's realised loss today + $100 > $750; exits never blocked); own-close only (a card's exit cancels only its own leg and sends only its own shares).",
+ "flat": "15:54:00 ET (the 15:54 bar open): every open card closed at market; any open QQQ order and any residual QQQ position on the account closed. No overnight. Early-close days: no trading (never tested by batch 148).",
+ "independence_on_one_account": "Alpaca nets QQQ into one position per account. Each card's shares, side, entry, stop, take and P&L live in the per-card ledger (trader/desk/ema_acct/ledger.json, outside git). Once a minute the account's QQQ position is compared with the sum of the open card lines and any difference prints a NOTE.",
+ "off": "NO Trend Watcher, NO trend gate (Rule One, DAY, OPEN, F1, F2, F4), NO desk.py guard, NO trail_watch.py (+$200 lock / 0.5% trail), NO chop block, NO daily goal, NO shared $750 limit.",
+ "safety": [
+  "Paper only: the only order URL is https://paper-api.alpaca.markets/v2; a non-paper APCA_API_BASE_URL is refused.",
+  "Before EVERY order action (new order, cancel, stop change) and at start: GET /v2/account; nothing is sent unless account_number == EMA_ACCOUNT_NUMBER == PA38KEE0K; always refused for PA3Z6NPEH, PA3I64VLC, PA3U28DVH, PA31UCWGG, PA3WILC1Z and any number not starting PA.",
+  "Dry run by default; replays send nothing and make no account call.",
+  "QQQ only. Whole shares, notional at most the card's pot, the stop on the loss side within 5%, the price within 2% of the last bar.",
+  "Keys never printed or stored (placeholders; the proxy injects the real ones)."
+ ],
+ "tests_before_first_live_run": [
+  "Replay 4, 7, 8, 9, 10 Dec 2026 on the cached SIP bars batch 148 reads, B = 1600000: every card's trades equal batch 148's T100 trades (entry time, side, entry, stop, exit time, exit, reason). Also at B = 200000 (pot-cap differences reported). 11, 14, 15, 16 Dec replayed for information.",
+  "Causal: point-in-time book at every minute = full-day book on the replay days; EMAs from a 60-session history = full-history EMAs to 1e-6.",
+  "Notional: on the busiest day found, sum over open cards of shares x entry price <= B at every moment.",
+  "check prints REFUSED in the building session; run --live never started there; no order or trading call there."
+ ],
+ "judged": "No pass rule: forward paper test on Jose's word, reported per card in real paper dollars. The eight lines share signals (E1-200 is E1 filtered; E7 and E2 use E1's 9/20 lines) and are not independent evidence.",
+ "decision": "Changes nothing on the main desk, Original Cards, Account 2 or windows 4 and 5: no edit to shared card files, desk.py, trail_watch.py, batch 148's files or any scheduled task.",
+ "label": "forward paper test on Jose's word; not approved",
+ "changed_from_v1": "One change only: the +$100 take per line is removed (v1 = T100, v2 = OWN). Reason: the trader's own words on 16 Dec 2026 after seeing batch 148: \"run them on paper with own exit\". v1 stays selectable with --v1 for replays only.",
+ "pre_registered": "before any v2 code change; v2 runner code follows in a separate commit"
+}

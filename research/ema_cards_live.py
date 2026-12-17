@@ -64,7 +64,8 @@ import desk_index as dix  # noqa: E402
 import run_batch148 as b148  # noqa: E402  (the signal engine; importing it reads no data)
 
 NY = ZoneInfo("America/New_York")
-CARD_FILE = "research/cards/ema-cards-v1.json"
+CARD_FILE = "research/cards/ema-cards-v2.json"
+T100_ON = False   # v2 (default, live): each card's own exit only. --v1 (replays only) sets True: +$100 take
 LABEL = "forward paper test on Jose's word; not approved"
 INTENDED = "PA38KEE0K"
 FORBIDDEN = {"PA3Z6NPEH": "the MAIN desk account", "PA3I64VLC": "the Original Cards account",
@@ -286,7 +287,7 @@ class Engine(object):
         """{key: rows} by run_batch148.sim_day (T100, cost 0), its buying-power cap set to the card's pot."""
         F = next((i for i, x in enumerate(Y) if x["m"] >= FLAT_M), len(Y))
         b148.BP = pot
-        return {k: b148.sim_day(CARD_OF[k], None, Y, F, EV[CARD_OF[k]], 0.0, True) for k in KEYS}
+        return {k: b148.sim_day(CARD_OF[k], None, Y, F, EV[CARD_OF[k]], 0.0, T100_ON) for k in KEYS}
 
 
 def row(r):
@@ -610,11 +611,18 @@ class Runner(object):
                                                                                       "; ".join(rej) or "?"))
             return None
         fill = float(fill)
-        take = fill + side * TAKE / got                               # +$100 on this card's own shares
         tgt = None
-        if CARD_OF[key] == "E4":                                      # E4's own 2R from the fill (the nearer works)
-            tgt = fill + side * 2.0 * abs(fill - stop)
-            take = min(take, tgt) if side > 0 else max(take, tgt)
+        if r.get("take") is not None and abs(r["P"] - r["S0"]) > 0:   # the card's own target, as a multiple of R
+            own = abs(r["take"] - r["P"]) / abs(r["P"] - r["S0"])
+            if not T100_ON or CARD_OF[key] == "E4":
+                tgt = fill + side * (own if not T100_ON else 2.0) * abs(fill - stop)
+        if T100_ON:                                                   # v1: +$100 on this card's own shares
+            take = fill + side * TAKE / got
+            if CARD_OF[key] == "E4":                                  # E4's own 2R from the fill (the nearer works)
+                tgt = fill + side * 2.0 * abs(fill - stop)
+                take = min(take, tgt) if side > 0 else max(take, tgt)
+        else:                                                         # v2: own exit only (own target if any)
+            take = tgt
         if self.mode == "replay" and r.get("take") is not None and got == r["q"] and abs(fill - r["P"]) < 1e-9:
             take = r["take"]                                          # identical arithmetic path as sim_day
         t = {"id": "%s-%s-%d" % (key, hm(entry_m).replace(":", ""), len(self.L["trades"]) + 1), "line": key,
@@ -627,9 +635,9 @@ class Runner(object):
         self.L["trades"].append(t)
         self.track()
         self.log_fill(key, word, got, fill, oid, "entry", why)
-        self.say("ENTRY", key, "%s %s %d | fill %.2f (ref %.2f) | stop %.2f %s | take %.2f (local) | risk at stop "
+        self.say("ENTRY", key, "%s %s %d | fill %.2f (ref %.2f) | stop %.2f %s | take %s (local) | risk at stop "
                  "$%.2f | %s | %s | why: %s" % (SYM, word.upper(), got, fill, ref, stop,
-                                                "at Alpaca (leg %s)" % leg[:8] if leg else "LOCAL keeper", take,
+                                                "at Alpaca (leg %s)" % leg[:8] if leg else "LOCAL keeper", "none" if take is None else "%.2f" % take,
                                                 t["risk_usd"], sizing, how, why))
         self.save()
         return t
@@ -801,7 +809,7 @@ class Runner(object):
         F = next((i for i, x in enumerate(Yb) if x["m"] >= FLAT_M), len(Yb))
         b148.BP = self.pot()
         for key in cand:
-            rows = [row(r) for r in b148.sim_day(CARD_OF[key], None, Yb, F, self.EV[CARD_OF[key]], 0.0, True)]
+            rows = [row(r) for r in b148.sim_day(CARD_OF[key], None, Yb, F, self.EV[CARD_OF[key]], 0.0, T100_ON)]
             for r in rows:
                 if r["m"] == m_now:
                     self.consider(key, r, m_now, p, last_close, rows, touch=True)
@@ -833,9 +841,10 @@ class Runner(object):
             if (self.mode != "live" or t["stop_where"] == "local") and s * (p - t["stop"]) <= 0:
                 self.stop_out(t, p, "stop %.2f" % t["stop"])
                 continue
-            if s * (p - t["take"]) >= 0:
-                self.close(t, "take", "take %.2f (+$100 line take%s, local keeper)" % (
-                    t["take"], " / 2R" if t["card"] == "E4" else ""), p)
+            if t["take"] is not None and s * (p - t["take"]) >= 0:
+                self.close(t, "take", "take %.2f (%s, local keeper)" % (
+                    t["take"], ("+$100 line take" + (" / 2R" if t["card"] == "E4" else "")) if T100_ON
+                    else "card's own target"), p)
         self.save()
 
     def keep_bar(self, b):
@@ -848,7 +857,7 @@ class Runner(object):
                 continue
             if t["bystop"] and t["entry_m"] == b["m"]:
                 continue
-            if (s > 0 and b["h"] >= t["take"]) or (s < 0 and b["l"] <= t["take"]):
+            if t["take"] is not None and ((s > 0 and b["h"] >= t["take"]) or (s < 0 and b["l"] <= t["take"])):
                 self.close(t, "take", "take %.2f" % t["take"], t["take"])
         self.save()
 
@@ -917,10 +926,10 @@ def reference(eng, bars, bp):
     b148.BP = bp / NPOT
     out = {}
     for k in KEYS:
-        rows = [row(r) for r in b148.sim_day(CARD_OF[k], None, bars, F, EV[CARD_OF[k]], 0.0, True)]
+        rows = [row(r) for r in b148.sim_day(CARD_OF[k], None, bars, F, EV[CARD_OF[k]], 0.0, T100_ON)]
         for r in rows:                                 # first prefix through bar j that shows the trade closed
             for j in range(r["j"], F + 1):
-                pre = [row(x) for x in b148.sim_day(CARD_OF[k], None, bars[:j + 1], F, EV[CARD_OF[k]], 0.0, True)]
+                pre = [row(x) for x in b148.sim_day(CARD_OF[k], None, bars[:j + 1], F, EV[CARD_OF[k]], 0.0, T100_ON)]
                 x = next((y for y in pre if y["m"] == r["m"] and y["side"] == r["side"]), None)
                 if x is not None and x["why"] != "end":
                     r["exit_m"] = bars[j]["m"]
@@ -1207,8 +1216,9 @@ def status_print(L, p=None):
         if op:
             t = op[0]
             o = t["side"] * (p - t["entry"]) * t["qty"] if p else 0.0
-            pos = "%s %d @%.2f stop %.2f (%s) take %.2f%s" % (SIDEW[t["side"]], t["qty"], t["entry"], t["stop"],
-                                                             t["stop_where"], t["take"],
+            pos = "%s %d @%.2f stop %.2f (%s) take %s%s" % (SIDEW[t["side"]], t["qty"], t["entry"], t["stop"],
+                                                           t["stop_where"],
+                                                           "none" if t["take"] is None else "%.2f" % t["take"],
                                                              (" open $%+.2f" % o) if p else "")
         tr += r
         to += o
@@ -1283,7 +1293,7 @@ def verify(days, bp):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="EMA CARDS v1 on paper account %s (%s)" % (INTENDED, LABEL))
+    ap = argparse.ArgumentParser(description="EMA CARDS v2 (own exit) on paper account %s (%s)" % (INTENDED, LABEL))
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check", help="read GET /v2/account and say whether orders would be allowed")
     r = sub.add_parser("run", help="dry run by default; --live sends real paper orders to %s only" % INTENDED)
@@ -1293,15 +1303,23 @@ def main():
     g.add_argument("--sim-clock", metavar="DATE", help="the clock loop on a simulated clock over DATE; no orders")
     r.add_argument("--buying-power", type=float, default=DEFAULT_BP, metavar="B")
     r.add_argument("--hist", choices=("full", "60"), default="full", help="replay history: all sessions or the last 60")
+    r.add_argument("--v1", action="store_true", help="v1 (T100, +$100 take) for replays only; live is always v2")
     s = sub.add_parser("status", help="per card position and today's dollars (from the ledger)")
     s.add_argument("--dry", action="store_true")
     s.add_argument("--replay", metavar="DATE")
     v = sub.add_parser("verify", help="replay vs batch 148 + causal + notional for each DATE")
     v.add_argument("dates", nargs="*", default=list(VERIFY_DAYS))
     v.add_argument("--buying-power", type=float, default=MATCH_BP, metavar="B")
+    v.add_argument("--v1", action="store_true", help="verify v1 (T100) instead of v2 (OWN)")
     c = sub.add_parser("causal", help="point-in-time events vs full day for each DATE")
     c.add_argument("dates", nargs="+")
     a = ap.parse_args()
+    global T100_ON
+    if getattr(a, "v1", False):
+        if getattr(a, "live", False):
+            print("--v1 is for replays only: live always runs v2 (own exit)")
+            return 2
+        T100_ON = True
     os.makedirs(BASE, exist_ok=True)
     if a.cmd == "check":
         ok, seen, why, acct = account_check()

@@ -55,3 +55,8 @@ context). The rest is our own practice from day 1.
 - Log it in trader/desk/incidents.jsonl (local, never in git) (time, what, cause, fix), and add the fix to this list.
 
 Limits: no checklist removes every error. This one makes errors visible and traceable.
+
+Tool (17 Dec 2026, Jose: "an anti-hallucination type tool as well"): `python3 trader-desk/fact_check.py --draft
+FILE --source RAW1 --source RAW2` runs rules 1b and 2 in code. Every number in the draft must be in a raw source or
+be a sum of sourced numbers; it flags wrong signs, rounding slips and unsourced numbers, and exits 1 if any remain.
+The trade table also tags PNL_MISMATCH when the P&L from the fills and the window's logged P&L differ (rule 1).

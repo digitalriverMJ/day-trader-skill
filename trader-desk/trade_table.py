@@ -99,9 +99,15 @@ def _f(x):
 
 
 def from_trail_log(path, day):
-    """Window 1: pair each card's "add" with its next "closed"."""
+    """Window 1: pair each card's "add" with its next exit event.
+
+    Exit events: "closed" (card, exit, why); "take profit filled" (card, fill; older logs name the cards on the
+    "take profit" line just before it and give one fill for all of them); "trend flip close filled" (fill, with the
+    cards on the "trend flip close" line before it). The keeper logs a +$100 take or a trend flip close with no
+    "closed" event, so pairing only on "closed" dropped those trades (window 1, 17 Dec 2026: 17 takes missing)."""
     win, acct, _ = WINDOWS["trail_log"]
     opened, out = {}, []
+    pending = {}
     with open(path) as f:
         for line in f:
             try:
@@ -110,10 +116,31 @@ def from_trail_log(path, day):
                 continue
             if not str(e.get("t", "")).startswith(day.isoformat()):
                 continue
-            if e.get("event") == "add":
+            ev = e.get("event")
+            exits = []
+            if ev == "add":
                 opened[e.get("card")] = e
-            elif e.get("event") == "closed" and e.get("card") in opened:
-                a = opened.pop(e["card"])
+                continue
+            if ev in ("take profit", "trend flip close"):
+                pending[(ev, e.get("symbol"))] = (list(e.get("cards") or []), e)
+                continue
+            if ev == "closed":
+                exits = [(e.get("card"), e.get("exit"), e.get("why"))]
+            elif ev in ("take profit filled", "trend flip close filled"):
+                base = ev[:-len(" filled")]
+                cards, head = pending.pop((base, e.get("symbol")), ([], {}))
+                if e.get("card"):
+                    cards = [e["card"]]
+                if base == "take profit":
+                    why = "take profit: this line +$%.0f" % float(head["pnl"]) if head.get("pnl") else "take profit"
+                else:
+                    why = "trend flip: " + str(head.get("why", ""))
+                exits = [(c, e.get("fill"), why) for c in cards]
+            for card, ex, why in exits:
+                if card not in opened:
+                    continue
+                e = dict(e, card=card, exit=ex, why=why)
+                a = opened.pop(card)
                 if a.get("sim") or "simulated" in str(e.get("why", "")) or not _f(e.get("exit")):
                     continue
                 out.append({"window": win, "account": acct, "source": "paper", "day": day.isoformat(),

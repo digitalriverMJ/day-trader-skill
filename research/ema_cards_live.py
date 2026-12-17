@@ -6,6 +6,7 @@ Jose's word, NOT an approval of any card.
 Jose, Wed 16 Dec 2026 evening, about the eight batch 148 lines: "let's not waste a window. Let's test these ones on
 paper trades tomorrow." Then "use window 6 for the EMA cards" (account PA38KEE0K).
 Pre-registered in research/cards/ema-cards-v1.json and research/ema_cards_prereg.md (commit 9a4e07d) before this code.
+Version v3 (17 Dec): rules as v2, account PA3WILC1Z (window 6); pre-registered in research/cards/ema-cards-v3.json, commit 459a3af.
 
 SIGNAL ENGINE: research/run_batch148.py (commit 76a081d), IMPORTED, not re-written: its Series / EMA / VWAP / buckets,
 its card event functions (day_events) and its simulator (sim_day, T100). Every minute the runner rebuilds each card's
@@ -64,12 +65,12 @@ import desk_index as dix  # noqa: E402
 import run_batch148 as b148  # noqa: E402  (the signal engine; importing it reads no data)
 
 NY = ZoneInfo("America/New_York")
-CARD_FILE = "research/cards/ema-cards-v2.json"
+CARD_FILE = "research/cards/ema-cards-v3.json"  # v3: rules as v2, account PA3WILC1Z (window 6)
 T100_ON = False   # v2 (default, live): each card's own exit only. --v1 (replays only) sets True: +$100 take
 LABEL = "forward paper test on Jose's word; not approved"
-INTENDED = "PA38KEE0K"
+INTENDED = "PA3WILC1Z"   # v3: Jose's Alpaca label "6"
 FORBIDDEN = {"PA3Z6NPEH": "the MAIN desk account", "PA3I64VLC": "the Original Cards account",
-             "PA3U28DVH": "Account 2", "PA31UCWGG": "window 4's account", "PA3WILC1Z": "window 5's account"}
+             "PA3U28DVH": "Account 2", "PA31UCWGG": "window 4's account", "PA38KEE0K": "window 5's account"}
 PAPER = "https://paper-api.alpaca.markets/v2"
 DATA = "https://data.alpaca.markets/v2"
 BASE = os.path.join(ROOT, "trader", "desk", "ema_acct")

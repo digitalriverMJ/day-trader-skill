@@ -1,5 +1,9 @@
 # Choppy-day exit tests: pre-registration (three tests on the Original Cards)
 
+**WITHDRAWN, Thu 17 Dec 2026 ~18:45 ET, before any code or run.** Jose froze the rules and strategies of
+windows 1, 2 and 3 ("those rules and those strategies can't be touched anymore"). These tests aim at changing
+the Original Cards (window 3), so they will not be run. The ten trials stay in the ledger with no result.
+
 Written Thu 17 Dec 2026 ~18:30 ET in the DESK window and committed BEFORE any code for these tests exists and before
 any result is computed. Contains no results. Asked by Jose ("yes pre-register the top 3 tests"), after the research
 report "Early chop day detection QQQ" (reports/, outside git) ranked these three first. Research only: no orders, no

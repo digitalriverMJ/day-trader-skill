@@ -1,10 +1,10 @@
 """EMA CARDS v1: the trader's eight batch 148 EMA lines (E1, E1-200, E7, E3, E5, E4, E8, E2), version T100 (the card's
-own exit plus Major's +$100 take per line), trading REAL PAPER orders on the window 6 paper account PA38KEE0K, each
+own exit plus Major's +$100 take per line), trading REAL PAPER orders on the window 6 paper account PA3WILC1Z (v3; PA38KEE0K before v3), each
 line on its own (own stop, own ledger line, own $750 day limit, own buying-power pot B / 8). A forward paper test on
 Jose's word, NOT an approval of any card.
 
 Jose, Wed 16 Dec 2026 evening, about the eight batch 148 lines: "let's not waste a window. Let's test these ones on
-paper trades tomorrow." Then "use window 6 for the EMA cards" (account PA38KEE0K).
+paper trades tomorrow." Then "use window 6 for the EMA cards" (v1 and v2 named PA38KEE0K; v3: PA3WILC1Z, Jose's Alpaca "6").
 Pre-registered in research/cards/ema-cards-v1.json and research/ema_cards_prereg.md (commit 9a4e07d) before this code.
 Version v3 (17 Dec): rules as v2, account PA3WILC1Z (window 6); pre-registered in research/cards/ema-cards-v3.json, commit 459a3af.
 
@@ -30,13 +30,13 @@ OFF: Trend Watcher, trend gate, desk.py guard, trail_watch.py, chop block, daily
 trail_watch.py or free_shadow_live.py; the broker code below follows research/original_cards_live.py's model.
 
 SAFETY: orders only to https://paper-api.alpaca.markets/v2. Before EVERY order action (new order, cancel, stop change)
-GET /v2/account is read; refused unless account_number == EMA_ACCOUNT_NUMBER == PA38KEE0K; ALWAYS refused for
-PA3Z6NPEH, PA3I64VLC, PA3U28DVH, PA31UCWGG, PA3WILC1Z and any account number not starting "PA". Dry run is the default.
+GET /v2/account is read; refused unless account_number == EMA_ACCOUNT_NUMBER == PA3WILC1Z; ALWAYS refused for
+PA3Z6NPEH, PA3I64VLC, PA3U28DVH, PA31UCWGG, PA38KEE0K and any account number not starting "PA". Dry run is the default.
 QQQ only. Keys never printed (APCA_API_KEY_ID=placeholder APCA_API_SECRET_KEY=placeholder; the proxy injects them).
 
 Usage (APCA_API_KEY_ID=placeholder APCA_API_SECRET_KEY=placeholder in front of each):
-  python3 research/ema_cards_live.py check                                   OK only on PA38KEE0K
-  EMA_ACCOUNT_NUMBER=PA38KEE0K python3 research/ema_cards_live.py run --live   REAL paper orders
+  python3 research/ema_cards_live.py check                                   OK only on PA3WILC1Z
+  EMA_ACCOUNT_NUMBER=PA3WILC1Z python3 research/ema_cards_live.py run --live   REAL paper orders
   python3 research/ema_cards_live.py run                                     dry run on the live clock (sends nothing)
   python3 research/ema_cards_live.py run --replay 2026-12-10 [--buying-power B] [--hist full|60]
   python3 research/ema_cards_live.py run --sim-clock 2026-12-10              the clock loop on a simulated clock

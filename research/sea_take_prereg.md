@@ -130,3 +130,16 @@ Six trials (S1, S2, S3 x W1, W2), ledger batch and family `sea-take`, variants W
 DESK, registered in trader-desk/trial_ledger.py with this file's commit before any result run. W1 and W2 share
 signals and most trades, and S3 overlaps S1 and S2, so the six are far from independent; a pass in one window only is
 weak. The ledger's deflated Sharpe at its N is reported beside each verdict.
+
+## AMENDMENT A1 (written after the calibration smoke, which reads no $, and before any result run)
+
+The m1030_eff check above assumed trader/research/day_cards.csv keeps about 6 significant figures. It keeps 4
+decimals (for example 0.2121 for 0.212083). The calibration smoke (counts only) found every value within that
+rounding, and 3 trade days where the rounded CSV value lands on the other side of a cut than the full value (for
+example 0.163135 is written 0.1631, and 0.070439 is written 0.0704). Changed, nothing else:
+- The value check is |computed - CSV| <= 0.00005 (+1e-9) on every trade day; FAILED CHECK stops the run as before.
+- The bins use the full-precision computed value (ROUGH if eff <= 0.0704, SMOOTH if eff > 0.1631; no day has eff
+  exactly at a cut, so ">" and the brief's ">=" give the same days). Days whose rounded CSV value falls in another
+  bin are listed as information, not a stop.
+- Frozen from the same smoke (dev minutes only, no $): e* = 0.072653 (equal to the sea gauge's E_STAR within 1e-6),
+  e^ = 0.161165.

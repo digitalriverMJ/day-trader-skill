@@ -380,7 +380,8 @@ def cmd_hypotheses(mx=3, quiet=False):
                and not x["condition"].startswith("day=")]   # the day's own label is hindsight
     lessons.sort(key=lambda x: (x["avg_R"], -x["days"]))
     ledger = [r for r in rows(LEDGER) if r.get("kind") == "register"]
-    have = {(h["card"], h["condition"]) for h in rows(HYPS)}
+    # the file also holds pick and result rows (no card / condition), so read only the draft rows
+    have = {(h.get("card"), h.get("condition")) for h in rows(HYPS) if "card" in h}
     kept, dropped = [], []
     for x in lessons:
         if len(kept) >= mx:

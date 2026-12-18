@@ -48,6 +48,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEARN = os.path.join(ROOT, "trader", "desk", "learn")
 TABLE = os.path.join(LEARN, "trade_table.jsonl")
 LABELS = os.path.join(ROOT, "trader", "research", "day_labels.csv")
+DAY_CARDS = os.path.join(ROOT, "trader", "research", "day_cards.csv")
+# day-card context per trade: cut points frozen on dev days in research/day_conditions_prereg.md (commit cabb5d0)
+CUTS = {"pre_vix": (13.37, 18.4833), "pre_gap_pct": (-0.0974, 0.3037), "m1030_eff": (0.0704, 0.1631)}
 LEDGER = os.path.join(ROOT, "trader", "research", "trial_ledger.jsonl")
 INDEX = os.path.join(LEARN, "research_results.jsonl")
 DRIFT = os.path.join(LEARN, "drift_status.json")
@@ -64,6 +67,7 @@ PROCESS_TAGS = {"RISK_OVER_PLAN", "FILL_WORSE", "STOP_SLIPPED", "STOP_WRONG_SIDE
 SIGNAL_TAGS = {"NO_ROOM", "LATE"}
 ENTRY_READABLE = {"against_day", "with_day", "CHOP", "TREND", "MIXED", "LATE", "NO_ROOM", "OPEN_30", "TO_11",
                   "MIDDAY", "AFTERNOON"}
+CONTEXT_KEYS = ("vix", "gap", "prev_day", "sea_1030")   # day-card conditions, all known before the entry
 
 
 # ---------------------------------------------------------------- small helpers
@@ -137,6 +141,35 @@ def labels():
     return out
 
 
+def day_cards():
+    out = {}
+    if os.path.exists(DAY_CARDS):
+        for r in csv.DictReader(open(DAY_CARDS)):
+            out[r["date"]] = r
+    return out
+
+
+def _bin(card, key, names):
+    try:
+        v = float(card.get(key))
+    except (TypeError, ValueError):
+        return None
+    lo, hi = CUTS[key]
+    return names[0] if v <= lo else (names[2] if v > hi else names[1])
+
+
+def context(card, minutes_since_open):
+    """Conditions known before the entry, from the day card (never the day's own hindsight fields)."""
+    if not card:
+        return {}
+    c = {"vix": _bin(card, "pre_vix", ("LOW", "MID", "HIGH")),
+         "gap": _bin(card, "pre_gap_pct", ("DOWN", "FLAT", "UP")),
+         "prev_day": card.get("pre_prev_label") or None}
+    if minutes_since_open is not None and minutes_since_open >= 60:   # the 10:30 read exists only after 10:30
+        c["sea_1030"] = _bin(card, "m1030_eff", ("ROUGH", "MID", "SMOOTH"))
+    return {k: v for k, v in c.items() if v}
+
+
 def time_bucket(m):
     if m is None:
         return "?"
@@ -151,7 +184,7 @@ def time_bucket(m):
 
 # ---------------------------------------------------------------- step 4: review
 
-def review_trade(t, base, labs):
+def review_trade(t, base, labs, cards=None):
     tags = set(t.get("tags") or [])
     bid = drift_alarm.base_id(t["card"], base)
     R = t.get("R")
@@ -181,19 +214,23 @@ def review_trade(t, base, labs):
             "rule_as_written": as_written, "normal_range": normal, "R_pct_vs_backtest": pr, "baseline": bid,
             "fault": fault, "fault_tags": proc + sig, "day_type": lab["label"], "with_day": with_day,
             "time": time_bucket(t.get("min_since_open")), "tags": sorted(tags),
+            "context": context((cards or {}).get(t["day"]), t.get("min_since_open")),
             "give_back_R": t.get("give_back_R"), "mfe_usd": t.get("mfe_usd"),
             "stop_slip_c": t.get("stop_slip_c"), "entry_slip_c": t.get("entry_slip_c"), "reviewed": now_utc()}
 
 
-def cmd_review(day=None, quiet=False):
+def cmd_review(day=None, quiet=False, rebuild=False):
+    if rebuild and os.path.exists(REVIEWS):
+        os.replace(REVIEWS, REVIEWS + ".before_rebuild")
     base = drift_alarm.load_base()
     labs = labels()
+    cards = day_cards()
     done = {r["trade_id"] for r in rows(REVIEWS)}
     new = []
     for t in rows(TABLE):
         if t.get("source") != "paper" or (day and t["day"] != day) or t["trade_id"] in done:
             continue
-        rec = review_trade(t, base, labs)
+        rec = review_trade(t, base, labs, cards)
         append(REVIEWS, rec)
         new.append(rec)
     if not quiet:
@@ -216,6 +253,8 @@ def conditions(r):
         c.append("tag=%s" % tg)
     if r["fault"] != "none":
         c.append("fault=%s" % r["fault"])
+    for k, v in (r.get("context") or {}).items():
+        c.append("%s=%s" % (k, v))
     if r["normal_range"].startswith("outside"):
         c.append("range=%s" % r["normal_range"].split(" ")[0])
     return c
@@ -228,7 +267,10 @@ def lesson_text(scope, cond, n, days, aR, usd):
             "time=MIDDAY": "entries 11:00 to 14:00", "time=AFTERNOON": "entries after 14:00",
             "fault=signal": "losers the signal got wrong (LATE / NO_ROOM)", "fault=fill": "trades with fill faults",
             "fault=process": "trades with process faults", "range=outside": "results outside the backtest range"}
-    w = what.get(cond, "trades tagged %s" % cond.split("=", 1)[1])
+    if cond.split("=", 1)[0] in CONTEXT_KEYS:
+        w = "trades when %s (day card, known before the entry)" % cond
+    else:
+        w = what.get(cond, "trades tagged %s" % cond.split("=", 1)[1])
     return "%s: %s averaged %+.2f R over %d trade(s) on %d day(s), %+.0f $." % (
         "Desk-wide" if scope == "ALL" else scope, w, aR, n, days, usd)
 
@@ -283,6 +325,25 @@ def similarity(a, b):
     return len(A & B) / len(A | B) if A and B else 0.0
 
 
+DAYCOND = {"vix": ("pre_vix", {"LOW": "low", "MID": "mid", "HIGH": "high"}),
+           "gap": ("pre_gap_pct", {"DOWN": "low", "FLAT": "mid", "UP": "high"}),
+           "sea_1030": ("m1030_eff", {"ROUGH": "low", "MID": "mid", "SMOOTH": "high"}),
+           "prev_day": ("pre_prev_label", {"CHOP": "CHOP", "TREND": "TREND", "MIXED": "MIXED"})}
+
+
+def tested_condition(cond, ledger):
+    """A registered day-cond trial on the same field and bin (any card), else None."""
+    k, _, v = cond.partition("=")
+    if k not in DAYCOND:
+        return None
+    field, names = DAYCOND[k]
+    want = "|%s=%s" % (field, names.get(v, v))
+    for r in ledger:
+        if r.get("family") == "day-cond" and str(r.get("variant", "")).endswith(want):
+            return r["trial_id"]
+    return None
+
+
 def draft_for(x):
     scope, cond = x["scope"], x["condition"]
     card = scope if scope != "ALL" else "every card"
@@ -298,7 +359,9 @@ def draft_for(x):
                 "OPEN_30": "no entries in the first 30 minutes",
                 "TO_11": "no entries from 10:00 to 11:00", "MIDDAY": "no entries from 11:00 to 14:00",
                 "AFTERNOON": "no entries after 14:00"}.get(key, "skip or change trades in the situation %s" % cond)
-    else:
+    if cond.split("=", 1)[0] in CONTEXT_KEYS:
+        rule = ("no new entries when %s" % cond) if x["avg_R"] < 0 else ("full size only when %s" % cond)
+    elif x["avg_R"] >= 0:
         rule = "keep the card as is in the situation %s; test giving these trades more room (no +$100 take)" % cond
     return {"rule": "%s: %s" % (card, rule), "card": card, "condition": cond,
             "why": x["text"], "falsify": "the backtest 2016-2026 of %s with the rule shows no gain over the card as it is "
@@ -311,7 +374,9 @@ def cmd_hypotheses(mx=3, quiet=False):
     # only situations that can be read AT THE ENTRY become hypotheses; outcome tags (WIN_TAKE, LOSS_STOP_CLEAN,
     # GAVE_BACK ...) and fill faults are hindsight or plumbing, so they stay lessons and incidents
     lessons = [x for x in rows(LESSONS) if x["days"] >= MIN_DAYS and x["trades"] >= 4
-               and x["condition"].split("=", 1)[-1] in ENTRY_READABLE]
+               and (x["condition"].split("=", 1)[-1] in ENTRY_READABLE
+                    or x["condition"].split("=", 1)[0] in CONTEXT_KEYS)
+               and not x["condition"].startswith("day=")]   # the day's own label is hindsight
     lessons.sort(key=lambda x: (x["avg_R"], -x["days"]))
     ledger = [r for r in rows(LEDGER) if r.get("kind") == "register"]
     have = {(h["card"], h["condition"]) for h in rows(HYPS)}
@@ -323,6 +388,9 @@ def cmd_hypotheses(mx=3, quiet=False):
         if (d["card"], d["condition"]) in have:
             continue
         best = max(((similarity(d["rule"], r.get("hypothesis")), r["trial_id"]) for r in ledger), default=(0.0, None))
+        hit = tested_condition(d["condition"], ledger)
+        if hit:
+            best = (1.0, hit)       # the same day-card condition was already a registered test
         d.update({"id": "H-%s-%d" % (datetime.date.today().strftime("%Y%m%d"), len(kept) + len(dropped) + 1),
                   "t": now_utc(), "status": "DRAFT (Jose and Major pick; nothing is tested until a prereg is committed)",
                   "origin": "ai", "similar_to": best[1], "similarity": round(best[0], 2),
@@ -457,6 +525,8 @@ def main(argv=None):
     for name in ("review", "report", "run"):
         s = sub.add_parser(name)
         s.add_argument("--date")
+        if name == "review":
+            s.add_argument("--rebuild", action="store_true", help="review every trade again (old file kept)")
     sub.add_parser("lessons")
     sub.add_parser("weekly")
     s = sub.add_parser("hypotheses")
@@ -469,7 +539,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     day = getattr(a, "date", None)
     if a.cmd == "review":
-        cmd_review(day)
+        cmd_review(day, rebuild=a.rebuild)
     elif a.cmd == "lessons":
         cmd_lessons()
     elif a.cmd == "note":

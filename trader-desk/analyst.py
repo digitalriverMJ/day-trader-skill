@@ -512,6 +512,161 @@ def cmd_report(day):
     return p
 
 
+# ---------------------------------------------------------------- findings -> ideas -> picked test -> draft card
+# Jose, Thu 17 Dec 2026 ~23:00 ET: "yes and the back test and then learn moving forwards building cards".
+# The cycle: every finished test leaves a FINDING (lead, dead end or fact, with keys). Ideas are drafted from leads
+# and from pairs of leads that share a key; an idea that falls wholly inside a dead end is blocked. Jose or Major
+# PICK an idea (their words are recorded); the desk then writes a prereg and runs the backtest; `learn` turns the
+# ledger verdict into a new finding automatically; a PASS can become a DRAFT CARD (shadow first, Major first).
+# Nothing here registers a test, runs a backtest, changes a card or touches a window.
+
+FINDINGS = os.path.join(LEARN, "findings.jsonl")
+CARD_DRAFTS = os.path.join(LEARN, "card_drafts")
+KINDS = ("lead", "dead_end", "fact")
+
+
+def _keys(s):
+    return sorted({k.strip().lower() for k in (s or "").split(",") if k.strip()})
+
+
+def cmd_finding(text, kind, keys, family=None, trials=None, next_test=None, card=None, by="desk", quiet=False):
+    if kind not in KINDS:
+        raise SystemExit("refused: kind must be one of %s" % ", ".join(KINDS))
+    n = len(rows(FINDINGS)) + 1
+    rec = {"id": "F%d" % n, "t": now_utc(), "kind": kind, "text": text, "keys": _keys(keys), "family": family,
+           "trials": [x.strip() for x in (trials or "").split(",") if x.strip()], "next_test": next_test,
+           "card": card, "by": by}
+    append(FINDINGS, rec)
+    if not quiet:
+        print("%s [%s] %s  keys: %s" % (rec["id"], kind, text, ", ".join(rec["keys"])))
+    return rec
+
+
+def cmd_findings():
+    for f in rows(FINDINGS):
+        print("%-4s %-8s %s\n      keys: %s%s" % (f["id"], f["kind"], f["text"], ", ".join(f["keys"]),
+                                               ("\n      next: " + f["next_test"]) if f.get("next_test") else ""))
+
+
+def _blocked(keys, dead):
+    for d in dead:
+        if d["keys"] and set(keys) <= set(d["keys"]):
+            return d["id"]
+    return None
+
+
+def cmd_ideas(mx=3, quiet=False):
+    fs = rows(FINDINGS)
+    leads = [f for f in fs if f["kind"] == "lead" and f.get("next_test")]
+    dead = [f for f in fs if f["kind"] == "dead_end"]
+    ledger = [r for r in rows(LEDGER) if r.get("kind") == "register"]
+    seen = {tuple(sorted(h.get("from_findings") or [])) for h in rows(HYPS) if h.get("from_findings")}
+    cands = []
+    for f in leads:
+        cands.append(([f["id"]], f["keys"], f["next_test"], f.get("card")))
+    for i, a in enumerate(leads):
+        for b in leads[i + 1:]:
+            shared = set(a["keys"]) & set(b["keys"])
+            if shared:
+                cands.append(([a["id"], b["id"]], sorted(set(a["keys"]) | set(b["keys"])),
+                              "Combine (shared: %s): %s AND %s" % (", ".join(sorted(shared)), a["next_test"],
+                                                                     b["next_test"]), a.get("card") or b.get("card")))
+    kept, dropped = [], []
+    day = datetime.date.today().strftime("%Y%m%d")
+    for ids, keys, text, card in cands:
+        if len(kept) >= mx:
+            break
+        if tuple(sorted(ids)) in seen:
+            continue
+        best = max(((similarity(text, r.get("hypothesis")), r["trial_id"]) for r in ledger), default=(0.0, None))
+        blk = _blocked(keys, dead)
+        d = {"id": "I-%s-%d" % (day, len(rows(HYPS)) + 1), "t": now_utc(), "rule": text, "card": card or "see text",
+             "condition": "findings " + "+".join(ids), "from_findings": ids, "keys": keys, "origin": "ai",
+             "similar_to": best[1], "similarity": round(best[0], 2),
+             "falsify": "the pre-registered backtest 2016-2026 shows no gain in dev, check and hold (t < 3)",
+             "sample_needed": "the 10-year backtest, then at least %d forward shadow trades" % TOO_FEW, "settings": 1,
+             "status": "DRAFT (Jose and Major pick; nothing is tested until a prereg is committed)"}
+        if blk:
+            d["status"] = "DROPPED: inside dead end %s" % blk
+            dropped.append(d)
+        elif best[0] >= SIMILAR:
+            d["status"] = "DROPPED: too similar to registered test %s (%.2f)" % best
+            dropped.append(d)
+        else:
+            kept.append(d)
+        append(HYPS, d)
+    if not quiet:
+        print("ideas from findings: %d drafted, %d dropped -> %s" % (len(kept), len(dropped), os.path.relpath(HYPS, ROOT)))
+        for d in kept + dropped:
+            print("  %s %s\n      %s | from %s" % (d["id"], d["rule"], d["status"].split(" (")[0], "+".join(d["from_findings"])))
+    return kept, dropped
+
+
+def _hyp(hid):
+    hs = [h for h in rows(HYPS) if h.get("id") == hid]
+    if not hs:
+        raise SystemExit("refused: no idea or hypothesis %s" % hid)
+    return hs[-1]
+
+
+def _picks():
+    return {r["pick"]: r for r in rows(HYPS) if r.get("pick")}
+
+
+def cmd_pick(hid, by, words):
+    if by.lower() not in ("jose", "major"):
+        raise SystemExit("refused: only Jose or Major pick an idea to test")
+    if not words.strip():
+        raise SystemExit("refused: --words must quote what they said")
+    h = _hyp(hid)
+    if not h.get("status", "").startswith("DRAFT"):
+        raise SystemExit("refused: %s is %s" % (hid, h.get("status")))
+    append(HYPS, {"pick": hid, "by": by, "words": words, "t": now_utc()})
+    print("%s PICKED by %s: \"%s\"\nNext (desk): write the prereg, commit it, register the trial(s) with "
+          "trial_ledger.py, write and commit the code, run the backtest, record the result, then "
+          "`analyst.py learn --id %s --trial <trial id>`." % (hid, by, words, hid))
+
+
+def cmd_learn(hid, trial):
+    h = _hyp(hid)
+    res = [r for r in rows(LEDGER) if r.get("kind") == "result" and r.get("trial_id") == trial]
+    if not res:
+        raise SystemExit("refused: trial %s has no result in the ledger yet" % trial)
+    r = res[-1]
+    v = r.get("verdict")
+    t = (r.get("stats") or {}).get("t")
+    kind = "lead" if v == "PASS" else "dead_end"
+    text = "%s: %s -> %s (t %s, DSR %s)" % (hid, h["rule"], v, t, (r.get("deflated") or {}).get("dsr"))
+    nxt = "draft card: shadow run of %s (Major first)" % h["rule"] if v == "PASS" else None
+    f = cmd_finding(text, kind, ",".join(h.get("keys") or [h.get("condition", "")]), family=trial.split(":")[0],
+                    trials=trial, next_test=nxt, card=h.get("card"), by="learn")
+    append(HYPS, {"result_of": hid, "trial": trial, "verdict": v, "finding": f["id"], "t": now_utc()})
+
+
+def cmd_card(hid):
+    h = _hyp(hid)
+    p = _picks().get(hid)
+    if not p:
+        raise SystemExit("refused: %s was not picked by Jose or Major" % hid)
+    res = [r for r in rows(HYPS) if r.get("result_of") == hid]
+    if not res or res[-1]["verdict"] != "PASS":
+        raise SystemExit("refused: %s has no PASS from its pre-registered backtest" % hid)
+    os.makedirs(CARD_DRAFTS, exist_ok=True)
+    path = os.path.join(CARD_DRAFTS, "%s.md" % hid)
+    L = ["# DRAFT CARD %s (not in any window)" % hid, "",
+         "Status: draft for Jose and Major. Shadow run first; Major first; windows 1 to 3 are frozen. A live card "
+         "needs a new card version, pre-registered, with Major's confirmation and Jose's word.", "",
+         "Rule: %s" % h["rule"], "Base card: %s" % h.get("card"),
+         "Picked by %s: \"%s\" (%s)" % (p["by"], p["words"], p["t"]),
+         "Backtest: trial %s, verdict %s, finding %s" % (res[-1]["trial"], res[-1]["verdict"], res[-1]["finding"]),
+         "Built from findings: %s" % ", ".join(h.get("from_findings") or [h.get("condition", "")]), "",
+         "Forward shadow test to pre-register: at least %d shadow trades; pass = mean R > 0 and t >= 2 on the "
+         "forward record, and no drift alarm against the backtest." % TOO_FEW]
+    with open(path, "w") as f:
+        f.write("\n".join(L) + "\n")
+    print("draft card -> %s" % os.path.relpath(path, ROOT))
+
+
 def drift_alarm_on():
     if not os.path.exists(DRIFT):
         return False
@@ -536,6 +691,27 @@ def main(argv=None):
     s.add_argument("--tags", default="")
     s.add_argument("--level", choices=("market", "process"), default="market")
     s.add_argument("--by", default="desk")
+    s = sub.add_parser("finding", help="record what a finished test taught (lead, dead_end or fact)")
+    s.add_argument("--text", required=True)
+    s.add_argument("--kind", required=True, choices=KINDS)
+    s.add_argument("--keys", required=True, help="comma tags, e.g. take,trend_days")
+    s.add_argument("--family")
+    s.add_argument("--trials", help="comma trial ids from the ledger")
+    s.add_argument("--next", dest="next_test", help="the test a lead suggests next")
+    s.add_argument("--card")
+    s.add_argument("--by", default="desk")
+    sub.add_parser("findings")
+    s = sub.add_parser("ideas", help="draft test ideas from leads; drop dead ends and repeats")
+    s.add_argument("--max", type=int, default=3)
+    s = sub.add_parser("pick", help="record that Jose or Major picked an idea to test")
+    s.add_argument("--id", required=True)
+    s.add_argument("--by", required=True)
+    s.add_argument("--words", required=True)
+    s = sub.add_parser("learn", help="turn a picked idea's ledger verdict into a finding")
+    s.add_argument("--id", required=True)
+    s.add_argument("--trial", required=True)
+    s = sub.add_parser("card", help="write a draft card for a picked idea that passed (never placed in a window)")
+    s.add_argument("--id", required=True)
     a = p.parse_args(argv)
     day = getattr(a, "date", None)
     if a.cmd == "review":
@@ -548,6 +724,18 @@ def main(argv=None):
         cmd_hypotheses(a.max)
     elif a.cmd == "weekly":
         cmd_weekly()
+    elif a.cmd == "finding":
+        cmd_finding(a.text, a.kind, a.keys, a.family, a.trials, a.next_test, a.card, a.by)
+    elif a.cmd == "findings":
+        cmd_findings()
+    elif a.cmd == "ideas":
+        cmd_ideas(a.max)
+    elif a.cmd == "pick":
+        cmd_pick(a.id, a.by, a.words)
+    elif a.cmd == "learn":
+        cmd_learn(a.id, a.trial)
+    elif a.cmd == "card":
+        cmd_card(a.id)
     elif a.cmd == "report":
         cmd_report(day or ny_today())
     elif a.cmd == "run":
@@ -558,6 +746,7 @@ def main(argv=None):
             print("\ntrigger: %s" % ("Friday" if datetime.date.fromisoformat(day).weekday() == 4 else "drift ALARM"))
             cmd_weekly()
             cmd_hypotheses()
+            cmd_ideas()
         print()
         cmd_report(day)
     return 0

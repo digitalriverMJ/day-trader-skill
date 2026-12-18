@@ -602,6 +602,15 @@ def cmd_ideas(mx=3, quiet=False):
     return kept, dropped
 
 
+def cmd_day_notes(day):
+    """Print the day's notes (Jose's views, the desk's trade notes) so the nightly run thinks about them.
+    Notes are views and questions for shadow tests, never orders and never card changes."""
+    ns = [n for n in rows(NOTES) if str(n.get("t", ""))[:10] == day]
+    print("\nToday's notes to think about (%d; ideas for shadow tests only, no card changes):" % len(ns))
+    for n in ns:
+        print("- [%s] %s: %s" % (",".join(n.get("tags") or []), n.get("by", "?"), n.get("text", "")))
+
+
 def _hyp(hid):
     hs = [h for h in rows(HYPS) if h.get("id") == hid]
     if not hs:
@@ -742,6 +751,7 @@ def main(argv=None):
         day = day or ny_today()
         cmd_review(None)
         cmd_lessons()
+        cmd_day_notes(day)
         if datetime.date.fromisoformat(day).weekday() == 4 or drift_alarm_on():
             print("\ntrigger: %s" % ("Friday" if datetime.date.fromisoformat(day).weekday() == 4 else "drift ALARM"))
             cmd_weekly()

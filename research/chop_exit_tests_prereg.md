@@ -4,6 +4,10 @@
 windows 1, 2 and 3 ("those rules and those strategies can't be touched anymore"). These tests aim at changing
 the Original Cards (window 3), so they will not be run. The ten trials stay in the ledger with no result.
 
+**REINSTATED AS SHADOW RESEARCH, Thu 17 Dec 2026 ~19:25 ET, still before any code or run.** Jose: "ok run the
+tests but shadow & dont change any card in any window", then "run all windows each stratergy". The rules below are
+unchanged and are run as research only. Window 3 stays frozen: no card, runner or rule changes from any result.
+
 Written Thu 17 Dec 2026 ~18:30 ET in the DESK window and committed BEFORE any code for these tests exists and before
 any result is computed. Contains no results. Asked by Jose ("yes pre-register the top 3 tests"), after the research
 report "Early chop day detection QQQ" (reports/, outside git) ranked these three first. Research only: no orders, no

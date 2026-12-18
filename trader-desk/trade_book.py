@@ -467,7 +467,8 @@ def collect(day, today):
         w3 = from_table("W3", os.path.join(PRIVATE, "windows", "W3", "trade_table.jsonl"), day,
                         "W3 trade_table (private repo, closed trades only)") or None
     got["W3"] = w3
-    got["W6"] = from_ledgers("W6", [os.path.join(DESK, "ema_acct"), os.path.join(PRIVATE, "windows", "W6", "ema_acct")],
+    got["W6"] = from_ledgers("W6", [os.path.join(DESK, "ema_acct"), os.path.join(PRIVATE, "windows", "W6", "ema_acct"),
+                                    os.path.join(PRIVATE, "desk", "ema_acct")],   # where W6 pushed it (4a1d7b9)
                              day, today, "W6 ledger") or None
     return got, notes
 

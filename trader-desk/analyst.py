@@ -781,6 +781,14 @@ def main(argv=None):
             trade_book.ask(day)
         except Exception as e:  # noqa: BLE001
             print("trade_book step failed (run continues): %s" % e)
+        # Desk veto (Jose 18 Dec 2026, after the PumpGrok reel): one risk agent over every window, SHADOW only.
+        try:
+            import desk_veto
+            print()
+            desk_veto.run(day)
+            desk_veto.report()
+        except Exception as e:  # noqa: BLE001
+            print("desk_veto step failed (run continues): %s" % e)
     return 0
 
 

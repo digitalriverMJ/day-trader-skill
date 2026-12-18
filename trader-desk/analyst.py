@@ -30,6 +30,7 @@ Commands (python3 trader-desk/analyst.py ...):
                        Writes trader/desk/learn/reports/daily_D.md and prints it.
   run [--date D]       review, lessons, report; on Fridays, or when the drift status shows an ALARM, also weekly
                        and hypotheses (the trigger rule of the loop).
+                       Then trade_book.py build and ask for the day (try/except: never breaks the run).
 """
 import argparse
 import collections
@@ -759,6 +760,16 @@ def main(argv=None):
             cmd_ideas()
         print()
         cmd_report(day)
+        # Trade book (Jose 18 Dec 2026 ~14:45 ET, "will it help the brain?"): one linked row per trade per window
+        # with its context at entry, then the canned questions. Information only; a failure never breaks the run.
+        try:
+            import trade_book
+            print()
+            trade_book.build(datetime.date.fromisoformat(day))
+            print()
+            trade_book.ask(day)
+        except Exception as e:  # noqa: BLE001
+            print("trade_book step failed (run continues): %s" % e)
     return 0
 
 

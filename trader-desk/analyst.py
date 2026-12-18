@@ -753,6 +753,16 @@ def main(argv=None):
         cmd_review(None)
         cmd_lessons()
         cmd_day_notes(day)
+        # Note memory (Jose 18 Dec 2026 ~16:15 ET): topics fade unless mentioned; pinned rules never fade;
+        # Fridays score what was, what is, what's happening. Information only; never breaks the run.
+        try:
+            import note_memory
+            print()
+            note_memory.cmd_now(datetime.date.fromisoformat(day))
+            if datetime.date.fromisoformat(day).weekday() == 4:
+                note_memory.cmd_weekly(datetime.date.fromisoformat(day))
+        except Exception as e:  # noqa: BLE001
+            print("note_memory step failed (run continues): %s" % e)
         if datetime.date.fromisoformat(day).weekday() == 4 or drift_alarm_on():
             print("\ntrigger: %s" % ("Friday" if datetime.date.fromisoformat(day).weekday() == 4 else "drift ALARM"))
             cmd_weekly()

@@ -38,6 +38,9 @@ Usage:
   python3 trial_ledger.py pbo --family take-size [--blocks 16]
   python3 trial_ledger.py check --daily FILE      (what this series would score at today's N, nothing written)
   python3 trial_ledger.py verify
+  python3 trial_ledger.py confirm --trial T --check random_cut|truncation|rebuild --outcome OK|FAIL|NA --by WHO
+      --evidence FILE      (a PASS counts only when all three are OK; Jose 19 Dec 2026)
+  python3 trial_ledger.py passes         (every PASS: CONFIRMED, UNCONFIRMED or REJECTED)
 Batch scripts can also import it: trial_ledger.register(...), trial_ledger.result(...).
 """
 import argparse
@@ -296,6 +299,51 @@ def estimate(count, families, source):
     return _append({"kind": "estimate", "count": int(count), "families": int(families), "source": source})
 
 
+# ---------------------------------------------------------------- confirming a PASS (Jose 19 Dec 2026)
+# After the independent audit of 19 Dec (two PASSes were cost effects), Jose said yes to three checks before a
+# PASS counts: "all costs must be calculated" (so the random cut is judged WITH full costs, like the test itself),
+# "b ok" (no-peeking cut-off test), "c ok" (blind rebuild by a separate agent). A PASS without all three is shown
+# as PASS-UNCONFIRMED and is not taken to Major; a FAIL on any check makes it PASS-REJECTED. Results are never
+# rewritten: the checks are new lines next to the result.
+CONFIRM_CHECKS = {
+    "random_cut": "with full costs, the rule beats a matched random cut of the same number of trades or days "
+                  "(NA only if the rule does not change how many trades happen)",
+    "truncation": "the cut-off test: each signal recomputed from the bars up to its decision minute is unchanged",
+    "rebuild": "a separate agent rebuilt the test from the written prereg only, without the original code, and "
+               "got the same verdict",
+}
+
+
+def confirm(tid, check, outcome, by, evidence, note=None):
+    rows = read()
+    if not any(r.get("trial_id") == tid and r["kind"] == "result" and r["verdict"] == "PASS" for r in rows):
+        raise SystemExit("refused: %s has no PASS result; only a PASS needs confirming" % tid)
+    if check not in CONFIRM_CHECKS:
+        raise SystemExit("refused: check must be one of %s" % ", ".join(CONFIRM_CHECKS))
+    outcome = outcome.upper()
+    if outcome not in ("OK", "FAIL", "NA"):
+        raise SystemExit("refused: outcome must be OK, FAIL or NA")
+    if outcome == "NA" and check != "random_cut":
+        raise SystemExit("refused: only the random cut can be NA")
+    return _append({"kind": "confirm", "trial_id": tid, "check": check, "outcome": outcome, "by": by,
+                    "evidence": evidence, "note": note})
+
+
+def pass_state(tid, rows=None):
+    rows = read() if rows is None else rows
+    got = {}
+    for r in rows:
+        if r["kind"] == "confirm" and r["trial_id"] == tid:
+            got[r["check"]] = r["outcome"]          # the latest line for a check is the one that counts
+    failed = sorted(c for c, o in got.items() if o == "FAIL")
+    missing = sorted(c for c in CONFIRM_CHECKS if got.get(c) not in ("OK", "NA"))
+    if failed:
+        return "PASS-REJECTED (%s)" % ", ".join(failed)
+    if missing:
+        return "PASS-UNCONFIRMED (missing %s)" % ", ".join(missing)
+    return "PASS-CONFIRMED"
+
+
 # ---------------------------------------------------------------- printing
 
 def fmt(x, f="%.3f"):
@@ -322,8 +370,9 @@ def status():
         for r in res:
             d = r["stats"]
             df = deflate(d, rows, skip=r["trial_id"])
+            v = pass_state(r["trial_id"], rows) if r["verdict"] == "PASS" else r["verdict"]
             print("    %-28s %s  days %4d  t %6.2f  total %+11.2f  PSR>0 %s  DSR(N=%d) %s  DSR(families) %s" % (
-                r["trial_id"][:28], r["verdict"], d["days"], d["t"], d["total"], fmt(df["psr0"]), df["N"],
+                r["trial_id"][:28], v, d["days"], d["t"], d["total"], fmt(df["psr0"]), df["N"],
                 fmt(df["dsr"]), fmt(df["dsr_families"])))
         reg = {r["trial_id"]: r for r in rows if r["kind"] == "register"}
         by = {}
@@ -366,6 +415,14 @@ def main():
     p.add_argument("--blocks", type=int, default=16)
     p = sub.add_parser("check")
     p.add_argument("--daily", required=True)
+    p = sub.add_parser("confirm", help="record one of the three checks a PASS needs (random_cut, truncation, rebuild)")
+    p.add_argument("--trial", required=True)
+    p.add_argument("--check", required=True, choices=sorted(CONFIRM_CHECKS))
+    p.add_argument("--outcome", required=True)
+    p.add_argument("--by", required=True)
+    p.add_argument("--evidence", required=True, help="the file that shows it")
+    p.add_argument("--note")
+    sub.add_parser("passes", help="every PASS and whether it is confirmed")
     a = ap.parse_args()
     if a.cmd == "register":
         r = register(a.batch, a.variant, a.family, a.hypothesis, a.origin, a.settings, a.window, a.commit, a.late)
@@ -394,6 +451,14 @@ def main():
         print("Check (nothing written): days %d, t %.2f, total %+.2f, PSR>0 %s, DSR at N=%d %s, at %d families %s "
               "(%s)" % (d["days"], d["t"], d["total"], fmt(df["psr0"]), df["N"], fmt(df["dsr"]), counts()["families"],
                         fmt(df["dsr_families"]), df["var_how"]))
+    elif a.cmd == "confirm":
+        confirm(a.trial, a.check, a.outcome, a.by, a.evidence, a.note)
+        print("%s: %s" % (a.trial, pass_state(a.trial)))
+    elif a.cmd == "passes":
+        rows = read()
+        for r in rows:
+            if r["kind"] == "result" and r["verdict"] == "PASS":
+                print("  %-34s %s" % (r["trial_id"], pass_state(r["trial_id"], rows)))
     elif a.cmd == "pbo":
         rows = read()
         tids = [r["trial_id"] for r in rows if r["kind"] == "register" and r["family"] == a.family]

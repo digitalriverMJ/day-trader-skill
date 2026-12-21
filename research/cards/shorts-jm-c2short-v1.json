@@ -1,0 +1,23 @@
+{
+ "id": "shorts-jm-c2short-v1",
+ "name": "Shorts JM: Card 2 short side only (paper trial)",
+ "status": "DRAFT. Major first. SHADOW (log only, no orders) until Major gives his word; then paper orders in window 4 only.",
+ "label": "FAILED BACKTEST (near miss). Not a PASS. Run as a labelled paper trial, on Jose's plan for window 4 (18 Dec 2026: 'ok for shorts we start next week now').",
+ "evidence": "Trial downday-shorts:C2-SHORT-ALL (prereg trader/research/downday_shorts/prereg.md, verdicts.json, private). FAIL on the desk's pass bar; best of the four short trials. Numbers stay in the private repo.",
+ "window": "W4 Shorts JM",
+ "account": "PA31UCWGG (Alpaca paper)",
+ "symbol": "QQQ",
+ "side": "short only",
+ "rules": "Card 2 (i2-noise-band-qqq) short side exactly as tested: at each :00 / :30 check from 10:00 to 15:30, on the bar that closes at the check, if the close is below the lower 14-day noise band AND below session VWAP, sell short at the next minute's open. A check that wants long only closes the short; nothing opens long. Exit when a later check no longer wants short (signal exit), on the stop, on the take, or at the flat. Re-entry at a later check if it still wants short. One position at a time.",
+ "days": "every trading day (the ALL trial; no day filter)",
+ "stop": "entry + 0.40%, resting at Alpaca as a stop order",
+ "sizing": "shares = floor(100 / (stop - entry)): $100 risk per trade (Major's rule)",
+ "take": "+$100 per trade: close at market as soon as the open profit is at or above $100 (the desk keeper rule, TAKE_USD)",
+ "daily_loss_limit": "$750 for this card (MAJOR_RULE section 7)",
+ "flat": "15:54 ET; 12:54 ET on NYSE early-close days (desk_core.NYSE_EARLY_CLOSE); never overnight",
+ "costs_judged": "1 cent slippage + $0.0035 commission a share a side, and every Alpaca fee counted (Jose 19 Dec: 'All costs must be calculated')",
+ "data": "Alpaca SIP or IEX 1-minute bars via data.alpaca.markets (needs window 4's data secret). A stand-in source may be used only for the log-only shadow, labelled as such, never for orders.",
+ "shadow_target": "Rule D (trader-desk/PASS_CHECKS.md), written before the shadow starts: log every signal, entry, stop, take and exit the card would make, with fill-at-next-open prices and full costs. After 20 trading days of shadow (or at the 7-week review after Fri 5 Feb 2027, whichever is first), report to Jose and Major: trades, win rate, avg R, $ after costs, and how the shadow compares with the backtest trades of the same card. This is information for their decision, not a pass.",
+ "never": "no long trades, no TQQQ, no options, no overnight, no change to windows 1-3, no orders before Major's word",
+ "written": "2026-12-21 by the desk window, before any run of this card"
+}

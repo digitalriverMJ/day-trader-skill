@@ -1,0 +1,41 @@
+{
+ "id": "major-news-v1",
+ "name": "Major strategies v1: no-trend-watcher cards + news layer",
+ "status": "paper on Jose's word; not approved",
+ "window": "W5 Mayor Strategies",
+ "account": "PA38KEE0K (env MAJOR_ACCOUNT_NUMBER)",
+ "tool": "research/major_news_live.py",
+ "source": [
+  "Jose 23 Dec 2026: copy the no-trend-watcher cards into Major strategies and run them with Major's news strategy; windows 1, 2, 3 not affected",
+  "Major 23 Dec 2026: get out if the market is going to collapse on news, get in right away if it is going to explode"
+ ],
+ "cards": "exactly research/cards/free-shadow-live-v1.json (window 2's lines, every block off), imported unchanged",
+ "news_layer": {
+  "shock": {
+   "fast_bars": 5,
+   "fast_pct": 0.5,
+   "slow_bars": 15,
+   "slow_pct": 0.8,
+   "bars": "QQQ closed 1-minute bars, IEX"
+  },
+  "call": {
+   "file": "trader/desk/learn/news_calls.jsonl",
+   "strength": 3,
+   "fresh_seconds": 180
+  },
+  "quiet_seconds_per_side": 900,
+  "on_down": "close every open long line, then the news line goes short QQQ",
+  "on_up": "close every open short line, then the news line goes long QQQ",
+  "news_line": {
+   "symbol": "QQQ",
+   "stop_pct": 0.3,
+   "risk_usd": 100,
+   "keeper_and_take": "as every line",
+   "max_entries_per_day": 3,
+   "last_entry": "15:30",
+   "flat": "15:54"
+  }
+ },
+ "safety": "paper URL only; account re-checked before every order; refuses PA3Z6NPEH, PA3U28DVH, PA3I64VLC, PA3WILC1Z, PA31UCWGG",
+ "judged": "after the 7-week run, full costs, like every card"
+}

@@ -75,7 +75,13 @@ strategies of its own, inside the hard limits in section 6.
   JB-1 trades so often that even coin flips meet it more than 30% of the time.) Checked against Card 2, O1, their MP
   versions, JB-1, W3's Card 2 and O1, and the EMA cards. Card 46/46C, Mauricio v1, Control, Lag-1 and the news card
   have no saved 10-year entry list, so for those the "same entry rule" ban above is checked by reading.
-- It may learn from the other windows' trades (Jose: "yes"), but only as evidence, never by copying a card.
+- Amendment 1 (26 Dec 2026, written before any W4 idea was tested; Major to be told). Jose: "JB-1 trades off course
+  can be evolved into a new strategy, same for the 6 strategies in the other". So W4 may take JB-1 or any other
+  window's card as a PARENT and evolve it. The child is a new card with its own id that names its parent, and it goes
+  through every test in section 4. It must decide its entries differently: the "same entry rule" ban and the copy
+  check still apply. A parent with only a filter, a new stop or a new size on top enters at the same moments, so it
+  is a copy, not a child. The parents keep running unchanged in their own windows.
+- It may learn from the other windows' trades (Jose: "yes").
 
 ## 6. Hard limits (it can never change these; they need Jose's and Major's written yes)
 

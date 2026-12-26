@@ -81,7 +81,14 @@ PAPER = "https://paper-api.alpaca.markets/v2"
 DATA = "https://data.alpaca.markets/v2"
 
 
+sys.path.insert(0, os.path.join(ROOT, "trader-desk"))
+import account_lock  # noqa: E402
+
+
 def http(method, url, body=None):
+    no = account_lock.refuse(write=method != "GET") if url.startswith(PAPER) else None
+    if no:
+        raise RuntimeError(no)
     req = urllib.request.Request(url, method=method, headers=HDR,
                                  data=json.dumps(body).encode() if body is not None else None)
     try:

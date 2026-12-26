@@ -46,6 +46,7 @@ import desk_strategies as strat  # noqa: E402
 import desk_backtest as bt  # noqa: E402
 import desk_index as dix  # noqa: E402
 import desk_learn as learn  # noqa: E402
+import account_lock  # noqa: E402
 import desk_guard as guard  # noqa: E402
 import desk_paper as paper  # noqa: E402
 
@@ -960,6 +961,11 @@ def cmd_guard(a, cfg):
         why = trend_gate(order, a.price, (rec or {}).get("card") or a.card or "")
         if why:
             ok, reasons = False, [why]
+    if ok and account_lock.window()[1]:              # a cloud window: its key must reach its own account
+        why = account_lock.refuse()
+        if why:
+            out("DO NOT SEND. " + why)
+            return 3
     if ok:
         out("OK to send: this exact ticket has Jose's YES (#%d at %s)." % (rec["seq"], rec["at"]))
         return 0

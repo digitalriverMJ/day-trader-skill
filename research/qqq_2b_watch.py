@@ -64,6 +64,12 @@ PAPER = "https://paper-api.alpaca.markets/v2"
 
 
 def api(path, body=None, base=PAPER):
+    if base == PAPER:                                # one window = one account (trader-desk/account_lock.py)
+        sys.path.insert(0, os.path.join(ROOT, "trader-desk"))
+        import account_lock
+        no = account_lock.refuse(write=body is not None)
+        if no:
+            raise RuntimeError(no)
     h = {"APCA-API-KEY-ID": os.environ.get("APCA_API_KEY_ID", "placeholder"),
          "APCA-API-SECRET-KEY": os.environ.get("APCA_API_SECRET_KEY", "placeholder")}
     data = None

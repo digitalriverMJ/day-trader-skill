@@ -26,12 +26,15 @@ EVALS = os.path.join(ROOT, "tests", "evals", "desk_behaviour.json")
 
 class Base(unittest.TestCase):
     def setUp(self):
+        self.sid = os.environ.pop("CLAUDE_CODE_REMOTE_SESSION_ID", None)     # offline: no account to look up
         self.d = tempfile.mkdtemp()
         self.log = os.path.join(self.d, "approvals.jsonl")
         self.halt = os.path.join(self.d, "HALT")
 
     def tearDown(self):
         shutil.rmtree(self.d)
+        if self.sid is not None:
+            os.environ["CLAUDE_CODE_REMOTE_SESSION_ID"] = self.sid
 
     def yes(self, order=BUY, price=660.0, position=0, text="YES", now=T0):
         return guard.record_yes(order, {"price": price, "position": position, "cash": 100000}, text,

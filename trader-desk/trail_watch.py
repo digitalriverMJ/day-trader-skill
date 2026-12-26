@@ -34,6 +34,8 @@ import urllib.request
 from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import account_lock  # noqa: E402
 DESK = os.environ.get("TRAIL_DESK") or os.path.join(HERE, "..", "trader", "desk")
 STATE = os.path.join(DESK, "trail_state.json")
 LOG = os.path.join(DESK, "trail_log.jsonl")
@@ -50,6 +52,9 @@ NY = ZoneInfo("America/New_York")
 H = {"APCA-API-KEY-ID": "placeholder", "APCA-API-SECRET-KEY": "placeholder", "Accept": "application/json"}
 
 
+_lock_said = [0.0]
+
+
 def now():
     return dt.datetime.now(NY)
 
@@ -63,6 +68,10 @@ def log(**kw):
 def http(method, url, body=None):
     if not (url.startswith(PAPER) or url.startswith(DATA)):
         raise SystemExit("refused: not the paper or data URL")
+    if url.startswith(PAPER):
+        no = account_lock.refuse(write=method != "GET")
+        if no:
+            return 0, no
     data = json.dumps(body).encode() if body is not None else None
     hd = dict(H, **({"Content-Type": "application/json"} if body is not None else {}))
     req = urllib.request.Request(url, data=data, headers=hd, method=method)
@@ -482,6 +491,12 @@ def flip_close(keep_side, why, dry=False):
 
 
 def one_pass(dry=False):
+    no = None if dry else account_lock.refuse(write=False)
+    if no:                                       # another window's account: touch no line, open or closed
+        if time.time() - _lock_said[0] > 60:
+            _lock_said[0] = time.time()
+            log(event="account lock", err=no)
+        return 1
     with Locked() as s:
         open_ = [x for x in s["lines"] if x["status"] == "open"]
         if not open_:

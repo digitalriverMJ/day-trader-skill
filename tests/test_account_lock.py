@@ -3,6 +3,7 @@ price and order here is SYNTHETIC."""
 
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -47,6 +48,21 @@ class Lock(unittest.TestCase):
     def test_desk_never_orders(self):
         self.assertIn("never sends orders", self.ask("Desk", W1))
         self.assertIsNone(self.ask("Desk", W1, write=False))
+
+    def test_connector_orders_only_from_window_1(self):
+        for w in SID:
+            a, b = as_window(w, W1)
+            with a, b:
+                self.assertEqual(al.connector_refuse() is None, w == "W1", w)
+
+    def test_every_connector_order_tool_is_covered(self):
+        h = json.load(open(os.path.join(ROOT, ".claude", "settings.json")))["hooks"]["PreToolUse"][0]["matcher"]
+        for t in ("place_stock_order", "place_option_order", "place_crypto_order", "replace_order_by_id",
+                  "cancel_order_by_id", "cancel_all_orders", "close_position", "close_all_positions",
+                  "exercise_options_position", "do_not_exercise_options_position", "update_account_config"):
+            self.assertTrue(re.fullmatch(h, "mcp__Alpaca_Paper__" + t), t)
+        for t in ("get_orders", "get_account_info", "get_stock_bars"):
+            self.assertIsNone(re.fullmatch(h, "mcp__Alpaca_Paper__" + t), t)
 
     def test_unreadable_account_blocks_orders_not_reads(self):
         self.assertIsNotNone(self.ask("W1", None))

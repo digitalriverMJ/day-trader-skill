@@ -11,7 +11,11 @@ cannot be read: refused. Reads (positions, orders) are refused too when the acco
 keeper can never mistake an empty foreign account for its own trades being closed. It changes no signal, size, stop,
 take or schedule: with the right key nothing is different.
 
-  python3 trader-desk/account_lock.py       says which window this is, which account its key reaches, OK or WRONG
+The Alpaca CONNECTOR is a second road with its own key, and every window shares it: it reaches window 1's account. So
+its order tools are blocked in every cloud window but window 1 (.claude/settings.json runs --connector before them).
+
+  python3 trader-desk/account_lock.py               which window this is, which account its key reaches, OK or WRONG
+  python3 trader-desk/account_lock.py --connector   exit 2 (blocked) when this window may not order by the connector
 """
 import json
 import os
@@ -77,7 +81,21 @@ def refuse(write=True):
            "environment" % (seen, name or "this tool (window 1)", want)
 
 
+def connector_refuse():
+    """None when this window may send orders through the shared Alpaca connector (window 1 only), else the reason."""
+    _, name, _ = window()
+    if name is None or name.startswith("W1 "):
+        return None
+    return "ACCOUNT LOCK: the Alpaca connector reaches window 1's account, so %s may not order, cancel or close " \
+           "through it. Use this window's own program." % name
+
+
 def main():
+    if "--connector" in sys.argv[1:]:
+        no = connector_refuse()
+        if no:
+            print(no, file=sys.stderr)
+        return 2 if no else 0
     sid, name, want = window()
     seen = read_account()
     print("%s | must be %s | the key reaches %s | %s" % (name or "unknown window", want, seen or "nothing (no answer or key "

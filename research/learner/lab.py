@@ -1,0 +1,521 @@
+#!/usr/bin/env python3
+"""W4 LEARNER LAB (learner-v1): the only place where a W4 idea may be tested. It enforces the scientist's rules of
+research/cards/learner-v1.md in code, so the researcher cannot fool itself by accident.
+
+A CARD is one Python file in research/learner/cards/ with:
+    ID       "w4-..."            WHY  the idea in plain words and where it came from
+    MINUTES  minutes after 09:30 at which it may decide (0 = the 09:30 bar just closed)
+    signal(day) -> None or {"side": 1|-1, "stop": price, "take": price or None, "hold": minutes or None}
+`day` holds only bars that have already closed: day.o .h .l .c .v (numpy, regular session, one per minute), day.k
+(index of the last closed bar), day.date, day.prev (earlier sessions, complete). Later bars are not in the object at
+all, so a card cannot peek. The live runner calls the same signal() on live bars.
+
+THE ENGINE: one position at a time per card. A signal on closed bar k fills at the open of bar k+1. $100 at the stop:
+shares = floor(100 / |fill - stop|), at most $200,000 of stock. A stop that opens beyond its price fills at that open.
+A minute touching both stop and take counts as the stop. Major's bank rule: the take is never more than +$100 (1R).
+Flat at the open of the 15:54 bar; no entry after 15:30. Early-close days are not traded.
+COSTS, always on: 1 cent a share each side + $20.65 per $1M sold (the desk's measured Alpaca fee rate). Stress: 2
+cents a share each side + the same fees.
+
+THE SEAL: days from SEALED_FROM on are never loaded by `test`. `sealed` opens them ONCE per card, only when the card
+file is committed in git unchanged and its latest `test` passed. The look is written to the ledger before it is made.
+Honest limit: the desk has already studied those years for other cards, so they are sealed for W4's ideas, not
+untouched by everyone. Only live paper trades are truly new.
+
+THE LEDGER: trader/research/learner/ledger.jsonl, append-only, each line carries a hash of the line before. Every
+`test` of a new card text counts as one try; the deflated Sharpe (DSR) uses that count.
+
+GATES for `test` (the older years): G1 net > 0 after costs. G2 net > 0 under the stress. G3 at least 100 trades.
+  G4 beats 95% of 200 random-timing copies (same days, sides, stop and take distances, other allowed minutes, same
+  costs). G5 not a copy of another window's card (rule in overlap()).
+GATES for `sealed`: S1 net > 0 after costs on the sealed years. S2 net > 0 in at least 2 of 3 random cuts of all
+  weeks. A blind rebuild (another agent, from the card's words only) is still needed before the first live order.
+DSR is printed and stored, not gated. Below 0.95 the card is labelled UNPROVEN in every report.
+
+Commands (repo root):
+  python3 research/learner/lab.py data [--from 2016 --to 2026]      download QQQ 1-minute bars (Alpaca, keys via proxy)
+  python3 research/learner/lab.py test   research/learner/cards/X.py
+  python3 research/learner/lab.py sealed research/learner/cards/X.py
+  python3 research/learner/lab.py confirm research/learner/cards/X.py --by WHO --verdict pass|fail --evidence WHERE
+  python3 research/learner/lab.py ledger
+"""
+import argparse
+import csv
+import datetime as dt
+import gzip
+import hashlib
+import importlib.util
+import json
+import math
+import multiprocessing as mp
+import os
+import random
+import subprocess
+import sys
+import time
+import urllib.parse
+import urllib.request
+from zoneinfo import ZoneInfo
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(ROOT, "trader-desk"))
+NY = ZoneInfo("America/New_York")
+OUT = os.path.join(ROOT, "trader", "research", "learner")
+DATA = os.environ.get("LEARNER_DATA") or os.path.join(OUT, "data")
+LEDGER = os.path.join(OUT, "ledger.jsonl")
+EXISTING = os.path.join(HERE, "existing_entries.csv.gz")
+FIRST_DAY, SEALED_FROM = dt.date(2016, 4, 1), dt.date(2024, 12, 26)
+RISK, MAX_NOTIONAL = 100.0, 200000.0
+COST, STRESS, FEE = 0.01, 0.02, 20.65e-6
+K_LAST_ENTRY, K_FLAT = 360, 384            # fills at 15:30 at the latest; out at the open of 15:54
+MIN_TRADES, N_RANDOM, MAX_OVERLAP = 100, 200, 0.30
+
+
+class Day(object):
+    __slots__ = ("date", "o", "h", "l", "c", "v", "k", "prev")
+
+
+def early_close(d):
+    """13:00 New York closes: the day after Thanksgiving, Christmas Eve, and 3 July when it is a session."""
+    if d.month == 11 and d.weekday() == 4 and 23 <= d.day <= 29:
+        return True
+    if d.month == 12 and d.day == 24 and d.weekday() < 5:
+        return True
+    return d.month == 7 and d.day == 3 and d.weekday() < 4
+
+
+# ------------------------------------------------------------------------------------------------- data
+def download(y0, y1):
+    os.makedirs(DATA, exist_ok=True)
+    hd = {"APCA-API-KEY-ID": os.environ.get("APCA_API_KEY_ID") or "placeholder",
+          "APCA-API-SECRET-KEY": os.environ.get("APCA_API_SECRET_KEY") or "placeholder"}
+    for y in range(y0, y1 + 1):
+        end = min(dt.datetime(y + 1, 1, 1), dt.datetime.now(dt.timezone.utc).replace(tzinfo=None) - dt.timedelta(minutes=20))
+        rows, tok = [], None
+        while True:
+            q = {"timeframe": "1Min", "start": "%d-01-01T00:00:00Z" % y, "end": end.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                 "adjustment": "split", "feed": "sip", "limit": 10000}
+            if tok:
+                q["page_token"] = tok
+            u = "https://data.alpaca.markets/v2/stocks/QQQ/bars?" + urllib.parse.urlencode(q)
+            for i in range(5):
+                try:
+                    with urllib.request.urlopen(urllib.request.Request(u, headers=hd), timeout=60) as r:
+                        d = json.load(r)
+                    break
+                except OSError as e:
+                    if i == 4 or getattr(e, "code", 0) in (401, 403):
+                        raise SystemExit("download failed: %s" % e)
+                    time.sleep(2 ** i)
+            for b in d.get("bars") or []:
+                t = dt.datetime.fromisoformat(b["t"].replace("Z", "+00:00"))
+                rows.append([int(t.timestamp()), b["o"], b["h"], b["l"], b["c"], b["v"]])
+            tok = d.get("next_page_token")
+            if not tok:
+                break
+        with open(os.path.join(DATA, "QQQ-1min-%d.json" % y), "w") as f:
+            json.dump(rows, f)
+        print("%d: %d bars" % (y, len(rows)), flush=True)
+
+
+def load_year(y):
+    p = os.path.join(DATA, "QQQ-1min-%d.json" % y)
+    if not os.path.exists(p):
+        return []
+    a = np.array([r[:6] for r in json.load(open(p))], float)
+    days, t = [], a[:, 0]
+    # New York offset is constant inside a session: work it out once per UTC date
+    for u in np.unique(t // 86400):
+        m = t // 86400 == u
+        off = dt.datetime.fromtimestamp(u * 86400 + 16 * 3600, NY).utcoffset().total_seconds()
+        d = dt.datetime.fromtimestamp(u * 86400 + 16 * 3600, NY).date()
+        k = ((t[m] + off) % 86400 // 60 - 570).astype(int)
+        ok = (k >= 0) & (k < 390)
+        if ok.sum() < 300 or early_close(d):
+            continue
+        x, k = a[m][ok], k[ok]
+        D = Day()
+        D.date, D.k, D.prev = d, 389, None
+        g = np.full((5, 390), np.nan)
+        g[:, k] = x[:, 1:6].T
+        last = g[0, k[0]]
+        for i in range(390):                       # a minute without trades is a flat bar at the last close
+            if math.isnan(g[3, i]):
+                g[:4, i], g[4, i] = last, 0
+            last = g[3, i]
+        D.o, D.h, D.l, D.c, D.v = g
+        days.append(D)
+    return days
+
+
+def load(sealed=False):
+    with mp.Pool(4) as p:
+        days = [d for ys in p.map(load_year, range(2016, 2028)) for d in ys]
+    if not days:
+        raise SystemExit("no data in %s: run `lab.py data` first" % DATA)
+    return days if sealed else [d for d in days if d.date < SEALED_FROM]
+
+
+# ------------------------------------------------------------------------------------------------- engine
+def cut(D, k, prev):
+    """The day as it was known when bar k closed: copies, so nothing later can be reached."""
+    x = Day()
+    x.date, x.k, x.prev = D.date, k, prev
+    for f in ("o", "h", "l", "c", "v"):
+        setattr(x, f, getattr(D, f)[:k + 1].copy())
+    return x
+
+
+def walk(D, k, side, stop, take, hold):
+    """Fill at the open of bar k (stop and take are prices). -> (exit bar, exit price, why)."""
+    end = min(K_FLAT, k + hold) if hold else K_FLAT
+    h, l, o = D.h[k:end], D.l[k:end], D.o
+    bad = (l <= stop) if side > 0 else (h >= stop)
+    good = np.zeros(len(h), bool) if take is None else ((h >= take) if side > 0 else (l <= take))
+    ib = int(bad.argmax()) if bad.any() else 9999
+    ig = int(good.argmax()) if good.any() else 9999
+    if ib == 9999 and ig == 9999:
+        return end, float(o[end]), "flat" if end == K_FLAT else "time"
+    if ib <= ig:
+        j = k + ib
+        px = stop if ib == 0 else (min(stop, o[j]) if side > 0 else max(stop, o[j]))
+        return j, float(px), "stop"
+    j = k + ig
+    return j, float(max(take, o[j]) if side > 0 else min(take, o[j])), "take"
+
+
+def fill(D, k, s):
+    """Turn a signal decided on closed bar k-1 into a trade filled at the open of bar k, or None."""
+    side, px, stop = int(s["side"]), float(D.o[k]), float(s["stop"])
+    dist = side * (px - stop)
+    if side not in (1, -1) or not math.isfinite(dist) or dist < 0.02:
+        return None
+    q = int(min(math.floor(RISK / dist + 1e-9), MAX_NOTIONAL // px))
+    if q < 1:
+        return None
+    cap = px + side * RISK / q                                   # Major: a line banks at +$100 at most
+    take = cap if s.get("take") is None else (min(cap, s["take"]) if side > 0 else max(cap, s["take"]))
+    if side * (take - px) <= 0:
+        return None
+    return trade(D, k, side, stop, take, s.get("hold"), q)
+
+
+def trade(D, k, side, stop, take, hold, q):
+    px = float(D.o[k])
+    j, x, why = walk(D, k, side, stop, take, hold)
+    sold = q * (x if side > 0 else px)
+    gross = side * (x - px) * q
+    return {"date": D.date.isoformat(), "k": k, "j": j, "side": side, "q": q, "px": px, "stop": stop, "take": take,
+            "hold": hold, "x": x, "why": why, "gross": gross, "net": gross - 2 * COST * q - FEE * sold,
+            "net2": gross - 2 * STRESS * q - FEE * sold}
+
+
+def load_card(path):
+    sp = importlib.util.spec_from_file_location("w4card", path)
+    M = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(M)
+    for a in ("ID", "WHY", "MINUTES", "signal"):
+        if not hasattr(M, a):
+            raise SystemExit("card %s has no %s" % (path, a))
+    return M
+
+
+_G = {}
+
+
+def _run(rng):
+    M, days = load_card(_G["card"]), _G["days"]
+    mins = sorted(k for k in set(M.MINUTES) if 0 <= k < K_LAST_ENTRY)
+    out = []
+    for i in range(*rng):
+        D, free = days[i], -1
+        prev = days[max(0, i - 260):i]
+        for k in mins:
+            if k + 1 < free:                                    # still in the last trade
+                continue
+            s = M.signal(cut(D, k, prev))
+            t = fill(D, k + 1, s) if s else None
+            if t:
+                t["read"] = read(D, k)
+                out.append(t)
+                free = t["j"] + 1
+    return out
+
+
+def run(path, days):
+    _G.update(card=path, days=days)
+    n, step = len(days), max(1, len(days) // 24)
+    with mp.get_context("fork").Pool(4) as p:
+        return [t for r in p.map(_run, [(a, min(n, a + step)) for a in range(0, n, step)], chunksize=1) for t in r]
+
+
+# ------------------------------------------------------------------------------------------------- market read
+def read(D, k):
+    """chop-reader-v1's label from the last :00 / :30 at or before the close of bar k (first one 10:00)."""
+    at = (k + 1) // 30 * 30                                      # bars 0 .. at-1 had ended at that read
+    if at < 30:
+        return "PRE-10:00"
+    c, first = D.c[:at], (D.c[at - 61] if at > 60 else D.o[0])
+    w = c[-60:]
+    path = np.abs(np.diff(np.concatenate([[first], w]))).sum()
+    eff = abs(w[-1] - first) / path if path else 0.0
+    vol = D.v[:at].cumsum()
+    pv = ((D.h[:at] + D.l[:at] + c) / 3 * D.v[:at]).cumsum()
+    sd = np.sign(c - np.where(vol > 0, pv / np.where(vol > 0, vol, 1), c))[-len(w):]
+    sd = sd[sd != 0]
+    x = int((np.diff(sd) != 0).sum())
+    if eff <= 0.15 or x >= 6:
+        return "ROUGH"
+    if eff >= 0.35 and x <= 2:
+        return "CURRENT up" if w[-1] > first else "CURRENT down"
+    return "MIXED"
+
+
+# ------------------------------------------------------------------------------------------------- judging
+def random_timing(trades, days, minutes, seed=7):
+    """Totals of N_RANDOM copies: each trade moved to another allowed minute of the same day, same side and distances."""
+    by, rng = {d.date.isoformat(): d for d in days}, random.Random(seed)
+    mins = [k for k in minutes if 0 <= k < K_LAST_ENTRY]
+    tot = [0.0] * N_RANDOM
+    for t in trades:
+        D = by[t["date"]]
+        ds, dk = t["px"] - t["stop"], t["take"] - t["px"]
+        memo = {}
+        for r in range(N_RANDOM):
+            k = rng.choice(mins) + 1
+            if k not in memo:
+                p = float(D.o[k])
+                memo[k] = trade(D, k, t["side"], p - ds, p + dk, t["hold"], t["q"])["net"]
+            tot[r] += memo[k]
+    return sorted(tot)
+
+
+def overlap(trades):
+    """{other card: (share of W4 trades with that card entering the same way in the same half hour, share expected if
+    the W4 trades fell on the same days, sides and half hours by chance)}. A copy = share over 30% AND at least
+    1.5 times the chance share (a busy card like JB-1 is in most half hours anyway)."""
+    ex, slots = {}, {}
+    with gzip.open(EXISTING, "rt") as f:
+        for card, date, k, side in csv.reader(f):
+            ex.setdefault(card, set()).add((date, int(k) // 30, int(side)))
+    out = {}
+    dates = sorted({t["date"] for t in trades})
+    for card, S in ex.items():
+        lo, hi = min(S)[0], max(S)[0]
+        T = [t for t in trades if lo <= t["date"] <= hi]
+        if not T:
+            continue
+        got = sum((t["date"], t["k"] // 30, t["side"]) in S for t in T) / len(T)
+        rng, n, hit = random.Random(3), 0, 0
+        pool = [d for d in dates if lo <= d <= hi]
+        for t in T:
+            for _ in range(20):
+                hit += (rng.choice(pool), t["k"] // 30, t["side"]) in S
+                n += 1
+        out[card] = (got, hit / n)
+    return out
+
+
+def is_copy(o):
+    return o[0] > MAX_OVERLAP and o[0] >= 1.5 * o[1]
+
+
+def daily(trades, days, key="net"):
+    d = {x.date.isoformat(): 0.0 for x in days}
+    for t in trades:
+        d[t["date"]] += t[key]
+    return d
+
+
+def drawdown(xs):
+    top = cum = dd = 0.0
+    for x in xs:
+        cum += x
+        top = max(top, cum)
+        dd = max(dd, top - cum)
+    return dd
+
+
+def dsr(xs, tries):
+    import trial_ledger as tl
+    if len(xs) < 3 or len(set(xs)) < 2:
+        return None, None
+    d = tl.describe(xs)
+    return d["t"], tl.psr(d["sr"], tl.sr0(1.0 / (d["days"] - 1), tries), d["days"], d["skew"], d["kurt"])
+
+
+def cells(trades):
+    out = {}
+    for t in trades:
+        out.setdefault(t["read"], []).append(t["net"] / RISK)
+    out["ALL"] = [t["net"] / RISK for t in trades]
+    return {k: {"n": len(v), "mean": round(float(np.mean(v)), 4), "sd": round(float(np.std(v, ddof=1)), 4) if len(v) > 1
+                else 1.0} for k, v in out.items()}
+
+
+# ------------------------------------------------------------------------------------------------- ledger
+def rows():
+    return [json.loads(l) for l in open(LEDGER)] if os.path.exists(LEDGER) else []
+
+
+def _h(prev, r):
+    return hashlib.sha256((prev + json.dumps({k: v for k, v in r.items() if k != "hash"}, sort_keys=True)).encode()
+                          ).hexdigest()[:16]
+
+
+def verify():
+    p = "start"
+    for i, r in enumerate(rows()):
+        if r["hash"] != _h(p, r):
+            raise SystemExit("ledger line %d was changed: stop and tell Jose" % (i + 1))
+        p = r["hash"]
+    return p
+
+
+def append(r):
+    p = verify()
+    os.makedirs(OUT, exist_ok=True)
+    r = dict(r, t=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"))
+    r["hash"] = _h(p, r)
+    with open(LEDGER, "a") as f:
+        f.write(json.dumps(r) + "\n")
+
+
+def tries():
+    return max(2, len({r["sha"] for r in rows() if r["kind"] == "try"}))
+
+
+def sha(path):
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()[:16]
+
+
+# ------------------------------------------------------------------------------------------------- commands
+def show(name, T, days, n):
+    x = list(daily(T, days).values())
+    t, p = dsr(x, n)
+    print("%s: %d trades on %d days | net $%+.0f (stress $%+.0f) | %+.3f R a trade | worst drop $%.0f | t %s | DSR %s at "
+          "%d tries" % (name, len(T), len(days), sum(x), sum(r["net2"] for r in T),
+                        sum(x) / RISK / max(1, len(T)), drawdown(x), "-" if t is None else "%.2f" % t,
+                        "-" if p is None else "%.3f" % p, n))
+    return {"trades": len(T), "days": len(days), "net": round(sum(x), 2), "stress": round(sum(r["net2"] for r in T), 2),
+            "dd": round(drawdown(x), 2), "t": t, "dsr": p, "tries": n}
+
+
+def save_trades(M, kind, T):
+    with open(os.path.join(OUT, "%s_%s.jsonl" % (M.ID, kind)), "w") as f:
+        f.writelines(json.dumps(t) + "\n" for t in T)
+
+
+def cmd_test(path):
+    M = load_card(path)
+    append({"kind": "try", "id": M.ID, "sha": sha(path), "why": M.WHY})          # counted before the result is seen
+    days = load()
+    assert max(d.date for d in days) < SEALED_FROM
+    T = run(path, days)
+    r = show(M.ID + " older years", T, days, tries())
+    g = {"G1": r["net"] > 0, "G2": r["stress"] > 0, "G3": r["trades"] >= MIN_TRADES}
+    if T:
+        R = random_timing(T, days, M.MINUTES)
+        r["beats_random"] = round(sum(x < r["net"] for x in R) / len(R), 3)
+        O = overlap(T)
+        r["overlap"] = {k: [round(v[0], 3), round(v[1], 3)] for k, v in O.items()}
+        g["G4"], g["G5"] = r["beats_random"] >= 0.95, not any(is_copy(v) for v in O.values())
+        print("  beats %.0f%% of random-timing copies | overlap (chance): %s" % (
+            100 * r["beats_random"], ", ".join("%s %.0f%% (%.0f%%)" % (k, 100 * v[0], 100 * v[1]) for k, v in
+                                               sorted(O.items()))))
+        r["cells"] = cells(T)
+        for k, v in sorted(r["cells"].items()):
+            print("  %-13s %5d trades  %+.3f R" % (k, v["n"], v["mean"]))
+        save_trades(M, "older", T)
+    ok = len(g) == 5 and all(g.values())
+    append({"kind": "test", "id": M.ID, "sha": sha(path), "pass": ok, "gates": g, "res": r})
+    print("  gates: %s -> %s" % (" ".join("%s %s" % (k, "ok" if v else "FAIL") for k, v in g.items()),
+                                 "PASS on the older years: commit it, then `sealed`" if ok else "FAIL (kept)"))
+    return ok
+
+
+def committed(path):
+    rel = os.path.relpath(os.path.abspath(path), ROOT)
+    a = subprocess.run(["git", "ls-files", "--error-unmatch", rel], cwd=ROOT, capture_output=True).returncode == 0
+    b = subprocess.run(["git", "diff", "--quiet", "HEAD", "--", rel], cwd=ROOT).returncode == 0
+    return a and b
+
+
+def cmd_sealed(path):
+    M, s = load_card(path), sha(path)
+    R = rows()
+    if not committed(path):
+        raise SystemExit("refused: commit the card first; the sealed years only judge committed rules")
+    if any(r["kind"] == "look" and (r["sha"] == s or r["id"] == M.ID) for r in R):
+        raise SystemExit("refused: %s has already had its one look at the sealed years" % M.ID)
+    last = [r for r in R if r["kind"] == "test" and r["sha"] == s]
+    if not last or not last[-1]["pass"]:
+        raise SystemExit("refused: this exact card has not passed `test`")
+    append({"kind": "look", "id": M.ID, "sha": s})
+    days = load(True)
+    A = run(path, days)
+    cutd = SEALED_FROM.isoformat()
+    T, sd = [t for t in A if t["date"] >= cutd], [d for d in days if d.date >= SEALED_FROM]
+    r = show(M.ID + " SEALED years", T, sd, tries())
+    wk = sorted({d.date.isocalendar()[:2] for d in days})
+    random.Random(11).shuffle(wk)
+    part = {w: i % 3 for i, w in enumerate(wk)}
+    cuts = [0.0] * 3
+    for t in A:
+        cuts[part[dt.date.fromisoformat(t["date"]).isocalendar()[:2]]] += t["net"]
+    g = {"S1": r["net"] > 0, "S2": sum(c > 0 for c in cuts) >= 2}
+    r["cuts"] = [round(c, 2) for c in cuts]
+    save_trades(M, "sealed", T)
+    append({"kind": "sealed", "id": M.ID, "sha": s, "pass": all(g.values()), "gates": g, "res": r})
+    print("  3 random cuts $%s | gates %s -> %s" % (r["cuts"], g, "PASS: now the blind rebuild" if all(g.values())
+                                                    else "FAIL (kept, no second look)"))
+
+
+def cmd_confirm(path, by, ok, evidence):
+    """The blind rebuild's verdict: written by the researcher, with who rebuilt it and where the comparison is."""
+    M, s = load_card(path), sha(path)
+    if not any(r["kind"] == "sealed" and r["sha"] == s and r["pass"] for r in rows()):
+        raise SystemExit("refused: this exact card has not passed `sealed`")
+    append({"kind": "confirm", "id": M.ID, "sha": s, "pass": ok, "by": by, "evidence": evidence})
+
+
+def may_trade(s):
+    """A card text may trade only after: test pass, sealed pass, blind rebuild pass (and no later rebuild fail)."""
+    R = [r for r in rows() if r["sha"] == s]
+    c = [r for r in R if r["kind"] == "confirm"]
+    return bool(any(r["kind"] == "sealed" and r["pass"] for r in R) and c and c[-1]["pass"])
+
+
+def cmd_ledger():
+    verify()
+    for r in rows():
+        x = r.get("res") or {}
+        print("%s %-7s %-28s %s %s" % (r["t"][:16], r["kind"], r["id"], r["sha"][:8], "" if r["kind"] in ("try", "look") else "%s by %s: %s" % ("PASS" if r["pass"] else "FAIL", r["by"], r["evidence"])
+              if r["kind"] == "confirm" else "%s | %d trades, "
+              "net $%+.0f, DSR %s" % ("PASS" if r["pass"] else "FAIL", x["trades"], x["net"], x["dsr"] and round(x["dsr"], 3))))
+    print("chain intact | tries so far: %d" % len({r["sha"] for r in rows() if r["kind"] == "try"}))
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument("cmd", choices=["data", "test", "sealed", "confirm", "ledger"])
+    a.add_argument("card", nargs="?")
+    a.add_argument("--from", dest="y0", type=int, default=2016)
+    a.add_argument("--to", dest="y1", type=int, default=dt.date.today().year)
+    a.add_argument("--by")
+    a.add_argument("--verdict", choices=["pass", "fail"])
+    a.add_argument("--evidence")
+    x = a.parse_args()
+    if x.cmd == "confirm" and not (x.by and x.verdict and x.evidence):
+        a.error("confirm needs --by, --verdict and --evidence")
+    if x.cmd in ("test", "sealed", "confirm") and not x.card:
+        a.error("which card?")
+    {"data": lambda: download(x.y0, x.y1), "test": lambda: cmd_test(x.card), "sealed": lambda: cmd_sealed(x.card),
+     "confirm": lambda: cmd_confirm(x.card, x.by, x.verdict == "pass", x.evidence), "ledger": cmd_ledger}[x.cmd]()
+
+
+if __name__ == "__main__":
+    main()

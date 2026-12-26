@@ -1,7 +1,7 @@
 {
  "id": "shorts-jm-c2short-v1",
  "name": "Shorts JM: Card 2 short side only (paper trial)",
- "status": "DRAFT. Major first. SHADOW (log only, no orders) until Major gives his word; then paper orders in window 4 only.",
+ "status": "RETIRED from window 4 on 26 Dec 2026 (never placed an order; window 4 is now the Learner, research/cards/learner-v1.md). Before that: DRAFT. Major first. SHADOW (log only, no orders) until Major gives his word; then paper orders in window 4 only.",
  "label": "FAILED BACKTEST (near miss). Not a PASS. Run as a labelled paper trial, on Jose's plan for window 4 (18 Dec 2026: 'ok for shorts we start next week now').",
  "evidence": "Trial downday-shorts:C2-SHORT-ALL (prereg trader/research/downday_shorts/prereg.md, verdicts.json, private). FAIL on the desk's pass bar; best of the four short trials. Numbers stay in the private repo.",
  "window": "W4 Shorts JM",

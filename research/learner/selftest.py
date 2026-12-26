@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Self-test of the Learner lab. Needs the bar files; writes only to a temporary folder, never to W4's ledger.
+Checks: (1) a card cannot reach later bars, (2) the seal, (3) walk() against a plain minute-by-minute loop, (4) the
+market read against research/chop_reader.py itself, (5) coin-flip cards fail, (6) a planted edge passes, (7) a copy
+of an existing card is caught, (8) the ledger notices a changed line."""
+import datetime as dt
+import json
+import os
+import random
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, ".."))
+os.chdir(os.path.join(HERE, "..", ".."))
+import lab  # noqa: E402
+
+T = tempfile.mkdtemp()
+lab.OUT, lab.LEDGER = T, os.path.join(T, "ledger.jsonl")
+COIN = '''import random
+ID, WHY, MINUTES = "coin%d", "coin flip", range(30, 330, 30)
+def signal(d):
+    s = random.Random("%d|%%s|%%d" %% (d.date, d.k)).choice((1, -1))
+    p = d.c[-1]
+    return {"side": s, "stop": p - s * 0.004 * p}
+'''
+
+
+def card(name, text):
+    p = os.path.join(T, name + ".py")
+    open(p, "w").write(text)
+    return p
+
+
+def slow(D, k, side, stop, take, hold):
+    for j in range(k, 390):
+        if j >= lab.K_FLAT or (hold and j >= k + hold):
+            return j, float(D.o[j])
+        if j > k and side * (D.o[j] - stop) <= 0:
+            return j, float(D.o[j])
+        if side * ((D.l[j] if side > 0 else D.h[j]) - stop) <= 0:
+            return j, float(stop)
+        if take is not None and side * ((D.h[j] if side > 0 else D.l[j]) - take) >= 0:
+            return j, float(max(take, D.o[j]) if side > 0 else min(take, D.o[j]))
+
+
+def main():
+    full = lab.load(True)
+    days = [d for d in full if d.date < lab.SEALED_FROM]
+    assert days and days[-1].date < lab.SEALED_FROM <= full[-1].date
+    x = lab.cut(days[50], 100, days[:50])
+    assert len(x.c) == 101 and x.c.base is None and x.prev[-1].date < x.date
+    print("1-2 ok: no later bars in a card's hands; %d older days, %d sealed" % (len(days), len(full) - len(days)))
+    rng = random.Random(1)
+    for _ in range(20000):
+        D, k, s = rng.choice(full), rng.randrange(1, 361), rng.choice((1, -1))
+        p, a, b = float(D.o[k]), rng.uniform(.0005, .01), rng.uniform(.0005, .01)
+        arg = (D, k, s, p * (1 - s * a), rng.choice((None, p * (1 + s * b))), rng.choice((None, 15, 60)))
+        assert lab.walk(*arg)[:2] == slow(*arg), (D.date, arg[1:], lab.walk(*arg), slow(*arg))
+    print("3 ok: 20,000 random trades leave at the same bar and price as the plain loop")
+    import chop_reader as cr
+    cr.rng_median = lambda *a: None
+    n = 0
+    for D in rng.sample(full, 150):
+        t0 = int(dt.datetime.combine(D.date, dt.time(9, 30), lab.NY).timestamp())
+        bars = [{"t": t0 + 60 * i, "o": float(D.o[i]), "h": float(D.h[i]), "l": float(D.l[i]), "c": float(D.c[i]),
+                 "v": float(D.v[i])} for i in range(390)]
+        for at in range(30, 361, 30):
+            r = cr.read_at(bars, D.date, (dt.datetime(2020, 1, 1, 9, 30) + dt.timedelta(minutes=at)).time(), "replay")
+            want = r["label"] + (" " + r["drift"] if r["label"] == "CURRENT" else "")
+            assert lab.read(D, at - 1 + rng.randrange(0, 30)) == want, (D.date, at, want)
+            n += 1
+    print("4 ok: %d market reads equal chop_reader.py" % n)
+    assert not any(lab.cmd_test(card("coin%d" % i, COIN % (i, i))) for i in range(4))
+    print("5 ok: 4 coin-flip cards all fail")
+    # planted edge: rewrite the days so that the hour after 11:00 follows the 10:59 bar's direction
+    import numpy as np
+    for D in full:
+        s = 1 if D.c[89] >= D.o[89] else -1
+        ramp = np.zeros(390)
+        ramp[90:150] = np.linspace(0, s * 0.004 * D.c[89], 60)
+        ramp[150:] = ramp[149]
+        for f in ("o", "h", "l", "c"):
+            setattr(D, f, getattr(D, f) + ramp)
+    real = lab.load
+    lab.load = lambda sealed=False: full if sealed else days
+    plant = card("plant", '''ID, WHY, MINUTES = "plant", "planted", range(29, 330, 30)
+def signal(d):
+    if d.k != 89: return None
+    s = 1 if d.c[-1] >= d.o[-1] else -1
+    return {"side": s, "stop": d.c[-1] - s * 0.004 * d.c[-1], "hold": 60}
+''')
+    assert lab.cmd_test(plant)
+
+    def refused(f, *a):
+        try:
+            f(*a)
+        except SystemExit:
+            return True
+    assert refused(lab.cmd_sealed, plant)                         # not committed
+    lab.committed = lambda p: True
+    assert refused(lab.cmd_sealed, os.path.join(T, "coin0.py"))   # failed the older years
+    assert refused(lab.cmd_confirm, plant, "x", True, "y")        # sealed years not seen yet
+    lab.cmd_sealed(plant)
+    assert refused(lab.cmd_sealed, plant) and not lab.may_trade(lab.sha(plant))
+    lab.cmd_confirm(plant, "selftest", True, "none")
+    assert lab.may_trade(lab.sha(plant))
+    lab.cmd_ledger()
+    lab.load = real
+    print("6 ok: a planted edge passes; one sealed look only; no trading before the blind rebuild")
+    import csv
+    import gzip
+    old = [{"date": r[1], "k": int(r[2]), "side": int(r[3])} for r in csv.reader(gzip.open(lab.EXISTING, "rt"))
+           if r[0] == "card2"]
+    assert lab.is_copy(lab.overlap(old)["card2"])
+    print("7 ok: a copy of Card 2 is caught")
+    L = open(lab.LEDGER).read()
+    open(lab.LEDGER, "w").write(L.replace("coin flip", "coin flop", 1))
+    try:
+        lab.verify()
+        raise AssertionError("changed ledger not noticed")
+    except SystemExit:
+        print("8 ok: a changed ledger line is noticed")
+    print("ALL OK")
+
+
+if __name__ == "__main__":
+    main()

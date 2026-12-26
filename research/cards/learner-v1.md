@@ -1,8 +1,8 @@
-# Learner v1 (DRAFT): a self-learning quant window with its own strategies
+# Learner v1: a self-learning quant window with its own strategies
 
-Status: DRAFT. Not pre-registered, not approved, not running. Jose's answers are in; Major has not seen it yet
-(Jose shows him when he is online). Nothing here trades until Major says yes and this version is committed
-before its first run.
+Status: PRE-REGISTERED, committed before any W4 idea was tested. Jose: yes (26 Dec 2026). Major: yes, relayed by Jose
+in the desk chat on 26 Dec 2026 ("Major said yes"). Paper only. No W4 card exists yet, so nothing trades yet.
+Built in research/learner/: lab.py (tests), trader.py (paper orders), selftest.py and selftest_trader.py.
 
 Window: W4 (was "Shorts JM", paper account PA31UCWGG). Jose, 26 Dec 2026: "use JM SHORTS window for this
 window". The shorts card shorts-jm-c2short-v1 and its harness test stop there when the Learner starts (kept on
@@ -31,7 +31,7 @@ strategies of its own, inside the hard limits in section 6.
 - The researcher is the W4 Claude session outside market hours. It studies, invents, tests and writes cards.
   It decides itself what to read and what to test (Jose: "this decision is made by the window").
 - The trader is a fixed Python runner during the session. It trades only the W4 cards that are committed and
-  live that day, exactly as written, and sizes them with the learner in section 5. Nobody, the AI included,
+  live that day, exactly as written, and sizes them with the learner in section 7. Nobody, the AI included,
   improvises a trade during the session. This keeps every trade explainable and every result honest.
 
 ## 3. Curiosity: what the researcher does every night and weekend
@@ -49,32 +49,42 @@ strategies of its own, inside the hard limits in section 6.
 
 ## 4. Its own scientist's rules (it may never break these, because they are what stop it fooling itself)
 
-- Locked hold-out: the last 2 years of data are sealed. Ideas are built and tuned on the older 8 years only.
+- Locked hold-out: every day from 26 Dec 2024 on is sealed. Ideas are built and tuned on the older years only.
+  Honest limit: the desk already studied those 2 years for other cards, so they are sealed for W4's ideas, not
+  untouched. Only live paper trades are truly new.
   A card reaches the hold-out once, after its rules are committed; if it fails there it is a FAIL, kept.
 - Counting tries: every variant tried counts. The bar rises with the number of tries (deflated Sharpe), so
   trying 500 things does not produce a "winner" by luck.
 - Full costs always: real fills (spread and slippage) plus fees, plus a stress of 2 cents a share each side.
 - Pre-registration: a card's rules are committed to git before its hold-out test and before its first live
   trade. Changing a live card means a new version, committed first.
-- A PASS needs: positive net result on the hold-out after costs, a deflated Sharpe above zero, the same sign in
-  at least 2 of 3 random cuts of the years, and its trades reproduced by a blind rebuild of its code.
+- A PASS needs, in this order: on the older years, net profit after full costs, also under the 2-cent stress, at
+  least 100 trades, and better than 95% of 200 random-timing copies of itself; then one look at the sealed years
+  with net profit after costs, and profit in at least 2 of 3 random cuts of all the weeks; then a blind rebuild (a
+  separate agent, from the card's words only) that gives the same trades.
+- Correction to the draft: it asked for "a deflated Sharpe above zero". That number is a probability and is always
+  above zero, so the rule tested nothing. It is now printed for every card, with the count of all ideas tried, and a
+  card under 0.95 is labelled UNPROVEN in every report. The random-timing test above is the added hurdle.
 
 ## 5. Different from the other windows (Jose: "the strategies can never be the same")
 
 - No W4 card may use the same entry rule as any card in W1, W2, W3, W5 or W6 (Card 2, Control, O1, Mauricio v1,
   the MP versions, JB-1, Card 46/46C, Lag-1, E1 to E8, the news card, the shorts card).
-- Overlap check before going live: on the 10 years, at most 30% of a W4 card's trades may share the same
-  direction and the same 30 minutes as a trade from any existing card. Above that it counts as a copy and is
-  refused.
+- Copy check in the lab: a W4 card is refused if over 30% of its trades enter the same way in the same half hour as
+  any one existing card AND that is at least 1.5 times what chance gives. (The second half was added while building:
+  JB-1 trades so often that even coin flips meet it more than 30% of the time.) Checked against Card 2, O1, their MP
+  versions, JB-1, W3's Card 2 and O1, and the EMA cards. Card 46/46C, Mauricio v1, Control, Lag-1 and the news card
+  have no saved 10-year entry list, so for those the "same entry rule" ban above is checked by reading.
 - It may learn from the other windows' trades (Jose: "yes"), but only as evidence, never by copying a card.
 
 ## 6. Hard limits (it can never change these; they need Jose's and Major's written yes)
 
 - Alpaca PAPER only, account PA31UCWGG only; refuses W1, W2, W3, W5, W6 accounts. Never Live.
-- QQQ and TQQQ shares only. No options, crypto, futures. No overnight holds.
-- At most $100 risk per trade. At most $300 loss per day, then no new entries (exits never blocked).
-- At most 3 open trades in the same direction. Flat at 15:54 ET (12:54 on early-close days). No new entries
-  after 15:30 (12:30).
+- QQQ and TQQQ shares only (the lab has 10 years of QQQ bars only, so v1 cards trade QQQ). No options, crypto, futures. No overnight holds.
+- At most $100 risk per trade. At most $300 loss per day (realised loss + open risk + the new trade's risk), then no new entries (exits never blocked).
+- At most 3 open trades in the same direction. Flat at 15:54 ET. No new entries after 15:30.
+  Early-close days are not traded.
+- Major's take: a trade banks at 1R at most (+$100 at full size, +$50 at half, +$25 at a quarter).
 - Every order account-checked before it is sent; keys only from the environment.
 
 ## 7. The sizing learner (the part that learns during the 7 weeks)
@@ -84,7 +94,8 @@ strategies of its own, inside the hard limits in section 6.
   night from live trades, never during the session.
 - At a signal it draws from that estimate (Thompson sampling): above +0.10 R full ($100 risk), between -0.10
   and +0.10 R half ($50), below -0.10 R a quarter ($25). It never skips, so it keeps learning; it tries most
-  where it knows least.
+  where it knows least. A cell with under 30 backtest trades starts from the card's overall average.
+- Each draw is seeded by date, card and minute, so anyone can recompute and check it.
 
 ## 8. Start: "straight away"
 
@@ -100,8 +111,8 @@ strategies of its own, inside the hard limits in section 6.
   drawdown. The learning loop reports it with the others.
 - Its research ledger (ideas tried, passed, failed) is shown to Jose and Major every Friday.
 
-## 10. Still to settle
+## 10. Before the first trade
 
-- Major's yes on the whole window (Jose shows him this file).
-- Jose: fix W4's market-data key (the 401), with both W4 keys saved by Jose in W4's environment, never in chat.
-- Whether the shorts card shorts-jm-c2short-v1 is retired or moved to another window.
+- Jose: W4's market-data key (the 401) and the research sites on W4's allowed hosts, both in W4's environment.
+- W4: download the bars, run both self-tests, then find a first card that passes section 4 and section 5.
+- The shorts card shorts-jm-c2short-v1 is retired from W4 (it never placed an order); its files stay.

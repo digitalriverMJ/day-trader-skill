@@ -233,7 +233,8 @@ fsl.Runner = LearnerRunner
 
 def all_lines():
     """Every card file, so `status` can show its trades."""
-    for f in sorted(os.listdir(os.path.join(HERE, "cards"))):
+    folder = os.path.join(HERE, "cards")
+    for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
         if f.endswith(".py"):
             i = lab.load_card(os.path.join(HERE, "cards", f)).ID
             fsl.fs.LINES.append((i, i, [i], {"sym": "QQQ", "kind": "learner", "name": i}))

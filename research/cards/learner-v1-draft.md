@@ -1,93 +1,107 @@
-# Learner v1 (DRAFT): a self-learning paper window that picks which tested cards to trade
+# Learner v1 (DRAFT): a self-learning quant window with its own strategies
 
-Status: DRAFT for Jose and Major. Not pre-registered, not approved, not running. Nothing here trades until
-Major says yes and the final version is committed before its first run.
+Status: DRAFT. Not pre-registered, not approved, not running. Jose's answers are in; Major has not seen it yet
+(Jose shows him when he is online). Nothing here trades until Major says yes and this version is committed
+before its first run.
 
-Source: Jose, 26 Dec 2026: "add another strategy window where self-learning AI that changes trades by itself.
-I want to have a window where AI does have that." Then: "ok lets start writing the rules for this window".
+Window: W4 (was "Shorts JM", paper account PA31UCWGG). Jose, 26 Dec 2026: "use JM SHORTS window for this
+window". The shorts card shorts-jm-c2short-v1 and its harness test stop there when the Learner starts (kept on
+file, not deleted). W4's market-data key (HTTP 401) must be fixed first.
 
-## 1. What it is, in one paragraph
+## 0. Jose's words (26 Dec 2026), the source of every rule below
 
-A new window (W7 "Learner") on its own new Alpaca PAPER account. It runs the same 11 tested lines as W2
-(free-shadow-live-v1: JB-1, Card 46/46C, Card 2, Control, Mauricio v1, O1, and the MP versions on QQQ and
-TQQQ, signals imported from research/free_shadow.py, not copied). When a line signals, the Learner decides how
-much to risk on it: full ($100), half ($50) or a quarter ($25). It decides from what it has learned about that
-line in that kind of market. It learns every night from the day's closed trades. It never writes new entry or
-exit rules, never adds cards, and never changes its own safety limits.
+- "add another strategy window where self-learning AI that changes trades by itself"
+- "its core rule, to immerse itself into 10 years of data to become the very best day trader it can, to create
+  what we humans call curiosity, and go out into the internet and find first where to learn about trading, this
+  decision is made by the window"
+- "i need the window to become a maths, and all sub trees of this skill, probabilities, basically QUANT maths,
+  polymath"
+- "this window's sole purpose is to out trade in profit the other windows but the strategies can never be the
+  same as the other windows"
+- Sizes: "ok 25 %" (full / half / quarter). Learning from other windows' trades: "yes". Prior from 10 years:
+  "yes". Start: "straight away, nothing like jumping into the sea to learn how to swim".
 
-## 2. What it looks at (the context)
+## 1. Purpose (the one goal)
 
-- The market read at the signal (research/chop_reader.py, chop-reader-v1, last read at or before the signal):
-  CURRENT up, CURRENT down, MIXED, ROUGH, or PRE-10:00 (before the first read).
-- The trade direction relative to a CURRENT read: with the current, or against it.
-- Nothing else in v1. More inputs means more ways to fit noise.
+Make more net profit, after full costs, than every other window (W1, W2, W3, W6, and W5 once it trades), with
+strategies of its own, inside the hard limits in section 6.
 
-So each "cell" is: line x market read (x with/against for CURRENT). About 11 x 5 cells.
+## 2. Two parts: the researcher (night) and the trader (day)
 
-## 3. How it learns (the rule, fixed for v1)
+- The researcher is the W4 Claude session outside market hours. It studies, invents, tests and writes cards.
+  It decides itself what to read and what to test (Jose: "this decision is made by the window").
+- The trader is a fixed Python runner during the session. It trades only the W4 cards that are committed and
+  live that day, exactly as written, and sizes them with the learner in section 5. Nobody, the AI included,
+  improvises a trade during the session. This keeps every trade explainable and every result honest.
 
-- For each cell it keeps a running estimate of the average R after full costs (fills plus fees), with its
-  uncertainty: a Bayesian normal estimate.
-- Starting point (prior): the 10-year backtest trades of that line, joined to replay market reads from the
-  same chop_reader code, counted as at most 30 trades of weight. So day one starts from 10 years of evidence,
-  and live trades then move it.
-- Live updates: every night after the close, from the trade table, using that line's closed trades in ALL
-  windows that run it unchanged (W1, W2, W3 and W7), each trade once. Never during the session.
-- Decision at a signal (Thompson sampling): draw one value from the cell's estimate.
-  - draw above +0.10 R: full size ($100 risk)
-  - draw between -0.10 R and +0.10 R: half size ($50)
-  - draw below -0.10 R: quarter size ($25)
-  It never skips a signal completely, so every cell keeps learning (the quarter size is the exploration).
-- Exits are the line's own rules unchanged (stop, take, signal exit, flat time). The take scales with the
-  size so the reward-to-risk of the line stays the same (half size: half the $ take).
+## 3. Curiosity: what the researcher does every night and weekend
 
-## 4. Hard limits it can never change
+1. Reads: trading and quant sources it chooses on the hosts this environment allows (arXiv, SSRN, Quantpedia,
+   CBOE, NY Fed, Federal Reserve, SEC, BLS, FRED, university pages, Gutenberg/HathiTrust/archive.org books,
+   GitHub). It keeps a reading log: what it read, why, what idea it took.
+2. Learns the maths: probability, statistics, time series, market microstructure, volatility, risk and sizing
+   (Kelly and fractional Kelly), multiple testing and overfitting (deflated Sharpe ratio, probability of
+   backtest overfitting, White's reality check), Bayesian updating. Its notes go into a W4 study file.
+3. Asks questions of the 10 years of QQQ and TQQQ 1-minute data and of every window's live trade table:
+   which hours, which market reads, which moves pay, and why trades fail.
+4. Turns each idea into a written hypothesis, then a card, then a test (section 4).
+5. Keeps a ledger of every idea and every test, passes and fails both. Nothing is deleted.
 
-- Alpaca PAPER only; refuses any account number that is not W7's own (W1-W6 accounts listed and refused).
-- QQQ and TQQQ shares only. No options, crypto, futures, no overnight holds.
-- At most $100 risk per trade; at most $300 loss per day, then no new entries (exits never blocked).
-- At most 3 open lines in the same direction at once.
-- Flat at 15:54 ET (12:54 on early-close days); no new entries after 15:30 (12:30).
-- Every order follows the desk sequence and is account-checked before it is sent.
+## 4. Its own scientist's rules (it may never break these, because they are what stop it fooling itself)
 
-## 5. What is logged (so the brain and Major can see what it learned)
+- Locked hold-out: the last 2 years of data are sealed. Ideas are built and tuned on the older 8 years only.
+  A card reaches the hold-out once, after its rules are committed; if it fails there it is a FAIL, kept.
+- Counting tries: every variant tried counts. The bar rises with the number of tries (deflated Sharpe), so
+  trying 500 things does not produce a "winner" by luck.
+- Full costs always: real fills (spread and slippage) plus fees, plus a stress of 2 cents a share each side.
+- Pre-registration: a card's rules are committed to git before its hold-out test and before its first live
+  trade. Changing a live card means a new version, committed first.
+- A PASS needs: positive net result on the hold-out after costs, a deflated Sharpe above zero, the same sign in
+  at least 2 of 3 random cuts of the years, and its trades reproduced by a blind rebuild of its code.
 
-- Every decision: time, line, market read, the cell's estimate (mean, uncertainty, trades behind it), the draw,
-  the size chosen, and why.
-- Every night: the table of cells before and after the update, saved with the date. Nothing is overwritten.
-- Its trades go into the desk trade table like every window (window W7).
+## 5. Different from the other windows (Jose: "the strategies can never be the same")
 
-## 6. Test before it goes live (to be pre-registered with the final version)
+- No W4 card may use the same entry rule as any card in W1, W2, W3, W5 or W6 (Card 2, Control, O1, Mauricio v1,
+  the MP versions, JB-1, Card 46/46C, Lag-1, E1 to E8, the news card, the shorts card).
+- Overlap check before going live: on the 10 years, at most 30% of a W4 card's trades may share the same
+  direction and the same 30 minutes as a trade from any existing card. Above that it counts as a copy and is
+  refused.
+- It may learn from the other windows' trades (Jose: "yes"), but only as evidence, never by copying a card.
 
-Walk-forward on 10 years of QQQ 1-minute data, full costs:
-- The Learner starts with no prior, learns only from past trades, and decides each day going forward.
-- Compared with "take every signal at full size" (that is W2 sized the same) over the same days.
-- PASS needs all of: higher net $ after costs; a smaller or equal worst drawdown; the same result in at least
-  2 of 3 random cuts of the years; and a blind rebuild of the code giving the same trades.
-- FAIL is kept and reported to Major. (Jose, 26 Dec: the start does not wait for this test; see section 9.)
+## 6. Hard limits (it can never change these; they need Jose's and Major's written yes)
 
-## 7. How it is judged live
+- Alpaca PAPER only, account PA31UCWGG only; refuses W1, W2, W3, W5, W6 accounts. Never Live.
+- QQQ and TQQQ shares only. No options, crypto, futures. No overnight holds.
+- At most $100 risk per trade. At most $300 loss per day, then no new entries (exits never blocked).
+- At most 3 open trades in the same direction. Flat at 15:54 ET (12:54 on early-close days). No new entries
+  after 15:30 (12:30).
+- Every order account-checked before it is sent; keys only from the environment.
 
-- Same 7-week run as the other cards from its first day, no switch-off rule, full costs.
-- Judged against W2 over the same days: net $ after costs and worst drawdown.
-- Learning that does not beat W2 means the learning did not help, however clever it looks.
+## 7. The sizing learner (the part that learns during the 7 weeks)
 
-## 8. What changes need
+- For each W4 card x market read (chop-reader-v1: CURRENT up/down, MIXED, ROUGH, PRE-10:00) it keeps a Bayesian
+  estimate of the average R after costs. Start: the card's 8-year backtest, worth 30 trades. Updated every
+  night from live trades, never during the session.
+- At a signal it draws from that estimate (Thompson sampling): above +0.10 R full ($100 risk), between -0.10
+  and +0.10 R half ($50), below -0.10 R a quarter ($25). It never skips, so it keeps learning; it tries most
+  where it knows least.
 
-- The learning above is the only thing that changes by itself, and only the size per cell.
-- Any change to the rule, the inputs, the thresholds or the limits is a new version (learner-v2), written down
-  and committed before it runs, with Jose's and Major's yes.
+## 8. Start: "straight away"
 
-## 9. Jose's answers (26 Dec 2026), Major still to say yes
+- No shadow week. As soon as Major says yes, the account works and the researcher has its first card that
+  passes section 4 and section 5, W4 trades it with real paper orders.
+- New cards start at a quarter size ($25 risk) for their first 20 live trades, whatever the learner says:
+  jump in the sea, but in the shallow end first.
 
-1. Sizes: "full": read by the desk as the full set, full / half / quarter of $100 (Jose to correct if he meant
-   full size only, which would leave the Learner nothing to change).
-2. W1's and W3's trades count in the learning: "yes".
-3. Prior weight of 30 trades of 10-year backtest evidence per cell: "yes".
-4. Start: "straight away, nothing like jumping into the sea to learn how to swim". So no shadow week: W7 starts
-   with real paper orders on its first day, once Major says yes and the account and keys are ready. This
-   replaces Jose's 19 Dec "shadow first" rule for W7 only. The walk-forward test in section 6 still runs before
-   the first day and its result goes to Major, but it no longer blocks the start.
-   "Teach that window that": the Learner explores most when it knows least (Thompson sampling draws widely
-   from uncertain cells), so in its first weeks it will try every line at every size often, and settle as
-   evidence builds.
+## 9. How it is judged
+
+- Same 7-week run and the same full costs as every window, from W4's first trading day.
+- Daily and weekly: W4's net $ after costs against each other window over the same days, and its worst
+  drawdown. The learning loop reports it with the others.
+- Its research ledger (ideas tried, passed, failed) is shown to Jose and Major every Friday.
+
+## 10. Still to settle
+
+- Major's yes on the whole window (Jose shows him this file).
+- Jose: fix W4's market-data key (the 401), with both W4 keys saved by Jose in W4's environment, never in chat.
+- Whether the shorts card shorts-jm-c2short-v1 is retired or moved to another window.

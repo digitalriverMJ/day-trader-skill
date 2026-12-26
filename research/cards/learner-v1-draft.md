@@ -1,7 +1,7 @@
 # Learner v1 (DRAFT): a self-learning paper window that picks which tested cards to trade
 
 Status: DRAFT for Jose and Major. Not pre-registered, not approved, not running. Nothing here trades until
-Major says yes, the walk-forward test below passes, and the final version is committed before its first run.
+Major says yes and the final version is committed before its first run.
 
 Source: Jose, 26 Dec 2026: "add another strategy window where self-learning AI that changes trades by itself.
 I want to have a window where AI does have that." Then: "ok lets start writing the rules for this window".
@@ -64,7 +64,7 @@ Walk-forward on 10 years of QQQ 1-minute data, full costs:
 - Compared with "take every signal at full size" (that is W2 sized the same) over the same days.
 - PASS needs all of: higher net $ after costs; a smaller or equal worst drawdown; the same result in at least
   2 of 3 random cuts of the years; and a blind rebuild of the code giving the same trades.
-- FAIL is kept and reported. A fail means the window does not start on that version.
+- FAIL is kept and reported to Major. (Jose, 26 Dec: the start does not wait for this test; see section 9.)
 
 ## 7. How it is judged live
 
@@ -78,9 +78,16 @@ Walk-forward on 10 years of QQQ 1-minute data, full costs:
 - Any change to the rule, the inputs, the thresholds or the limits is a new version (learner-v2), written down
   and committed before it runs, with Jose's and Major's yes.
 
-## 9. Open questions for Jose and Major
+## 9. Jose's answers (26 Dec 2026), Major still to say yes
 
-1. Sizes: full / half / quarter of $100, or full / half only?
-2. Should W1's and W3's trades count in the learning (more data), or only W2 and W7 (same rules exactly)?
-3. Prior weight: 30 trades of backtest evidence per cell, or less so live trades count more?
-4. Start date: after the walk-forward test passes, or run it in shadow (no orders) first for one week?
+1. Sizes: "full": read by the desk as the full set, full / half / quarter of $100 (Jose to correct if he meant
+   full size only, which would leave the Learner nothing to change).
+2. W1's and W3's trades count in the learning: "yes".
+3. Prior weight of 30 trades of 10-year backtest evidence per cell: "yes".
+4. Start: "straight away, nothing like jumping into the sea to learn how to swim". So no shadow week: W7 starts
+   with real paper orders on its first day, once Major says yes and the account and keys are ready. This
+   replaces Jose's 19 Dec "shadow first" rule for W7 only. The walk-forward test in section 6 still runs before
+   the first day and its result goes to Major, but it no longer blocks the start.
+   "Teach that window that": the Learner explores most when it knows least (Thompson sampling draws widely
+   from uncertain cells), so in its first weeks it will try every line at every size often, and settle as
+   evidence builds.

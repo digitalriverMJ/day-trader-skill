@@ -124,12 +124,12 @@ def whale(day, mode="card"):
 
 def margin(day, mode="card"):
     """13:00 (round 5). 0.8% or more below yesterday's close at noon and yesterday closed down: short. afternoon: that fall was reached only
-    after noon (less than 0.4% down at noon). up: yesterday closed up."""
+    after noon (changed from a control that came up once in four years, by count only, before any result). up: yesterday closed up."""
     if day.k != 209 or len(day.prev) < 2:
         return None
     y, z = float(day.prev[-1].c[-1]), float(day.prev[-2].c[-1])
     noon, now = float(day.c[149]) / y - 1, float(day.c[209]) / y - 1
-    if (y < z) != (mode != "up") or y == z or not (noon > -.004 and now <= -.008 if mode == "afternoon" else noon <= -.008):
+    if (y < z) != (mode != "up") or y == z or not (noon > -.008 and now <= -.008 if mode == "afternoon" else noon <= -.008):
         return None
     return _go(day, -1, .01)
 

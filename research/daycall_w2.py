@@ -22,17 +22,23 @@ trades when the call is LONG and the morning was smooth (|10:00 price - open| ov
 09:59, above its own median of the 60 days before), against all other long trades after 10:01.
 Known against it: tests 120 to 149 found no trend or chop filter that helped these cards.
 
+CORRECTION after the first run (rule and pass mark unchanged): the engine gives entry times as Unix seconds and the first run
+read them as minutes of the day, so trades from before 10:01 were judged by a call that did not exist yet. Its PASS is void.
+
 Usage: python3 research/daycall_w2.py trades P100|PNONE 1|2     rebuild and save the trades (minutes; run side by side)
        LEARNER_DATA=folder python3 research/daycall_w2.py test"""
 import collections
+import datetime as dt
 import json
 import os
 import sys
+from zoneinfo import ZoneInfo
 
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(os.path.dirname(HERE), "trader", "research", "daycall_w2")
+NY = ZoneInfo("America/New_York")
 LAST_BEFORE = 601                                          # 10:01, minutes after midnight
 
 
@@ -46,6 +52,17 @@ def trades(mode, cost):
     json.dump([[r[0].isoformat(), int(r[1]), int(r[2]), float(r[3]), R.SHORT.get(r[6], r[6])] for r in rows],
               open(os.path.join(OUT, "%s_%s.json" % (mode, cost)), "w"))
     print(mode, cost, len(rows), "trades $%+.0f" % sum(r[3] for r in rows))
+
+
+def load_trades(name, call):
+    """Saved trades on days with a call, the entry time turned into New York minutes after midnight."""
+    out = []
+    for d, e, s, v, l in json.load(open(os.path.join(OUT, name + ".json"))):
+        if d in call:
+            t = dt.datetime.fromtimestamp(e, NY)
+            assert t.date().isoformat() == d and 570 <= t.hour * 60 + t.minute < 960, (d, e)
+            out.append((d, t.hour * 60 + t.minute, s, v, l))
+    return out
 
 
 def t_day(v, day):
@@ -75,7 +92,7 @@ def test():
     PER = (("2018-20", "2018", "2021"), ("2021-24", "2021", "2025"), ("2025-26", "2025", "2027"))
     gain = {}
     for name in ("P100_1", "P100_2", "PNONE_1"):
-        T = [r for r in json.load(open(os.path.join(OUT, name + ".json"))) if r[0] in call]
+        T = load_trades(name, call)
         D, S, V, L = np.array([r[0] for r in T]), np.array([r[2] for r in T]), np.array([r[3] for r in T]), np.array([r[4] for r in T])
         late = np.array([r[1] >= LAST_BEFORE for r in T])
         c = np.array([call[d] for d in D])
@@ -83,7 +100,7 @@ def test():
         per = [(D >= x) & (D < y) for _, x, y in PER]
         plain = late & (S != np.array([up[d] for d in D]))
         gain[name] = -V[a].sum()
-        print("\\n%s: %d trades on %d days with a call, $%+.0f | before 10:01: %d, $%+.0f" % (
+        print("\n%s: %d trades on %d days with a call, $%+.0f | before 10:01: %d, $%+.0f" % (
             name, len(T), len(set(D)), V.sum(), (~late).sum(), V[~late].sum()))
         for lab, q in (("WITH the call", w), ("AGAINST it", a)):
             print("  %-14s %5d trades, won %.0f%%, $%+.0f, $%+.2f a trade, t %.2f | %s" % (lab, q.sum(), 100 * (V[q] > 0).mean(), V[q].sum(), V[q].mean(),
@@ -122,7 +139,7 @@ def test():
             print("    %-26s %5d trades on %4d days, won %.0f%%, $%+.0f, $%+.2f a trade, t %.2f | %s" % (lab, q.sum(), len(set(D[q])), 100 * (V[q] > 0).mean(),
                   V[q].sum(), V[q].mean(), t_day(V[q], D[q]), ", ".join("%s $%+.0f" % (p[0], V[q & m].sum()) for p, m in zip(PER, per))))
     g["P6"] = gain["P100_1"] > 0 and gain["PNONE_1"] > 0
-    print("\\nGATES", " ".join("%s %s" % (k, "ok" if v else "FAIL") for k, v in g.items()), "->", "PASS" if all(g.values()) else "FAIL")
+    print("\nGATES", " ".join("%s %s" % (k, "ok" if v else "FAIL") for k, v in g.items()), "->", "PASS" if all(g.values()) else "FAIL")
 
 
 if __name__ == "__main__":

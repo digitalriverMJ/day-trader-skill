@@ -139,11 +139,12 @@ def fresh(S, M, say=True):
         if say:
             print("since %s: %d fresh ideas scored; UNPROVEN until 10. Use the judge only to order ideas." % (FROZEN, len(G)))
         return False
+    G = G[:min(50, len(G) // 10 * 10)]            # looked at only at 10, 20, 30, 40 and 50: checking after every idea finds luck
     d = np.array([(s["t"] - s["avg_t"]) ** 2 - (s["t"] - s["judge_t"]) ** 2 for s in G])
     z = d.mean() / (d.std(ddof=1) / math.sqrt(len(d)))
     if say:
         print("since %s: %d fresh ideas, judge better than the average by %+.2f (z %.1f)" % (FROZEN, len(G), d.mean(), z))
-    return z > 1.65
+    return z > 2.2                               # was 1.65 at any moment, which trusts a useless judge 15 to 20 times in 100 (desk, 27 Dec 2026)
 
 
 def check(M, say=True, n=200):

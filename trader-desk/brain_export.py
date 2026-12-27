@@ -59,6 +59,10 @@ def main():
             out[os.path.basename(f)] = open(p, "rb").read()
         else:
             print("missing at the desk, old copy kept:", f)
+    d = os.path.join(DESK, "learn", "instinct")                   # the desk's own notes on the talks and tests (one level, .md only)
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if f.endswith(".md"):
+            out["instinct/" + f] = open(os.path.join(d, f), "rb").read()
     t = desk_tests()
     if t:
         out["desk_tests.jsonl"] = "".join(json.dumps(x) + "\n" for x in t).encode()

@@ -8,7 +8,7 @@ The memory and judge are code: research/learner/idea_brain.py (B below). It rank
 `B lenses 18` says how many ideas each lens gets. `B check` first: use only the parts it says to trust.
 
 ## Loop 1: WHAT SURPRISED US?
-Read the desk's brain (private repo, trader/brain/: trade table, reviews, lessons), study_notes.md and today's trades.
+Read the desk's brain (private repo, main branch, trader/brain/, never trader/desk/: trade table, reviews, lessons), study_notes.md and today's trades.
 Write 5 questions, each from a real result nobody expected: a control that beat its card, a sign that came out backwards, a day a
 card should have won and lost. Answer from notes first; a look at bars is a peek, on older years only, and is counted.
 
@@ -30,6 +30,9 @@ An idea it cannot fault is not proven; it has only survived.
 ## Loop 4: MAKE IT STRONGER, ONCE
 For the best 3 survivors: "What is the weakest part, and what one change fixes it?" One rewrite, no data. Then rank them in
 ranked_ideas.md. A test needs a rule, 3 predictions and a commit first, as always.
+
+Each idea names its CONTROL (the same rule on the other days, or the plainest version). Beating it is a pass mark, written before the test.
+Send the desk the top ideas, committed, before testing them, and answer its questions (coach_loop.md): CHANGED, KEPT or DON'T KNOW.
 
 ## Loop 5: LEARN WHICH QUESTIONS WORK
 Before a test: `B guess ID LENS PCT "one line" tags` (written once, with the time). After it: `B result ID PASS|FAIL T`. Failures are

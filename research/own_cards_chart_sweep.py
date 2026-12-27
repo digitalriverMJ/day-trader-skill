@@ -13,7 +13,9 @@ STEP 1, workshop 2016-04 to 2020-12. A new size ADVANCES only if net > 0, day t 
 t >= 1.65. At most the best 3 by t. New cells tried: 3 + 24 + 12 = 39; by luck about 1 reaches t 2.
 STEP 2, 2021-01 to 24 Dec 2024, opened once and only for sizes that advanced: PASS = net > 0, t >= 1.65 / 2.0 / 2.13 for 1 / 2 / 3 cells, and better than the live size.
 A PASS becomes a proposal for a NEW card in window 4's lab. KNOWN LIMIT: the live sizes were chosen after the desk had seen these years, so they start with a small head start.
-Usage: own_cards_chart_sweep.py test | step1 | step2 CARD/SIZE ...    (LEARNER_DATA = folder with QQQ-1min-YYYY.json)"""
+AMENDMENT, 27 Dec, after the first run: O1 made no trades at any size, a fault of this script (it gave O1 bars without real dates, and O1's own code checks only on the
+half hour whatever size it is given). Fixed below; no other card, gate or count changed. O1's result had not been seen. `step1 O1` runs one card alone.
+Usage: own_cards_chart_sweep.py test | step1 [CARD] | step2 CARD/SIZE ...    (LEARNER_DATA = folder with QQQ-1min-YYYY.json)"""
 import datetime as dt
 import math
 import multiprocessing as mp
@@ -41,7 +43,8 @@ def start(upto):
     W["days"] = [d for d in lab.load() if d.date < upto]
     A = [np.array([getattr(d, f) for d in W["days"]], float) for f in "ohlcv"]
     W["A"] = A
-    W["dicts"] = [[{"t": 60 * k, "m": 570 + k, "o": o, "h": h, "l": l, "c": c, "v": v} for k, (o, h, l, c, v) in enumerate(zip(*(x[i].tolist() for x in A)))]
+    T0 = [int(dt.datetime(d.date.year, d.date.month, d.date.day, 9, 30, tzinfo=lab.NY).timestamp()) for d in W["days"]]
+    W["dicts"] = [[{"t": T0[i] + 60 * k, "m": 570 + k, "o": o, "h": h, "l": l, "c": c, "v": v} for k, (o, h, l, c, v) in enumerate(zip(*(x[i].tolist() for x in A)))]
                   for i in range(len(W["days"]))]
 
 
@@ -116,12 +119,25 @@ def emas(n):
     return out
 
 
+def band_day(name, n, *a):
+    """desk_index's own code; for O1 the fixed half-hour check follows the size, nothing else."""
+    if name == "O1":
+        if "o1" not in W:
+            src, a0 = open(dix.__file__).read(), "m <= last_check and m % 30 == 0 and s:"
+            assert src.count(a0) == 1
+            M = types.ModuleType("desk_index_sizes")
+            M.__file__ = dix.__file__
+            exec(compile(src.replace(a0, 'm <= last_check and m % int(p["check_every_min"]) == 0 and s:'), dix.__file__, "exec"), M.__dict__)
+            W["o1"] = M
+        return W["o1"].noise_band_day({"params": dict(BAND[name], check_every_min=n, check_offset_min=0, sigma_days=14, sigma_min_days=10)}, *a)
+    return dix.noise_band_day({"params": dict(BAND[name], check_every_min=n, check_offset_min=0, sigma_days=14, sigma_min_days=10)}, *a)
+
+
 def band(name, n):
-    card = {"params": dict(BAND[name], check_every_min=n, check_offset_min=0, sigma_days=14, sigma_min_days=10)}
     out, hist = [], []
     for i, b in enumerate(W["dicts"]):
         if len(hist) >= 14:
-            for t in dix.noise_band_day(card, b, hist[-14:], W["dicts"][i - 1][-1]["c"])[0]:
+            for t in band_day(name, n, b, hist[-14:], W["dicts"][i - 1][-1]["c"])[0]:
                 q = math.floor(30000 / t["entry"])
                 out.append((i, q * (t["side"] * (t["exit"] - t["entry"]) - 2 * lab.COST) - q * (t["exit"] if t["side"] > 0 else t["entry"]) * lab.FEE))
         hist.append(dix.moves(b))
@@ -200,7 +216,7 @@ def test():
             return M.day_events(M.View(*X, W["days"][last].date, W["dicts"][last], max(x["h"] for x in p), min(x["l"] for x in p)), W["dicts"][last])
         def checks():
             h = [dix.moves(b) for b in W["dicts"][last - 14:last]]
-            return [[x for x in dix.noise_band_day({"params": dict(BAND[b], check_every_min=n)}, W["dicts"][last], h, W["dicts"][last - 1][-1]["c"])[2]] for b in cards]
+            return [[x for x in band_day(b, n, W["dicts"][last], h, W["dicts"][last - 1][-1]["c"])[2]] for b in cards]
         e1, c1 = events(), checks()
         bad = [dict(x) for x in keep[1][last]]
         for x in bad[k:]:
@@ -213,7 +229,8 @@ def test():
             assert {j: v for j, v in e1[x].items() if j <= k} == {j: v for j, v in e2[x].items() if j <= k}, (x, n, k)
             c += 1
         for u, v in zip(c1, c2):
-            assert [x for x in u if x["t"] <= 60 * k] == [x for x in v if x["t"] <= 60 * k]
+            z = W["dicts"][last][0]["t"] + 60 * k
+            assert [x for x in u if x["t"] <= z] == [x for x in v if x["t"] <= z]
             c += 1
     print("2 ok: EMA and band cards, %d checks, a wrecked afternoon changed nothing before it" % c)
 
@@ -224,9 +241,9 @@ def main(a):
     head = "%-12s %4s %7s %10s %9s %7s %9s" % ("card", "size", "trades", "net $", "$ each", "t", "t vs live")
     if a[0] == "step1":
         start(S.SPLIT)
-        R = run(ALL)
+        R = run([x for x in ALL if len(a) < 2 or x[0] == a[1]])
         print(head)
-        rows = [row(R, c, n) for c in SIZES for n in SIZES[c]]
+        rows = [row(R, c, n) for c in SIZES for n in SIZES[c] if (c, n) in R]
         for r in rows:
             show(r)
         ok = sorted([r for r in rows if not r["live"] and r["net"] > 0 and r["t"] >= 2 and r["trades"] >= 100 and r["tv"] >= 1.65], key=lambda r: -r["t"])[:3]

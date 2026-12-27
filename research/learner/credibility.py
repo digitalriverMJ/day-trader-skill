@@ -62,8 +62,8 @@ LIVE = {"w4-open-impulse": 4, "w4-gap-confirm-0945": 14}          # card -> deci
 QUOTE = {"w4-open-impulse": 0.0049, "w4-gap-confirm-0945": 0.0140}
 # the two learning models need W4's own model data: their recorded ledger results (mean, sd, trades) are used instead.
 # Added after the first run stopped on them, before any card result was seen.
-RECORDED = {"w4-ridge-wf": (-0.0035, 0.6416, 140), "w4-ridge-xasset": (0.0323, 0.5629, 82)}
-COPIES = ("w4_gap_confirm.py", "w4_gap_confirm_early.py")
+RECORDED = {"w4-ridge-wf": (-0.0035, 0.6416, 140), "w4-ridge-xasset": (0.0323, 0.5629, 82), "w4-smooth-long": (0.058, 0.7007, 407)}
+COPIES = ("w4_gap_confirm.py", "w4_gap_confirm_early.py", "desk_drift_burst.py")       # the last one was stopped untested
 SPLIT, S0 = "2020-07-01", 0.05
 TAUS, OMS = np.linspace(0.001, 0.15, 40), np.linspace(0.0005, 0.09, 30)
 Phi = lambda z: 0.5 * math.erfc(-z / math.sqrt(2))  # noqa: E731

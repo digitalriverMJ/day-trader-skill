@@ -8,7 +8,7 @@ WHY = ("Invented (W4 round 8, idea 17; own reasoning, no outside source opened f
        "by the lab; out at the 15:54 flat. Different from try 15 (w4-lateday-mom: signal to 15:29, entry 15:30): earlier "
        "entry, fixed 1.0% threshold. The 1.0% is a round choice made before any look.")
 STOP_PCT, DECIDE, MOVE = 0.01, 209, 0.01
-MINUTES = [DECIDE]
+MINUTES = list(range(DECIDE, 360))   # 27 Dec: was [DECIDE], which made the G4 copies identical (desk catch); rule unchanged
 
 
 def signal(day):

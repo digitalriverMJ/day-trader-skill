@@ -228,7 +228,7 @@ def exit_code(t):
     w = w.lower()
     for words, code in ((("take", "target", "bank", "+$"), "TAKE"), (("trend flip", "flip"), "TREND_FLIP"),
                         (("stop",), "STOP"), (("trail", "keeper", "lock"), "TRAIL"),
-                        (("flat", "15:54", "15:59", "close by", "eod"), "FLAT"),
+                        (("flat", "15:54", "15:59", "close by", "eod", "time: held"), "FLAT"),
                         (("jose", "manual", "cancel", "take them out"), "MANUAL"), (("signal",), "SIGNAL")):
         if any(x in w for x in words):
             return code

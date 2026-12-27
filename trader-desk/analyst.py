@@ -229,7 +229,7 @@ def cmd_review(day=None, quiet=False, rebuild=False):
     done = {r["trade_id"] for r in rows(REVIEWS)}
     new = []
     for t in rows(TABLE):
-        if t.get("source") != "paper" or (day and t["day"] != day) or t["trade_id"] in done:
+        if not drift_alarm.real(t) or (day and t["day"] != day) or t["trade_id"] in done:
             continue
         rec = review_trade(t, base, labs, cards)
         append(REVIEWS, rec)
@@ -419,7 +419,7 @@ def cmd_hypotheses(mx=3, quiet=False):
 def cmd_weekly(quiet=False):
     by = collections.defaultdict(list)
     for t in rows(TABLE):
-        if t.get("source") == "paper" and t.get("R") is not None:
+        if drift_alarm.real(t) and t.get("R") is not None:
             by[t["card"]].append(t)
     out = {}
     for card, ts in sorted(by.items()):
@@ -453,7 +453,7 @@ def cmd_weekly(quiet=False):
 # ---------------------------------------------------------------- step 5: daily report
 
 def cmd_report(day):
-    ts = [t for t in rows(TABLE) if t.get("source") == "paper" and t["day"] == day]
+    ts = [t for t in rows(TABLE) if drift_alarm.real(t) and t["day"] == day]
     revs = {r["trade_id"]: r for r in rows(REVIEWS)}
     labs = labels()
     L = ["# Learning loop daily report, %s" % day, "",

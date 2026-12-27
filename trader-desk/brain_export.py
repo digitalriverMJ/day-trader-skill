@@ -13,12 +13,12 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PRIV = os.environ.get("DESK_FILES", "/home/user/day-trader-desk-files")
 DESK, BRAIN = os.path.join(ROOT, "trader", "desk"), os.path.join(PRIV, "trader", "brain")
-MINE = ["learn/" + f for f in ("trade_table.jsonl", "trade_table.csv", "trade_reviews.jsonl", "lessons.jsonl", "jose_lessons.md",
+MINE = ["learn/" + f for f in ("trade_table.jsonl", "trade_table.csv", "analyst_reviews.jsonl", "lessons.jsonl", "jose_lessons.md",
                                "findings.jsonl")] + ["HANDOVER.md", "incidents.jsonl"]
 W4 = ("idea_memory.jsonl", "idea_scorecard.jsonl", "ranked_ideas.md", "study_notes.md", "reading_log.md")
 KEY = re.compile(rb"\b(PK|AK)[A-Z0-9]{16,}\b|SECRET_KEY=[A-Za-z0-9/+]{20,}")
 README = """The brain. The desk writes it after each close (trader-desk/brain_export.py); everyone else only reads it.
-- trade_table, trade_reviews, lessons, findings: every window's trades and what was learned from them.
+- trade_table, analyst_reviews (one review per trade), lessons, findings: every window's trades and what was learned from them.
 - jose_lessons.md, HANDOVER.md, incidents.jsonl: Jose's rules, where the work stands, every logged mistake. These are the CURRENT
   ones. trader/desk/ in this repo is window 1's own older copy: do not read the rules there.
 - desk_tests.jsonl: every test the desk ever ran, one line each. Window 4's idea memory searches it (idea_brain.py recall).
@@ -83,6 +83,11 @@ def main():
             os.makedirs(os.path.dirname(p), exist_ok=True)
             open(p, "wb").write(b)
     print("brain: %d files, window 4 notebook at %s" % (len(out), ref[:7]))
+    old = os.path.join(BRAIN, "trade_reviews.jsonl")               # 13 hand reviews of 15 and 16 Dec, sent by mistake until 27 Dec
+    if os.path.exists(old):
+        os.remove(old)
+    import loop_check
+    loop_check.main()
     if "--push" in sys.argv:
         git("pull", "-q", "--no-rebase", "--no-edit")
         git("add", "trader/brain")

@@ -48,6 +48,11 @@ ALIASES = {"card2": "i2-noise-band-qqq", "control": "i2c-noise-band-qqq-control"
            "i46-narrow-range-orb-qqq": "i46c-narrow-range-orb-qqq-reentry"}
 
 
+def real(t):
+    """A real paper fill: every source except a replay (window 6's rows came by message and carry another source text)."""
+    return bool(t.get("source")) and not str(t["source"]).startswith("replay")
+
+
 def load_table(window=None, card=None):
     if not os.path.exists(TABLE):
         return []
@@ -57,7 +62,7 @@ def load_table(window=None, card=None):
             if not line.strip():
                 continue
             r = json.loads(line)
-            if r.get("source") != "paper" or r.get("R") is None:
+            if not real(r) or r.get("R") is None:
                 continue
             if window and r["window"] != window:
                 continue

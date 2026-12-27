@@ -7,7 +7,7 @@ CHANCES (0 to 1): G1 G2 G3 G4 G5 (each gate passes), halves (net above zero in b
 The rival is a plain one: the spread and the pass rates of every card tested before. Guesses on one card are linked, so CARDS are
 counted, not guesses: under 20 cards it says TOO FEW. It never picks a test, passes a card or unlocks the judge.
 Usage: answers.py rival                      the plain guess, from past cards
-       answers.py write ID '{"trades":[90,105,120],...,"G1":0.4,...}'     once, and refused after the card's first try
+       answers.py write ID '{"trades":[90,105,120],...,"G1":0.4,...}'     once, after its `basics` and before its `test`
        answers.py score                      reads the lab's ledger and trade files"""
 import datetime as dt
 import json
@@ -68,11 +68,12 @@ def main(a):
         bad = [k for k in RANGE if len(g.get(k, [])) != 3 or sorted(g[k]) != list(g[k])] + [k for k in CHANCE if not 0 <= g.get(k, -1) <= 1]
         if bad or set(g) - set(RANGE + CHANCE):
             raise SystemExit("refused: three rising numbers or a chance needed for %s" % (bad or "known names only"))
-        if any(s["id"] == a[1] for s in S) or any(r["id"] == a[1] for r in rows("ledger.jsonl")):
-            raise SystemExit("refused: one sheet a card, and only before its first try")
+        seen = [r["kind"] for r in rows("ledger.jsonl") if r["id"] == a[1]]                       # learner-v1 amendment 5: basics first, then the guesses
+        if any(s["id"] == a[1] for s in S) or (seen and seen != ["try", "basics"]):
+            raise SystemExit("refused: one sheet a card, and only before its `test`")
         with open(os.path.join(BOOK, "answers.jsonl"), "a") as f:
             f.write(json.dumps({"id": a[1], "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "guess": g, "rival": rival(list(T.values()))}) + "\n")
-        n = len({r["sha"] for r in rows("ledger.jsonl") if r["kind"] == "try"}) + 1
+        n = len({r["sha"] for r in rows("ledger.jsonl") if r["kind"] == "try"}) + (not seen)
         print("sheet written for %s: push the notebook, then test. This is try %d: about t %.2f on the older years is what the best of %d empty rules "
               "reaches 1 time in 20 (information, not a gate)" % (a[1], n, NormalDist().inv_cdf(.95 ** (1 / n)), n))
     else:

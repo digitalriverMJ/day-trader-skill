@@ -4,6 +4,7 @@ From the desk: trades, reviews, lessons, findings, Jose's lessons, HANDOVER, inc
 git show, never checked out): its idea memory, scorecard, ranked ideas, study notes, reading log and nightly idea files, in
 trader/brain/w4/. Also puts those in the desk's trader/desk/learn/w4/. Never writes trader/desk/ of the private repo (window 1's push).
 Stops if anything looks like a key. Usage: brain_export.py [--push]"""
+import json
 import os
 import re
 import subprocess
@@ -20,9 +21,28 @@ README = """The brain. The desk writes it after each close (trader-desk/brain_ex
 - trade_table, trade_reviews, lessons, findings: every window's trades and what was learned from them.
 - jose_lessons.md, HANDOVER.md, incidents.jsonl: Jose's rules, where the work stands, every logged mistake. These are the CURRENT
   ones. trader/desk/ in this repo is window 1's own older copy: do not read the rules there.
+- desk_tests.jsonl: every test the desk ever ran, one line each. Window 4's idea memory searches it (idea_brain.py recall).
 - w4/: window 4's idea memory, scorecard, ranked ideas, study notes, reading log and nightly ideas (a copy; its branch
   claude/learner-notebook is the original).
 """
+
+
+def desk_tests():
+    """Every test the desk ever ran, one line each (id, what, verdict), so window 4's idea memory can search them too."""
+    out, col = [], None
+    p = os.path.join(ROOT, "trader", "research", "strategy_inventory.md")
+    for line in open(p) if os.path.exists(p) else []:
+        c = [x.strip() for x in line.strip().strip("|").split("|")]
+        if line.startswith("| #"):
+            col = {h.split(" (")[0].lower(): i for i, h in enumerate(c)}
+        elif col and re.match(r"\| [A-Z]\d+", line) and len(c) >= len(col):
+            verdict = next((c[i] for h, i in col.items() if "verdict" in h), c[-1])
+            out.append({"id": c[0], "batch": c[2], "what": c[1] + ". " + c[col.get("entry rule", 6)], "verdict": verdict})
+    p = os.path.join(DESK, "learn", "research_results.jsonl")
+    for r in ([json.loads(x) for x in open(p) if x.strip()] if os.path.exists(p) else []):
+        out.append({"id": "%s:%s" % (r["batch"], r.get("variant")), "batch": str(r["batch"]), "what": r.get("hypothesis") or "",
+                    "verdict": r.get("status") or ""})
+    return out
 
 
 def git(*a, **k):
@@ -39,6 +59,9 @@ def main():
             out[os.path.basename(f)] = open(p, "rb").read()
         else:
             print("missing at the desk, old copy kept:", f)
+    t = desk_tests()
+    if t:
+        out["desk_tests.jsonl"] = "".join(json.dumps(x) + "\n" for x in t).encode()
     git("fetch", "-q", "origin", "claude/learner-notebook")
     ref = git("rev-parse", "FETCH_HEAD").decode().strip()
     have = git("ls-tree", "-r", "--name-only", ref, "learner/research").decode().split("\n")

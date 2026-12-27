@@ -19,6 +19,7 @@ import math
 import os
 import random
 import re
+import subprocess
 import sys
 
 import numpy as np
@@ -65,6 +66,33 @@ def recall(text, z, M, n=5):
         b = sum(m[k] == z[k] for k in z) / len(z) if z else a
         out.append((0.5 * a + 0.5 * b, m))
     return sorted(out, key=lambda x: -x[0])[:n]
+
+
+def desk_tests():
+    """The desk's own tests (private repo, main, trader/brain/desk_tests.jsonl); None when they can't be read."""
+    priv = os.environ.get("DESK_FILES", "/home/user/day-trader-desk-files")
+    try:
+        subprocess.run(["git", "-C", priv, "fetch", "-q", "origin", "main"], capture_output=True, timeout=60)
+        r = subprocess.run(["git", "-C", priv, "show", "FETCH_HEAD:trader/brain/desk_tests.jsonl"], capture_output=True, text=True, timeout=30)
+        return [json.loads(x) for x in r.stdout.splitlines() if x.strip()] or None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def recall_desk(text, D, n=6):
+    """The desk's tests that share the rarest words with the idea (plural = singular), one line a family. Words only, not causes."""
+    stem = lambda s: {w[:-1] if w.endswith("s") else w for w in words(s)}
+    V, df, q, best = [stem(d["what"]) for d in D], {}, stem(text), {}
+    for v in V:
+        for w in v:
+            df[w] = df.get(w, 0) + 1
+    for d, v in zip(D, V):
+        hit = q & v
+        s = sum(math.log((1 + len(D)) / df[w]) for w in hit)
+        k = d["batch"] if ":" in d["id"] else d["id"]
+        if s > best.get(k, (0,))[0]:
+            best[k] = (s, sorted(hit, key=lambda w: df[w]), d)
+    return sorted(best.values(), key=lambda x: -x[0])[:n]
 
 
 def judge(z, M):
@@ -144,6 +172,11 @@ def main(a):
     if c == "recall":
         for s, m in recall(a[1], tags(a[2:]), M):
             print("%.2f %-22s %-4s %-12s t %s  %s" % (s, m["id"], m["result"], m["why"] or "", "%+.1f" % m["t"] if m["t"] is not None else "  - ", m["what"]))
+        D = desk_tests()
+        print("THE DESK'S OWN TESTS, by shared words (search again with other words for the same cause):" if D
+              else "WARNING: the desk's tests could not be read; look in trader/brain/ on the private repo's main before calling an idea new")
+        for s, hit, d in recall_desk(a[1], D or []):
+            print("%5.1f %-14s [%s] %s => %s" % (s, d["id"][:14], ", ".join(hit[:5]), d["what"][:230], d["verdict"][:110]))
     elif c == "judge":
         t, p = judge(tags(a[1:]), T)
         print("likely strength t %+.1f (average %+.1f), %s | chance of a pass: use the average, %.0f%%" % (

@@ -23,9 +23,22 @@ README = """The brain. The desk writes it after each close (trader-desk/brain_ex
 - jose_lessons.md, HANDOVER.md, incidents.jsonl: Jose's rules, where the work stands, every logged mistake. These are the CURRENT
   ones. trader/desk/ in this repo is window 1's own older copy: do not read the rules there.
 - desk_tests.jsonl: every test the desk ever ran, one line each. Window 4's idea memory searches it (idea_brain.py recall).
+- heard_rules.jsonl: every trading rule heard in the videos the desk has read, one line each. CLAIMS, not tests: a source of
+  ideas and a way to see who already sells the same idea, never evidence. `idea_brain.py recall` searches it too.
 - w4/: window 4's idea memory, scorecard, ranked ideas, study notes, reading log and nightly ideas (a copy; its branch
   claude/learner-notebook is the original).
 """
+
+
+def heard():
+    """Every trading rule heard in a video, one line each (research_notes/<set>/*_rules.jsonl, written by the readers)."""
+    out, d = [], os.path.join(ROOT, "research_notes")
+    for s in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        q = os.path.join(d, s)
+        for f in sorted(os.listdir(q)) if os.path.isdir(q) else []:
+            if f.endswith("_rules.jsonl"):
+                out += [dict(json.loads(x), set=s) for x in open(os.path.join(q, f), encoding="utf-8") if x.strip()]
+    return sorted(out, key=lambda r: (r["set"], str(r.get("file"))))
 
 
 def desk_tests():
@@ -67,6 +80,9 @@ def main():
     t = desk_tests()
     if t:
         out["desk_tests.jsonl"] = "".join(json.dumps(x) + "\n" for x in t).encode()
+    h = heard()
+    if h:
+        out["heard_rules.jsonl"] = "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in h).encode()
     git("fetch", "-q", "origin", "claude/learner-notebook")
     ref = git("rev-parse", "FETCH_HEAD").decode().strip()
     have = git("ls-tree", "-r", "--name-only", ref, "learner/research").decode().split("\n")

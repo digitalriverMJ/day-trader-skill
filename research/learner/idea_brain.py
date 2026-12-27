@@ -72,12 +72,12 @@ def recall(text, z, M, n=5):
     return sorted(out, key=lambda x: -x[0])[:n]
 
 
-def desk_tests():
+def desk_tests(name="desk_tests.jsonl"):
     """The desk's own tests (private repo, main, trader/brain/desk_tests.jsonl); None when they can't be read."""
     priv = os.environ.get("DESK_FILES", "/home/user/day-trader-desk-files")
     try:
         subprocess.run(["git", "-C", priv, "fetch", "-q", "origin", "main"], capture_output=True, timeout=60)
-        r = subprocess.run(["git", "-C", priv, "show", "FETCH_HEAD:trader/brain/desk_tests.jsonl"], capture_output=True, text=True, timeout=30)
+        r = subprocess.run(["git", "-C", priv, "show", "FETCH_HEAD:trader/brain/" + name], capture_output=True, text=True, timeout=30)
         return [json.loads(x) for x in r.stdout.splitlines() if x.strip()] or None
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
@@ -190,6 +190,11 @@ def main(a):
               else "WARNING: the desk's tests could not be read; look in trader/brain/ on the private repo's main before calling an idea new")
         for s, hit, d in recall_desk(a[1], D or []):
             print("%5.1f %-14s [%s] %s => %s" % (s, d["id"][:14], ", ".join(hit[:5]), d["what"][:230], d["verdict"][:110]))
+        H = [{"id": "video %s" % h["file"], "batch": h["set"], "what": h["rule"], "verdict": "%s; costs %s; who pays: %s" % (
+            h["claimed"], h["costs"], h["who_pays"])} for h in desk_tests("heard_rules.jsonl") or []]
+        print("HEARD IN VIDEOS (claims by strangers, never evidence):" if H else "no video rules in the brain yet")
+        for s, hit, d in recall_desk(a[1], H, 4):
+            print("%5.1f %-14s [%s] %s => %s" % (s, d["id"], ", ".join(hit[:5]), d["what"][:230], d["verdict"][:160]))
     elif c == "book":
         D = desk_tests()
         print("\n".join(book(M, D or [])))

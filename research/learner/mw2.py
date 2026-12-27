@@ -38,7 +38,7 @@ import mw_tracker as T1  # noqa: E402
 
 CHARTS, CUTS, CONTEXTS, EQUAL = (1, 3, 5), (2, 3), ("all", "reversal", "flag"), 0.25
 LEG, MARKS = 3, ("TURN", "BREAK")
-FROZEN = {}                       # side -> (chart, cut, context); filled in and committed after the workshop, before `final`
+FROZEN = {1: "3-min cut 3 TURN reversal"}   # M only, from the 2016-20 workshop (corrected t 1.65, best of 36); W: best 0.48, STOP
 
 
 class Swings:

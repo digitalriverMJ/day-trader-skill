@@ -20,16 +20,21 @@ _TAB = {}
 
 
 def _table():
+    """The walk-forward day calls, cached in the notebook (outside git) so the lab's worker processes only read them."""
     if not _TAB:
+        import datetime as _dt
+        import json as _json
         here = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
         _sys.path.insert(0, here)
-        import credibility as C
-        import daycall as DC
         import lab
-        rows = DC.clues("QQQ", {m: C.load(m, lab.DATA) for m in C.MK})
-        F = DC.calls(rows)[0]
-        _TAB.update({r[1]: f for r, f in zip(rows, F) if f == f})
-        _TAB.setdefault(None, 0)
+        cache = _os.path.join(lab.OUT, "daycall_calls.json")
+        if not _os.path.exists(cache):
+            import credibility as C
+            import daycall as DC
+            rows = DC.clues("QQQ", {m: C.load(m, lab.DATA) for m in C.MK})
+            F = DC.calls(rows)[0]
+            _json.dump({str(r[1]): float(f) for r, f in zip(rows, F) if f == f}, open(cache, "w"))
+        _TAB.update({_dt.date.fromisoformat(d): f for d, f in _json.load(open(cache)).items()})
     return _TAB
 
 

@@ -1,7 +1,8 @@
 {
  "cards": [
-  "w4_gap_confirm_0945.py",
   "w4_open_impulse.py",
-  "w4_opex_fade.py"
+  "w4_opex_fade.py",
+  "w4_smooth_up.py",
+  "desk_smooth_down.py"
  ]
 }

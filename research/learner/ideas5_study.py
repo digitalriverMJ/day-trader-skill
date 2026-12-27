@@ -19,7 +19,7 @@ def run(days, name, mode, **kw):
     f, _, K = I.RULES[name]
     f, out = functools.partial(f, mode=mode, **kw), []
     for i, D in enumerate(days):
-        prev = days[max(0, i - 25):i]
+        prev = days[max(0, i - 60):i]
         for k in K:
             s = f(lab.cut(D, k, prev))
             t = lab.fill(D, k + 1, s) if s else None

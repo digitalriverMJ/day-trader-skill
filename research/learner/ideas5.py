@@ -89,5 +89,21 @@ def slow_pipe(day, mode="card"):
     return _go(day, -1, .01)
 
 
-RULES = {"slow_pipe": (slow_pipe, ("rates", "early"), (269, 119)), "capped": (capped, ("normal", "early"), (269, 119)), "two_signs": (two_signs, ("same", "late"), (89, 239)),
+def bell(day, mode="card"):
+    """10:30. Yesterday's close crossed its 50-session average of closes: go the way of the cross. later: the cross was two sessions before yesterday's
+    (the trade two sessions late). plain: yesterday moved more than its 20-session average move and crossed nothing: go that way."""
+    if day.k != 59 or len(day.prev) < 54:
+        return None
+    c = [float(p.c[-1]) for p in day.prev[-54:]]
+    side = lambda i: 1 if c[i] > sum(c[i - 49:i + 1]) / 50 else -1             # i counts from the oldest of the 54
+    i = 51 if mode == "later" else 53
+    if mode == "plain":
+        mv = [abs(c[j] / c[j - 1] - 1) for j in range(33, 53)]
+        if side(53) != side(52) or abs(c[53] / c[52] - 1) <= sum(mv) / 20:
+            return None
+        return _go(day, 1 if c[53] > c[52] else -1, .01)
+    return _go(day, side(i), .01) if side(i) != side(i - 1) else None
+
+
+RULES = {"bell": (bell, ("later", "plain"), (59,)), "slow_pipe": (slow_pipe, ("rates", "early"), (269, 119)), "capped": (capped, ("normal", "early"), (269, 119)), "two_signs": (two_signs, ("same", "late"), (89, 239)),
          "slicer": (slicer, ("jumpy",), (269,)), "strike": (strike, ("none", "early"), tuple(range(210, 239)) + tuple(range(330, 359)))}

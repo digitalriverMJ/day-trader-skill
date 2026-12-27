@@ -86,6 +86,7 @@ DATA = os.environ.get("LEARNER_DATA") or os.path.join(OUT, "data")
 LEDGER = os.path.join(OUT, "ledger.jsonl")
 EXISTING = os.path.join(HERE, "existing_entries.csv.gz")
 FIRST_DAY, SEALED_FROM = dt.date(2016, 4, 1), dt.date(2024, 12, 26)
+WATCHED = {"w4-new-losers"}         # Jose, 27 Dec 2026: "watch new-losers". Its look came before S3; it may trade only after a passed `recheck`
 SURE, SURE2, FRESH = 0.70, 0.80, 30       # last check: chance the hidden years alone show a real edge; the same with fresh days added; fresh trades needed
 BASICS_N = 45                              # basics check: trades needed before HALF (half the years, so about half of MIN_TRADES)
 HALF = dt.date(2020, 7, 1)                 # new ideas may be looked at before this day only; the rest of the older years is the exam
@@ -583,7 +584,7 @@ def cmd_recheck(path):
     M, s = load_card(path), sha(path)
     look = [r for r in rows() if r["kind"] == "look" and r["sha"] == s]
     last = [r for r in rows() if r["kind"] == "sealed" and r["sha"] == s]
-    if not last or last[-1]["gates"].get("S3", True) or not (last[-1]["gates"]["S1"] and last[-1]["gates"]["S2"]):
+    if not last or last[-1]["gates"].get("S3", M.ID not in WATCHED) or not (last[-1]["gates"]["S1"] and last[-1]["gates"]["S2"]):
         raise SystemExit("refused: this exact card is not on WATCH")
     if any(r["kind"] == "recheck" and r["id"] == M.ID for r in rows()):
         raise SystemExit("refused: %s has had its one recheck" % M.ID)
@@ -611,6 +612,8 @@ def may_trade(s):
     """A card text may trade only after: test pass, sealed pass, blind rebuild pass (and no later rebuild fail)."""
     R = [r for r in rows() if r["sha"] == s]
     c = [r for r in R if r["kind"] == "confirm"]
+    if any(r.get("id") in WATCHED for r in R) and not any(r["kind"] == "recheck" and r["pass"] for r in R):
+        return False
     return bool(any(r["kind"] in ("sealed", "recheck") and r["pass"] for r in R) and c and c[-1]["pass"])
 
 

@@ -191,6 +191,12 @@ def signal(d):
     assert [r for r in lab.rows() if r["kind"] == "recheck"][-1]["pass"] and refused(lab.cmd_recheck, flat) and not lab.may_trade(lab.sha(flat))
     lab.cmd_confirm(flat, "selftest", True, "none")
     assert lab.may_trade(lab.sha(flat))
+    lab.WATCHED = {"flat"}                     # a card Jose put on watch: no trading without its recheck, even when confirmed
+    keep, lab.rows = lab.rows, lambda: [r for r in keep() if r["kind"] != "recheck"]
+    assert not lab.may_trade(lab.sha(flat))
+    lab.rows = keep
+    assert lab.may_trade(lab.sha(flat))
+    lab.WATCHED = set()
     lab.run, lab.load = real_run, was
     print("14 ok: flat in the hidden years = WATCH, no trading, one recheck with 30 fresh trades")
     lab.cmd_ledger()

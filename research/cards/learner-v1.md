@@ -172,3 +172,4 @@ strategies of its own, inside the hard limits in section 6.
   `recheck`: hidden and new trades together at least 80%, or it is closed.
 - It was measured on made-up cards before it was switched on (the desk's notes hold the figures). The levels 70, 80 and 30 were chosen by the desk.
 - The four live cards and every card that had its look before today's rule keep their results. The blind rebuild and Jose's yes stay as they are.
+- w4-new-losers: Jose, 27 Dec 2026, typed in the desk window: "watch new-losers". No orders. It may trade only after a passed `recheck`, and then his yes (enforced in lab.py).

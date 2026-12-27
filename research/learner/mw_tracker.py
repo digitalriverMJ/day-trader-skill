@@ -6,7 +6,7 @@ MARKERS, in order (M; W is the mirror), sizes in ATR14 = mean true range of the 
   PULLBACK  price has dropped 0.10 ATR14 or more below the day's high SO FAR: that high is now the first top
   SECOND    a high back within 0.05% of the first top, 10 to 120 minutes after it: the neck (lowest low between) is fixed
   BREAK     the first close below the neck, within 60 minutes of SECOND
-  RETEST    after the break price gets 0.05 ATR14 past the neck and then comes back to it (within 0.05%), within 60 minutes of BREAK
+  RETEST    after the break price gets 0.05 ATR14 past the neck and then touches it again, within 60 minutes of BREAK
 ENDS: BUSTED (a high more than 0.05% above the first top before the break), DEEP (a drop over 0.60 ATR14 before SECOND), LATE (out of time).
 After an end, or after RETEST, it waits for the next new high of the day. The sizes are the desk's (trader-desk/m_journal.py, 18 Dec
 2026), taken unchanged so that nothing here is tuned (the 0.05 for RETEST is W4's, set before any result: without it a "retest" came one
@@ -97,7 +97,7 @@ class Tracker:
                 return self._say("LATE")
             return None
         self.away = self.away or L <= self.neck - AWAY * self.atr      # BREAK: it must leave the neck before it can come back
-        if self.away and i > self.brk and H >= self.neck - tol:
+        if self.away and i > self.brk and H >= self.neck:
             self.state = "NONE"
             return self._say("RETEST", neck=s * self.neck)
         if i - self.brk >= WAIT:

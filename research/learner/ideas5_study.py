@@ -2,7 +2,7 @@
 """Written before any result. `look` compares chart sizes on days before 1 July 2020 only; `marks` runs AFTER a card's one lab test.
 LOOK: the size with the best average trade is frozen, and only if it has 45 trades or more there, beats every control and has t 1.0 or more. Else no try.
 MARKS: K1 more a trade than EVERY control | K2 net above zero before and from 1 July 2020 | K3 above zero on two of SPY, IWM, DIA and on their average
-(two_signs has no K3: DIA is part of the rule). Usage: ideas5_study.py look slicer|strike | marks NAME [n]"""
+(two_signs has no K3: DIA is part of the rule. slow_pipe: "QQQ up" is asked of the traded fund). Usage: ideas5_study.py look slicer|strike | marks NAME [n]"""
 import functools
 import os
 import sys

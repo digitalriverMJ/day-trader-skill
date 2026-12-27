@@ -76,5 +76,18 @@ def strike(day, mode="card", n=1):
     return _go(day, side(float(day.c[k])), .005, s + 54 - (k + 1) if mode == "early" else None)
 
 
-RULES = {"capped": (capped, ("normal", "early"), (269, 119)), "two_signs": (two_signs, ("same", "late"), (89, 239)),
+def slow_pipe(day, mode="card"):
+    """14:00. HYG down 0.15% or more since its 10:00 open while QQQ is up since its own: short. rates: TLT in HYG's place. early: read 11:30."""
+    k = 119 if mode == "early" else 269
+    if day.k != k:
+        return None
+    b = xbars.cut("TLT" if mode == "rates" else "HYG", day.date, k)
+    if b is None or not float(b["o"][30]) > 0:
+        return None
+    if float(b["c"][k]) / float(b["o"][30]) - 1 > -.0015 or float(day.c[k]) <= float(day.o[30]):
+        return None
+    return _go(day, -1, .01)
+
+
+RULES = {"slow_pipe": (slow_pipe, ("rates", "early"), (269, 119)), "capped": (capped, ("normal", "early"), (269, 119)), "two_signs": (two_signs, ("same", "late"), (89, 239)),
          "slicer": (slicer, ("jumpy",), (269,)), "strike": (strike, ("none", "early"), tuple(range(210, 239)) + tuple(range(330, 359)))}

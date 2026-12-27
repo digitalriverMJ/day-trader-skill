@@ -214,6 +214,13 @@ def main(a):
         if g:
             print("My own guesses: %d, average error %.3f; always saying 1 in 8: %.3f" % (len(g), *(np.mean([
                 ((s["result"] == "PASS") - x(s)) ** 2 for s in g]) for x in (lambda s: s["guess"] / 100, lambda s: BASE))))
+        g = [x for x in g if x.get("t") is not None]
+        if len(g) > 4:                                        # information only: passes are too rare to show skill, the order of strengths is not
+            rk = lambda v: np.array([sum(b < a for b in v) + (sum(b == a for b in v) - 1) / 2 for a in v])
+            x, y, r = rk([q["guess"] for q in g]), rk([q["t"] for q in g]), np.random.default_rng(1)
+            k = np.corrcoef(x, y)[0, 1]
+            print("Do ideas I rate higher come out stronger? rank agreement %+.2f on %d ideas (0 = no); by luck this high %.1f%% of the time" % (
+                k, len(g), 100 * np.mean([np.corrcoef(x, r.permutation(y))[0, 1] >= k for _ in range(4000)])))
     elif c == "guess":
         z = tags(a[5:])
         if set(z) != set(KEYS) or a[2] not in LENSES + ("SURPRISE", "SOURCE") or any(s.get("id") == a[1] for s in S):

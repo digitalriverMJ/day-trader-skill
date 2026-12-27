@@ -22,6 +22,13 @@ Write at least 18 ideas (separate agents, one or two lenses each, that see no pr
 - CROWD: who is trapped, late, forced or asleep right now?
 - STAND ASIDE: when is not trading the trade?
 
+WHAT EVERY BRIEF MUST GET RIGHT (coach round, 27 Dec 2026):
+- "Fades lose" means: betting against a move only BECAUSE it moved. It does not close a sale forced on a known date with one known side. The expiry card is such a one: it always
+  shorts, with or against the opening move. (Briefs 8 and 9 called it "against the opening move": wrong.) A named seller alone is not enough either: most of those failed too.
+- Give the makers the list of doors already used (blind/*_labels, first letters of the cause: who must act and why now). In round 9 only 1 door of 9 was new. When a round
+  brings under a third new doors, stop making rounds until there is NEW MATERIAL: a surprise in the live trades, a new data source, a fact with a date. More rounds from the
+  same page repeat themselves.
+
 ## Loop 3: KILL IT
 One fresh agent gets only the ideas and the closed lines, not the author's favourites. For each idea it asks: Has it been tried?
 Is it the same bet as a live card? Is the move bigger than the cost? Can it reach 100 trades? What result would prove it wrong?
@@ -49,6 +56,7 @@ THE CLEAN HALF (Jose, 27 Dec): every look at our bars for a new idea stays befor
 (learner-v1.md, amendment 3).
 
 ## Loop 5: LEARN WHICH QUESTIONS WORK
+The chance of a pass can't show skill while passes are this rare. Judge the guesses by ORDER: do ideas I rate higher come out stronger? `B check` prints it.
 Before a test: `python3 research/learner/answers.py write ID '{...}'` (twelve small guesses scored by the same test, no extra try), and
 `B guess ID LENS PCT "one line" tags` (written once, with the time); then push the notebook. The one line is the clue the memory is found by: say
 who acts, why price should move and when, in plain words, not a card's name. After it: `B result ID PASS|FAIL T`. Failures are

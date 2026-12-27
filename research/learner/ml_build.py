@@ -6,6 +6,7 @@ Targets: for every older day and decision minute k, the lab's own trade (lab.fil
 stop 1% from the close of bar k; target = net $ / 100 (R after costs). Features: the card's features(lab.cut(D, k, prev)).
 
   python3 research/learner/ml_build.py build              fit and write cards/models/w4_ridge_wf.json (no results printed)
+  python3 research/learner/ml_build.py [--card cards/X.py] build|shuffle|plant   (default card: w4_ridge_wf.py)
   python3 research/learner/ml_build.py shuffle            plumbing check: same pipeline on shuffled targets, prints the
                                                           out-of-sample result of the first-trade-per-day rule (must be ~0)
 The model file holds only coefficients, means, scales and chosen alphas: no performance numbers.
@@ -23,7 +24,9 @@ sys.path.insert(0, HERE)
 import lab  # noqa: E402
 
 CARD = os.path.join(HERE, "cards", "w4_ridge_wf.py")
-OUT = os.path.join(HERE, "cards", "models", "w4_ridge_wf.json")
+if "--card" in sys.argv:                       # v2 and later cards: same pipeline, other inputs
+    CARD = os.path.abspath(sys.argv[sys.argv.index("--card") + 1])
+    del sys.argv[sys.argv.index("--card"):sys.argv.index("--card") + 2]
 ALPHAS = (0.1, 1.0, 10.0, 100.0, 1000.0, 10000.0)
 EMBARGO = dt.timedelta(days=7)
 YEARS = (2019, 2020, 2021, 2022, 2023, 2024)
@@ -125,9 +128,17 @@ def main():
             print("SHUFFLED targets seed %d: %d trades, sum %+.1f R, t %+.2f, alphas %s" % (
                 seed, n, s, t, [mods[y]["alpha"] for y in sorted(mods)]))
         return
+    if sys.argv[1:] == ["plant"]:
+        rng = np.random.default_rng(5)
+        plant = 0.15 * np.sign(X[:, 0]) + rng.normal(0, 0.6, len(X))
+        mods = build_models(X, plant, -plant - 0.02, D)
+        n, s_, t = oos_check(mods, X, plant, -plant - 0.02, D, K, M.MARGIN)
+        print("PLANTED edge (0.15R on sign of feature 1, noise sd 0.6): %d trades, sum %+.1f R, t %+.2f" % (n, s_, t))
+        return
     if sys.argv[1:] != ["build"]:
         raise SystemExit(__doc__)
     mods = build_models(X, YL, YS, D)
+    OUT = M.MODEL_FILE
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     blob = json.dumps({"card": M.ID, "features": [f for f, _ in M.FEATURES], "decisions": list(M.DECISIONS),
                        "built_on_older_years_only": True, "models": {str(y): mods[y] for y in sorted(mods)}},

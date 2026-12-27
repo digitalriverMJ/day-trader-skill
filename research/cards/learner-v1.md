@@ -122,3 +122,16 @@ strategies of its own, inside the hard limits in section 6.
 - Jose: W4's market-data key (the 401) and the research sites on W4's allowed hosts, both in W4's environment.
 - W4: download the bars, run both self-tests, then find a first card that passes section 4 and section 5.
 - The shorts card shorts-jm-c2short-v1 is retired from W4 (it never placed an order); its files stay.
+
+## Amendment 2 (27 Dec 2026): $100 copies of the passed cards. BUILT, NOT IN FORCE until Major's yes is recorded here
+
+- Jose, 27 Dec 2026, typed in the desk window: "ofr the cards passed for paper tardig in windiow 4 clone the cards but
+  put 100usd change the the limit". Major: pending. Section 6 asks for both, because this raises the day limit.
+- Every card in live.json can get a second line, "<ID>-100", from the same file: same signal, stop, bank at 1R and
+  15:54 exit, always $100 risk. For the copies, Jose waives the "first 20 trades at $25" rule of section 8.
+- Limits for the copies: at most 3 open the same way, counted on their own. The $25 lines keep their own $300 day loss
+  and their own count of 3, so their test is not disturbed.
+- New limit for the whole window: $750 day loss (realised + all open risk + the new trade's risk), then no new entries.
+- The copies prove nothing extra: they are the same trades, larger. Judge the cards on the $25 lines or on R, never on
+  both added together.
+- Switch: "copies_100" in live.json. It is absent until Major's yes.

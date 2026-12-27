@@ -16,6 +16,11 @@ SIZE (the learning part): for each card x market read (chop-reader-v1), belief =
 LIMITS: $300 day loss (realised, plus the open risk and the new trade's risk) then no new entries; at most 3 open
   trades the same way; no entry after 15:30; flat 15:54; early-close days not traded; the take banks at 1R (Major).
 
+$100 COPIES (amendment 2): a card file also listed under "copies_100" in live.json gets a second line, "<ID>-100": same
+  signal, stop and exits, always $100 risk. The copies have their own count of 3 open the same way. The first lines keep
+  their own limits above, unchanged. With copies on, the whole window stops new entries at a $750 day loss (realised,
+  plus all open risk and the new trade's risk). The size learner reads each line's own trades only.
+
 SAFETY (audit of 26 Dec 2026, tested against a fake broker): every order carries a fixed id, so a lost reply is looked up
   and never sent twice; a cancel counts only when Alpaca confirms it; the 15:54 exit repeats until Alpaca itself shows
   zero shares and no open order; an entry that Alpaca holds and this ledger lacks is picked up again; a stop kept only
@@ -42,6 +47,7 @@ import free_shadow_live as fsl  # noqa: E402
 LABEL = "W4 Learner v1: own cards, learned size; paper"
 OTHER_ACCOUNTS = ("PA3Z6NPEH", "PA3U28DVH", "PA3I64VLC", "PA3WILC1Z", "PA38KEE0K")
 PRIOR_N, PROBATION, DAY_LOSS, MAX_SAME_WAY = 30, 20, 300.0, 3
+COPY_RISK, WINDOW_LOSS, COPY_END = 100.0, 750.0, "-100"         # the $100 copies (learner-v1.md, amendment 2)
 LIVE = os.path.join(HERE, "live.json")
 
 fsl.BASE = os.path.join(fsl.ROOT, "trader", "desk", "learner_acct")
@@ -197,7 +203,10 @@ def size(prior, hist, card, read, day, k):
 # ------------------------------------------------------------------------------------------------- cards and bars
 def live_cards(strict=True):
     out = []
-    names = json.load(open(LIVE))["cards"] if os.path.exists(LIVE) else []
+    live = json.load(open(LIVE)) if os.path.exists(LIVE) else {}
+    names, copies = live.get("cards", []), {os.path.basename(f) for f in live.get("copies_100", [])}
+    if copies - {os.path.basename(f) for f in names}:
+        raise SystemExit("REFUSED: copies_100 names a card that is not in cards")
     lab.verify()
     if names and strict and not lab.committed(LIVE):
         raise SystemExit("REFUSED: research/learner/live.json is not committed")
@@ -210,8 +219,17 @@ def live_cards(strict=True):
         res = [r["res"] for r in lab.rows() if r["kind"] == "test" and r["sha"] == s]
         M.prior = res[-1]["cells"] if res else {"ALL": {"n": 0, "mean": 0.0, "sd": 1.0}}
         M.dsr = (res[-1].get("dsr") or 0.0) if res else 0.0
+        M.fixed = None
         out.append(M)
+        if os.path.basename(f) in copies:                  # the copy comes right after its card, from the same file
+            C = lab.load_card(p)
+            C.ID, C.prior, C.dsr, C.fixed = M.ID + COPY_END, M.prior, M.dsr, COPY_RISK
+            out.append(C)
     return out
+
+
+def is_copy_line(line):
+    return line.endswith(COPY_END)
 
 
 def previous(day):
@@ -460,15 +478,21 @@ class LearnerRunner(_Base):
         line, side, stop = fsl.LINE_BY_KEY[M.ID], int(s["side"]), round(float(s["stop"]), 2)
         rd = lab.read(D, D.k)
         z = size(M.prior, self.hist, M.ID, rd, self.day.isoformat(), D.k)
+        if getattr(M, "fixed", None):
+            z["risk"] = M.fixed
         dist = side * (ref - stop)
         qty = int(min(math.floor(z["risk"] / dist + 1e-9), lab.MAX_NOTIONAL // ref)) if dist >= 0.02 else 0
-        opened = self.open_trades()
-        at_risk = sum(t.get("risk_usd", 100.0) for t in opened)
+        copy, everything = is_copy_line(M.ID), self.open_trades()
+        opened = [t for t in everything if is_copy_line(t["line"]) == copy]
+        at_risk, all_risk = (sum(t.get("risk_usd", 100.0) for t in x) for x in (opened, everything))
+        done = sum(t.get("usd") or 0.0 for t in self.L["trades"] if t["status"] == "closed" and is_copy_line(t["line"]) == copy)
         no = ("price already past the stop" if dist < 0.02 else
               "under one share at this stop" if qty < 1 else
               "3 trades already open this way" if sum(t["side"] == side for t in opened) >= MAX_SAME_WAY else
-              "day limit: realised $%+.0f, open risk $%.0f" % (self.realised(), at_risk)
-              if -self.realised() + at_risk + z["risk"] > DAY_LOSS else
+              "day limit: realised $%+.0f, open risk $%.0f" % (done, at_risk)
+              if not copy and -done + at_risk + z["risk"] > DAY_LOSS else
+              "window day limit $%.0f: realised $%+.0f, open risk $%.0f" % (WINDOW_LOSS, self.realised(), all_risk)
+              if -self.realised() + all_risk + z["risk"] > WINDOW_LOSS else
               self.sanity("QQQ", side, qty, ref, stop, float(D.c[-1])))
         self.decide(dict(z, card=M.ID, k=D.k, read=rd, side=side, ref=ref, stop=stop, qty=qty, refused=no))
         if no:
@@ -499,8 +523,8 @@ def all_lines():
     folder = os.path.join(HERE, "cards")
     for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
         if f.endswith(".py"):
-            i = lab.load_card(os.path.join(HERE, "cards", f)).ID
-            fsl.fs.LINES.append((i, i, [i], {"sym": "QQQ", "kind": "learner", "name": i}))
+            for i in (lab.load_card(os.path.join(HERE, "cards", f)).ID + e for e in ("", COPY_END)):
+                fsl.fs.LINES.append((i, i, [i], {"sym": "QQQ", "kind": "learner", "name": i}))
 
 
 if __name__ == "__main__":

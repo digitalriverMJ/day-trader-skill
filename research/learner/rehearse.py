@@ -3,6 +3,7 @@
 Inside each minute the price goes open, low, high, close (or open, high, low, close on a falling minute).
 A day is ok when: the trader ends normally, every trade is closed, the broker ends flat with no order left, no ALERT, and every
 trade has the side the lab says and is there if the lab has it. Nothing leaves this machine; no real order can be sent.
+COPIES=1 adds the $100 copy of every card (learner-v1.md, amendment 2).
 Usage: LEARNER_DATA=folder rehearse.py DAYS CANCEL_DELAY card.py card.py ...     (DAYS = how many, or dates with commas)"""
 import collections
 import contextlib
@@ -18,13 +19,16 @@ from practice_broker import T, go, lab, led, setup, ts
 want, delay, cards = sys.argv[1], float(sys.argv[2]), [os.path.join(T.HERE, "cards", os.path.basename(c)) for c in sys.argv[3:]]
 h.CARDS[:] = cards
 T.LIVE = os.path.join(h.S, "live_rehearsal.json")
-json.dump({"cards": [os.path.basename(c) for c in cards]}, open(T.LIVE, "w"))
+names, copies = [os.path.basename(c) for c in cards], os.environ.get("COPIES") == "1"
+json.dump(dict({"cards": names}, **({"copies_100": names} if copies else {})), open(T.LIVE, "w"))
 lab.committed = lambda p: True
 year = [d for y in (2024, 2025, 2026) for d in h.load_year(y)]
 exp = collections.defaultdict(dict)
 for c in cards:
     for t in lab.run(c, year):
         exp[t["date"]][lab.load_card(c).ID] = t
+        if copies:
+            exp[t["date"]][lab.load_card(c).ID + T.COPY_END] = t
 
 
 def together(X):

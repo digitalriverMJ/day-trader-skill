@@ -94,6 +94,9 @@ def download(y0, y1):
           "APCA-API-SECRET-KEY": os.environ.get("APCA_API_SECRET_KEY") or "placeholder"}
     for y in range(y0, y1 + 1):
         end = min(dt.datetime(y + 1, 1, 1), dt.datetime.now(dt.timezone.utc).replace(tzinfo=None) - dt.timedelta(minutes=20))
+        ny = dt.datetime.now(NY)                                # never store a half-finished session as a full day
+        if ny.hour * 60 + ny.minute < 16 * 60 + 20:
+            end = min(end, dt.datetime.combine(ny.date(), dt.time(0), NY).astimezone(dt.timezone.utc).replace(tzinfo=None))
         rows, tok = [], None
         while True:
             q = {"timeframe": "1Min", "start": "%d-01-01T00:00:00Z" % y, "end": end.strftime("%Y-%m-%dT%H:%M:%SZ"),

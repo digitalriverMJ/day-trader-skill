@@ -34,20 +34,25 @@ def quotes(date, k):
     t0 = dt.datetime.fromisoformat(date).replace(hour=9, minute=30, tzinfo=NY) + dt.timedelta(minutes=k)
     t0 = t0.astimezone(dt.timezone.utc)
     f = lambda t: t.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"  # noqa: E731
-    out = {}
-    for s in SECS:
-        t = t0 + dt.timedelta(seconds=s)
-        u = ("https://data.alpaca.markets/v2/stocks/QQQ/quotes?feed=sip&sort=desc&limit=1&start=%s&end=%s"
-             % (f(t - dt.timedelta(seconds=30)), f(t)))
+    out, rows, tok = {}, [], ""
+    u = ("https://data.alpaca.markets/v2/stocks/QQQ/quotes?feed=sip&limit=10000&start=%s&end=%s"
+         % (f(t0 - dt.timedelta(seconds=5)), f(t0 + dt.timedelta(seconds=max(SECS)))))
+    while tok is not None:                                  # one request a day instead of five: same quotes, 5x faster
         for n in range(12):
             try:
-                rq = urllib.request.Request(u, headers={"APCA-API-KEY-ID": "placeholder",
-                                                        "APCA-API-SECRET-KEY": "placeholder"})
-                q = json.load(urllib.request.urlopen(rq, timeout=30)).get("quotes") or []
-                out[s] = [q[0]["bp"], q[0]["ap"], q[0]["t"]] if q else None
+                rq = urllib.request.Request(u + (tok and "&page_token=" + tok), headers={
+                    "APCA-API-KEY-ID": "placeholder", "APCA-API-SECRET-KEY": "placeholder"})
+                d = json.load(urllib.request.urlopen(rq, timeout=30))
                 break
             except (urllib.error.URLError, OSError):
                 time.sleep(5)
+        else:
+            return {"date": date, "k": k, "q": {}}
+        rows, tok = rows + (d.get("quotes") or []), d.get("next_page_token")
+    for s in SECS:
+        z = f(t0 + dt.timedelta(seconds=s))[:-1]            # quotes standing at that moment (text order = time order)
+        q = [r for r in rows if r["t"].rstrip("Z").ljust(29, "0") <= z.ljust(29, "0")]
+        out[s] = [q[-1]["bp"], q[-1]["ap"], q[-1]["t"]] if q else None
     return {"date": date, "k": k, "q": out}
 
 

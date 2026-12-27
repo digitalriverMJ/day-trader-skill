@@ -16,6 +16,11 @@ SIZE (the learning part): for each card x market read (chop-reader-v1), belief =
 LIMITS: $300 day loss (realised, plus the open risk and the new trade's risk) then no new entries; at most 3 open
   trades the same way; no entry after 15:30; flat 15:54; early-close days not traded; the take banks at 1R (Major).
 
+SAFETY (audit of 26 Dec 2026, tested against a fake broker): every order carries a fixed id, so a lost reply is looked up
+  and never sent twice; a cancel counts only when Alpaca confirms it; the 15:54 exit repeats until Alpaca itself shows
+  zero shares and no open order; an entry that Alpaca holds and this ledger lacks is picked up again; a stop kept only
+  here goes back to Alpaca once no line is open the other way; no decision is made on a missing bar or stale history.
+
 Usage (window 4 only; keys come from the environment's network secrets, never typed):
   APCA_API_KEY_ID=placeholder APCA_API_SECRET_KEY=placeholder ALPACA_KEYS_VIA_PROXY=1 LEARNER_ACCOUNT_NUMBER=PA31UCWGG \\
       python3 research/learner/trader.py check | run [--live | --replay DATE] | status [--dry | --replay DATE]
@@ -26,6 +31,7 @@ import math
 import os
 import random
 import sys
+import uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -43,6 +49,87 @@ fsl.CARD, fsl.LABEL = "research/cards/learner-v1.md", LABEL
 fsl.fs.LINES[:] = []                                            # none of the other windows' cards run here
 fsl.signals = lambda Y, replay=True: (None, {})
 _check_orig = fsl.account_check
+core, fs = fsl.core, fsl.fs
+_raw = fsl.http                                                 # the self-tests put a fake broker here
+_lost = [False]                                                 # True: the last order's outcome is still unknown
+
+
+# ------------------------------------------------------------------------------------------------- broker and bars
+def _once(method, url, body=None):
+    try:
+        return _raw(method, url, body)
+    except Exception as e:                                      # a cut-off reply or bad JSON must not stop the runner
+        return 0, "network error: %r" % e
+
+
+def _bad(st):
+    return st == 0 or st == 429 or st >= 500
+
+
+def _again(method, url):
+    for i in range(4):
+        st, o = _once(method, url)
+        if not _bad(st):
+            break
+        if i < 3:
+            fsl.time.sleep(1 + i)
+    return st, o
+
+
+def http(method, url, body=None):
+    """GET, DELETE and PATCH are repeated. An order whose reply is lost is looked up by its id before it is sent again."""
+    if method == "PATCH":
+        return _once(method, url, body)
+    if method != "POST":
+        return _again(method, url)
+    body = dict(body)
+    body.setdefault("client_order_id", "w4-" + uuid.uuid4().hex)
+    for i in range(3):
+        st, o = _once("POST", url, body)
+        dup = st == 422 and "client_order_id" in str(o)
+        _lost[0] = _bad(st) or dup
+        if not _lost[0]:
+            return st, o
+        s2, o2 = _again("GET", fsl.PAPER + "/orders:by_client_order_id?client_order_id=" + body["client_order_id"])
+        if s2 == 200 and isinstance(o2, dict) and o2.get("id"):
+            _lost[0] = False
+            s3, o3 = _again("GET", fsl.PAPER + "/orders/" + o2["id"] + "?nested=true")
+            return (s3, o3) if s3 == 200 else (200, o2)
+    return st, o
+
+
+def fetch(day, feed, now_ts=None):
+    """Today's QQQ minutes only (no W4 card reads anything else), retried inside the minute."""
+    t0 = fsl.time.time()
+    while True:
+        try:
+            rows = fs.data.alpaca_bars(["QQQ"], day, day, 60, feed).get("QQQ") or []
+            break
+        except Exception as e:
+            if feed == "sip":
+                feed = "iex"
+            elif fsl.time.time() - t0 > 40:
+                raise core.DeskError("bars: %r" % e)
+            else:
+                fsl.time.sleep(2)
+    raw = fs.with_m([b for b in rows if now_ts is None or b["t"] + 60 <= now_ts], day)
+    if not raw:
+        return {"error": "no QQQ regular-session bars on %s yet" % day}
+    return {"day": day, "feed": feed, "raw": raw, "bars": fs.b107.fill_minutes([dict(b) for b in raw]), "TQ": None,
+            "n_tq": 0}
+
+
+_prices = fsl.latest_prices
+
+
+def latest_prices():
+    px = _prices()
+    if not px.get("QQQ"):
+        print("W4 %s ERROR | no QQQ price from Alpaca after 4 tries" % fsl.now().strftime("%H:%M:%S"), flush=True)
+    return px
+
+
+fsl.http, fs.fetch, fsl.latest_prices = http, fetch, latest_prices
 
 
 def account_check():
@@ -62,7 +149,7 @@ fsl.account_check = account_check
 # ------------------------------------------------------------------------------------------------- the learner
 def live_history(before):
     """W4's closed live trades on days before `before`: [{card, read, r, date}], fees and all fills real."""
-    out, Ls = [], []
+    out, Ls, seen = [], [], set()
     for name in ("ledger_history.jsonl", "ledger.json"):
         p = os.path.join(fsl.BASE, name)
         if os.path.exists(p):
@@ -73,6 +160,10 @@ def live_history(before):
         done = {}
         for t in L["trades"]:                              # a part exit ("...p") belongs to its trade
             if t["status"] == "closed" and t.get("risk_usd"):
+                me = (L["date"], t["id"], t.get("opened"), t.get("closed"))
+                if me in seen:                             # the last day can sit in both files: count it once
+                    continue
+                seen.add(me)
                 d = done.setdefault(t["id"].rstrip("p"), {"card": t["line"], "read": t["read"], "date": L["date"],
                                                           "usd": 0.0, "risk": t["risk_usd"]})
                 sold = t["qty"] * (t["exit"] if t["side"] > 0 else t["entry"])
@@ -128,6 +219,13 @@ def previous(day):
     return [d for y in (day.year - 2, day.year - 1, day.year) for d in lab.load_year(y) if d.date < day][-260:]
 
 
+def last_full_session(day):
+    d = day - dt.timedelta(days=1)
+    while d.weekday() >= 5 or d.isoformat() in core.NYSE_HOLIDAYS or lab.early_close(d) or fs.dix.is_early_close(d):
+        d -= dt.timedelta(days=1)
+    return d
+
+
 def as_day(bars, day, prev):
     import numpy as np
     b = [x for x in bars if not x.get("forming") and 570 <= x["m"] < 960]
@@ -154,8 +252,11 @@ class LearnerRunner(_Base):
             fsl.LINE_BY_KEY[M.ID] = (M.ID, M.ID, [M.ID], {"sym": "QQQ", "kind": "learner", "name": M.ID})
         self.prev = previous(day)
         self.hist = live_history(day)
-        if not self.prev or (day - self.prev[-1].date).days > 5:
-            self.say("NOTE", None, "the lab's bar files are stale or missing: run `lab.py data`; nothing trades today")
+        self._tag, self._n, self._looked = None, 0, False
+        need = last_full_session(day)
+        if not self.prev or (mode == "live" and self.prev[-1].date != need) or (day - self.prev[-1].date).days > 5:
+            self.say("ALERT", None, "the lab's bar files do not end on %s: run `lab.py data` and start again; nothing "
+                     "trades until then" % need)
             self.cards = []
         self.off = fsl.fs.dix.is_early_close(day)
         self.say("CARDS", None, "%s | %d earlier sessions, last %s | %d live trades learned from%s" % (
@@ -171,6 +272,154 @@ class LearnerRunner(_Base):
         with open(os.path.join(self.dir, "decisions.jsonl"), "a") as f:
             f.write(json.dumps(dict(row, date=self.day.isoformat(), at=self.stamp())) + "\n")
 
+    # ------------------------------------------------ safety
+    def pos(self, sym):
+        """Shares Alpaca holds, or None when it does not answer."""
+        st, p = http("GET", fsl.PAPER + "/positions/" + sym)
+        return int(float(p.get("qty") or 0)) if st == 200 and isinstance(p, dict) else 0 if st == 404 else None
+
+    def net(self, sym):
+        n = self.pos(sym) if self.mode == "live" else None
+        return self.ledger_net(sym) if n is None else n
+
+    def submit(self, order, line, ref):
+        if self.mode != "live" or not self._tag:
+            return _Base.submit(self, order, line, ref)
+        _lost[0] = False
+        r = _Base.submit(self, dict(order, client_order_id="%s-%d" % (self._tag, self._n)), line, ref)
+        if not _lost[0]:                                   # outcome unknown: the next try keeps the same id
+            self._n += 1
+        return r
+
+    def close(self, t, why, ref):
+        why = why.replace("take +$400 (this line)", "take (1R bank)")
+        self._tag, self._n = "x-%s-%s" % (t["id"], self.day), t.get("xn", 0)
+        try:
+            return _Base.close(self, t, why, ref)
+        finally:
+            t["xn"], self._tag = self._n, None
+            self.save()
+
+    def cancel_leg(self, t, why):
+        """A stop leg is gone only when Alpaca says so. Shares it sold on the way are booked."""
+        oid, where = t.get("stop_order_id"), t["stop_where"]
+        ok = _Base.cancel_leg(self, t, why)
+        if not (ok and oid and self.mode == "live"):
+            return ok
+        for _ in range(20):
+            st, o = http("GET", fsl.PAPER + "/orders/" + oid)
+            s = o.get("status") if st == 200 and isinstance(o, dict) else None
+            if s == "filled":
+                self.close_filled(t, float(o["filled_avg_price"]), "stop leg filled at Alpaca", oid)
+                return False
+            if s in ("canceled", "expired", "rejected"):
+                part = int(float(o.get("filled_qty") or 0))
+                if part >= t["qty"]:
+                    self.close_filled(t, float(o["filled_avg_price"]), "stop leg filled at Alpaca", oid)
+                    return False
+                if part:
+                    done = dict(t, qty=part, id=t["id"] + "p")
+                    t["qty"] -= part
+                    self.L["trades"].append(done)
+                    self.close_filled(done, float(o["filled_avg_price"]), "stop leg filled at Alpaca (part)", oid)
+                return True
+            fsl.time.sleep(1)
+        t["stop_order_id"], t["stop_where"] = oid, where
+        self.say("ALERT", fsl.LINE_BY_KEY[t["line"]], "Alpaca has not confirmed the cancel of the stop: trying again")
+        return False
+
+    def restop(self):
+        """A stop kept only by this program goes back to Alpaca once no line is open the other way."""
+        for sym in fsl.SYMS:
+            T = self.open_trades(sym)
+            todo = [t for t in T if t["stop_where"] == "local" and not t.get("pending_exit")]
+            if not todo or len({t["side"] for t in T}) > 1:
+                continue
+            n = self.pos(sym)
+            if n is None or n != self.ledger_net(sym):
+                continue
+            for t in todo:
+                if not self.guard("stop order"):
+                    return
+                st, o = http("POST", fsl.PAPER + "/orders", {
+                    "symbol": sym, "qty": str(t["qty"]), "side": "sell" if t["side"] > 0 else "buy", "type": "stop",
+                    "stop_price": "%.2f" % t["stop"], "time_in_force": "day"})
+                if st in (200, 201) and isinstance(o, dict) and o.get("id"):
+                    t["stop_order_id"], t["stop_where"] = o["id"], "alpaca"
+                    self.say("STOP", fsl.LINE_BY_KEY[t["line"]], "stop %.2f is at Alpaca again" % t["stop"])
+                else:
+                    self.note_once("restop|" + t["id"], "NOTE", fsl.LINE_BY_KEY[t["line"]],
+                                   "stop stays with the local keeper: HTTP %s %s" % (st, str(o)[:160]))
+
+    def adopt(self, D):
+        """Entries Alpaca filled today that this ledger does not have (lost reply, restart, new container)."""
+        st, oo = http("GET", fsl.PAPER + "/orders?status=all&limit=500&nested=true&symbols=QQQ&after=%sT05:00:00Z" % self.day)
+        if st != 200 or not isinstance(oo, list):
+            return False
+        have = {t.get("parent_id") for t in self.L["trades"]}
+        for o in sorted(oo, key=lambda x: str(x.get("client_order_id"))):
+            for M in self.cards:
+                tag = "%s-%s-" % (M.ID, self.day)
+                cid = str(o.get("client_order_id") or "")
+                if not cid.startswith(tag) or o["id"] in have or o.get("status") != "filled":
+                    continue
+                k = int(cid[len(tag):].split("-")[0])
+                q = int(float(o["filled_qty"])) * (1 if o["side"] == "buy" else -1)
+                n = self.pos("QQQ")
+                stopped = any(x.get("status") == "filled" for x in (o.get("legs") or []))
+                s = M.signal(lab.cut(D, k, self.prev)) if k <= D.k else None
+                if n is None or not s or not (stopped or n - self.ledger_net("QQQ") == q):
+                    self.note_once("orphan|" + cid, "ALERT", None, "order %s (%+d QQQ) is not in the ledger and was not "
+                                   "picked up: account %s, ledger %+d" % (cid, q, n, self.ledger_net("QQQ")))
+                    continue
+                self.say("PICK-UP", None, "%s: Alpaca filled this entry, the ledger did not have it" % cid)
+                if "%s|%d" % (M.ID, k) not in self.L["acted"]:
+                    self.L["acted"].append("%s|%d" % (M.ID, k))
+                self.take_signal(M, s, lab.cut(D, k, self.prev), float(o["filled_avg_price"]), 571 + k)
+                have.add(o["id"])
+        return True
+
+    def flatten(self, px):
+        """15:54: repeat until Alpaca shows zero shares and no open order. Nothing is sent after 15:59:45."""
+        if self.mode != "live":
+            return _Base.flatten(self, px)
+        end = dt.datetime.combine(self.day, dt.time(15, 59, 45), fsl.NY).timestamp()
+        while True:
+            late = fsl.time.time() >= end
+            try:
+                for t in [] if late else list(self.open_trades()):
+                    T, n = self.open_trades(t["symbol"]), self.pos(t["symbol"])
+                    if not t.get("stop_order_id") and len({x["side"] for x in T}) == 1 and n is not None and \
+                            n * t["side"] < t["qty"] and not t.get("pending_exit"):
+                        self.note_once("gone|" + t["id"], "ALERT", fsl.LINE_BY_KEY[t["line"]], "the ledger has %d shares "
+                                       "open, Alpaca holds %+d: no exit sent, check by hand" % (t["qty"], n))
+                        continue
+                    self.close(t, "flat 15:54", px.get(t["symbol"]))
+                st, oo = http("GET", fsl.PAPER + "/orders?status=open&symbols=QQQ,TQQQ&nested=false")
+                known = st == 200 and isinstance(oo, list)
+                for o in oo if known and not late else []:
+                    if self.guard("cancel of open order"):
+                        http("DELETE", fsl.PAPER + "/orders/" + o["id"])
+                held = {s: self.pos(s) for s in fsl.SYMS}
+                if known and not oo and not any(held.values()) and None not in held.values() and (
+                        late or not any(t.get("pending_exit") or t.get("stop_order_id") for t in self.open_trades())):
+                    self.say("FLAT", None, "15:54: Alpaca shows 0 QQQ, 0 TQQQ and no open order. Day $%+.2f on %d "
+                             "trades" % (self.realised(), sum(t["status"] == "closed" for t in self.L["trades"])))
+                    return self.save()
+                if known and not oo and not self.open_trades() and not late:
+                    for s, n in held.items():
+                        if n:
+                            self.say("FLAT", None, "%s %+d still at Alpaca after the line exits: closing it" % (s, n))
+                            self.send_delta(s, -n, None, None, "residual at 15:54")
+            except Exception as e:
+                held = "unknown"
+                self.say("ERROR", None, "flatten: %r" % e)
+            if late:
+                self.say("ALERT", None, "NOT FLAT at 15:59:45. Alpaca holds %s. CLOSE IT BY HAND NOW" % (held,))
+                return self.save()
+            self.say("NOTE", None, "not flat at Alpaca yet: trying again")
+            fsl.time.sleep(3)
+
     def on_minute(self, Y, px):
         ref, m_now = px.get("QQQ"), Y["bars"][-1]["m"]
         just = set()
@@ -182,6 +431,15 @@ class LearnerRunner(_Base):
         if D is None:
             if not self.off:
                 self.note_once("gap|%d" % m_now, "NOTE", None, "no price or a hole in the bars: no signals this minute")
+            return self.save()
+        if self.mode == "live":
+            if not self._looked or self.net("QQQ") != self.ledger_net("QQQ"):
+                self._looked = self.adopt(D) or self._looked
+            self.restop()
+            if self.net("QQQ") != self.ledger_net("QQQ"):
+                self.say("ALERT", None, "Alpaca holds %+d QQQ, the ledger %+d" % (self.net("QQQ"), self.ledger_net("QQQ")))
+        if self.mode != "replay" and Y["raw"][-1]["t"] < Y["bars"][-1]["t"] - 60:
+            self.say("NOTE", None, "the last bar has not arrived: no signals this minute")
             return self.save()
         for M in self.cards:
             key = "%s|%d" % (M.ID, D.k)
@@ -215,8 +473,13 @@ class LearnerRunner(_Base):
         self.decide(dict(z, card=M.ID, k=D.k, read=rd, side=side, ref=ref, stop=stop, qty=qty, refused=no))
         if no:
             return self.say("SKIP", line, no)
-        t = self.enter(line, side, qty, stop, ref, "%s | risk $%.0f, belief %+.2f R +/- %.2f, drew %+.2f" % (
-            rd, z["risk"], z["mean"], z["se"], z["draw"]), "%d|%d" % (D.k, side), fsl.hm(m_now))
+        self.save()                                        # `acted` is on disk before anything is sent
+        self._tag, self._n = "%s-%s-%d" % (M.ID, self.day, D.k), 0
+        try:
+            t = self.enter(line, side, qty, stop, ref, "%s | risk $%.0f, belief %+.2f R +/- %.2f, drew %+.2f" % (
+                rd, z["risk"], z["mean"], z["se"], z["draw"]), "%d|%d" % (D.k, side), fsl.hm(m_now))
+        finally:
+            self._tag = None
         if not t:
             return None
         cap = t["entry"] + side * z["risk"] / qty

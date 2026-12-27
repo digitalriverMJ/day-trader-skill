@@ -105,5 +105,47 @@ def bell(day, mode="card"):
     return _go(day, side(i), .01) if side(i) != side(i - 1) else None
 
 
-RULES = {"bell": (bell, ("later", "plain"), (59,)), "slow_pipe": (slow_pipe, ("rates", "early"), (269, 119)), "capped": (capped, ("normal", "early"), (269, 119)), "two_signs": (two_signs, ("same", "late"), (89, 239)),
+def _vol(day, a, b):
+    """Volume of bars a to b - 1 against its own 20-session average."""
+    return float(day.v[a:b].sum()) / (sum(float(p.v[a:b].sum()) for p in day.prev[-20:]) / 20)
+
+
+def whale(day, mode="card"):
+    """13:05 (round 5). Volume 12:00-13:00 at 1.3x its average or more after a morning at 1.0x or less: go with the 12:00-13:00 move.
+    normal: lunch volume 0.8x to 1.1x. early: 10:30-11:30 busy after a quiet first hour, at 11:35."""
+    a, b, k = (60, 120, 124) if mode == "early" else (150, 210, 214)
+    if day.k != k or len(day.prev) < 20 or _vol(day, 0, a) > 1:
+        return None
+    r, m = _vol(day, a, b), float(day.c[b - 1]) - float(day.o[a])
+    if m == 0 or not (.8 <= r <= 1.1 if mode == "normal" else r >= 1.3):
+        return None
+    return _go(day, 1 if m > 0 else -1, .008)
+
+
+def margin(day, mode="card"):
+    """13:00 (round 5). 0.8% or more below yesterday's close at noon and yesterday closed down: short. afternoon: that fall was reached only
+    after noon (less than 0.4% down at noon). up: yesterday closed up."""
+    if day.k != 209 or len(day.prev) < 2:
+        return None
+    y, z = float(day.prev[-1].c[-1]), float(day.prev[-2].c[-1])
+    noon, now = float(day.c[149]) / y - 1, float(day.c[209]) / y - 1
+    if (y < z) != (mode != "up") or y == z or not (noon > -.004 and now <= -.008 if mode == "afternoon" else noon <= -.008):
+        return None
+    return _go(day, -1, .01)
+
+
+def road(day, mode="card"):
+    """13:30 (round 5). QQQ moved 0.3% or more 12:15-13:30 on less volume than its average: go against it for 90 minutes.
+    heavy: the same move on average volume or more. early: a thin 10:45-12:00 move, faded at 12:00."""
+    a, k = (75, 149) if mode == "early" else (165, 239)
+    if day.k != k or len(day.prev) < 20:
+        return None
+    m = float(day.c[k]) / float(day.o[a]) - 1
+    if abs(m) < .003 or (_vol(day, a, k + 1) < 1) == (mode == "heavy"):
+        return None
+    return _go(day, -1 if m > 0 else 1, .005, 90)
+
+
+RULES = {"whale": (whale, ("normal", "early"), (214, 124)), "margin": (margin, ("afternoon", "up"), (209,)),
+         "road": (road, ("heavy", "early"), (239, 149)), "bell": (bell, ("later", "plain"), (59,)), "slow_pipe": (slow_pipe, ("rates", "early"), (269, 119)), "capped": (capped, ("normal", "early"), (269, 119)), "two_signs": (two_signs, ("same", "late"), (89, 239)),
          "slicer": (slicer, ("jumpy",), (269,)), "strike": (strike, ("none", "early"), tuple(range(210, 239)) + tuple(range(330, 359)))}

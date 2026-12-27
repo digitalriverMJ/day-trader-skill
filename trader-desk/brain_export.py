@@ -19,6 +19,7 @@ W4 = ("idea_memory.jsonl", "idea_scorecard.jsonl", "ranked_ideas.md", "study_not
 KEY = re.compile(rb"\b(PK|AK)[A-Z0-9]{16,}\b|SECRET_KEY=[A-Za-z0-9/+]{20,}")
 README = """The brain. The desk writes it after each close (trader-desk/brain_export.py); everyone else only reads it.
 - trade_table, analyst_reviews (one review per trade), lessons, findings: every window's trades and what was learned from them.
+  A lesson with under 30 trades is a hint, not a fact ("trades" says how many it rests on). Never build or drop a card on one.
 - jose_lessons.md, HANDOVER.md, incidents.jsonl: Jose's rules, where the work stands, every logged mistake. These are the CURRENT
   ones. trader/desk/ in this repo is window 1's own older copy: do not read the rules there.
 - desk_tests.jsonl: every test the desk ever ran, one line each. Window 4's idea memory searches it (idea_brain.py recall).

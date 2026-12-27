@@ -1,0 +1,35 @@
+# The question loop (window 4, every night, after the web searches and before any test)
+
+Jose, 27 Dec 2026, typed in window 4: "can we add like extra loops of questions ... so that it can gain that flexibility
+of being able to be creative and to help it imagine new ways of finding trading strategies."
+It adds ideas, not tests. Every limit in learner-v1.md and the nightly task stays: tries a night, gates, one sealed look, Jose's yes.
+
+## Loop 1: WHAT SURPRISED US?
+Read the desk's brain (private repo, trader/brain/: trade table, reviews, lessons), study_notes.md and today's trades.
+Write 5 questions, each from a real result nobody expected: a control that beat its card, a sign that came out backwards, a day a
+card should have won and lost. Answer from notes first; a look at bars is a peek, on older years only, and is counted.
+
+## Loop 2: WHAT IF?
+Write at least 12 ideas, one line each: who must trade, when, why they can't wait. At least 2 from each lens:
+- FLIP: the opposite of something that failed for a clear reason (never just the same card with its sign changed).
+- BORROW: one principle from another field or from something Jose shared, turned into a market question.
+- CLOCK: another time of day, day of the week or month, or holding time.
+- REMOVE: what is the simplest thing that would do the same job?
+- CROWD: who is trapped, late, forced or asleep right now?
+- STAND ASIDE: when is not trading the trade?
+
+## Loop 3: KILL IT
+One fresh agent gets only the ideas and the closed lines, not the author's favourites. For each idea it asks: Has it been tried?
+Is it the same bet as a live card? Is the move bigger than the cost? Can it reach 100 trades? What result would prove it wrong?
+An idea it cannot fault is not proven; it has only survived.
+
+## Loop 4: MAKE IT STRONGER, ONCE
+For the best 3 survivors: "What is the weakest part, and what one change fixes it?" One rewrite, no data. Then rank them in
+ranked_ideas.md. A test needs a rule, 3 predictions and a commit first, as always.
+
+## Loop 5: LEARN WHICH QUESTIONS WORK
+Each tested idea gets a row in idea_scorecard.jsonl (notebook, outside git): lens, my chance of a pass written BEFORE the test,
+the result. After every 10 tested ideas, compare guesses with results and give the better lenses more room; every lens keeps
+at least 2 ideas a night. Small counts are noise: say so.
+
+Not allowed: reopening a closed line under a new name, extra tries because there are more ideas, or tuning after a result.

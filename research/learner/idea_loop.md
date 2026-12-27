@@ -39,4 +39,8 @@ Before a test: `B guess ID LENS PCT "one line" tags` (written once, with the tim
 remembered too. The next `lenses`, `recall` and `judge` already use the new result. `B check` also compares my own guesses with
 always saying 1 in 8. Small counts are noise: say so. Every lens keeps at least 2 ideas a night.
 
+## End of every night: four plain lines for Jose's idea board, at the bottom of the idea file
+WOW: the most surprising idea and why, in one sentence. NEW AVENUE: one place never looked before, and what sent me there.
+CHANGED MY MIND: one thing I believed yesterday and don't now, and which result did it. WASTE: one thing that taught me nothing, so I stop it.
+
 Not allowed: reopening a closed line under a new name, extra tries because there are more ideas, or tuning after a result.

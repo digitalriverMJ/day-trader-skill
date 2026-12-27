@@ -13,6 +13,7 @@ import datetime as dt
 import json
 import os
 import sys
+from statistics import NormalDist
 
 import numpy as np
 
@@ -71,7 +72,9 @@ def main(a):
             raise SystemExit("refused: one sheet a card, and only before its first try")
         with open(os.path.join(BOOK, "answers.jsonl"), "a") as f:
             f.write(json.dumps({"id": a[1], "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "guess": g, "rival": rival(list(T.values()))}) + "\n")
-        print("sheet written for %s: push the notebook, then test" % a[1])
+        n = len({r["sha"] for r in rows("ledger.jsonl") if r["kind"] == "try"}) + 1
+        print("sheet written for %s: push the notebook, then test. This is try %d: about t %.2f on the older years is what the best of %d empty rules "
+              "reaches 1 time in 20 (information, not a gate)" % (a[1], n, NormalDist().inv_cdf(.95 ** (1 / n)), n))
     else:
         S = [s for s in S if s["id"] in T]
         if not S:

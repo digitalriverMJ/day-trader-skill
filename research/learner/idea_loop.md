@@ -30,6 +30,10 @@ Has it been tried? The critic first READS the whole of `B book` (every old test,
 matches words and misses the same idea said differently. A close match to a dead idea needs a written reason why this one differs.
 An idea it cannot fault is not proven; it has only survived.
 
+## BASICS BEFORE WORK (Jose, 27 Dec 2026: "no point carry on testing idea that fail basics tests ... that's a waste of time and tokens")
+Write only the bare card (a few lines), commit it, run `lab.py basics CARD`: seconds, days before July 2020 only. A fail closes the idea there: no study, no controls,
+no guesses, no second version. Only after a pass come the guesses, controls and predictions, committed, and then `test`. Basics is the idea's one try.
+
 ## Loop 4: MAKE IT STRONGER, ONCE
 For the best 3 survivors: "What is the weakest part, and what one change fixes it?" One rewrite, no data. Then rank them in
 ranked_ideas.md. A test needs a rule, 3 predictions and a commit first, as always.

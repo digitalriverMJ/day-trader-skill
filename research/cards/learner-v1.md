@@ -155,3 +155,11 @@ strategies of its own, inside the hard limits in section 6.
   cards that follow a move and too easy on cards that fade one.
 - Now: each trade's copies start at that trade's own signal minute or later. It applies to G4 and G6. Everything else about the gates is unchanged.
 - Cards that enter at one fixed minute, all live cards among them, get the same copies as before. No earlier pass or fail changes, and nothing is re-tested because of it.
+
+## Amendment 5 (27 Dec 2026): basics before any test. IN FORCE for new cards
+
+- Jose, 27 Dec 2026, typed in the desk window: "more ideas no point carry on testing idea that fail basics tests ) that's a waste of time and tokens".
+- `lab.py basics` runs the bare card on the days before 1 July 2020 only. It needs at least 45 trades there and money left after doubled costs.
+- A fail closes the idea: no study, no test, no second version. The exam years are never opened for it. A pass allows `test`; both together are one try.
+- Because every new card is now sifted on the first half, the clean half (G6) applies to all of them, LOOKED = "none" included.
+- It can only refuse more. Every other gate, the live cards and past results stay as they are. Honest cost: a good idea with few early trades can be dropped by bad luck.

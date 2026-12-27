@@ -76,7 +76,8 @@ def main():
             assert lab.read(D, at - 1 + rng.randrange(0, 30)) == want, (D.date, at, want)
             n += 1
     print("4 ok: %d market reads equal chop_reader.py" % n)
-    assert not any(lab.cmd_test(card("coin%d" % i, COIN % (i, i))) for i in range(4))
+    go = lambda p: lab.cmd_basics(p) and lab.cmd_test(p)
+    assert not any(go(card("coin%d" % i, COIN % (i, i))) for i in range(4))
     print("5 ok: 4 coin-flip cards all fail")
     # planted edge: rewrite the days so that the hour after 11:00 follows the 10:59 bar's direction
     import numpy as np
@@ -110,7 +111,7 @@ def signal(d):
     s = 1 if d.c[-1] >= d.o[-1] else -1
     return {"side": s, "stop": d.c[-1] - s * 0.004 * d.c[-1], "hold": 60}
 ''')
-    assert lab.cmd_test(plant)
+    assert go(plant)
 
     # the same edge taken away from HALF on: G1 to G5 let it through on the first half's profit, the clean half must stop it
     keep = [(D, D.o, D.h, D.l, D.c) for D in days]
@@ -122,10 +123,10 @@ def signal(d):
             ramp[150:] = ramp[149]
             D.o, D.h, D.l, D.c = D.o - ramp, D.h - ramp, D.l - ramp, D.c - ramp
     text = open(plant).read().split("\nCHART")[0].split("\nLOOKED")[0]
-    assert lab.cmd_test(card("half0", text.replace('"plant"', '"half0"'), looked="none"))
-    assert not lab.cmd_test(card("half1", text.replace('"plant"', '"half1"')))
-    g = [r for r in lab.rows() if r["kind"] == "test"][-1]["gates"]
-    assert g == dict(G1=True, G2=True, G3=True, G4=True, G5=True, G6=False), g
+    for name, said in (("half0", "none"), ("half1", "first half")):
+        assert not go(card(name, text.replace('"plant"', '"%s"' % name), looked=said))
+        g = [r for r in lab.rows() if r["kind"] == "test"][-1]["gates"]
+        assert g == dict(G1=True, G2=True, G3=True, G4=True, G5=True, G6=False), g
     for D, D.o, D.h, D.l, D.c in keep:
         pass
     print("11 ok: an edge that died in 2020 passes the old gates and is stopped by the clean half")
@@ -154,6 +155,13 @@ def signal(d):
             f(*a)
         except SystemExit:
             return True
+    n = len(lab.rows())
+    assert refused(lab.cmd_test, card("skip", text.replace('"plant"', '"skip"')))                       # never went through basics
+    few = card("few", text.replace('"plant"', '"few"').replace("if d.k != 89:", "if d.k != 89 or d.date.day != 3 or d.date.month > 6:"))
+    assert len(lab.rows()) == n and not lab.cmd_basics(few) and refused(lab.cmd_test, few) and refused(lab.cmd_basics, few)
+    b = [r for r in lab.rows() if r["kind"] == "basics"]
+    assert lab.tries() == len(b) and not any(r["id"] == "few" and r["kind"] == "test" for r in lab.rows())   # basics + test = one try
+    print("13 ok: no test without basics, one go an idea, and basics plus test count as one try")
     assert refused(lab.cmd_sealed, plant)                         # not committed
     lab.committed = lambda p: True
     assert refused(lab.cmd_sealed, os.path.join(T, "coin0.py"))   # failed the older years

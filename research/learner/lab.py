@@ -25,12 +25,16 @@ untouched by everyone. Only live paper trades are truly new.
 THE LEDGER: trader/research/learner/ledger.jsonl, append-only, each line carries a hash of the line before. Every
 `test` of a new card text counts as one try; the deflated Sharpe (DSR) uses that count.
 
+BASICS first (Jose, 27 Dec 2026: "no point carry on testing idea that fail basics tests"): `basics` runs the bare card on the days before HALF only.
+  B1 at least 45 trades there, B2 money left under the stress costs. A fail closes the idea in seconds: no study, no test, and the exam years stay
+  unopened for it. It counts as the idea's one try; a pass followed by `test` of the same file is still one try. `test` refuses a new card without it.
+
 GATES for `test` (the older years): G1 net > 0 after costs. G2 net > 0 under the stress. G3 at least 100 trades.
   G4 beats 95% of 200 random-timing copies (same days, sides, stop and take distances, other allowed minutes from the trade's own signal minute on, same
   costs). G5 not a copy of another window's card (rule in overlap()).
   G6 THE CLEAN HALF (Jose, 27 Dec 2026: "Add the rule if it make our learning better"), new card texts only: every new card says
   LOOKED = "none" (fixed from a source or a reason before any look at our bars), "first half" (looked at days before HALF only)
-  or "all years" (the idea came from a look at all older years; honest, but its exam is no longer clean). Unless it is "none", the
+  or "all years" (the idea came from a look at all older years; honest, but its exam is no longer clean). For every new card the
   trades from HALF on must pass net, stress and the random-timing copies ON THEIR OWN, on top of G1 to G5. It can only refuse more.
   Measured on made-up markets with no edge: research/learner/worlds.py.
 SEEN BY THE AI: the model that makes the ideas remembers market days up to its training end (desk check, 27 Dec 2026), the sealed
@@ -41,6 +45,7 @@ DSR is printed and stored, not gated. Below 0.95 the card is labelled UNPROVEN i
 
 Commands (repo root):
   python3 research/learner/lab.py data [--from 2016 --to 2026]      download QQQ 1-minute bars (Alpaca, keys via proxy)
+  python3 research/learner/lab.py basics research/learner/cards/X.py      first; then write guesses and controls, commit, and
   python3 research/learner/lab.py test   research/learner/cards/X.py
   python3 research/learner/lab.py sealed research/learner/cards/X.py
   python3 research/learner/lab.py confirm research/learner/cards/X.py --by WHO --verdict pass|fail --evidence WHERE
@@ -75,6 +80,7 @@ DATA = os.environ.get("LEARNER_DATA") or os.path.join(OUT, "data")
 LEDGER = os.path.join(OUT, "ledger.jsonl")
 EXISTING = os.path.join(HERE, "existing_entries.csv.gz")
 FIRST_DAY, SEALED_FROM = dt.date(2016, 4, 1), dt.date(2024, 12, 26)
+BASICS_N = 45                              # basics check: trades needed before HALF (half the years, so about half of MIN_TRADES)
 HALF = dt.date(2020, 7, 1)                 # new ideas may be looked at before this day only; the rest of the older years is the exam
 LOOKS = ("none", "first half", "all years")
 AI_KNOWS_TO = dt.date(2026, 10, 31)        # training end the model states; raise it when the model changes, never lower it
@@ -435,8 +441,7 @@ def seen(days):
     return s
 
 
-def cmd_test(path):
-    M = load_card(path)
+def check_card(path, M):
     if not any(r["id"] == M.ID for r in rows()):                                    # Jose, 27 Dec 2026: every chart size gets its look
         ch, sz = getattr(M, "CHART", None), set(getattr(M, "CHART_SIZES", ()))
         if not (ch == "clock rule: no chart size" or (sz >= {1, 3, 5, 15} and ch in sz)):
@@ -450,7 +455,35 @@ def cmd_test(path):
     if looked not in LOOKS and (looked is not None or not any(r["sha"] == sha(path) for r in rows())):
         raise SystemExit("refused: a new card must say LOOKED = 'none', 'first half' or 'all years': which of our older days were looked at "
                          "before this rule was fixed (Jose, 27 Dec 2026)")
+    return looked
+
+
+def cmd_basics(path):
+    """Jose, 27 Dec 2026: "no point carry on testing idea that fail basics tests ... that's a waste of time and tokens". The bare card on the
+    days before HALF only: enough trades, and money left after doubled costs. A fail ends the idea with the exam years never opened."""
+    M = load_card(path)
+    looked = check_card(path, M)
+    if any(r["kind"] in ("basics", "test") and (r["sha"] == sha(path) or r["id"] == M.ID) for r in rows()):
+        raise SystemExit("refused: %s was already checked; one go an idea" % M.ID)
     append({"kind": "try", "id": M.ID, "sha": sha(path), "why": M.WHY, "looked": looked})          # counted before the result is seen
+    days = [d for d in load() if d.date < HALF]
+    T = run(path, days)
+    r = show(M.ID + " BASICS, before %s only" % HALF, T, days, tries())
+    g = {"B1 enough trades": r["trades"] >= BASICS_N, "B2 money after doubled costs": r["stress"] > 0}
+    ok = all(g.values())
+    append({"kind": "basics", "id": M.ID, "sha": sha(path), "pass": ok, "gates": g, "res": r})
+    print("  basics: %s -> %s" % (" | ".join("%s %s" % (k, "ok" if v else "FAIL") for k, v in g.items()),
+                                  "go on: write the guesses and controls, commit, then `test`" if ok else "STOP: no test, the idea is closed (kept)"))
+    return ok
+
+
+def cmd_test(path):
+    M = load_card(path)
+    looked = check_card(path, M)
+    done = [r for r in rows() if r["sha"] == sha(path) and r["kind"] in ("basics", "test")]
+    if not done or (done[-1]["kind"] == "basics" and not done[-1]["pass"]):
+        raise SystemExit("refused: this exact card has not passed `basics` (Jose, 27 Dec 2026)")
+    append({"kind": "try", "id": M.ID, "sha": sha(path), "why": M.WHY, "looked": looked})          # the same file is still one try
     days = load()
     assert max(d.date for d in days) < SEALED_FROM
     T = run(path, days)
@@ -465,7 +498,7 @@ def cmd_test(path):
         print("  beats %.0f%% of random-timing copies | overlap (chance): %s" % (
             100 * r["beats_random"], ", ".join("%s %.0f%% (%.0f%%)" % (k, 100 * v[0], 100 * v[1]) for k, v in
                                                sorted(O.items()))))
-        if looked in LOOKS[1:]:
+        if looked in LOOKS:                                                   # "none" too: every new card was sifted on the first half by `basics`
             L = [t for t in T if t["date"] >= HALF.isoformat()]
             net = sum(t["net"] for t in L)
             C = random_timing(L, [d for d in days if d.date >= HALF], M.MINUTES) if L else [0.0]
@@ -474,13 +507,13 @@ def cmd_test(path):
             g["G6"] = bool(net > 0 and r["half"]["stress"] > 0 and r["half"]["beats_random"] >= 0.95)
             print("  clean half from %s: %d trades, net $%+.0f (stress $%+.0f), beats %.0f%% of its random copies%s" % (
                 HALF, len(L), net, r["half"]["stress"], 100 * r["half"]["beats_random"],
-                "" if looked == "first half" else " | NOT CLEAN: the idea came from a look at these years too"))
+                "" if looked != "all years" else " | NOT CLEAN: the idea came from a look at these years too"))
         r["cells"] = cells(T)
         for k, v in sorted(r["cells"].items()):
             print("  %-13s %5d trades  %+.3f R" % (k, v["n"], v["mean"]))
         save_trades(M, "older", T)
     r["seen"] = seen(days)
-    ok = len(g) == (6 if looked in LOOKS[1:] else 5) and all(g.values())
+    ok = len(g) == (6 if looked in LOOKS else 5) and all(g.values())
     append({"kind": "test", "id": M.ID, "sha": sha(path), "pass": ok, "gates": g, "res": r})
     print("  gates: %s -> %s" % (" ".join("%s %s" % (k, "ok" if v else "FAIL") for k, v in g.items()),
                                  "PASS on the older years: commit it, then `sealed`" if ok else "FAIL (kept)"))
@@ -551,7 +584,7 @@ def cmd_ledger():
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument("cmd", choices=["data", "test", "sealed", "confirm", "ledger"])
+    a.add_argument("cmd", choices=["data", "basics", "test", "sealed", "confirm", "ledger"])
     a.add_argument("card", nargs="?")
     a.add_argument("--from", dest="y0", type=int, default=2016)
     a.add_argument("--to", dest="y1", type=int, default=dt.date.today().year)
@@ -561,9 +594,9 @@ def main():
     x = a.parse_args()
     if x.cmd == "confirm" and not (x.by and x.verdict and x.evidence):
         a.error("confirm needs --by, --verdict and --evidence")
-    if x.cmd in ("test", "sealed", "confirm") and not x.card:
+    if x.cmd in ("basics", "test", "sealed", "confirm") and not x.card:
         a.error("which card?")
-    {"data": lambda: download(x.y0, x.y1), "test": lambda: cmd_test(x.card), "sealed": lambda: cmd_sealed(x.card),
+    {"data": lambda: download(x.y0, x.y1), "basics": lambda: cmd_basics(x.card), "test": lambda: cmd_test(x.card), "sealed": lambda: cmd_sealed(x.card),
      "confirm": lambda: cmd_confirm(x.card, x.by, x.verdict == "pass", x.evidence), "ledger": cmd_ledger}[x.cmd]()
 
 

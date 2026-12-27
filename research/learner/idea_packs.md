@@ -7,7 +7,7 @@ in separate sessions gave the least variety; different ordinary people as the st
 1. No shared fact page. Each clock fact and each surprise from our own results goes to ONE idea-maker only.
 2. Every clock fact has a source and a date. No source: look it up first or leave it out.
 3. Each idea-maker gets another job, other facts, and two places on the map below that had few ideas so far.
-4. Show the CLOSED events by name. Never show passed cards as examples. The idea-makers work blind and never talk.
+4. Show the CLOSED events by name: the full list from ranked_ideas.md, the same list to both sides of the comparison. Never show passed cards as examples. The idea-makers work blind and never talk.
 5. Afterwards a fresh agent writes the labels and `python3 research/learner/idea_spread.py labels.txt` counts the separate thoughts. Under 12 of 18: one more round for
    the repeats only, with the events already used forbidden. Never a second round.
 
@@ -26,6 +26,7 @@ You are [JOB]. Think from what this person must do today, not from trading books
 YOUR FACTS (only you have these): [2 or 3, each with source and date]      YOUR QUESTION: [one surprise from our own results]
 YOUR TWO PLACES ON THE MAP: [cause, time] and [cause, time]                CLOSED, do not use or rename: [event names]
 WE CAN TRADE: QQQ, one trade a day, in from 09:35 to 15:30, out by 15:54, about 1 bp cost, 12 or more trades a year.
+AT MOST TWO CONDITIONS in a rule (one says why today, one says which way): night 1's pack ideas died mostly of too few trades.
 1. Write 12 titles of up to 8 words, at least 4 for each place.
 2. Beside each, the chance that another copy of you would write the same one. Cross out every title above 10%.
 3. If two share the same person AND event, keep one. Replace crossed-out titles by changing the CAUSE, not the time or a number.

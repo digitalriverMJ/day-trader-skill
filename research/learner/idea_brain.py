@@ -7,10 +7,11 @@ faculties in a row), used as a way of working and not as a price model:
   UNDERSTANDING `recall`: which past ideas is this one like, and how did they end?
   REASON        `judge`: chance of a pass and likely strength, pulled hard towards the average
 It learns: `guess` is written BEFORE a test, `result` after it, and `check` asks whether the judge's guesses about ideas it
-has not seen beat the plain average. Until they do, the judge says so and hands back the average. It picks what to test first. It can
+has not seen beat the plain average. Until they do, the judge says UNPROVEN and only orders ideas. It picks what to test first. It can
 never pass a card, change a gate, add a try or touch a trade.
 Usage: idea_brain.py recall "words" [tags] | judge tags | lenses [N] | check | show
-       idea_brain.py guess ID LENS PCT "one line" tags | result ID PASS|FAIL T
+       idea_brain.py guess ID LENS PCT "one line" tags | result ID PASS|FAIL T [WHY]
+WHY of a FAIL: MONEY lost after costs, TIMING random minutes did as well, COPY of a card, FEW trades, CONTROL a plain version did as well
 Tags: origin=SOURCE|INVENTED|SURPRISE clock=OPEN|TEN|MIDDAY|LATE act=WITH|AGAINST|CLOCK|MODEL days=ALL|STATE|CALENDAR"""
 import datetime as dt
 import json
@@ -29,6 +30,7 @@ KEYS = {"origin": ("SOURCE", "INVENTED", "SURPRISE"), "clock": ("OPEN", "TEN", "
         "act": ("WITH", "AGAINST", "CLOCK", "MODEL"), "days": ("ALL", "STATE", "CALENDAR")}
 USED = ("clock", "act", "days")     # not origin: ideas found in our own data look strong because they were found there
 LENSES = ("FLIP", "BORROW", "CLOCK", "REMOVE", "CROWD", "STAND_ASIDE")
+FROZEN = "2026-12-27"      # tags in use (USED) and PULL are fixed from here; the judge is scored only on ideas tested after it
 PULL, LENS_PULL, BASE = 8.0, 8.0, 1 / 8.0          # pseudo-ideas behind the average; prior pass rate of a lens
 STOP = set("the a an of to and in on at is it its if or for with then than by from day days".split())
 
@@ -92,8 +94,22 @@ def _gain(M):
     return np.mean(d, axis=0)
 
 
+def fresh(S, M, say=True):
+    """The honest score: strength written down with the guess, BEFORE the test, against the result. Trust needs 10 or more."""
+    G = [s for s in S if s.get("judge_t") is not None and s.get("t") is not None]
+    if len(G) < 10:
+        if say:
+            print("since %s: %d fresh ideas scored; UNPROVEN until 10. Use the judge only to order ideas." % (FROZEN, len(G)))
+        return False
+    d = np.array([(s["t"] - s["avg_t"]) ** 2 - (s["t"] - s["judge_t"]) ** 2 for s in G])
+    z = d.mean() / (d.std(ddof=1) / math.sqrt(len(d)))
+    if say:
+        print("since %s: %d fresh ideas, judge better than the average by %+.2f (z %.1f)" % (FROZEN, len(G), d.mean(), z))
+    return z > 1.65
+
+
 def check(M, say=True, n=200):
-    """Does the judge beat the average on ideas it has not seen, by more than 95% of runs with the results shuffled?"""
+    """The seed only (tagged after the results, so it flatters): judge against average, compared with shuffled results."""
     g, r, S = _gain(M), random.Random(5), []
     for _ in range(n):
         y = [(m["t"], m["result"]) for m in M]
@@ -123,22 +139,21 @@ def lenses(n, S, seed=None):
 
 def main(a):
     M, S = rows(MEM), rows(CARD)
+    T = [m for m in M if m["t"] is not None]              # studies and ideas without a strength: recall only
     c = a[0] if a else "show"
     if c == "recall":
         for s, m in recall(a[1], tags(a[2:]), M):
-            print("%.2f %-24s %-4s t %+.1f  %s" % (s, m["id"], m["result"], m["t"], m["what"]))
+            print("%.2f %-22s %-4s %-12s t %s  %s" % (s, m["id"], m["result"], m["why"] or "", "%+.1f" % m["t"] if m["t"] is not None else "  - ", m["what"]))
     elif c == "judge":
-        z = tags(a[1:])
-        t, p = judge(z, M)
-        ok = check(M, False)
-        base = (np.mean([m["t"] for m in M]), (sum(m["result"] == "PASS" for m in M) + 1) / (len(M) + 1 / BASE))
-        print("likely strength t %+.1f%s | chance of a pass %.0f%%%s" % (
-            t if ok[0] else base[0], "" if ok[0] else " (the average; tags not trusted yet)",
-            100 * (p if ok[1] else base[1]), "" if ok[1] else " (the average; tags not trusted yet)"))
+        t, p = judge(tags(a[1:]), T)
+        print("likely strength t %+.1f (average %+.1f), %s | chance of a pass: use the average, %.0f%%" % (
+            t, np.mean([m["t"] for m in T]), "trusted" if fresh(S, T, False) else "UNPROVEN, for ordering only",
+            100 * (sum(m["result"] == "PASS" for m in T) + 1) / (len(T) + 1 / BASE)))
     elif c == "lenses":
         print(lenses(int(a[1]) if len(a) > 1 else 18, S))
     elif c == "check":
-        check(M)
+        check([m for m in T if m.get("seed")])
+        fresh(S, T)
         g = [s for s in S if s.get("guess") is not None and s.get("result")]
         if g:
             print("My own guesses: %d, average error %.3f; always saying 1 in 8: %.3f" % (len(g), *(np.mean([
@@ -148,25 +163,27 @@ def main(a):
         if set(z) != set(KEYS) or a[2] not in LENSES + ("SURPRISE", "SOURCE") or any(s.get("id") == a[1] for s in S):
             raise SystemExit("refused: give all four tags and a known lens, and guess once per idea")
         with open(CARD, "a") as f:
-            f.write(json.dumps(dict(z, id=a[1], lens=a[2], guess=float(a[3]), what=a[4], result=None,
+            f.write(json.dumps(dict(z, id=a[1], lens=a[2], guess=float(a[3]), what=a[4], result=None, judge_t=round(judge(z, T)[0], 3),
+                                    avg_t=round(float(np.mean([m["t"] for m in T])), 3),
                                     at=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"))) + "\n")
         print("guess written:", a[1], a[3] + "%")
     elif c == "result":
         s = [s for s in S if s.get("id") == a[1]]
-        if len(s) != 1 or s[0]["result"] or a[2] not in ("PASS", "FAIL"):
+        if len(s) != 1 or s[0]["result"] or a[2] not in ("PASS", "FAIL") or (a[2] == "FAIL" and len(a) < 5):
             raise SystemExit("refused: needs one open guess, and a result is written once")
         s[0].update(result=a[2], t=float(a[3]))
         with open(CARD, "w") as f:
             f.writelines(json.dumps(x) + "\n" for x in S)
         with open(MEM, "a") as f:
-            f.write(json.dumps(dict({k: s[0][k] for k in KEYS}, id=a[1], family=a[1], what=s[0]["what"], t=float(a[3]), result=a[2])) + "\n")
+            f.write(json.dumps(dict({k: s[0][k] for k in KEYS}, id=a[1], family=a[1], what=s[0]["what"], t=float(a[3]), result=a[2],
+                                    why=a[4] if a[2] == "FAIL" else None)) + "\n")
         print("remembered")
     else:
         for k, vs in KEYS.items():
             for v in vs:
-                T = [m for m in M if m[k] == v]
-                if T:
-                    print("%-7s %-9s %2d ideas, %d passed, average t %+.1f" % (k, v, len(T), sum(m["result"] == "PASS" for m in T), np.mean([m["t"] for m in T])))
+                Q = [m for m in T if m[k] == v]
+                if Q:
+                    print("%-7s %-9s %2d ideas, %d passed, average t %+.1f" % (k, v, len(Q), sum(m["result"] == "PASS" for m in Q), np.mean([m["t"] for m in Q])))
 
 
 if __name__ == "__main__":

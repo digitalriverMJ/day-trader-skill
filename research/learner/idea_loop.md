@@ -8,7 +8,7 @@ The memory and judge are code: research/learner/idea_brain.py (B below). It rank
 `B lenses 18` says how many ideas each lens gets. `B check` first: use only the parts it says to trust.
 
 ## Loop 1: WHAT SURPRISED US?
-Read the desk's brain (private repo, main branch, trader/brain/, never trader/desk/: trade table, reviews, lessons), study_notes.md and today's trades.
+Read the desk's brain (private repo, main branch, trader/brain/, never trader/desk/: trade table, lessons, and analyst_reviews.jsonl, one review for every trade of every window; trade_reviews.jsonl holds only 13 old ones). Most lessons rest on fewer than 30 trades: a question, not a fact, study_notes.md and today's trades.
 Write 5 questions, each from a real result nobody expected: a control that beat its card, a sign that came out backwards, a day a
 card should have won and lost. Answer from notes first; a look at bars is a peek, before 1 July 2020 only, and is counted.
 
@@ -31,7 +31,7 @@ matches words and misses the same idea said differently. A close match to a dead
 An idea it cannot fault is not proven; it has only survived.
 
 ## BASICS BEFORE WORK (Jose, 27 Dec 2026: "no point carry on testing idea that fail basics tests ... that's a waste of time and tokens")
-Record every fail at once with `idea_brain.py closed ID T "one line" tags`, or the critic will take the same idea for new later.
+Record every fail at once with `idea_brain.py closed ID T "one line" tags`, or the critic will take the same idea for new later. An idea set aside without a verdict: `parked ID WHY "one line" tags`.
 Write only the bare card (a few lines), commit it, run `lab.py basics CARD`: seconds, days before July 2020 only. A fail closes the idea there: no study, no controls,
 no guesses, no second version. Only after a pass come the guesses, controls and predictions, committed, and then `test`. Basics is the idea's one try.
 

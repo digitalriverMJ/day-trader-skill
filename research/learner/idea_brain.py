@@ -9,8 +9,10 @@ faculties in a row), used as a way of working and not as a price model:
 It learns: `guess` is written BEFORE a test, `result` after it, and `check` asks whether the judge's guesses about ideas it
 has not seen beat the plain average. Until they do, the judge says UNPROVEN and only orders ideas. It picks what to test first. It can
 never pass a card, change a gate, add a try or touch a trade.
-Usage: idea_brain.py recall "words" [tags] | judge tags | lenses [N] | check | show
+Usage: idea_brain.py book | recall "words" [tags] | judge tags | lenses [N] | check | show
        idea_brain.py guess ID LENS PCT "one line" tags | result ID PASS|FAIL T [WHY]
+`book` prints every old test, ours and the desk's, for a fresh agent to READ and match by cause. `recall` only matches words: when 24 old
+tests were described in new words (27 Dec), a reader found nearly all of them and the word search almost none. Never call an idea new from `recall` alone.
 WHY of a FAIL: MONEY lost after costs, TIMING random minutes did as well, COPY of a card, FEW trades, CONTROL a plain version did as well
 Tags: origin=SOURCE|INVENTED|SURPRISE clock=OPEN|TEN|MIDDAY|LATE act=WITH|AGAINST|CLOCK|MODEL days=ALL|STATE|CALENDAR"""
 import datetime as dt
@@ -95,6 +97,14 @@ def recall_desk(text, D, n=6):
     return sorted(best.values(), key=lambda x: -x[0])[:n]
 
 
+def book(M, D):
+    """Every old test in one short line, to be read whole. The desk's day-condition sweep is one line: hundreds of near-identical rows."""
+    L = ["%s | %s | %s %s" % (m["id"], m["what"], m["result"], m["why"] or "") for m in M]
+    L += ["%s | %s | %s" % (d["id"], d["what"], d["verdict"][:110]) for d in D if ":" not in d["id"]]
+    n = sum(":" in d["id"] for d in D)
+    return L + ["day-cond | %d desk tests: does a card earn more on days picked by one condition (gap, VIX, yesterday's range, early move and so on) | see `recall`" % n]
+
+
 def judge(z, M):
     """-> (likely t, chance of a pass): the average plus each tag's own difference, shrunk by n / (n + PULL) and shared."""
     z = {k: v for k, v in z.items() if k in USED}
@@ -177,6 +187,11 @@ def main(a):
               else "WARNING: the desk's tests could not be read; look in trader/brain/ on the private repo's main before calling an idea new")
         for s, hit, d in recall_desk(a[1], D or []):
             print("%5.1f %-14s [%s] %s => %s" % (s, d["id"][:14], ", ".join(hit[:5]), d["what"][:230], d["verdict"][:110]))
+    elif c == "book":
+        D = desk_tests()
+        print("\n".join(book(M, D or [])))
+        if not D:
+            raise SystemExit("WARNING: the desk's tests could not be read, so this book is NOT complete")
     elif c == "judge":
         t, p = judge(tags(a[1:]), T)
         print("likely strength t %+.1f (average %+.1f), %s | chance of a pass: use the average, %.0f%%" % (

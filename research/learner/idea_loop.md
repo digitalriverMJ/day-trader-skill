@@ -40,7 +40,8 @@ Say how the idea reads the market: a clock rule, or candles and indicators. The 
 look, then one size is frozen for its one try (Jose, 27 Dec). lab.py refuses a new card that does not say which.
 
 ## Loop 5: LEARN WHICH QUESTIONS WORK
-Before a test: `B guess ID LENS PCT "one line" tags` (written once, with the time). After it: `B result ID PASS|FAIL T`. Failures are
+Before a test: `B guess ID LENS PCT "one line" tags` (written once, with the time). The one line is the clue the memory is found by: say
+who acts, why price should move and when, in plain words, not a card's name. After it: `B result ID PASS|FAIL T`. Failures are
 remembered too. The next `lenses`, `recall` and `judge` already use the new result. `B check` also compares my own guesses with
 always saying 1 in 8. Small counts are noise: say so. Every lens keeps at least 2 ideas a night.
 

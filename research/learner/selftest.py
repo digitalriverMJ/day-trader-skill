@@ -170,6 +170,29 @@ def signal(d):
     assert refused(lab.cmd_sealed, plant) and not lab.may_trade(lab.sha(plant))
     lab.cmd_confirm(plant, "selftest", True, "none")
     assert lab.may_trade(lab.sha(plant))
+    # 14: a card flat in the hidden years goes on WATCH, cannot trade, and gets one recheck on fresh days only
+    flat, was, real_run = card("flat", text.replace('"plant"', '"flat"')), lab.load, lab.run
+    assert go(flat)
+    H = [d.date.isoformat() for d in full if d.date >= lab.SEALED_FROM]
+    f_ = lambda ds, a, b: [{"date": x, "net": a if i % 2 else b, "net2": a if i % 2 else b, "gross": 0.0, "read": "MIXED"} for i, x in enumerate(ds)]
+    old = [t for t in real_run(flat, days)]
+    lab.run = lambda p, d: old + f_(H[:100], 100.0, -97.0)
+    lab.cmd_sealed(flat)
+    w = [r for r in lab.rows() if r["kind"] == "sealed"][-1]
+    assert w["gates"] == {"S1": True, "S2": True, "S3": False} and not w["pass"], w["gates"]
+    assert refused(lab.cmd_confirm, flat, "x", True, "y") and not lab.may_trade(lab.sha(flat)) and refused(lab.cmd_recheck, plant)
+    assert refused(lab.cmd_recheck, flat) and not any(r["kind"] == "recheck" for r in lab.rows())          # no fresh trades yet
+    later = [lab.Day() for _ in range(30)]
+    for i, D in enumerate(later):
+        D.date = dt.date(2099, 1, i + 1)
+    lab.load = lambda sealed=False: full + later if sealed else days
+    lab.run = lambda p, d: old + f_(H[:100], 100.0, -97.0) + f_([D.date.isoformat() for D in later], 100.0, 20.0)
+    lab.cmd_recheck(flat)
+    assert [r for r in lab.rows() if r["kind"] == "recheck"][-1]["pass"] and refused(lab.cmd_recheck, flat) and not lab.may_trade(lab.sha(flat))
+    lab.cmd_confirm(flat, "selftest", True, "none")
+    assert lab.may_trade(lab.sha(flat))
+    lab.run, lab.load = real_run, was
+    print("14 ok: flat in the hidden years = WATCH, no trading, one recheck with 30 fresh trades")
     lab.cmd_ledger()
     lab.load = real
     print("6 ok: a planted edge passes; one sealed look only; no trading before the blind rebuild")

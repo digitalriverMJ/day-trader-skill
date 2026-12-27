@@ -41,6 +41,11 @@ SEEN BY THE AI: the model that makes the ideas remembers market days up to its t
 years included. Results on such days carry that label: an extra check, not proof. The label blocks nothing.
 GATES for `sealed`: S1 net > 0 after costs on the sealed years. S2 net > 0 in at least 2 of 3 random cuts of all
   weeks. A blind rebuild (another agent, from the card's words only) is still needed before the first live order.
+  S3 (Jose, 27 Dec 2026: "make them stricter, but not so strict that they fail automatically"): S2's cuts mix older and hidden weeks, so a card that is
+  flat in the hidden years could pass. S3 asks the hidden years ALONE: chance of a real edge at least 70% (one-sided, from the trades' own mean and
+  spread). S1 or S2 missed = FAIL. Only S3 missed = WATCH: no orders; `recheck`, once, when 30 trades newer than the look exist: hidden and new trades
+  together at least 80% = PASS, else closed. Measured on made-up cards (desk, 27 Dec 2026): it lets about a third of flat cards through, not a half, and
+  still passes most cards with a real 0.10 R edge. Cards whose look came before this rule keep their result.
 DSR is printed and stored, not gated. Below 0.95 the card is labelled UNPROVEN in every report.
 
 Commands (repo root):
@@ -48,6 +53,7 @@ Commands (repo root):
   python3 research/learner/lab.py basics research/learner/cards/X.py      first; then write guesses and controls, commit, and
   python3 research/learner/lab.py test   research/learner/cards/X.py
   python3 research/learner/lab.py sealed research/learner/cards/X.py
+  python3 research/learner/lab.py recheck research/learner/cards/X.py     once, for a card on WATCH, after 30 fresh trades (needs new bars)
   python3 research/learner/lab.py confirm research/learner/cards/X.py --by WHO --verdict pass|fail --evidence WHERE
   python3 research/learner/lab.py ledger
 """
@@ -80,6 +86,7 @@ DATA = os.environ.get("LEARNER_DATA") or os.path.join(OUT, "data")
 LEDGER = os.path.join(OUT, "ledger.jsonl")
 EXISTING = os.path.join(HERE, "existing_entries.csv.gz")
 FIRST_DAY, SEALED_FROM = dt.date(2016, 4, 1), dt.date(2024, 12, 26)
+SURE, SURE2, FRESH = 0.70, 0.80, 30       # last check: chance the hidden years alone show a real edge; the same with fresh days added; fresh trades needed
 BASICS_N = 45                              # basics check: trades needed before HALF (half the years, so about half of MIN_TRADES)
 HALF = dt.date(2020, 7, 1)                 # new ideas may be looked at before this day only; the rest of the older years is the exam
 LOOKS = ("none", "first half", "all years")
@@ -550,18 +557,53 @@ def cmd_sealed(path):
     for t in A:
         cuts[part[dt.date.fromisoformat(t["date"]).isocalendar()[:2]]] += t["net"]
     g = {"S1": r["net"] > 0, "S2": sum(c > 0 for c in cuts) >= 2}
+    r["sure"] = round(sure(T), 3)
+    g["S3"] = r["sure"] >= SURE
     r["cuts"], r["seen"] = [round(c, 2) for c in cuts], seen(sd)
     save_trades(M, "sealed", T)
     append({"kind": "sealed", "id": M.ID, "sha": s, "pass": all(g.values()), "gates": g, "res": r})
     print("  3 random cuts $%s | gates %s -> %s" % (r["cuts"], g, "PASS: now the blind rebuild" if all(g.values())
+                                                    else "WATCH: no orders, one `recheck` after %d fresh trades" % FRESH if g["S1"] and g["S2"]
                                                     else "FAIL (kept, no second look)"))
+    print("  chance of a real edge on the hidden years alone: %.0f%%" % (100 * r["sure"]))
+
+
+def sure(T):
+    """Chance (one-sided, normal) that the true edge is above zero, from these trades alone. Trades of one card fall on different days."""
+    x = [t["net"] for t in T]
+    if len(x) < 2:
+        return 0.0
+    m = sum(x) / len(x)
+    sd = math.sqrt(sum((v - m) ** 2 for v in x) / (len(x) - 1))
+    return 0.5 * math.erfc(-m / (sd / math.sqrt(len(x))) / math.sqrt(2)) if sd else float(m > 0)
+
+
+def cmd_recheck(path):
+    """Second and last chance for a card on WATCH: the hidden years plus the trades of days after its look."""
+    M, s = load_card(path), sha(path)
+    look = [r for r in rows() if r["kind"] == "look" and r["sha"] == s]
+    last = [r for r in rows() if r["kind"] == "sealed" and r["sha"] == s]
+    if not last or last[-1]["gates"].get("S3", True) or not (last[-1]["gates"]["S1"] and last[-1]["gates"]["S2"]):
+        raise SystemExit("refused: this exact card is not on WATCH")
+    if any(r["kind"] == "recheck" and r["id"] == M.ID for r in rows()):
+        raise SystemExit("refused: %s has had its one recheck" % M.ID)
+    days, day0 = load(True), look[0]["t"][:10]
+    T = [t for t in run(path, days) if t["date"] >= SEALED_FROM.isoformat()]
+    new = sum(t["date"] > day0 for t in T)
+    if new < FRESH:
+        raise SystemExit("not yet: %d of %d fresh trades since %s (no result shown)" % (new, FRESH, day0))
+    r = show(M.ID + " RECHECK, hidden and fresh days", T, [d for d in days if d.date >= SEALED_FROM], tries())
+    r["sure"], r["fresh"] = round(sure(T), 3), new
+    ok = r["net"] > 0 and r["sure"] >= SURE2
+    append({"kind": "recheck", "id": M.ID, "sha": s, "pass": ok, "gates": {"S1": r["net"] > 0, "S4": r["sure"] >= SURE2}, "res": r})
+    print("  chance of a real edge: %.0f%% -> %s" % (100 * r["sure"], "PASS: now the blind rebuild" if ok else "closed (kept)"))
 
 
 def cmd_confirm(path, by, ok, evidence):
     """The blind rebuild's verdict: written by the researcher, with who rebuilt it and where the comparison is."""
     M, s = load_card(path), sha(path)
-    if not any(r["kind"] == "sealed" and r["sha"] == s and r["pass"] for r in rows()):
-        raise SystemExit("refused: this exact card has not passed `sealed`")
+    if not any(r["kind"] in ("sealed", "recheck") and r["sha"] == s and r["pass"] for r in rows()):
+        raise SystemExit("refused: this exact card has not passed `sealed` (or its `recheck`)")
     append({"kind": "confirm", "id": M.ID, "sha": s, "pass": ok, "by": by, "evidence": evidence})
 
 
@@ -569,7 +611,7 @@ def may_trade(s):
     """A card text may trade only after: test pass, sealed pass, blind rebuild pass (and no later rebuild fail)."""
     R = [r for r in rows() if r["sha"] == s]
     c = [r for r in R if r["kind"] == "confirm"]
-    return bool(any(r["kind"] == "sealed" and r["pass"] for r in R) and c and c[-1]["pass"])
+    return bool(any(r["kind"] in ("sealed", "recheck") and r["pass"] for r in R) and c and c[-1]["pass"])
 
 
 def cmd_ledger():
@@ -584,7 +626,7 @@ def cmd_ledger():
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument("cmd", choices=["data", "basics", "test", "sealed", "confirm", "ledger"])
+    a.add_argument("cmd", choices=["data", "basics", "test", "sealed", "recheck", "confirm", "ledger"])
     a.add_argument("card", nargs="?")
     a.add_argument("--from", dest="y0", type=int, default=2016)
     a.add_argument("--to", dest="y1", type=int, default=dt.date.today().year)
@@ -594,9 +636,9 @@ def main():
     x = a.parse_args()
     if x.cmd == "confirm" and not (x.by and x.verdict and x.evidence):
         a.error("confirm needs --by, --verdict and --evidence")
-    if x.cmd in ("basics", "test", "sealed", "confirm") and not x.card:
+    if x.cmd in ("basics", "test", "sealed", "recheck", "confirm") and not x.card:
         a.error("which card?")
-    {"data": lambda: download(x.y0, x.y1), "basics": lambda: cmd_basics(x.card), "test": lambda: cmd_test(x.card), "sealed": lambda: cmd_sealed(x.card),
+    {"data": lambda: download(x.y0, x.y1), "basics": lambda: cmd_basics(x.card), "test": lambda: cmd_test(x.card), "sealed": lambda: cmd_sealed(x.card), "recheck": lambda: cmd_recheck(x.card),
      "confirm": lambda: cmd_confirm(x.card, x.by, x.verdict == "pass", x.evidence), "ledger": cmd_ledger}[x.cmd]()
 
 

@@ -163,3 +163,12 @@ strategies of its own, inside the hard limits in section 6.
 - A fail closes the idea: no study, no test, no second version. The exam years are never opened for it. A pass allows `test`; both together are one try.
 - Because every new card is now sifted on the first half, the clean half (G6) applies to all of them, LOOKED = "none" included.
 - It can only refuse more. Every other gate, the live cards and past results stay as they are. Honest cost: a good idea with few early trades can be dropped by bad luck.
+
+## Amendment 6 (27 Dec 2026): the last check asks the hidden years alone. IN FORCE for new cards
+
+- Jose, 27 Dec 2026, typed in the desk window: "Yes, make them stricter, but not so strict that they fail automatically. Some maths is going to have to be used here. Probability, statistics".
+- S3: from the hidden years' trades alone, the chance of a real edge must be at least 70%. S1 and S2 stay.
+- A card that misses S1 or S2 fails, as before. A card that misses only S3 goes on WATCH: no orders. After 30 trades newer than its look it gets one
+  `recheck`: hidden and new trades together at least 80%, or it is closed.
+- It was measured on made-up cards before it was switched on (the desk's notes hold the figures). The levels 70, 80 and 30 were chosen by the desk.
+- The four live cards and every card that had its look before today's rule keep their results. The blind rebuild and Jose's yes stay as they are.

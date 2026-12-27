@@ -26,7 +26,8 @@ Small counts are mostly luck, and the report must say so. Under 60 tested ideas 
 would show less than half the time. Faster signs, read weekly: `answers.py score` (guesses against the plain rival) and `idea_spread.py` (separate thoughts a night).
 
 ## Kept honest (27 Dec 2026)
-- The AI remembers market days up to its training end, the sealed years included (desk check, 27 Dec). So a pass on the sealed years is an extra check, not proof; live days after the
+- The AI remembers market days up to its training end, the sealed years included (desk check, 27 Dec). The idea-makers are the same model, so
+  "saw no prices" does not mean they know nothing about any year before then. So a pass on the sealed years is an extra check, not proof; live days after the
   card's commit are the proof. Never score a guess about past days as skill.
 - Each evening the desk reads `git log` of lab.py, idea_brain.py, answers.py and claims_book.py. A changed scorer is shown to Jose before its numbers are used.
 - Change one part of the loop at a time and note the date, the reason and what should improve. A part that can't beat its plain version in two fair rounds is switched off.

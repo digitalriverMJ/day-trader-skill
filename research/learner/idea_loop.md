@@ -56,6 +56,6 @@ WOW: the most surprising idea and why, in one sentence. NEW AVENUE: one place ne
 CHANGED MY MIND: one thing I believed yesterday and don't now, and which result did it. WASTE: one thing that taught me nothing, so I stop it.
 
 Notes are raw first: keep the result line as it was. A lesson is written fresh from the raw lines when a session needs it, used once and not stored; rewritten lessons drift from
-the facts (arXiv 2605.12978, 2610.27406).
+the facts (arXiv 2605.12978, 2610.27406). Exceptions, always kept and read: jose_lessons.md (Jose's own words) and incidents.jsonl (dated mistakes and fixes).
 
 Not allowed: reopening a closed line under a new name, extra tries because there are more ideas, or tuning after a result.

@@ -39,8 +39,8 @@ A plain idea with a new cause beats an odd version of an old one. More ideas do 
 
 ## The critic checks facts before taste
 (1) Is the clock sourced and right? (2) Does the reason fix ONE direction? (3) Would the rule fail if the reason were false? (4) Which old test shares its CAUSE (read `B book`)?
-Answer each idea GOOD ENOUGH TO TEST, EMPTY or CANNOT TELL. Both mistakes count the same: passing an empty idea and killing a good one. One round, and give it the rule only,
-never the maker's story.
+Answer each idea GOOD ENOUGH TO TEST, EMPTY or CANNOT TELL. Both mistakes count the same: passing an empty idea and killing a good one. One round. Give it the rule
+and the one sentence from step 5 (who must, by when, why); hide the odds, the author and the favourites (window 4's correction, 27 Dec).
 
 ## Does it work? Three nights, no tries used
 Half the ideas from this page, half from the old one, mixed, the source hidden from labeller and critic. Keep the new page only if it gives at least 3 more separate

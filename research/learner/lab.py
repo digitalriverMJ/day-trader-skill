@@ -28,6 +28,13 @@ THE LEDGER: trader/research/learner/ledger.jsonl, append-only, each line carries
 GATES for `test` (the older years): G1 net > 0 after costs. G2 net > 0 under the stress. G3 at least 100 trades.
   G4 beats 95% of 200 random-timing copies (same days, sides, stop and take distances, other allowed minutes, same
   costs). G5 not a copy of another window's card (rule in overlap()).
+  G6 THE CLEAN HALF (Jose, 27 Dec 2026: "Add the rule if it make our learning better"), new card texts only: every new card says
+  LOOKED = "none" (fixed from a source or a reason before any look at our bars), "first half" (looked at days before HALF only)
+  or "all years" (the idea came from a look at all older years; honest, but its exam is no longer clean). Unless it is "none", the
+  trades from HALF on must pass net, stress and the random-timing copies ON THEIR OWN, on top of G1 to G5. It can only refuse more.
+  Measured on made-up markets with no edge: research/learner/worlds.py.
+SEEN BY THE AI: the model that makes the ideas remembers market days up to its training end (desk check, 27 Dec 2026), the sealed
+years included. Results on such days carry that label: an extra check, not proof. The label blocks nothing.
 GATES for `sealed`: S1 net > 0 after costs on the sealed years. S2 net > 0 in at least 2 of 3 random cuts of all
   weeks. A blind rebuild (another agent, from the card's words only) is still needed before the first live order.
 DSR is printed and stored, not gated. Below 0.95 the card is labelled UNPROVEN in every report.
@@ -68,6 +75,9 @@ DATA = os.environ.get("LEARNER_DATA") or os.path.join(OUT, "data")
 LEDGER = os.path.join(OUT, "ledger.jsonl")
 EXISTING = os.path.join(HERE, "existing_entries.csv.gz")
 FIRST_DAY, SEALED_FROM = dt.date(2016, 4, 1), dt.date(2024, 12, 26)
+HALF = dt.date(2020, 7, 1)                 # new ideas may be looked at before this day only; the rest of the older years is the exam
+LOOKS = ("none", "first half", "all years")
+AI_KNOWS_TO = dt.date(2026, 10, 31)        # training end the model states; raise it when the model changes, never lower it
 RISK, MAX_NOTIONAL = 100.0, 200000.0
 COST, STRESS, FEE = 0.01, 0.02, 20.65e-6
 K_LAST_ENTRY, K_FLAT = 360, 384            # fills at 15:30 at the latest; out at the open of 15:54
@@ -413,18 +423,30 @@ def save_trades(M, kind, T):
         f.writelines(json.dumps(t) + "\n" for t in T)
 
 
+def seen(days):
+    """The label: how many of these days the idea-making AI may remember."""
+    n = sum(d.date <= AI_KNOWS_TO for d in days)
+    s = "SEEN BY THE AI: it may remember %d of these %d days, so this is an extra check, not proof" % (n, len(days)) if n else ""
+    print("  " + s if s else "  not seen by the AI: all days are after its training end")
+    return s
+
+
 def cmd_test(path):
     M = load_card(path)
     if not any(r["id"] == M.ID for r in rows()):                                    # Jose, 27 Dec 2026: every chart size gets its look
         ch, sz = getattr(M, "CHART", None), set(getattr(M, "CHART_SIZES", ()))
         if not (ch == "clock rule: no chart size" or (sz >= {1, 3, 5, 15} and ch in sz)):
             raise SystemExit("refused: a new card must say CHART = 'clock rule: no chart size', or CHART_SIZES with 1, 3, 5 and 15 (studied "
-                             "on 2016-20, every size a counted look) and CHART = the one size frozen for this try")
+                             "before July 2020, every size a counted look) and CHART = the one size frozen for this try")
     if len({k for k in M.MINUTES if 0 <= k < K_LAST_ENTRY}) < 10:                 # 27 Dec 2026: four cards allowed ONE
         raise SystemExit("refused: MINUTES has fewer than 10 entries, so the random-timing copies (G4) would all be the "
                          "same trade. Give the whole window the copies may use, from the decision minute on, normally "
                          "range(DECIDE, 360); signal() itself decides when the card trades")
-    append({"kind": "try", "id": M.ID, "sha": sha(path), "why": M.WHY})          # counted before the result is seen
+    looked = getattr(M, "LOOKED", None)
+    if looked not in LOOKS and (looked is not None or not any(r["sha"] == sha(path) for r in rows())):
+        raise SystemExit("refused: a new card must say LOOKED = 'none', 'first half' or 'all years': which of our older days were looked at "
+                         "before this rule was fixed (Jose, 27 Dec 2026)")
+    append({"kind": "try", "id": M.ID, "sha": sha(path), "why": M.WHY, "looked": looked})          # counted before the result is seen
     days = load()
     assert max(d.date for d in days) < SEALED_FROM
     T = run(path, days)
@@ -439,11 +461,22 @@ def cmd_test(path):
         print("  beats %.0f%% of random-timing copies | overlap (chance): %s" % (
             100 * r["beats_random"], ", ".join("%s %.0f%% (%.0f%%)" % (k, 100 * v[0], 100 * v[1]) for k, v in
                                                sorted(O.items()))))
+        if looked in LOOKS[1:]:
+            L = [t for t in T if t["date"] >= HALF.isoformat()]
+            net = sum(t["net"] for t in L)
+            C = random_timing(L, [d for d in days if d.date >= HALF], M.MINUTES) if L else [0.0]
+            r["half"] = {"looked": looked, "trades": len(L), "net": round(net, 2), "stress": round(sum(t["net2"] for t in L), 2),
+                         "beats_random": round(sum(x < net for x in C) / len(C), 3)}
+            g["G6"] = bool(net > 0 and r["half"]["stress"] > 0 and r["half"]["beats_random"] >= 0.95)
+            print("  clean half from %s: %d trades, net $%+.0f (stress $%+.0f), beats %.0f%% of its random copies%s" % (
+                HALF, len(L), net, r["half"]["stress"], 100 * r["half"]["beats_random"],
+                "" if looked == "first half" else " | NOT CLEAN: the idea came from a look at these years too"))
         r["cells"] = cells(T)
         for k, v in sorted(r["cells"].items()):
             print("  %-13s %5d trades  %+.3f R" % (k, v["n"], v["mean"]))
         save_trades(M, "older", T)
-    ok = len(g) == 5 and all(g.values())
+    r["seen"] = seen(days)
+    ok = len(g) == (6 if looked in LOOKS[1:] else 5) and all(g.values())
     append({"kind": "test", "id": M.ID, "sha": sha(path), "pass": ok, "gates": g, "res": r})
     print("  gates: %s -> %s" % (" ".join("%s %s" % (k, "ok" if v else "FAIL") for k, v in g.items()),
                                  "PASS on the older years: commit it, then `sealed`" if ok else "FAIL (kept)"))
@@ -480,7 +513,7 @@ def cmd_sealed(path):
     for t in A:
         cuts[part[dt.date.fromisoformat(t["date"]).isocalendar()[:2]]] += t["net"]
     g = {"S1": r["net"] > 0, "S2": sum(c > 0 for c in cuts) >= 2}
-    r["cuts"] = [round(c, 2) for c in cuts]
+    r["cuts"], r["seen"] = [round(c, 2) for c in cuts], seen(sd)
     save_trades(M, "sealed", T)
     append({"kind": "sealed", "id": M.ID, "sha": s, "pass": all(g.values()), "gates": g, "res": r})
     print("  3 random cuts $%s | gates %s -> %s" % (r["cuts"], g, "PASS: now the blind rebuild" if all(g.values())

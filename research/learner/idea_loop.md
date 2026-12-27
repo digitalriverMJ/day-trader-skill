@@ -10,7 +10,7 @@ The memory and judge are code: research/learner/idea_brain.py (B below). It rank
 ## Loop 1: WHAT SURPRISED US?
 Read the desk's brain (private repo, main branch, trader/brain/, never trader/desk/: trade table, reviews, lessons), study_notes.md and today's trades.
 Write 5 questions, each from a real result nobody expected: a control that beat its card, a sign that came out backwards, a day a
-card should have won and lost. Answer from notes first; a look at bars is a peek, on older years only, and is counted.
+card should have won and lost. Answer from notes first; a look at bars is a peek, before 1 July 2020 only, and is counted.
 
 ## Loop 2: WHAT IF?
 Start packs: idea_packs.md (another job, other facts and other map places for each idea-maker; for three nights half the ideas come from it and half from the old page).
@@ -37,8 +37,10 @@ ranked_ideas.md. A test needs a rule, 3 predictions and a commit first, as alway
 Each idea names its CONTROL (the same rule on the other days, or the plainest version). Beating it is a pass mark, written before the test.
 Send the desk the top ideas, committed, before testing them, and answer its questions (coach_loop.md): CHANGED, KEPT or DON'T KNOW.
 
-Say how the idea reads the market: a clock rule, or candles and indicators. The second kind is studied on 1-, 3-, 5- and 15-minute charts in 2016-20 first, every size a counted
+Say how the idea reads the market: a clock rule, or candles and indicators. The second kind is studied on 1-, 3-, 5- and 15-minute charts from Apr 2016 to June 2020 first, every size a counted
 look, then one size is frozen for its one try (Jose, 27 Dec). lab.py refuses a new card that does not say which.
+THE CLEAN HALF (Jose, 27 Dec): every look at our bars for a new idea stays before 1 July 2020; the rest is the exam. The card says LOOKED = "none", "first half" or "all years"
+(learner-v1.md, amendment 3).
 
 ## Loop 5: LEARN WHICH QUESTIONS WORK
 Before a test: `python3 research/learner/answers.py write ID '{...}'` (twelve small guesses scored by the same test, no extra try), and

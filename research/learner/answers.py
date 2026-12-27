@@ -38,7 +38,7 @@ def truth():
         z.update({k: float(v) for k, v in r["gates"].items()})
         T = rows(r["id"] + "_older.jsonl")
         if len(T) == x["trades"]:                                            # the file belongs to this test
-            half = [sum(y["net"] for y in T if (y["date"] < "2020-08-15") == a) for a in (True, False)]
+            half = [sum(y["net"] for y in T if (y["date"] < "2020-07-01") == a) for a in (True, False)]
             z.update(stops=np.mean([y["why"] == "stop" for y in T]), hold=np.mean([y["j"] - y["k"] for y in T]), halves=float(min(half) > 0))
         out.pop(r["id"], None)
         out[r["id"]] = {k: float(v) for k, v in z.items() if v is not None}

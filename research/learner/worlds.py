@@ -13,7 +13,7 @@ Uses lab.py's own fills, costs, stop order and random-timing copies. Gates G1 to
 card), the blind rebuild, and a study that looks only at 2016 to 2020.
 CLEAN HALF (added after the first run, 27 Dec 2026): the looks use only the first half of the older days, and the gates
 (net, stress, random copies) must hold on the second half alone, which nobody looked at.
-Usage: worlds.py [N empty histories a cell; planted cells get a third] [half]"""
+Usage: worlds.py [N empty histories a cell; planted cells get a third] [half|strict]"""
 import datetime as dt
 import math
 import multiprocessing as mp
@@ -145,11 +145,15 @@ def one(a):
         V = make(s2, 480, dt.date(2012, 1, 2), push(V, sv, m))
     else:
         sv = signals(q, V)
-    J = T if not half else [t for t in T if t["date"] >= MID]                 # the trades that are judged
-    ok = len(T) >= lab.MIN_TRADES and total(J) > 0 and total(J, "net2") > 0
-    if ok:
-        R = lab.random_timing(J, W[0], range(q["k"], 360))
-        ok = sum(x < total(J) for x in R) / len(R) >= .95
+    parts = [T] if not half else [[t for t in T if t["date"] >= MID]]           # the trades that are judged
+    if half == "strict":
+        parts.append(T)                                                      # as lab.py does it: G1 to G4 on all days AND the clean half
+    ok = len(T) >= lab.MIN_TRADES
+    for J in parts:
+        ok = ok and total(J) > 0 and total(J, "net2") > 0
+        if ok:
+            R = lab.random_timing(J, W[0], range(q["k"], 360))
+            ok = sum(x < total(J) for x in R) / len(R) >= .95
     both = False
     if ok:
         B = trades(q, V, sv)
@@ -179,4 +183,4 @@ def main(N, half=False):
 
 
 if __name__ == "__main__":
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 200, "half" in sys.argv[2:])
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else 200, next((x for x in sys.argv[2:] if x in ("half", "strict")), False))

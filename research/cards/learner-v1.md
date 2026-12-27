@@ -135,3 +135,15 @@ strategies of its own, inside the hard limits in section 6.
 - The copies prove nothing extra: they are the same trades, larger. Judge the cards on the $25 lines or on R, never on
   both added together.
 - Switch: "copies_100" in live.json. It is absent until Major's yes.
+
+## Amendment 3 (27 Dec 2026): the clean half, and the "seen by the AI" label. IN FORCE for new cards
+
+- Jose, 27 Dec 2026, typed in the desk window, after asking what it is: "Add the rule if it make our learning better". It was measured
+  first on made-up markets with no edge (research/learner/worlds.py): it lets far fewer empty rules through. It can only refuse more, never less.
+- New ideas may be looked at on 1 Apr 2016 to 30 June 2020 only. 1 July 2020 to 25 Dec 2024 is the exam and is not looked at first.
+- Every new card file says LOOKED = "none", "first half" or "all years", honestly. lab.py refuses a card without it and writes it in the ledger.
+- Unless LOOKED is "none", gate G6 applies on top of G1 to G5: the trades from 1 July 2020 must pass net, stress and 95% of random-timing
+  copies on their own. "all years" is for ideas found before this rule: same gate, but the result says NOT CLEAN.
+- The label: the AI that makes the ideas remembers market days up to its training end, hidden years included. Results on such days say so.
+  Only live days after a card's commit are clean proof. The label blocks nothing.
+- The four live cards, their size, the limits and the number of tries do not change.

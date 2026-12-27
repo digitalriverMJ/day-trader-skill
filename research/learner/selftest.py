@@ -27,7 +27,9 @@ def signal(d):
 '''
 
 
-def card(name, text, chart="clock rule: no chart size"):
+def card(name, text, chart="clock rule: no chart size", looked="first half"):
+    if looked:
+        text += "\nLOOKED = %r\n" % looked
     if chart:
         text += "\nCHART = %r\n" % chart
     p = os.path.join(T, name + ".py")
@@ -95,6 +97,13 @@ def main():
             assert "CHART" in str(e), e
     assert not lab.rows() or all(r["id"] != "coin99" for r in lab.rows())
     print("9 ok: a new card must say it is a clock rule or show all four chart sizes")
+    for bad in (None, "a little"):
+        try:
+            lab.cmd_test(card("nolook", COIN % (98, 98), looked=bad))
+            raise AssertionError("a card that does not say what was looked at was accepted")
+        except SystemExit as e:
+            assert "LOOKED" in str(e), e
+    print("10 ok: a new card must say which days were looked at before the rule was fixed")
     plant = card("plant", '''ID, WHY, MINUTES = "plant", "planted", range(29, 330, 30)
 def signal(d):
     if d.k != 89: return None
@@ -102,6 +111,24 @@ def signal(d):
     return {"side": s, "stop": d.c[-1] - s * 0.004 * d.c[-1], "hold": 60}
 ''')
     assert lab.cmd_test(plant)
+
+    # the same edge taken away from HALF on: G1 to G5 let it through on the first half's profit, the clean half must stop it
+    keep = [(D, D.o, D.h, D.l, D.c) for D in days]
+    for D in days:
+        if D.date >= lab.HALF:
+            s = 1 if D.c[89] >= D.o[89] else -1
+            ramp = np.zeros(390)
+            ramp[90:150] = np.linspace(0, s * 0.004 * D.c[89], 60)
+            ramp[150:] = ramp[149]
+            D.o, D.h, D.l, D.c = D.o - ramp, D.h - ramp, D.l - ramp, D.c - ramp
+    text = open(plant).read().split("\nCHART")[0].split("\nLOOKED")[0]
+    assert lab.cmd_test(card("half0", text.replace('"plant"', '"half0"'), looked="none"))
+    assert not lab.cmd_test(card("half1", text.replace('"plant"', '"half1"')))
+    g = [r for r in lab.rows() if r["kind"] == "test"][-1]["gates"]
+    assert g == dict(G1=True, G2=True, G3=True, G4=True, G5=True, G6=False), g
+    for D, D.o, D.h, D.l, D.c in keep:
+        pass
+    print("11 ok: an edge that died in 2020 passes the old gates and is stopped by the clean half")
 
     def refused(f, *a):
         try:

@@ -17,11 +17,16 @@ RULE (the US reader's design; the details the reader left open are settled here,
 CONTROLS: A the same model with the stocks' inputs taken from another random day (same time of day). B QQQ's own 3 inputs.
 PASS needs all: net t (daily totals) >= 3; net above $0 when filled one minute late; net above both controls; the same method
 trading SPY (stocks minus SPY) above $0; net above $0 in 2017-20, 2021-24 and 2025-26 each.
-Limits: the 13 stocks were chosen knowing they are big today. Usage: LEARNER_DATA=folder leadlag.py VIX.csv QQQ|QQQ-A|QQQ-B|SPY"""
+Amended before any result was seen (the first start crashed while loading): each input is divided by its own normal size at
+that time of day over the 60 days before, as the reader wrote, and the forecast must also beat 'no change' (R2 above 0).
+JOSE'S VERSION, same rule and pass mark, counted as its own try (Jose, 26 Dec 2026 evening New York time: "this is true
+invida , tesla check the 100 biggest stocks and there stock moves before qqq"): STOCKS=folder uses the 96 stocks of the desk's
+Nasdaq-100 list of 3 Dec 2026 instead of the 13; a stock not yet listed counts as "no move".
+Limits: both lists were chosen knowing who is big today. Usage: LEARNER_DATA=folder [STOCKS=folder] leadlag.py VIX.csv MODE
+with MODE QQQ, QQQ-A, QQQ-B, SPY, or `cache` first."""
 import csv
 import datetime as dt
 import math
-import multiprocessing as mp
 import os
 import sys
 
@@ -35,21 +40,50 @@ ST = ["AAPL", "AMD", "AMGN", "AMZN", "CMCSA", "CSCO", "GILD", "GOOGL", "INTC", "
 KS = np.arange(89, 270, 5)                              # last closed bar: 10:59 ... 13:59
 
 
-def one(a):
-    d = C.load(a, os.environ["LEARNER_DATA"])
-    return [x.date for x in d], np.array([x.o for x in d]), np.array([x.h for x in d]), np.array([x.l for x in d]), np.array([x.c for x in d])
+def cache():
+    """One file a symbol, so that the four modes can run side by side."""
+    src = os.environ["LEARNER_DATA"]
+    for a in ["QQQ", "SPY"] + ST:
+        d = C.load(a, src)
+        np.savez(os.path.join(src, a + "-days.npz"), d=[str(x.date) for x in d], o=[x.o for x in d], h=[x.h for x in d],
+                 l=[x.l for x in d], c=[x.c for x in d])
+
+
+def stocks(have):
+    """-> dates, closes [day, minute, stock] with gaps filled forward (never backward)."""
+    top = os.environ.get("STOCKS")
+    if not top:
+        Z = [np.load(os.path.join(os.environ["LEARNER_DATA"], s + "-days.npz")) for s in ST]
+        ix = [{d: i for i, d in enumerate(z["d"])} for z in Z]
+        ds = [d for d in have if all(d in i for i in ix)]
+        return ds, np.stack([z["c"][[i[d] for d in ds]] for z, i in zip(Z, ix)], 2)
+    ds = [d for d in have if os.path.exists(os.path.join(top, "d", d + ".npy"))]
+    out = np.stack([np.load(os.path.join(top, "d", d + ".npy")).T for d in ds]).astype(float)
+    for k in range(1, 390):
+        bad = np.isnan(out[:, k])
+        out[:, k][bad] = out[:, k - 1][bad]
+    return ds, out
 
 
 def main(vix, mode):
     sym = mode.split("-")[0]
-    with mp.Pool(4) as p:
-        B = dict(zip([sym] + ST, p.map(one, [sym] + ST)))
-    dates = sorted(set.intersection(*(set(b[0]) for b in B.values())))
-    ix = {s: [b[0].index(d) for d in dates] for s, b in B.items()}
-    O, H, L, Cl = (B[sym][n][ix[sym]] for n in (1, 2, 3, 4))
+    Z = np.load(os.path.join(os.environ["LEARNER_DATA"], sym + "-days.npz"))
+    ds, W = stocks(list(Z["d"]))
+    pos = {d: i for i, d in enumerate(Z["d"])}
+    ii = [pos[d] for d in ds]
+    dates = [dt.date.fromisoformat(d) for d in ds]
+    O, H, L, Cl = (Z[k][ii] for k in "ohlc")
     blk = lambda c: np.stack([c[:, KS - 5 * n] / c[:, KS - 5 * n - 5] - 1 for n in range(3)], 2)      # day, slot, block
     own = blk(Cl)
-    oth = np.concatenate([blk(B[s][4][ix[s]]) - own for s in ST], 2)
+    oth = np.concatenate([np.nan_to_num(blk(W[:, :, j]) - own) for j in range(W.shape[2])], 2)
+
+    def scaled(x):
+        q = np.concatenate([np.zeros((1,) + x.shape[1:]), np.cumsum(x ** 2, 0)])
+        out = np.zeros_like(x)
+        z = np.sqrt((q[60:-1] - q[:-61]) / 60)
+        out[60:] = np.where(z > 1e-9, np.clip(x[60:] / np.maximum(z, 1e-9), -5, 5), 0)
+        return out
+    own, oth = scaled(own), scaled(oth)
     if mode.endswith("-A"):
         oth = oth[np.random.default_rng(11).permutation(len(dates))]
     X = own if mode.endswith("-B") else np.concatenate([oth, own], 2)
@@ -63,7 +97,7 @@ def main(vix, mode):
         s = A.std(0) + 1e-12
         A = A / s
         return np.linalg.solve(A.T @ A + lam * len(A) * np.eye(m), A.T @ b) / s
-    for M in range(ym.min() + 12, ym.max() + 1):
+    for M in range(ym[60] + 13, ym.max() + 1):
         now = ym == M
         if not now.any():
             continue
@@ -100,7 +134,7 @@ def main(vix, mode):
                 g = s * (x - px) * q
                 tot[i] += g - 2 * lab.COST * q - lab.FEE * q * (x if s > 0 else px)
                 cnt, gross = cnt + 1, gross + g
-                j = e if why is None else max(e, 0)
+                j = e
         return tot, cnt, gross
     yr = np.array([d.year for d in dates])
     ok = ~np.isnan(F[:, 0])
@@ -115,4 +149,4 @@ def main(vix, mode):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    cache() if sys.argv[1] == "cache" else main(sys.argv[1], sys.argv[2])

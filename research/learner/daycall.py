@@ -23,11 +23,19 @@ PASS needs all five, on calls it had never seen (2018 to 2026):
   C4 strong calls (the strongest third, cut from past years) are right more often than the weak third.
   C5 the same method on SPY is right on more than half of the days too.
 Honest limits: some clues were chosen because they worked on these same QQQ years, so a pass flatters; a near miss is a FAIL.
-Usage: LEARNER_DATA=folder daycall.py"""
+Usage: LEARNER_DATA=folder daycall.py            the test
+       LEARNER_DATA=folder daycall.py fit        save the weights fitted on every day in the folder
+       daycall.py today [YYYY-MM-DD] [iex|sip]   the call, from 10:00:10 on; adds it to the shadow log (information only)
+       daycall.py score                          after the close: the shadow log against what happened"""
 import datetime as dt
+import json
 import math
 import os
 import sys
+import tempfile
+import time
+import urllib.parse
+import urllib.request
 
 import numpy as np
 
@@ -122,5 +130,115 @@ def main():
     print("GATES", " ".join("%s %s" % (k, "ok" if v else "FAIL") for k, v in gate.items()), "->", "PASS" if all(gate.values()) else "FAIL")
 
 
+SAVE, LOG = os.path.join(lab.OUT, "daycall.json"), os.path.join(lab.OUT, "daycall_shadow.jsonl")
+
+
+def fit():
+    rows = clues("QQQ", {m: C.load(m, lab.DATA) for m in C.MK})
+    X, y = np.array([r[2] for r in rows]), np.clip([r[3] for r in rows], -2, 2)
+    sx, sy = np.sqrt((X ** 2).mean(0)) + 1e-12, math.sqrt((y ** 2).mean())
+    A = X / sx
+    w = np.linalg.solve(A.T @ A + PEN * X.shape[1] * np.eye(X.shape[1]), A.T @ (y / sy))
+    past = A @ w
+    json.dump({"w": list(w / sx), "err": float(np.std(y / sy - past)), "cut": list(np.quantile(abs(past), [1 / 3, 2 / 3])),
+               "to": str(rows[-1][1])}, open(SAVE, "w"))
+    for r, f in list(zip(rows, past))[-3:]:
+        print(r[1], "forecast %+.4f" % f)
+
+
+def bars(start, end, feed):
+    out, tok = {m: [] for m in C.MK}, None
+    while True:
+        q = {"symbols": ",".join(C.MK), "timeframe": "1Min", "start": start.isoformat(), "end": end.isoformat(),
+             "adjustment": "split", "feed": feed, "limit": 10000}
+        if tok:
+            q["page_token"] = tok
+        for n in range(4):
+            try:
+                z = json.load(urllib.request.urlopen(urllib.request.Request(
+                    "https://data.alpaca.markets/v2/stocks/bars?" + urllib.parse.urlencode(q),
+                    headers={"APCA-API-KEY-ID": "placeholder", "APCA-API-SECRET-KEY": "placeholder"}), timeout=30))
+                break
+            except OSError as e:
+                if getattr(e, "code", 0) == 403:
+                    return None
+                if n == 3:
+                    raise SystemExit("no call: bars not available (%s)" % e)
+                time.sleep(2)
+        for m, v in (z.get("bars") or {}).items():
+            out[m] += [[int(dt.datetime.fromisoformat(b["t"].replace("Z", "+00:00")).timestamp()), b["o"], b["h"], b["l"],
+                        b["c"], b["v"]] for b in v]
+        tok = z.get("next_page_token")
+        if not tok:
+            return out
+
+
+def today(day, feed=None):
+    """The tested code itself makes the call: today's bars to 09:59 are padded flat to a full session (check K1 shows that
+    nothing after 09:59 is used). History is SIP; today is SIP when allowed, else IEX."""
+    t0 = dt.datetime.combine(day, dt.time(9, 30), lab.NY)
+    if dt.datetime.now(lab.NY) < t0 + dt.timedelta(minutes=30, seconds=5):
+        raise SystemExit("too early: the call needs the 09:59 bar")
+    if lab.early_close(day):
+        raise SystemExit("no call on early-close days")
+    H = bars(t0 - dt.timedelta(days=52), t0 - dt.timedelta(hours=10), "sip")
+    used, N = "", None
+    for f in ([feed] if feed else ["sip", "iex"]):
+        N, used = bars(t0, t0 + dt.timedelta(minutes=29, seconds=59), f), f
+        if N and all(v and v[0][0] == int(t0.timestamp()) for v in N.values()) and N["QQQ"][-1][0] == int(t0.timestamp()) + 1740:
+            break
+    else:
+        raise SystemExit("no call: a bar between 09:30 and 09:59 is missing")
+    with tempfile.TemporaryDirectory() as d:
+        for m in C.MK:
+            by = {}
+            v = N[m]
+            pad = [[int(t0.timestamp()) + 60 * k] + [v[-1][4]] * 4 + [0] for k in range(K + 1, 390)]
+            for r in H[m] + v + pad:
+                by.setdefault(dt.datetime.fromtimestamp(r[0], lab.NY).year, []).append(r)
+            for y, r in by.items():
+                json.dump(r, open(os.path.join(d, "%s-1min-%d.json" % (m, y)), "w"))
+        r = clues("QQQ", {m: C.load(m, d) for m in C.MK})[-1]
+    if r[1] != day:
+        raise SystemExit("no call: today's session could not be built")
+    z = json.load(open(SAVE))
+    f = float(np.dot(z["w"], r[2]))
+    p, g = C.Phi(abs(f) / z["err"]), int(np.digitize(abs(f), z["cut"]))
+    top = sorted(((v * w, n) for v, w, n in zip(r[2], z["w"], NAMES)), key=lambda a: -abs(a[0]))[:3]
+    out = {"date": str(day), "call": "LONG" if f >= 0 else "SHORT", "chance": round(p, 3), "strength": ["weak", "middle", "strong"][g],
+           "f": round(f, 4), "feed": used, "why": ["%s %s" % (n, "up" if v > 0 else "down") for v, n in top]}
+    print("DAY CALL %s 10:00: %s, chance %.0f%%, %s. Mostly from: %s. (%s, forecast %+.4f)" % (
+        day, out["call"], 100 * p, out["strength"], ", ".join(out["why"]), used, f))
+    return out
+
+
+def score():
+    n = right = 0
+    net = 0.0
+    for l in open(LOG):
+        r = json.loads(l)
+        t0 = dt.datetime.combine(dt.date.fromisoformat(r["date"]), dt.time(9, 30), lab.NY)
+        b = bars(t0, t0 + dt.timedelta(hours=6, minutes=30), "sip")
+        D = {int((x[0] - t0.timestamp()) // 60): x for x in b["QQQ"]} if b else {}
+        if 384 not in D or 30 not in D or 29 not in D:
+            print(r["date"], "not scored yet")
+            continue
+        s, x = (1 if r["call"] == "LONG" else -1), D[384][1] / D[30][1] - 1
+        n, right, net = n + 1, right + (s * x > 0), net + s * x
+        print("%s %s %.0f%%: QQQ %+.2f%% from 10:00 to 15:54, %s" % (r["date"], r["call"], 100 * r["chance"], 100 * x, "RIGHT" if s * x > 0 else "wrong"))
+    print("DAY CALL shadow score: %d of %d right, %+.2f%% added up (no stop, no costs)" % (right, n, 100 * net))
+
+
 if __name__ == "__main__":
-    main()
+    a = sys.argv[1:]
+    if a[:1] == ["today"]:
+        z = today(dt.date.fromisoformat(a[1]) if len(a) > 1 else dt.datetime.now(lab.NY).date(), a[2] if len(a) > 2 else None)
+        if len(a) == 1 and not (os.path.exists(LOG) and any(json.loads(l)["date"] == z["date"] for l in open(LOG))):
+            with open(LOG, "a") as f:
+                f.write(json.dumps(z) + "\n")
+    elif a == ["fit"]:
+        fit()
+    elif a == ["score"]:
+        score()
+    else:
+        main()

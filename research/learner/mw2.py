@@ -158,7 +158,7 @@ def table(sym, y0, y1, keys=None):
     with mp.get_context("fork").Pool(4) as p:
         R = p.map(one, keys or list(_B["first"]), chunksize=1)
     for (s, m), n, r in R:
-        print("%s %s %-28s days %4d" % (sym, "M" if s > 0 else "W", m, n), "" if r is None else "| %+5.1f bp  t %+.2f corrected %+.2f | placebo spread %.2f | 1.5 t is %.1f bp" % r)
+        print("%s %s %-28s days %4d" % (sym, "M" if s > 0 else "W", m, n), "" if r is None else "| %+5.1f bp  t %+.2f corrected %+.2f | placebo spread %.2f | 1.5 t is %.1f bp, 2.24 t is %.1f bp" % (r + (r[4] * 2.24 / 1.5,)))
     return R
 
 

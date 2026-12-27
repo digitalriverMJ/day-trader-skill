@@ -335,6 +335,18 @@ def idea(path):
     json.dump(p, open(SAVE, "w"), indent=1)
 
 
+def health(R, m0):
+    """Is a live card below its promise m0? A betting score (Waudby-Smith and Ramdas 2020, arXiv 2010.09686; Ville's
+    inequality): four small bets against the card, averaged. A card that keeps its promise reaches 20 at most 5% of the
+    time however often one looks. -> (score now, highest score). RED = the highest reached 20, AMBER = 5."""
+    K, top, E = [1.0] * 4, 1.0, 1.0
+    for r in R:
+        K = [k * max(0.0, 1 - b * (r - m0)) for k, b in zip(K, (0.05, 0.10, 0.20, 0.40))]
+        E = sum(K) / 4
+        top = max(top, E)
+    return E, top
+
+
 def live(card, R):
     p, n = json.load(open(SAVE))["cards"][card], len(R)
     m0 = p["m"] - p["cost"]                                       # live fills already contain the real price
@@ -345,6 +357,9 @@ def live(card, R):
     else:
         m, s = m0, p["s"]
     tell(card, m, s, p["sd"], p["yv"], 0.0)
+    E, top = health(R, m0)
+    print("  health light %s: score %.1f, highest %.1f (20 = below its promise of %+.3f R, wrong at most 5%% of the time). "
+          "Information only" % ("RED" if top >= 20 else "AMBER" if top >= 5 else "GREEN", E, top, m0))
 
 
 if __name__ == "__main__":

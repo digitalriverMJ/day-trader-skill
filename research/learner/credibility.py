@@ -40,6 +40,8 @@ LIMITS: the ideas' records overlap in days; the cards were chosen after peeks at
 
 Usage (LEARNER_DATA = folder with SYMBOL-1min-YEAR.json for QQQ, SPY, IWM, DIA):
   credibility.py run                       everything above; writes trader/research/learner/credibility.json
+  credibility.py idea CARDFILE             the same pull for another W4 card whose sealed look is already done (added 27 Dec
+                                           after w4-opex-fade passed; same model; 0.0049 R quote cost; no logic tests)
   credibility.py live CARD R [R ...]       update with live results in R (net $ / $ risked), e.g. live w4-open-impulse 1 -1
 """
 import json
@@ -297,6 +299,42 @@ def run():
     json.dump(save, open(SAVE, "w"), indent=1)
 
 
+def idea(path):
+    src, M, base = lab.DATA, lab.load_card(path), os.path.basename(path)
+    if not any(r["kind"] == "look" and r["id"] == M.ID for r in lab.rows()) and "--looked" not in sys.argv:
+        raise SystemExit("refused: no sealed look on record here for %s (add --looked if window 4 has done it)" % M.ID)
+    T = {}
+    for m in MK:
+        T[m] = lab.run(path, load(m, src))
+        for t in T[m]:
+            t["R"] = t["net"] / lab.RISK
+    older, cards, R = [d for d in load("QQQ", src) if d.date < lab.SEALED_FROM], os.path.join(HERE, "cards"), []
+    for f in sorted(os.listdir(cards)):
+        if f.endswith(".py") and f not in COPIES and f != base:
+            c = lab.load_card(os.path.join(cards, f)).ID
+            v = RECORDED.get(c)
+            R.append((v[0], v[1] ** 2 / v[2]) if v else rec(lab.run(os.path.join(cards, f), older)))
+    X, j = [rec(T[m]) for m in MK], len(R)
+    y, S = [r[0] for r in R] + [x[0] for x in X], np.zeros((j + 4, j + 4))
+    S[:j, :j], S[j:, j:] = np.diag([r[1] for r in R]), covs([T[m] for m in MK])
+    ids = list(range(j)) + [j] * 4
+    q, (m, s, z), (yv, per) = posterior(y[:j + 1], S[:j + 1, :j + 1], ids[:j + 1], j), posterior(y, S, ids, j), year_change(T["QQQ"])
+    print("== %s, other ideas in the model: %d" % (M.ID, j))
+    print("  raw record: " + " | ".join("%s %+.3f R, %d trades, t %.2f" % (k, r[0], r[3], r[0] / math.sqrt(r[1])) for k, r in zip(MK, X)))
+    print("  QQQ alone, pulled: %+.3f R, chance above zero %.0f%%, Z %.2f" % (q[0], 100 * Phi(q[0] / q[1]), q[2]))
+    tell(M.ID, m, s, X[0][2], yv, 0.0049)
+    g = {}
+    for t in T["QQQ"]:
+        g.setdefault(t["date"][:4], []).append(t["R"])
+    print("  by year (R a trade, trades):", {a: (round(float(np.mean(v)), 3), len(v)) for a, v in g.items()})
+    r = np.sort([t["R"] for t in T["QQQ"]])
+    print("  won %.0f%% | total R %.1f, without the 5 best %.1f | dates of the last 3: %s" % (
+        100 * np.mean(r > 0), r.sum(), r[:-5].sum(), [t["date"] for t in T["QQQ"][-3:]]))
+    p = json.load(open(SAVE)) if os.path.exists(SAVE) else {"cards": {}}
+    p["cards"][M.ID] = {"m": m, "s": s, "sd": X[0][2], "yv": yv, "cost": 0.0049}
+    json.dump(p, open(SAVE, "w"), indent=1)
+
+
 def live(card, R):
     p, n = json.load(open(SAVE))["cards"][card], len(R)
     m0 = p["m"] - p["cost"]                                       # live fills already contain the real price
@@ -312,7 +350,9 @@ def live(card, R):
 if __name__ == "__main__":
     if sys.argv[1:] == ["run"]:
         run()
-    elif len(sys.argv) > 2 and sys.argv[1] == "live" and sys.argv[2] in LIVE:
+    elif len(sys.argv) > 2 and sys.argv[1] == "idea":
+        idea(sys.argv[2])
+    elif len(sys.argv) > 2 and sys.argv[1] == "live":
         live(sys.argv[2], [float(x) for x in sys.argv[3:]])
     else:
         raise SystemExit(__doc__)

@@ -58,6 +58,9 @@ SAVE = os.path.join(lab.OUT, "credibility.json")
 MK = ["QQQ", "SPY", "IWM", "DIA"]
 LIVE = {"w4-open-impulse": 4, "w4-gap-confirm-0945": 14}          # card -> decision minute
 QUOTE = {"w4-open-impulse": 0.0049, "w4-gap-confirm-0945": 0.0140}
+# the two learning models need W4's own model data: their recorded ledger results (mean, sd, trades) are used instead.
+# Added after the first run stopped on them, before any card result was seen.
+RECORDED = {"w4-ridge-wf": (-0.0035, 0.6416, 140), "w4-ridge-xasset": (0.0323, 0.5629, 82)}
 COPIES = ("w4_gap_confirm.py", "w4_gap_confirm_early.py")
 SPLIT, S0 = "2020-07-01", 0.05
 TAUS, OMS = np.linspace(0.001, 0.15, 40), np.linspace(0.0005, 0.09, 30)
@@ -246,7 +249,7 @@ def run():
     for f in sorted(os.listdir(cards)):
         if f.endswith(".py") and f not in COPIES:
             M = lab.load_card(os.path.join(cards, f))
-            ideas[M.ID] = lab.run(os.path.join(cards, f), older)
+            ideas[M.ID] = [] if M.ID in RECORDED else lab.run(os.path.join(cards, f), older)
     for c in LIVE:                                                # my rewrite of the rules must equal the lab's own trades
         a = [(t["date"], t["side"], t["q"], round(t["net"], 6)) for t in ideas[c]]
         b = [(t["date"], t["side"], t["q"], round(t["net"], 6)) for t in T[c]["QQQ"] if t["date"] < str(lab.SEALED_FROM)]
@@ -270,7 +273,7 @@ def run():
     save = {"M1": e, "cards": {}}
     for c in LIVE:
         rest = [n for n in names if n != c]
-        R = [rec(ideas[n]) for n in rest]
+        R = [(RECORDED[n][0], RECORDED[n][1] ** 2 / RECORDED[n][2]) if n in RECORDED else rec(ideas[n]) for n in rest]
         X = [rec(T[c][m]) for m in MK]
         y = [r[0] for r in R] + [r[0] for r in X]
         S = np.zeros((len(y), len(y)))

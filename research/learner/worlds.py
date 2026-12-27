@@ -11,7 +11,9 @@ RULES are drawn at random: decision minute, stop, hold, side (with or against th
 PEEK n: n rules are looked at first and only the best one goes to the gates, as a study before a try does.
 Uses lab.py's own fills, costs, stop order and random-timing copies. Gates G1 to G4, then S1 and S2. Not covered: G5 (copy of a
 card), the blind rebuild, and a study that looks only at 2016 to 2020.
-Usage: worlds.py [N empty histories a cell; planted cells get a third]"""
+CLEAN HALF (added after the first run, 27 Dec 2026): the looks use only the first half of the older days, and the gates
+(net, stress, random copies) must hold on the second half alone, which nobody looked at.
+Usage: worlds.py [N empty histories a cell; planted cells get a third] [half]"""
 import datetime as dt
 import math
 import multiprocessing as mp
@@ -24,6 +26,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lab  # noqa: E402
 
+MID = (dt.date(2000, 1, 3) + dt.timedelta(days=1090 * 7 // 5)).isoformat()      # half of the 2,181 made-up older days
 A = None                                     # (open price, gap, minute gaps, up, down, close) of the older days, in logs
 
 
@@ -94,7 +97,8 @@ def total(T, key="net"):
 
 def one(a):
     """One history: -> (cell, trades, passed older gates, passed both, realised R)."""
-    seed, peek, edge = a
+    seed, peek, edge, half = a
+    pk = peek
     r = np.random.default_rng(seed)
     n = len(A[0])
     s1, s2 = int(r.integers(2 ** 31)), int(r.integers(2 ** 31))
@@ -107,7 +111,10 @@ def one(a):
         T = trades(q, W, sig)
         if len(T) < lab.MIN_TRADES:
             continue
-        v = total(T) / math.sqrt(len(T))
+        L = T if not half else [t for t in T if t["date"] < MID]
+        if len(L) < 40:
+            continue
+        v = total(L) / math.sqrt(len(L))
         if best is None or v > best[0]:
             best = (v, q, sig, T)
         peek -= 1
@@ -138,10 +145,11 @@ def one(a):
         V = make(s2, 480, dt.date(2012, 1, 2), push(V, sv, m))
     else:
         sv = signals(q, V)
-    ok = len(T) >= lab.MIN_TRADES and total(T) > 0 and total(T, "net2") > 0
+    J = T if not half else [t for t in T if t["date"] >= MID]                 # the trades that are judged
+    ok = len(T) >= lab.MIN_TRADES and total(J) > 0 and total(J, "net2") > 0
     if ok:
-        R = lab.random_timing(T, W[0], range(q["k"], 360))
-        ok = sum(x < total(T) for x in R) / len(R) >= .95
+        R = lab.random_timing(J, W[0], range(q["k"], 360))
+        ok = sum(x < total(J) for x in R) / len(R) >= .95
     both = False
     if ok:
         B = trades(q, V, sv)
@@ -151,14 +159,14 @@ def one(a):
         for t in T + B:
             cut[part[t["date"][:4] + str(dt.date.fromisoformat(t["date"]).isocalendar()[1])]] += t["net"]
         both = total(B) > 0 and sum(c > 0 for c in cut) >= 2
-    return (a[1], edge), len(T), ok, both, total(T) / 100 / max(1, len(T))
+    return (pk, edge), len(T), ok, both, total(T) / 100 / max(1, len(T))
 
 
-def main(N):
+def main(N, half=False):
     global A
     A = base()
     print("%d older days; %d empty histories a row, %d planted" % (len(A[0]), N, N // 3), flush=True)
-    jobs = [(c * 100000 + i, *cell) for c, cell in enumerate([(1, 0), (5, 0), (20, 0), (1, .1), (1, .2), (1, .3)]) for i in range(N if not cell[1] else N // 3)]
+    jobs = [(c * 100000 + i, *cell, half) for c, cell in enumerate([(20, 0), (1, .1), (1, .2)] if half else [(1, 0), (5, 0), (20, 0), (1, .1), (1, .2), (1, .3)]) for i in range(N if not cell[1] else N // 3)]
     with mp.get_context("fork").Pool(4) as p:
         res = list(p.imap_unordered(one, jobs, chunksize=4))
     print("%-28s %6s %14s %14s %8s" % ("", "n", "older gates", "both", "mean R"))
@@ -171,4 +179,4 @@ def main(N):
 
 
 if __name__ == "__main__":
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 200)
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else 200, "half" in sys.argv[2:])

@@ -7,7 +7,8 @@ cancel or a web call fails, shares could stay open overnight. Those runners are 
 What: it waits for the window's time below, then asks ALPACA (not the ledger) for open orders and shares in QQQ and
 TQQQ. Nothing open: it says so and ends. Something open: it cancels those orders, closes the shares with Alpaca's own
 "close this position" call (which can never turn a long into a short) and repeats until Alpaca shows zero. It sends
-nothing in the last 10 seconds before the close; if shares are still there it prints an ALERT. It takes no entries and
+nothing while the window's own runner is still closing (found by window 3: two programs closing at once could open a
+trade the other way), unless that runner is still busy 20 seconds before the bell; and nothing in the last 10 seconds; if shares are still there it prints an ALERT. It takes no entries and
 changes no card, stop, take or time: each check comes after that window's own exit.
 
   W2 and W6 exit at 15:54, checked at 15:56:00.  W3 exits at 15:59 by its own rules, checked at 15:59:20.
@@ -31,6 +32,7 @@ import desk_core as core  # noqa: E402
 
 NY, SYMS = ZoneInfo("America/New_York"), ("QQQ", "TQQQ")
 BEFORE_CLOSE = {"PA3U28DVH": 240, "PA3WILC1Z": 240, "PA3I64VLC": 40}          # seconds before the closing bell
+RUNNER = {"PA3U28DVH": "free_shadow_live.py", "PA3WILC1Z": "ema_cards_live.py", "PA3I64VLC": "original_cards_live.py"}
 LOG = os.path.join(os.path.dirname(HERE), "trader", "desk", "flat_check.jsonl")
 
 
@@ -55,6 +57,20 @@ def call(method, path):
         return 0, repr(e)
 
 
+def busy(acct):
+    """Is the window's own live runner still working? (Its process ends by itself after its exit.)"""
+    for d in os.listdir("/proc"):
+        if d.isdigit():
+            try:
+                with open("/proc/%s/cmdline" % d, "rb") as f:
+                    a = f.read().decode("utf-8", "replace").split("\0")
+            except OSError:
+                continue
+            if "python" in os.path.basename(a[0]) and "--live" in a and any(x.endswith(RUNNER[acct]) for x in a):
+                return True
+    return False
+
+
 def state():
     """(open orders, {symbol: shares}) straight from Alpaca, or None when either is unknown."""
     a, oo = call("GET", "/orders?status=open&limit=500&nested=false&symbols=" + ",".join(SYMS))
@@ -66,7 +82,14 @@ def state():
 
 def sweep(end, acct):
     sent, seen, had = [], None, {}
+    told = False
     while now() < end:
+        if busy(acct) and now() < end - dt.timedelta(seconds=10):
+            if not told:
+                say("this window's own runner is still closing: waiting for it")
+            told = True
+            time.sleep(1)
+            continue
         no = lock.refuse(write=True)
         if no:
             say(no)
@@ -81,6 +104,9 @@ def sweep(end, acct):
             continue
         oo, pos = seen
         if not oo and not pos:
+            if busy(acct):                                 # it may still send something: keep watching to the end
+                time.sleep(1)
+                continue
             if not sent:
                 say("%s is flat: 0 QQQ, 0 TQQQ, no open orders" % acct)
                 return 0

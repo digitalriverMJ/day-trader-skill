@@ -14,7 +14,7 @@ class Fake:
         s.t = dt.datetime(*day, *start, tzinfo=F.NY)
         s.acct, s.pos, s.slow, s.dead, s.key, s.closes = acct, dict(pos or {}), slow, dead, acct, []
         s.orders = {"stop%d" % i: None for i in range(orders)}
-        s.out = []
+        s.out, s.busy_until = [], None
 
     def sleep(s, x):
         s.t += dt.timedelta(seconds=x)
@@ -45,6 +45,7 @@ def run(f, argv=()):
     F.now, F.time.sleep, F.call = lambda: f.t, f.sleep, f.call
     F.say = lambda x: f.out.append((f.t.strftime("%H:%M:%S"), x))
     F.LOG = os.devnull
+    F.busy = lambda a: bool(f.busy_until) and f.t.strftime("%H:%M:%S") < f.busy_until
     F.os.makedirs = lambda *a, **k: None
     F.lock.window = lambda: ("s", "W", f.acct)
     F.lock.refuse = lambda write=True: None if f.key == f.acct else "ACCOUNT LOCK: this key reaches X"
@@ -56,9 +57,11 @@ class T(unittest.TestCase):
 
     def setUp(s):
         import time
+        s.busy = F.busy
         s.keep = (F.now, time.sleep, F.call, F.say, F.LOG, os.makedirs, F.lock.window, F.lock.refuse)
 
     def tearDown(s):
+        F.busy = s.busy
         import time
         F.now, time.sleep, F.call, F.say, F.LOG, os.makedirs, F.lock.window, F.lock.refuse = s.keep
 
@@ -75,6 +78,32 @@ class T(unittest.TestCase):
         f = Fake(s.W3, (15, 50), {"QQQ": 50}, orders=1, slow=3)
         s.assertEqual((run(f), f.pos), (0, {}))
         s.assertTrue("15:59:20" <= f.closes[0][0] <= "15:59:50", f.closes)
+
+    def test_waits_for_the_windows_own_runner(s):
+        f = Fake(s.W3, (15, 50), {"QQQ": 50})
+        f.busy_until = "15:59:31"
+        s.assertEqual((run(f), f.pos), (0, {}))
+        s.assertGreaterEqual(f.closes[0][0], "15:59:31")
+
+    def test_a_stuck_runner_does_not_block_it(s):
+        f = Fake(s.W3, (15, 50), {"QQQ": 50})
+        f.busy_until = "18:00:00"
+        run(f)
+        s.assertEqual(f.pos, {})
+        s.assertTrue("15:59:40" <= f.closes[0][0] <= "15:59:50", f.closes)
+
+    def test_busy_reads_real_processes(s):
+        import subprocess
+        s.assertFalse(s.busy(s.W3))
+        p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(20)", "original_cards_live.py", "--live"])
+        try:
+            import select
+            select.select([], [], [], 0.5)
+            s.assertTrue(s.busy(s.W3))
+            s.assertFalse(s.busy(s.W2))
+        finally:
+            p.kill()
+            p.wait()
 
     def test_now_is_refused_before_the_time(s):
         f = Fake(s.W3, (15, 57), {"QQQ": 50})

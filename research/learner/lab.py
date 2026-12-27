@@ -156,6 +156,7 @@ def load(sealed=False):
         days = [d for ys in p.map(load_year, range(2016, 2028)) for d in ys]
     if not days:
         raise SystemExit("no data in %s: run `lab.py data` first" % DATA)
+    days = [d for d in days if d.date >= FIRST_DAY]        # 27 Dec 2026: found by W4; Jan-Mar 2016 was loaded by mistake
     return days if sealed else [d for d in days if d.date < SEALED_FROM]
 
 

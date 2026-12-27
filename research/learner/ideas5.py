@@ -1,0 +1,80 @@
+"""Rules of idea round 4 (27 Dec 2026), fixed before any result. `mode` is "card" or a control's name. `day` holds closed bars only.
+Candle rules take n, the chart size in minutes; sizes are compared on days before 1 July 2020 only (ideas5_study.py look)."""
+import datetime as dt
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import xbars  # noqa: E402
+
+DAILY = (dt.date(2022, 4, 18), dt.date(2022, 5, 11))                      # first Tuesday and Thursday S&P same-day options (Cboe)
+
+
+def _go(day, side, stop, hold=None):
+    p = float(day.c[day.k])
+    return {"side": side, "stop": p * (1 - side * stop), "take": None, "hold": hold}
+
+
+def capped(day, mode="card"):
+    """14:00. Volume since the open under 75% of its 20-session average: go with the move since the open.
+    normal: volume at 100% to 125%. early: the thin rule at 11:30, held 114 minutes."""
+    k = 119 if mode == "early" else 269
+    if day.k != k or len(day.prev) < 20:
+        return None
+    r = float(day.v[:k + 1].sum()) / (sum(float(p.v[:k + 1].sum()) for p in day.prev[-20:]) / 20)
+    m = float(day.c[k]) - float(day.o[0])
+    if m == 0 or not (1 <= r <= 1.25 if mode == "normal" else r < .75):
+        return None
+    return _go(day, 1 if m > 0 else -1, .0075, 114 if mode == "early" else None)
+
+
+def two_signs(day, mode="card"):
+    """11:00. QQQ 0.3% or more from yesterday's close and DIA on the other side of its own: go QQQ's way.
+    same: DIA on QQQ's side. late: the card's rule at 13:30."""
+    k = 239 if mode == "late" else 89
+    if day.k != k or not day.prev:
+        return None
+    T, now = xbars.prev_sessions("DIA", day.date, 1), xbars.cut("DIA", day.date, k)
+    if not T or now is None:
+        return None
+    q, d = float(day.c[k]) / float(day.prev[-1].c[-1]) - 1, float(now["c"][k]) / float(T[-1]["c"][-1]) - 1
+    if abs(q) < .003 or q * d == 0 or (q * d < 0) == (mode == "same"):
+        return None
+    return _go(day, 1 if q > 0 else -1, .01)
+
+
+def slicer(day, mode="card", n=5):
+    """14:00. The 10:30-13:59 move is at least 30% of the path its 5-minute closes walked (other sizes: 30% x sqrt(n / 5), the same
+    straightness for a random path) and no single minute made more than 15% of it. jumpy: one minute did."""
+    if day.k != 269:
+        return None
+    a, c = float(day.o[60]), day.c[60:270]
+    net, x = float(c[-1]) - a, np.concatenate([[a], c[n - 1::n]])
+    path, big = float(np.abs(np.diff(x)).sum()), float(np.abs(np.diff(np.concatenate([[a], c]))).max())
+    if net == 0 or path == 0 or abs(net) / path < .30 * (n / 5) ** .5 or (big > .15 * abs(net)) != (mode == "jumpy"):
+        return None
+    return _go(day, 1 if net > 0 else -1, .01)
+
+
+def same_day_options(d):
+    return d.weekday() in (0, 2, 4) or (d.weekday() == 1 and d >= DAILY[0]) or (d.weekday() == 3 and d >= DAILY[1])
+
+
+def strike(day, mode="card", n=1):
+    """First n-minute candle that closes 15:00-15:28 beyond the whole 09:30-14:59 range, on days when S&P options expire: go that way.
+    none: Tuesdays and Thursdays before 2022, no options expiring. early: the same break 13:00-13:28 of the range before 13:00, held to 13:54."""
+    s = 210 if mode == "early" else 330
+    k = day.k
+    if not s + n - 1 <= k <= s + 28 or (k + 1 - s) % n or same_day_options(day.date) == (mode == "none"):
+        return None
+    hi, lo = float(day.h[:s].max()), float(day.l[:s].min())
+    side = lambda p: 1 if p > hi else -1 if p < lo else 0
+    if not side(float(day.c[k])) or any(side(float(day.c[j])) for j in range(s + n - 1, k, n)):
+        return None
+    return _go(day, side(float(day.c[k])), .005, s + 54 - (k + 1) if mode == "early" else None)
+
+
+RULES = {"capped": (capped, ("normal", "early"), (269, 119)), "two_signs": (two_signs, ("same", "late"), (89, 239)),
+         "slicer": (slicer, ("jumpy",), (269,)), "strike": (strike, ("none", "early"), tuple(range(210, 239)) + tuple(range(330, 359)))}

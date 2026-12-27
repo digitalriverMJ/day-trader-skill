@@ -190,7 +190,7 @@ def main(a):
               else "WARNING: the desk's tests could not be read; look in trader/brain/ on the private repo's main before calling an idea new")
         for s, hit, d in recall_desk(a[1], D or []):
             print("%5.1f %-14s [%s] %s => %s" % (s, d["id"][:14], ", ".join(hit[:5]), d["what"][:230], d["verdict"][:110]))
-        H = [{"id": "video %s" % h["file"], "batch": h["set"], "what": h["rule"], "verdict": "%s; costs %s; who pays: %s" % (
+        H = [{"id": "%s%s %s" % ("OUR NOTE on " if str(h["who"]).startswith("desk ") else "", str(h["set"]).split()[0], h["file"]), "batch": h["set"], "what": h["rule"], "verdict": "%s; costs %s; who pays: %s" % (
             h["claimed"], h["costs"], h["who_pays"])} for h in desk_tests("heard_rules.jsonl") or []]
         print("HEARD IN VIDEOS (claims by strangers, never evidence):" if H else "no video rules in the brain yet")
         for s, hit, d in recall_desk(a[1], H, 4):

@@ -13,7 +13,7 @@ Write 5 questions, each from a real result nobody expected: a control that beat 
 card should have won and lost. Answer from notes first; a look at bars is a peek, before 1 July 2020 only, and is counted.
 
 ## Loop 2: WHAT IF?
-Start packs: idea_packs.md (another job, other facts and other map places for each idea-maker; for three nights half the ideas come from it and half from the old page).
+Start packs (idea_packs.md) were tried for two rounds and switched off on 27 Dec 2026: all idea-makers use this page. At most two conditions in a rule.
 Write at least 18 ideas (separate agents, one or two lenses each, that see no prices), one line each: who must trade, when, why they can't wait. At least 2 from each lens:
 - FLIP: the opposite of something that failed for a clear reason (never just the same card with its sign changed).
 - BORROW: one principle from another field or from something Jose shared, turned into a market question.

@@ -9,6 +9,7 @@ Where the trades come from (whatever exists under --root, default trader/desk):
   trail_log.jsonl             window 1 (desk keeper, PA3Z6NPEH): "add" then "closed" per card
   shadow_acct/ledger*.json*   window 2 (Account 2, PA3U28DVH), research/free_shadow_live.py
   original_acct/ledger*.json* window 3 (Original Cards, PA3I64VLC), research/original_cards_live.py
+  learner_acct/ledger*.json*  window 4 (AI_trading, PA31UCWGG), research/learner/trader.py
   ema_acct/ledger*.json*      window 6 (EMA cards, PA3WILC1Z), research/ema_cards_live.py
 Only live trades with a real exit price are used (no simulated or assumed fills), unless --replay DIR
 is given, which reads one replay folder's ledger.json and marks the rows source "replay".
@@ -75,6 +76,7 @@ WINDOWS = {
     "trail_log": ("W1", "PA3Z6NPEH", "QQQ with trend watcher (desk keeper)"),
     "shadow_acct": ("W2", "PA3U28DVH", "Account 2, every block off"),
     "original_acct": ("W3", "PA3I64VLC", "Original Cards"),
+    "learner_acct": ("W4", "PA31UCWGG", "AI_trading (its own cards)"),
     "ema_acct": ("W6", "PA3WILC1Z", "EMA cards"),
 }
 MIN_SAMPLE = 30          # under this many trades a card's averages are shown but marked "too few"
@@ -199,7 +201,7 @@ def collect(root, day):
     if os.path.exists(tl):
         found.append("W1 trail_log.jsonl")
         trades += from_trail_log(tl, day)
-    for key in ("shadow_acct", "original_acct", "ema_acct"):
+    for key in ("shadow_acct", "original_acct", "learner_acct", "ema_acct"):
         folder = os.path.join(root, key)
         Ls = [L for L in ledgers_in(folder) if L.get("mode") == "live" and L.get("date") == day.isoformat()]
         if os.path.isdir(folder):
@@ -211,7 +213,7 @@ def collect(root, day):
 
 def collect_replay(folder):
     L = json.load(open(os.path.join(folder, "ledger.json")))
-    key = next((k for k in ("shadow_acct", "original_acct", "ema_acct") if k in os.path.abspath(folder)), "ema_acct")
+    key = next((k for k in ("shadow_acct", "original_acct", "learner_acct", "ema_acct") if k in os.path.abspath(folder)), "ema_acct")
     return from_ledger(L, key, "replay"), core.parse_date(L["date"])
 
 

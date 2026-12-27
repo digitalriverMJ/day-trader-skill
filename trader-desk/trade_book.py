@@ -20,7 +20,8 @@ Sources (whatever exists; a window or day with no source gets no rows, only a co
       trader/desk/shadow_acct ledger if a live one is ever here); W2's trade_table.jsonl if no ledger for the day.
   W3  trader/windows/W3/trade_table.jsonl in the private repo (closed trades only), or a local original_acct ledger.
   W6  a live ledger in trader/desk/ema_acct/ or trader/windows/W6/ (none exists yet: replays are never used).
-  W4, W5 do not trade yet.
+  W4  a live ledger in trader/desk/learner_acct/ (the learning loop copies it from W4's notebook branch).
+  W5 does not trade yet.
 
 Each row (prices in $; R = $ / risk at entry):
   id date-window-line-n, date, window, account, line, line_name, card_id, card_version, symbol, side
@@ -77,12 +78,12 @@ WINDOWS = collections.OrderedDict([
     ("W1", ("QQQ TREND WATCHER (PA3Z6NPEH)", "PA3Z6NPEH")),
     ("W2", ("QQQ TREND NO Watcher", "PA3U28DVH")),
     ("W3", ("QQQ ORIGINAL", "PA3I64VLC")),
-    ("W4", ("Shorts JM", "PA31UCWGG")),
+    ("W4", ("AI_trading", "PA31UCWGG")),
     ("W5", ("Mayor Strategies", "PA38KEE0K")),
     ("W6", ("EMAS", "PA3WILC1Z")),
 ])
-NOT_TRADING = {"W4": "starts next week, no orders yet", "W5": "keys missing, no orders"}
-STARTED = {"W1": "2026-12-07", "W2": "2026-12-16", "W3": "2026-12-17", "W6": "2026-12-17"}   # first paper day
+NOT_TRADING = {"W5": "keys missing, no orders"}
+STARTED = {"W1": "2026-12-07", "W2": "2026-12-16", "W3": "2026-12-17", "W4": "2026-12-28", "W6": "2026-12-17"}   # first paper day
 
 # card id -> (line code, line name). Codes follow research/free_shadow.py so rows link to its records.
 LINES = {
@@ -149,6 +150,8 @@ def card_version(window, card, entry_iso):
         return "%s@free-shadow-live-v1" % card
     if window == "W3":
         return "%s@original-cards-%s" % (card, "v4" if t >= "2026-12-17T14:48" else "v3")
+    if window == "W4":
+        return "%s@learner-v1" % card
     if window == "W6":
         return "%s@ema-cards-v3" % card
     return str(card)
@@ -467,6 +470,7 @@ def collect(day, today):
         w3 = from_table("W3", os.path.join(PRIVATE, "windows", "W3", "trade_table.jsonl"), day,
                         "W3 trade_table (private repo, closed trades only)") or None
     got["W3"] = w3
+    got["W4"] = from_ledgers("W4", [os.path.join(DESK, "learner_acct")], day, today, "W4 ledger") or None
     got["W6"] = from_ledgers("W6", [os.path.join(DESK, "ema_acct"), os.path.join(PRIVATE, "windows", "W6", "ema_acct"),
                                     os.path.join(PRIVATE, "desk", "ema_acct")],   # where W6 pushed it (4a1d7b9)
                              day, today, "W6 ledger") or None
@@ -601,7 +605,7 @@ def build(day, save=True, quiet=False):
     labs = labels()
     links = gate_links(day)
     rows = []
-    for w in ("W1", "W2", "W3", "W6"):
+    for w in ("W1", "W2", "W3", "W4", "W6"):
         rows += got.get(w) or []
     rows.sort(key=lambda r: (r["window"], r["entry_t"]))
     days = bars("QQQ", day) if rows else {}

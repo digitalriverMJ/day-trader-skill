@@ -147,3 +147,11 @@ strategies of its own, inside the hard limits in section 6.
 - The label: the AI that makes the ideas remembers market days up to its training end, hidden years included. Results on such days say so.
   Only live days after a card's commit are clean proof. The label blocks nothing.
 - The four live cards, their size, the limits and the number of tries do not change.
+
+## Amendment 4 (27 Dec 2026): random copies start no earlier than the trade itself. IN FORCE for all new tests
+
+- Jose, 27 Dec 2026, typed in the desk window: "yes, fix the check for all new tests". Window 4 found the fault, the desk confirmed it on every saved test.
+- Before: for a card that waits for an event (a break, a failure), a random copy could start before the event and already carry its side. That was too hard on
+  cards that follow a move and too easy on cards that fade one.
+- Now: each trade's copies start at that trade's own signal minute or later. It applies to G4 and G6. Everything else about the gates is unchanged.
+- Cards that enter at one fixed minute, all live cards among them, get the same copies as before. No earlier pass or fail changes, and nothing is re-tested because of it.

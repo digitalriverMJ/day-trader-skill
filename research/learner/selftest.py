@@ -130,6 +130,25 @@ def signal(d):
         pass
     print("11 ok: an edge that died in 2020 passes the old gates and is stopped by the clean half")
 
+    ev = {1: [], -1: []}                                          # no edge: the first 0.4% move is followed and faded on made-up days
+    r, fake = np.random.default_rng(5), []
+    for i in range(1200):
+        D = lab.Day()
+        c = 100 * np.exp(np.cumsum(r.normal(0, .0004, 390)))
+        D.date, D.k, D.prev, D.c, D.o = dt.date(2000, 1, 3) + dt.timedelta(days=i), 389, None, c, np.r_[100, c[:-1]]
+        D.h, D.l = np.maximum(D.o, D.c), np.minimum(D.o, D.c)
+        fake.append(D)
+        hit = np.flatnonzero(abs(c[29:330] / 100 - 1) > .004)
+        if len(hit):
+            k = 29 + int(hit[0])
+            for w in ev:
+                s = w if c[k] > 100 else -w
+                ev[w].append(lab.fill(D, k + 1, {"side": s, "stop": c[k] * (1 - s * .006), "take": None, "hold": None}))
+    beat = lambda w, after: sum(x < sum(t["net"] for t in ev[w]) for x in lab.random_timing(ev[w], fake, range(29, 360), after=after)) / lab.N_RANDOM
+    assert beat(1, False) < .02 and beat(-1, False) > .98, "the old copies should be unfair both ways"
+    assert .05 < beat(1, True) < .95 and .05 < beat(-1, True) < .95, (beat(1, True), beat(-1, True))
+    print("12 ok: with no edge, following or fading an event no longer looks bad or good by itself")
+
     def refused(f, *a):
         try:
             f(*a)

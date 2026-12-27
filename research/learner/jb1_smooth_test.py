@@ -61,7 +61,7 @@ def main():
         if json.load(open(os.path.join(OUT, "step1.json"))) is not True:
             raise SystemExit("refused: step 1 did not pass")
         days, T, ctl = both("QQQ")
-        R = lab.random_timing(T, days, F and lab.load_card(CARD).MINUTES)
+        R = lab.random_timing(T, days, F and lab.load_card(CARD).MINUTES, after=False)   # as it was run
         b = sum(x < sum(t["net"] for t in T) for x in R) / len(R)
         for n, f in (("all", lambda t: 1), ("2016-17 fresh", lambda t: str(t["date"]) < "2018"), ("longs", lambda t: t["side"] > 0), ("shorts", lambda t: t["side"] < 0)):
             print("QQQ %-14s %s" % (n, st([t["net"] for t in T if f(t)])))

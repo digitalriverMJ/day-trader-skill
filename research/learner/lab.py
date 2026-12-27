@@ -26,7 +26,7 @@ THE LEDGER: trader/research/learner/ledger.jsonl, append-only, each line carries
 `test` of a new card text counts as one try; the deflated Sharpe (DSR) uses that count.
 
 GATES for `test` (the older years): G1 net > 0 after costs. G2 net > 0 under the stress. G3 at least 100 trades.
-  G4 beats 95% of 200 random-timing copies (same days, sides, stop and take distances, other allowed minutes, same
+  G4 beats 95% of 200 random-timing copies (same days, sides, stop and take distances, other allowed minutes from the trade's own signal minute on, same
   costs). G5 not a copy of another window's card (rule in overlap()).
   G6 THE CLEAN HALF (Jose, 27 Dec 2026: "Add the rule if it make our learning better"), new card texts only: every new card says
   LOOKED = "none" (fixed from a source or a reason before any look at our bars), "first half" (looked at days before HALF only)
@@ -289,17 +289,21 @@ def read(D, k):
 
 
 # ------------------------------------------------------------------------------------------------- judging
-def random_timing(trades, days, minutes, seed=7):
-    """Totals of N_RANDOM copies: each trade moved to another allowed minute of the same day, same side and distances."""
+def random_timing(trades, days, minutes, seed=7, after=True):
+    """Totals of N_RANDOM copies: each trade moved to another allowed minute of the same day, same side and distances.
+    after: a copy never starts before its trade's own signal minute (Jose, 27 Dec 2026: "yes, fix the check for all new tests").
+    Before, a copy of a card that waits for an event could start ahead of the event and already carry its side: too hard on
+    cards that follow a move, too easy on cards that fade one. Cards with one fixed signal minute get the same copies as before."""
     by, rng = {d.date.isoformat(): d for d in days}, random.Random(seed)
     mins = [k for k in minutes if 0 <= k < K_LAST_ENTRY]
     tot = [0.0] * N_RANDOM
     for t in trades:
         D = by[t["date"]]
         ds, dk = t["px"] - t["stop"], t["take"] - t["px"]
+        own = [k for k in mins if k >= t["k"] - 1] or [t["k"] - 1] if after else mins
         memo = {}
         for r in range(N_RANDOM):
-            k = rng.choice(mins) + 1
+            k = rng.choice(own) + 1
             if k not in memo:
                 p = float(D.o[k])
                 memo[k] = trade(D, k, t["side"], p - ds, p + dk, t["hold"], t["q"])["net"]

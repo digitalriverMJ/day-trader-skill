@@ -1,5 +1,8 @@
 # Start packs: every idea-maker starts somewhere different
 
+SWITCHED OFF 27 Dec 2026 after two blind rounds: the critic passed far more ideas from the plain page than from the packs, and the packs gave no more separate
+thoughts. Kept from here: at most two conditions a rule, the full closed list, the fact-first critic who does not see authors or odds.
+
 Why (desk, 27 Dec 2026): on the night of 27 Dec all idea-makers got the same page, and 18 ideas held only 10 or 11 separate thoughts. In published tests the same prompt
 in separate sessions gave the least variety; different ordinary people as the starting point gave the most (arXiv 2607.27553, 2602.20408).
 

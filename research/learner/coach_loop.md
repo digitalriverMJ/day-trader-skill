@@ -22,7 +22,14 @@ desk does not hand over its own trading ideas in this loop, so its questions sta
 - Repeats: how many ideas were an old one in new words? This should fall.
 - Real money: do passed cards do on paper what the lab said, after 20 live trades each? This counts most.
 - The desk too: did a desk question ever change a result? If not after 20 questions, ask better ones or stop.
-Small counts are mostly luck, and the report must say so.
+Small counts are mostly luck, and the report must say so. Under 60 tested ideas "does it pass more often" prints TOO FEW TO SAY: with 10 ideas even a doubled pass rate
+would show less than half the time. Faster signs, read weekly: `answers.py score` (guesses against the plain rival) and `idea_spread.py` (separate thoughts a night).
+
+## Kept honest (27 Dec 2026)
+- The AI remembers market days up to its training end, the sealed years included (desk check, 27 Dec). So a pass on the sealed years is an extra check, not proof; live days after the
+  card's commit are the proof. Never score a guess about past days as skill.
+- Each evening the desk reads `git log` of lab.py, idea_brain.py, answers.py and claims_book.py. A changed scorer is shown to Jose before its numbers are used.
+- Change one part of the loop at a time and note the date, the reason and what should improve. A part that can't beat its plain version in two fair rounds is switched off.
 
 ## What the loop can never do
 Add tries, loosen or change a gate, reopen a closed line, touch a live card, a size or a limit, or place an order. A new card still needs

@@ -13,6 +13,7 @@ Write 5 questions, each from a real result nobody expected: a control that beat 
 card should have won and lost. Answer from notes first; a look at bars is a peek, on older years only, and is counted.
 
 ## Loop 2: WHAT IF?
+Start packs: idea_packs.md (another job, other facts and other map places for each idea-maker; for three nights half the ideas come from it and half from the old page).
 Write at least 18 ideas (separate agents, one or two lenses each, that see no prices), one line each: who must trade, when, why they can't wait. At least 2 from each lens:
 - FLIP: the opposite of something that failed for a clear reason (never just the same card with its sign changed).
 - BORROW: one principle from another field or from something Jose shared, turned into a market question.
@@ -40,7 +41,7 @@ Say how the idea reads the market: a clock rule, or candles and indicators. The 
 look, then one size is frozen for its one try (Jose, 27 Dec). lab.py refuses a new card that does not say which.
 
 ## Loop 5: LEARN WHICH QUESTIONS WORK
-Before a test: `B guess ID LENS PCT "one line" tags` (written once, with the time). After it: `B result ID PASS|FAIL T`. Failures are
+Before a test: `python3 research/learner/answers.py write ID '{...}'` (twelve small guesses scored by the same test, no extra try), then push the notebook. And `B guess ID LENS PCT "one line" tags` (written once, with the time). After it: `B result ID PASS|FAIL T`. Failures are
 remembered too. The next `lenses`, `recall` and `judge` already use the new result. `B check` also compares my own guesses with
 always saying 1 in 8. Small counts are noise: say so. Every lens keeps at least 2 ideas a night.
 
@@ -51,5 +52,8 @@ At most 3 open in instinct_requests.jsonl, only when the answer could change a n
 ## End of every night: four plain lines for Jose's idea board, at the bottom of the idea file
 WOW: the most surprising idea and why, in one sentence. NEW AVENUE: one place never looked before, and what sent me there.
 CHANGED MY MIND: one thing I believed yesterday and don't now, and which result did it. WASTE: one thing that taught me nothing, so I stop it.
+
+Notes are raw first: keep the result line as it was. A lesson is written fresh from the raw lines when a session needs it, used once and not stored; rewritten lessons drift from
+the facts (arXiv 2605.12978, 2610.27406).
 
 Not allowed: reopening a closed line under a new name, extra tries because there are more ideas, or tuning after a result.

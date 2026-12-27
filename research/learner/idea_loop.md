@@ -34,6 +34,9 @@ ranked_ideas.md. A test needs a rule, 3 predictions and a commit first, as alway
 Each idea names its CONTROL (the same rule on the other days, or the plainest version). Beating it is a pass mark, written before the test.
 Send the desk the top ideas, committed, before testing them, and answer its questions (coach_loop.md): CHANGED, KEPT or DON'T KNOW.
 
+Say how the idea reads the market: a clock rule, or candles and indicators. The second kind is studied on 1-, 3-, 5- and 15-minute charts in 2016-20 first, every size a counted
+look, then one size is frozen for its one try (Jose, 27 Dec). lab.py refuses a new card that does not say which.
+
 ## Loop 5: LEARN WHICH QUESTIONS WORK
 Before a test: `B guess ID LENS PCT "one line" tags` (written once, with the time). After it: `B result ID PASS|FAIL T`. Failures are
 remembered too. The next `lenses`, `recall` and `judge` already use the new result. `B check` also compares my own guesses with

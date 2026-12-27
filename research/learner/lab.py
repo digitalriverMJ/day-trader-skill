@@ -415,6 +415,11 @@ def save_trades(M, kind, T):
 
 def cmd_test(path):
     M = load_card(path)
+    if not any(r["id"] == M.ID for r in rows()):                                    # Jose, 27 Dec 2026: every chart size gets its look
+        ch, sz = getattr(M, "CHART", None), set(getattr(M, "CHART_SIZES", ()))
+        if not (ch == "clock rule: no chart size" or (sz >= {1, 3, 5, 15} and ch in sz)):
+            raise SystemExit("refused: a new card must say CHART = 'clock rule: no chart size', or CHART_SIZES with 1, 3, 5 and 15 (studied "
+                             "on 2016-20, every size a counted look) and CHART = the one size frozen for this try")
     if len({k for k in M.MINUTES if 0 <= k < K_LAST_ENTRY}) < 10:                 # 27 Dec 2026: four cards allowed ONE
         raise SystemExit("refused: MINUTES has fewer than 10 entries, so the random-timing copies (G4) would all be the "
                          "same trade. Give the whole window the copies may use, from the decision minute on, normally "

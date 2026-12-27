@@ -27,7 +27,9 @@ def signal(d):
 '''
 
 
-def card(name, text):
+def card(name, text, chart="clock rule: no chart size"):
+    if chart:
+        text += "\nCHART = %r\n" % chart
     p = os.path.join(T, name + ".py")
     open(p, "w").write(text)
     return p
@@ -85,6 +87,14 @@ def main():
             setattr(D, f, getattr(D, f) + ramp)
     real = lab.load
     lab.load = lambda sealed=False: full if sealed else days
+    for bad in (None, 3):                                          # says nothing; or names a size without having studied 1, 3, 5 and 15
+        try:
+            lab.cmd_test(card("nochart", COIN % (99, 99), bad))
+            raise AssertionError("a card without a studied chart size was accepted")
+        except SystemExit as e:
+            assert "CHART" in str(e), e
+    assert not lab.rows() or all(r["id"] != "coin99" for r in lab.rows())
+    print("9 ok: a new card must say it is a clock rule or show all four chart sizes")
     plant = card("plant", '''ID, WHY, MINUTES = "plant", "planted", range(29, 330, 30)
 def signal(d):
     if d.k != 89: return None

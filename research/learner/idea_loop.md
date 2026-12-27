@@ -4,13 +4,16 @@ Jose, 27 Dec 2026, typed in window 4: "can we add like extra loops of questions 
 of being able to be creative and to help it imagine new ways of finding trading strategies."
 It adds ideas, not tests. Every limit in learner-v1.md and the nightly task stays: tries a night, gates, one sealed look, Jose's yes.
 
+The memory and judge are code: research/learner/idea_brain.py (B below). It ranks what to test first; it can never pass a card.
+`B lenses 18` says how many ideas each lens gets. `B check` first: use only the parts it says to trust.
+
 ## Loop 1: WHAT SURPRISED US?
 Read the desk's brain (private repo, trader/brain/: trade table, reviews, lessons), study_notes.md and today's trades.
 Write 5 questions, each from a real result nobody expected: a control that beat its card, a sign that came out backwards, a day a
 card should have won and lost. Answer from notes first; a look at bars is a peek, on older years only, and is counted.
 
 ## Loop 2: WHAT IF?
-Write at least 12 ideas, one line each: who must trade, when, why they can't wait. At least 2 from each lens:
+Write at least 18 ideas (separate agents, one or two lenses each, that see no prices), one line each: who must trade, when, why they can't wait. At least 2 from each lens:
 - FLIP: the opposite of something that failed for a clear reason (never just the same card with its sign changed).
 - BORROW: one principle from another field or from something Jose shared, turned into a market question.
 - CLOCK: another time of day, day of the week or month, or holding time.
@@ -21,6 +24,7 @@ Write at least 12 ideas, one line each: who must trade, when, why they can't wai
 ## Loop 3: KILL IT
 One fresh agent gets only the ideas and the closed lines, not the author's favourites. For each idea it asks: Has it been tried?
 Is it the same bet as a live card? Is the move bigger than the cost? Can it reach 100 trades? What result would prove it wrong?
+Run `B recall "idea" tags` on each idea as well: a close match to a dead idea needs a written reason why this one differs.
 An idea it cannot fault is not proven; it has only survived.
 
 ## Loop 4: MAKE IT STRONGER, ONCE
@@ -28,8 +32,8 @@ For the best 3 survivors: "What is the weakest part, and what one change fixes i
 ranked_ideas.md. A test needs a rule, 3 predictions and a commit first, as always.
 
 ## Loop 5: LEARN WHICH QUESTIONS WORK
-Each tested idea gets a row in idea_scorecard.jsonl (notebook, outside git): lens, my chance of a pass written BEFORE the test,
-the result. After every 10 tested ideas, compare guesses with results and give the better lenses more room; every lens keeps
-at least 2 ideas a night. Small counts are noise: say so.
+Before a test: `B guess ID LENS PCT "one line" tags` (written once, with the time). After it: `B result ID PASS|FAIL T`. Failures are
+remembered too. The next `lenses`, `recall` and `judge` already use the new result. `B check` also compares my own guesses with
+always saying 1 in 8. Small counts are noise: say so. Every lens keeps at least 2 ideas a night.
 
 Not allowed: reopening a closed line under a new name, extra tries because there are more ideas, or tuning after a result.

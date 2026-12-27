@@ -415,6 +415,10 @@ def save_trades(M, kind, T):
 
 def cmd_test(path):
     M = load_card(path)
+    if len({k for k in M.MINUTES if 0 <= k < K_LAST_ENTRY}) < 10:                 # 27 Dec 2026: four cards allowed ONE
+        raise SystemExit("refused: MINUTES has fewer than 10 entries, so the random-timing copies (G4) would all be the "
+                         "same trade. Give the whole window the copies may use, from the decision minute on, normally "
+                         "range(DECIDE, 360); signal() itself decides when the card trades")
     append({"kind": "try", "id": M.ID, "sha": sha(path), "why": M.WHY})          # counted before the result is seen
     days = load()
     assert max(d.date for d in days) < SEALED_FROM

@@ -11,6 +11,7 @@ has not seen beat the plain average. Until they do, the judge says UNPROVEN and 
 never pass a card, change a gate, add a try or touch a trade.
 Usage: idea_brain.py book | recall "words" [tags] | judge tags | lenses [N] | check | show
        idea_brain.py guess ID LENS PCT "one line" tags | result ID PASS|FAIL T [WHY]
+       idea_brain.py closed ID T "one line" tags      (stopped at `lab.py basics`, no guess was written: memory only, never scored)
 `book` prints every old test, ours and the desk's, for a fresh agent to READ and match by cause. `recall` only matches words: when 24 old
 tests were described in new words (27 Dec), a reader found nearly all of them and the word search almost none. Never call an idea new from `recall` alone.
 WHY of a FAIL: MONEY lost after costs, TIMING random minutes did as well, COPY of a card, FEW trades, CONTROL a plain version did as well
@@ -227,6 +228,13 @@ def main(a):
             f.write(json.dumps(dict({k: s[0][k] for k in KEYS}, id=a[1], family=a[1], what=s[0]["what"], t=float(a[3]), result=a[2],
                                     why=a[4] if a[2] == "FAIL" else None)) + "\n")
         print("remembered")
+    elif c == "closed":
+        z = tags(a[4:])
+        if set(z) != set(KEYS) or any(m["id"] == a[1] for m in M) or any(s.get("id") == a[1] for s in S):
+            raise SystemExit("refused: give all four tags, once per idea, and only for an idea without a guess")
+        with open(MEM, "a") as f:
+            f.write(json.dumps(dict(z, id=a[1], family=a[1], what=a[3], t=float(a[2]), result="FAIL", why="MONEY", stage="basics")) + "\n")
+        print("remembered (stopped at basics)")
     else:
         for k, vs in KEYS.items():
             for v in vs:

@@ -25,6 +25,7 @@ Write at least 18 ideas (separate agents, one or two lenses each, that see no pr
 ## Loop 3: KILL IT
 One fresh agent gets only the ideas and the closed lines, not the author's favourites. For each idea it asks: Has it been tried?
 Is it the same bet as a live card? Is the move bigger than the cost? Can it reach 100 trades? What result would prove it wrong?
+Before the critic: COUNT each idea's signals (days before July 2020 and to Dec 2024, no result shown) wherever our data can; under 45 or 100 it is not sent.
 Has it been tried? The critic first READS the whole of `B book` (every old test, ours and the desk's, about 200 lines) and names, for each idea, the
 3 old tests with the closest CAUSE (who acts, why price should move, when), not the closest words. `B recall "idea" tags` is a second look only: it
 matches words and misses the same idea said differently. A close match to a dead idea needs a written reason why this one differs.

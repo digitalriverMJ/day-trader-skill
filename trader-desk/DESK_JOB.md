@@ -48,3 +48,5 @@ Before each answer to Jose: what was ordered, is every part done, and what is st
 
 This page lifts no limit. Paper only, the risk rules, Major's say on new cards, frozen windows 1 to 3, and any refusal
 by a tool or by another window all stand as before.
+
+15. **The chart comes first** (Jose, 28 Dec 2026: "I need every window looking at live charts", "All traders are looking at charts, understanding volume and volatility", "is how you must be looking at the market"). Before the desk says anything about the market or a pattern, it draws the live chart (`trader-desk/live_chart.py`, the last 95 minutes and the whole `day`) and looks at the picture: trend, M and W, EMA 9 and 21, lines through the last highs and lows, volume. The picture gives the shape, the numbers give the exact price. A pattern seen live goes to window 4 at once. A test of a number rule is never told to Jose as proof against what a trader sees.

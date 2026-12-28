@@ -137,12 +137,13 @@ def quitters(day):
     return _go(day, 1 if m > 0 else -1, None, .005, .01)
 
 
-def no_leaners(day):
-    """10:00: HYG closed yesterday below the average of its last 60 closes: go the way QQQ moved since 09:30."""
+def no_leaners(day, weak=True):
+    """10:00: HYG, payouts added back, closed yesterday below the average of its last 60 closes: go the way QQQ moved since 09:30.
+    weak=False is the control: HYG at or above that average."""
     if not _ok(day, 29, 20) or day.c[29] == day.o[0]:
         return None
-    P = xbars.prev_sessions("HYG", day.date, 60)
-    if len(P) < 60 or not P[-1]["c"][-1] < np.mean([p["c"][-1] for p in P]):
+    P = daily13.paid_closes(day, 60)
+    if P is None or (P[-1] < np.mean(P)) != weak:
         return None
     return _go(day, 1 if day.c[29] > day.o[0] else -1, None, .005, .01)
 
@@ -171,9 +172,9 @@ def close_decides(day):
 
 def hurt_giant(day, alone=True):
     """09:35 (from Instinct's rows 107 and 108): the worst of the 13 big stocks opened 3% or more down while the middle one of the other 12 opened within
-    0.5% of its last close: holders of the hurt stock hedged overnight with index futures and buy them back once its own options trade. Buy until 11:00,
-    stop 0.75%. alone=False is the control: the worst one 3% down and the others down with it."""
-    if not _ok(day, 4, 20):
+    0.5% of its last close: holders of the hurt stock hedged overnight with index futures and buy them back once its own options trade. QQQ opened below
+    yesterday's close (the critic's change: the least sign of that hedge). Buy until 11:00, stop 0.75%. alone=False is the control: the worst one 3% down and the others down with it."""
+    if not _ok(day, 4, 20) or not day.o[0] < day.prev[-1].c[-1]:
         return None
     g = daily13.gaps(day)
     if g is None:

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Open and close of each session for the 13 big Nasdaq stocks (Alpaca daily bars, SIP, split-adjusted), outside git in lab.DATA/D1-<SYM>.json.
+"""Open and close of each session for the 13 big Nasdaq stocks (Alpaca daily bars, SIP, split-adjusted), outside git in lab.DATA/D1-<SYM>.json;
+and HYG's closes with payouts added back (D1ADJ-HYG.json).
 gaps(day) gives today's opens against the last closes. Only today's OPEN is ever read for `day`, known once minute 0 has closed.
 Usage: daily13.py download | check"""
+import bisect
 import datetime as dt
 import json
 import os
@@ -36,14 +38,24 @@ def gaps(day):
     return out
 
 
+def paid_closes(day, n):
+    """The last n closes of HYG before `day`, with its monthly payouts added back (later payouts scale all of them alike, so only ratios may be used)."""
+    if "HYG" not in _C:
+        T = json.load(open(os.path.join(lab.DATA, "D1ADJ-HYG.json")))
+        _C["HYG"] = sorted(T), T
+    D, T = _C["HYG"]
+    i = bisect.bisect_left(D, day.date.isoformat())
+    return None if i < n or (day.date - dt.date.fromisoformat(D[i - 1])).days > 6 else [T[d] for d in D[i - n:i]]
+
+
 def download():
     hd = {"APCA-API-KEY-ID": os.environ.get("APCA_API_KEY_ID") or "placeholder", "APCA-API-SECRET-KEY": os.environ.get("APCA_API_SECRET_KEY") or "placeholder"}
-    for s in BIG:
-        q = {"timeframe": "1Day", "start": "2016-01-01T00:00:00Z", "end": "2026-12-24T23:00:00Z", "adjustment": "split", "feed": "sip", "limit": 10000}
+    for s in BIG + ("HYG",):
+        q = {"timeframe": "1Day", "start": "2016-01-01T00:00:00Z", "end": "2026-12-24T23:00:00Z", "adjustment": "all" if s == "HYG" else "split", "feed": "sip", "limit": 10000}
         with urllib.request.urlopen(urllib.request.Request("https://data.alpaca.markets/v2/stocks/%s/bars?%s" % (s, urllib.parse.urlencode(q)), headers=hd), timeout=60) as r:
             d = json.load(r)
-        out = {b["t"][:10]: [b["o"], b["c"]] for b in d["bars"]}
-        json.dump(out, open(os.path.join(lab.DATA, "D1-%s.json" % s), "w"))
+        out = {b["t"][:10]: b["c"] if s == "HYG" else [b["o"], b["c"]] for b in d["bars"]}
+        json.dump(out, open(os.path.join(lab.DATA, "D1%s-%s.json" % ("ADJ" if s == "HYG" else "", s)), "w"))
         print(s, len(out), min(out), max(out), "more pages!" if d.get("next_page_token") else "", flush=True)
 
 

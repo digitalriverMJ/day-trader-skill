@@ -16,7 +16,7 @@ import sys
 
 F = os.environ.get("HEARD_RULES", "/home/user/day-trader-desk-files/trader/brain/heard_rules.jsonl")
 IND = dict(rsi=r"\brsi\b|stochastic", macd=r"\bmacd\b", bollinger=r"bollinger|keltner", vwap=r"\bvwap", average=r"\b[es]ma\b|moving average|\d+ average",
-           volume=r"volume", level=r"support|resistance|level|previous (day|high|low)|prior (day|high|low)", line=r"trend ?line|diagonal",
+           volume=r"volume", level=r"support|resistance|level|previous (day|high|low)|prior (day|high|low)", line=r"trend ?line|sloping line|slanted|diagonal",
            channel=r"channel|flag|wedge|triangle", gap=r"\bgaps?\b", opening=r"opening range|first \w+ minutes|\borb\b",
            candle=r"engulf|hammer|doji|pin bar|wick|inside bar", fib=r"fib")
 MKT = dict(trend=r"trend", range=r"\brang|chop|sideways|flat", squeeze=r"squeeze|narrow|tight|compress|contract", **{"break": r"break"},

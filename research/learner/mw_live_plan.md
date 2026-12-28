@@ -6,3 +6,4 @@ WHY THIS TRIGGER: in the count (1,041 days before July 2020, 12 combinations) no
 WHAT TO EXPECT: about half win, a small loss from costs. It teaches Jose and me what an M does live; it is not an edge.
 SCORE: apart, each chart size apart, against a sell (or buy) of the same size at a random minute, and Jose's own M calls apart again. After 20 trades: plainly, does it earn after costs.
 LIMITS, unchanged: one share, $100 a trade, $300 a day, three open the same way (all lines counted), nothing new after 15:30, flat 15:54.
+SCORING: research/learner/mw_score.py after each close. The earlier minutes of the same day are hindsight for an M (it completes after a fall), so the random minute is also shown for the minutes after the signal only.

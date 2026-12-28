@@ -6,6 +6,8 @@
                                                        with its price, and lines through the last two highs and lows
   python3 live_chart.py OUT.png [SYMBOL] over [HH:MM]  lays an M or a W over the last two hours and projects the rest
                                                        (HH:MM New York: as it stood at that minute today)
+  python3 live_chart.py watch [SYMBOL]                 until 15:55, every 45 seconds: one line each time an M or W forms,
+                                                       turns or finishes (so a window can be woken by it)
 
 Candles: the whole market's up to 16 minutes ago (feed=sip). After that the free live feed (one exchange):
 its trades, with each minute's close taken from the last bid and ask, because its trades alone are too few.
@@ -245,8 +247,42 @@ def draw_over(path, sym="QQQ", at=None):
     plt.savefig(path)
 
 
+def watch(sym="QQQ"):
+    import time
+    from zoneinfo import ZoneInfo
+    ny, seen = ZoneInfo("America/New_York"), {}
+    while True:
+        now = D.datetime.now(ny)
+        if now.strftime("%H:%M") >= "15:55":
+            print("END of the pattern watch", flush=True)
+            return
+        try:
+            B, _ = candles(sym, 120)
+            unit = sum(b[2] - b[3] for b in B[-60:]) / 60
+            et = [D.datetime.fromisoformat(b[0]).replace(tzinfo=D.timezone.utc).astimezone(ny).strftime("%H:%M") for b in B]
+            for o in overlays(B, unit):
+                X = o["points"]
+                if o["fit"] < .6 or abs(X[1][1] - X[2][1]) < 3 * unit or len(B) - X[3][0] > 30:
+                    continue
+                k = (o["side"], et[X[1][0]], et[X[2][0]])
+                if seen.get(k) == o["stage"]:
+                    continue
+                seen[k] = o["stage"]
+                print("%s PATTERN %s %s, looks like it %d%%, %s %.2f: %s | %s %.2f stop %.2f target %.2f" % (
+                    now.strftime("%H:%M:%S"), "M" if o["side"] < 0 else "W", o["stage"], 100 * o["fit"], sym, B[-1][4],
+                    " / ".join("%s %.2f" % (et[i], p) for i, p in X[1:]),
+                    "sell" if o["side"] < 0 else "buy", o["level"], o["stop"], o["take"]), flush=True)
+        except Exception as e:
+            print("Error: %s" % repr(e)[:150], flush=True)
+            time.sleep(60)
+        time.sleep(45)
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
+    if a[0] == "watch":
+        watch(*a[1:2])
+        sys.exit()
     if "over" in a:
         i = a.index("over")
         draw_over(a[0], (a[1:i] or ["QQQ"])[0], *a[i + 1:i + 2])

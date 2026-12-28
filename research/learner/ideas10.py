@@ -70,9 +70,18 @@ def spent_bell(day):
     return _go(day, -1, 145, .005, .01) if _ok(day, 4, 20) and _place(day.prev[-1]) <= .2 else None
 
 
-def waits_for_four(day):
-    """10:00: one of the last 3 days closed in the bottom fifth of its range and QQQ is above yesterday's high: buy until 15:45."""
-    if not _ok(day, 29, 20) or not day.c[29] > day.prev[-1].h.max() or min(_place(d) for d in day.prev[-3:]) > .2:
+def waits_for_four(day, weak=True):
+    """10:00: QQQ is above yesterday's high; one of the last 3 days closed in the bottom fifth of its range, and no day since then closed above the high of
+    the day before it (the critic's change: else the dip buyers have sold already). Buy until 15:45. weak=False is the control: above yesterday's high
+    with no such close in the last 10 days."""
+    if not _ok(day, 29, 20) or not day.c[29] > day.prev[-1].h.max():
+        return None
+    P = day.prev
+    if weak:
+        w = [i for i in (1, 2, 3) if _place(P[-i]) <= .2]                    # sessions ago
+        if not w or any(P[-i].c[-1] > P[-i - 1].h.max() for i in range(1, w[0])):
+            return None
+    elif min(_place(d) for d in P[-10:]) <= .2:
         return None
     return _go(day, 1, 345, .005, .01)
 

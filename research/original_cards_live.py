@@ -79,8 +79,11 @@ CARD_V1 = "research/cards/original-cards-v1.json"
 CARD_V2 = "research/cards/original-cards-v2.json"
 CARD_V3 = "research/cards/original-cards-v3.json"
 CARD_V4 = "research/cards/original-cards-v4.json"
+CARD_V5 = "research/cards/original-cards-v5.json"
 SIX = ("oc2", "oc2c", "oc46", "oc46c", "omv1", "oo1")
-KEYS_BY_CARD = {CARD_V1: ("oc2", "oo1", "oc46"), CARD_V2: SIX, CARD_V3: SIX, CARD_V4: SIX}
+KEYS_BY_CARD = {CARD_V1: ("oc2", "oo1", "oc46"), CARD_V2: SIX, CARD_V3: SIX, CARD_V4: SIX, CARD_V5: SIX}
+LOOK_MAX_S = 360            # v5: a look older than this allows no new entry
+GATE_MODES = ("live", "dry")  # v5: the modes the look gate runs in (tests widen it to rehearse on replays)
 LABEL = "paper test on Jose's word; not approved"
 ORIGINAL = "PA3I64VLC"
 FORBIDDEN = {"PA3Z6NPEH": "the MAIN desk account", "PA3U28DVH": "Account 2 (free shadow live)"}
@@ -148,17 +151,18 @@ def load_cards(path):
     return out
 
 
-CARD, CARDS, KEYS, C46, LINES, POT, TAKE = None, {}, (), (), {}, None, None
+CARD, CARDS, KEYS, C46, LINES, POT, TAKE, LOOK = None, {}, (), (), {}, None, None, False
 
 
 def setup(path):
-    """Load a pre-registered card file (v3 by default; v2 / v1 for replays) into the module globals."""
-    global CARD, CARDS, KEYS, C46, LINES, POT, TAKE
+    """Load a pre-registered card file (v5 by default; v4 / v3 / v2 / v1 for replays) into the module globals."""
+    global CARD, CARDS, KEYS, C46, LINES, POT, TAKE, LOOK
     CARD = path
     CARDS = load_cards(path)
     doc = json.load(open(os.path.join(ROOT, path)))
     POT = doc.get("pot")
     TAKE = float(tw.TAKE_USD) if doc.get("take_per_line") else None    # v4: window 1's take per line
+    LOOK = bool(doc.get("look_gate"))                                    # v5: no new entry without a fresh look
     if POT is not None:
         if int(POT["cards"]) != len(CARDS) or any(c["shares"] != int(POT["max_shares"]) for c in CARDS.values()):
             raise SystemExit("card file %s: pot cards / max_shares do not fit the cards" % path)
@@ -175,10 +179,51 @@ def setup(path):
 
 
 def vtag():
-    return {CARD_V4: "", CARD_V3: "-v3", CARD_V2: "-v2"}.get(CARD, "-v1")
+    return {CARD_V5: "-v5", CARD_V4: "", CARD_V3: "-v3", CARD_V2: "-v2"}.get(CARD, "-v1")
 
 
-setup(CARD_V4)
+LOOK_FILE = os.path.join(ROOT, "trader", "desk", "original_acct", "look_gate.json")
+
+
+def look_refuses(side, now=None, path=None):
+    """v5 look gate: None when a fresh look (today, at most LOOK_MAX_S old) allows this side, else the reason."""
+    now = time.time() if now is None else now
+    try:
+        g = json.load(open(path or LOOK_FILE))
+        t, allow = float(g["t"]), str(g["allow"])
+    except FileNotFoundError:
+        return "no look file"
+    except Exception as e:
+        return "look file unreadable (%s)" % type(e).__name__
+    if dt.datetime.fromtimestamp(t, NY).date() != dt.datetime.fromtimestamp(now, NY).date():
+        return "the look is from another day"
+    age = now - t
+    if age > LOOK_MAX_S or age < -60:
+        return "the look is %d s old (max %d)" % (age, LOOK_MAX_S)
+    if allow not in ("long", "short", "both", "none"):
+        return "the look's allow %r is not long, short, both or none" % allow
+    if allow == "both" or allow == ("long" if side > 0 else "short"):
+        return None
+    return "the %s look allows %s, not %s" % (dt.datetime.fromtimestamp(t, NY).strftime("%H:%M:%S"), allow,
+                                             "long" if side > 0 else "short")
+
+
+def write_look(allow, why, price=None, path=None):
+    """The session's look: written atomically with the current time."""
+    if allow not in ("long", "short", "both", "none"):
+        raise SystemExit("allow must be long, short, both or none")
+    p = path or LOOK_FILE
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    g = {"t": time.time(), "hm": dt.datetime.now(NY).strftime("%H:%M:%S"), "allow": allow, "why": why,
+         "price": price}
+    tmp = p + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(g, f)
+    os.replace(tmp, p)
+    return g
+
+
+setup(CARD_V5)
 
 
 def norm(x, is_open=False):
@@ -558,6 +603,17 @@ class OCRunner(fsl.Runner):
             target = x.get("target")
         else:
             target = None
+        if LOOK and self.mode in GATE_MODES:
+            no = look_refuses(side)
+            if no:
+                self.say("LOOK-SKIP", line, "%s %s %d not sent: %s (followed on paper: ref %.2f, stop %s, target %s; "
+                         "%s)" % (SYM, SIDEW[side], qty, no, ref, "%.2f" % stop if stop is not None else "-",
+                                  "%.2f" % target if target is not None else "-", why))
+                self.L.setdefault("look_skips", []).append({
+                    "line": key, "side": side, "qty": qty, "ref": ref, "stop": stop, "target": target,
+                    "entry_t": x.get("entry_t"), "at": int(time.time()), "why": why, "refused": no})
+                self.save()
+                return None
         bad = self.sanity(side, qty, ref, stop, last_close)
         if bad:
             self.say("SANITY", line, "entry %s %s %d not sent: %s" % (SYM, SIDEW[side], qty, bad))
@@ -1236,17 +1292,23 @@ def main():
     vp = argparse.ArgumentParser(add_help=False)
     vg = vp.add_mutually_exclusive_group()
     vg.add_argument("--v1", action="store_true", help="use the v1 card file (Card 2, O1, Card 46): replays, the sim "
-                    "clock and tests only; live and dry runs always use v4")
+                    "clock and tests only; live and dry runs always use v5")
     vg.add_argument("--v2", action="store_true", help="use the v2 card file (six cards, 74 shares, no pots): replays, "
-                    "the sim clock and tests only; live and dry runs always use v4")
+                    "the sim clock and tests only; live and dry runs always use v5")
     vg.add_argument("--v3", action="store_true", help="use the v3 card file (pots, no take): replays, the sim clock "
-                    "and tests only; live and dry runs always use v4")
+                    "and tests only; live and dry runs always use v5 (or v4 with --v4)")
+    vg.add_argument("--v4", action="store_true", help="use the v4 card file (no look gate): replays, tests, and the "
+                    "live fallback only if v5 failed its rehearsal (research/original_cards_v5_prereg.md)")
     bpp = argparse.ArgumentParser(add_help=False)
     bpp.add_argument("--buying-power", type=float, default=DEFAULT_BP, metavar="B",
                      help="B for the v3 pots in replays, the sim clock, tests and a dry run off PA3I64VLC (default "
                      "%.0f); live always reads it from PA3I64VLC" % DEFAULT_BP)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check", help="read GET /v2/account and say whether orders would be allowed")
+    lk = sub.add_parser("look", help="v5: write the session's live-chart look (which sides a new entry may take)")
+    lk.add_argument("--allow", required=True, choices=("long", "short", "both", "none"))
+    lk.add_argument("--why", required=True)
+    lk.add_argument("--price", type=float)
     r = sub.add_parser("run", parents=[vp, bpp], help="dry run by default; --live sends real paper orders to PA3I64VLC only")
     g = r.add_mutually_exclusive_group()
     g.add_argument("--live", action="store_true", help="REAL paper orders (needs ORIGINAL_ACCOUNT_NUMBER=PA3I64VLC)")
@@ -1265,9 +1327,11 @@ def main():
     os.makedirs(BASE, exist_ok=True)
     old = "--v1" if getattr(a, "v1", False) else ("--v2" if getattr(a, "v2", False) else
                                                    ("--v3" if getattr(a, "v3", False) else None))
+    if getattr(a, "v4", False):
+        setup(CARD_V4)
     if old:
         if a.cmd == "run" and not (a.replay or a.sim_clock):
-            print("%s is for replays, the sim clock and tests only: live and dry runs use v4 (%s)" % (old, CARD_V4))
+            print("%s is for replays, the sim clock and tests only: live and dry runs use v5 (%s)" % (old, CARD_V5))
             return 2
         if a.cmd == "status" and not (a.replay or a.sim):
             print("%s is for replay / sim status only" % old)
@@ -1279,6 +1343,10 @@ def main():
     if a.cmd == "run" and a.live and a.buying_power != DEFAULT_BP:
         print("--buying-power is not used live: B is read from PA3I64VLC")
         return 2
+    if a.cmd == "look":
+        g = write_look(a.allow, a.why, a.price)
+        print("LOOK %s allow %s%s: %s" % (g["hm"], g["allow"], " at %.2f" % a.price if a.price else "", a.why))
+        return 0
     if a.cmd == "check":
         ok, seen, why = account_check()
         print(("OK: %s; orders would be allowed" % why) if ok else ("REFUSED: not the Original Cards account (%s)" % why))

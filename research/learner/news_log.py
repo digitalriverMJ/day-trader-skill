@@ -88,6 +88,11 @@ def total(v):
     return sum(v.values())
 
 
+def lean(x, m):
+    """A lean is a step off the usual total AND on that side of zero itself: a morning without news is no lean, whatever is usual."""
+    return 1 if x - m >= STEP and x > 0 else -1 if m - x >= STEP and x < 0 else 0
+
+
 def before():
     """Totals of the mornings before today: the 20 old ones, then the log's own."""
     o = json.load(open(OLD)) if os.path.exists(OLD) else {}
@@ -127,7 +132,7 @@ def main(a):
         if not os.path.exists(f + "_sheet.txt") or len(b) < BACK:
             raise SystemExit("refused: collect first, and the first median needs %d mornings" % BACK)
         m = statistics.median(b[-BACK:])
-        side = 1 if x - m >= STEP else -1 if m - x >= STEP else 0
+        side = lean(x, m)
         add(LOG, {"date": t.date().isoformat(), "state": "scored", "at": now().isoformat(timespec="seconds"), "votes": v, "total": x, "median": m, "side": side,
                   "model": a[2], "prompt": hashlib.sha256(p).hexdigest()[:12], "sheet": hashlib.sha256(open(f + "_sheet.txt", "rb").read()).hexdigest()[:12]})
         print("frozen %s: total %+d, usual %+.1f -> %s" % (t.date(), x, m, {1: "LEAN UP", -1: "LEAN DOWN", 0: "NO LEAN"}[side]))

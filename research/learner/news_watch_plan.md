@@ -27,8 +27,8 @@ Removed before scoring, by fixed words: anything that speaks of the price itself
 ## 3. The score, frozen by 08:40
 A fresh AI agent gets only the headlines, grouped by name. It sees no price, no gap, no earlier score and no result. For each name: +1 if the news should help the company's value today
 beyond what was known, -1 if it should hurt, 0 if there is none, it is minor or it is mixed. Most company news is friendly advertising: 0 unless it would matter to a large holder.
-Total = sum of the ten votes. LEAN UP = 2 or more above the median total of the previous 20 logged mornings; LEAN DOWN = 2 or more below it; else NO LEAN. (Against its own past, or
-friendly headlines would make it always "up".) Sessions 1 to 20 only fill that median and are not judged. No-lean days are logged as well.
+Total = sum of the ten votes. LEAN UP = 1 or more above the median total of the previous 20 mornings AND the total itself above zero; LEAN DOWN = 1 or more below that median AND the total below zero;
+else NO LEAN. (Against its own past, or the reader's habit would make every morning the same side; and on the right side of zero, or a morning without any news would count as good news.) No-lean days are logged as well.
 The instruction to the agent is saved word for word before day 1. The model's name is logged each day; if the model changes, that is noted and the log goes on.
 
 ## 4. What is measured (filled in after the close, information only)
@@ -40,7 +40,7 @@ One sum over all judged days: move to 12:00 = drift + N x news side + G x gap si
 and "go with the news" on the same days, and the days on which the two disagree. If N is not clearly above zero, the news adds nothing and the idea is closed.
 
 ## 6. Judged once
-After 270 logged sessions: 20 to warm up and 250 to judge. Started on 4 January 2027 with no morning missed, that is 31 January 2028: THIRTEEN MONTHS.
+After 250 scored mornings. Started on 28 December 2026 with no morning missed, that is 27 December 2027: ONE YEAR. (The first plan said 4 January and 20 mornings of warm-up; see STARTED.)
 PASS, all needed: N above 1 bp; N at least 1.65 times its error (about 1 chance in 20 by luck); N above zero in the first and the last 125 sessions. Else FAIL, closed, no second version.
 Fewer than 50 lean days among the 250: CAN'T TELL, also closed. Until then the log shows counts only, never a result.
 HOW SMALL AN EFFECT CAN IT SEE? QQQ moves about 82 bp (one standard deviation) from 09:31 to 12:00. With a lean on 40% of days the error of N is about 9 bp: a true effect of 21 bp a
@@ -59,14 +59,16 @@ few days it could only see an effect of about 26 bp or more to 12:00, even if th
 My advice: don't. An AI score on old headlines is worse still, because the AI may remember what followed.
 
 ## What I would do
-Honest view: cheap to run, but thirteen months for a 1 in 40 chance, and blind to small effects. Worth it only as a side log that costs no attention.
+Honest view: cheap to run, but a year for a 1 in 40 chance, and blind to small effects. Worth it only as a side log that costs no attention.
 
 ## STARTED: Jose, 27 Dec 2026, typed in window 4: "Yeah, start the news log for window 4, of course. Why would you wait for January the 4th?"
 This is Jose's go-ahead; the skip of a few hours earlier is withdrawn. First real morning: Monday 28 December 2026. Code: news_log.py; the reader's instruction, word for word: news_log_prompt.txt.
 Changed BEFORE the first entry, from counts and headlines only, no price looked at:
 - The warm-up of 20 mornings was filled the same night: the headlines of the 20 sessions before 28 Dec, scored by four fresh readers with the same instruction, five mornings each, shuffled, without dates. They only
   give the "usual" total (-1). So the first real morning already counts, and the verdict comes after 250 scored mornings: 27 December 2027 if none is missed.
-- LEAN = 1 vote or more above or below the usual total, not 2. On those 20 mornings a step of 2 gave 4 leans up and none down; a step of 1 gives 7 up and 4 down. Too few leans could not be judged.
+- LEAN = 1 vote off the usual total, not 2, and the total on that side of zero. On those 20 mornings a step of 2 gave 4 leans up and none down. A step of 1 alone gave 7 up and 4 down, but 3 of the 7
+  ups had no vote at all (the usual total is -1): found by the desk before the first entry. With the zero rule: 4 up, 4 down, 40% of mornings, which is what section 6 assumes.
 - Headlines about results that carry a % ("revenue up 40%") stay on the sheet; only talk of the share price is removed.
 - Checked: SPCX joined the Nasdaq-100 on 7 July 2026 and SNDK on 20 April 2026 (press reports), and neither is among the names reported as removed on 21 December.
-With a lean on about half the mornings the error of the news number is about 8 bp: a true effect of 19 bp is found 8 times in 10. My odds stay 1 in 40.
+- The reader works in the background and is stopped at 08:38, so it can never hold up the live start.
+With a lean on 40% of mornings the error of the news number is about 9 bp: a true effect of 21 bp is found 8 times in 10. My odds stay 1 in 40.

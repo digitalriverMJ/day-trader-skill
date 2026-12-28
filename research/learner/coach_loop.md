@@ -4,8 +4,9 @@ Jose, 27 Dec 2026, typed in the desk window: "maybe you can help split this, so 
 itself. So between you and it creating loops together ... So you push back on it and you make it also look at the ways it's making
 it self-learn to make it improve."
 
-Two jobs, kept apart. WINDOW 4 invents, tests and keeps the notebook (idea_loop.md, idea_brain.py). THE DESK asks and checks. The
-desk does not hand over its own trading ideas in this loop, so its questions stay honest.
+Two jobs, kept apart. WINDOW 4 invents, tests and keeps the notebook (idea_loop.md, idea_brain.py). THE DESK asks and checks, and
+passes window 4 every idea and all the information. It never holds one back because it thinks it won't work. Window 4 looks at
+it, learns why it works or doesn't, and decides (Jose, 28 Dec 2026 UTC; the desk's own line against handing over ideas is gone).
 
 ## Each evening, before window 4's nightly session
 1. The desk reads last night's ideas, the memory, the scorecard and the live trades, and re-checks one claim itself.

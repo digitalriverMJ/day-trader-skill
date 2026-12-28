@@ -52,6 +52,7 @@ Window 4 judges ideas, not the desk: nothing from outside is set aside before th
 ## Loop 3: KILL IT
 One fresh agent gets only the ideas and the closed lines, not the author's favourites. For each idea it asks: Has it been tried?
 Is it the same bet as a live card? Is the move bigger than the cost? Can it reach 100 trades? What result would prove it wrong?
+Before coding: search the notes for a placebo or control of an older card that already traded these days (28 Dec 2026: one saved line answered round 11's best idea).
 Before the critic: COUNT each idea's signals (days before July 2020 and to Dec 2024, no result shown) wherever our data can; under 45 or 100 it is not sent.
 Has it been tried? The critic first READS the whole of `B book` (every old test, ours and the desk's, about 200 lines) and names, for each idea, the
 3 old tests with the closest CAUSE (who acts, why price should move, when), not the closest words. `B recall "idea" tags` is a second look only: it

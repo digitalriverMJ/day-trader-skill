@@ -166,3 +166,17 @@ Changed versus v3, the take only:
 Unchanged: signals, entries, stops, sizes, pots (B / 8), per-card $750 day limit, account guard (PA3WILC1Z only), 15:54 flat, no Trend Watcher.
 
 Test before live: replay of 28 Dec and the verify days with v4 on; the combined take must close every open line once, and nothing else may change against v1 replays. Live only after that, and the start of a live run still needs this session's permission check to pass.
+
+
+## v5 (Mon 28 Dec 2026 evening): standing look gate, written before any v5 code
+
+Jose's words (relayed under his 13:18 command): ~13:17 ET "every window must trade only with live windows. No window can trade blind."
+
+Changed versus v4, new entries only:
+- This session writes a standing look about every 5 minutes: one line in trader/desk/ema_acct/look_gate.jsonl, {t, allow: long|short|both|none, why, price}.
+- At a new entry signal the runner takes the latest line at or before the signal time. No line, older than 6 minutes, or the side not allowed: no entry; logged GATED in gated.jsonl and the run log.
+- Never gated: exits, stops, takes (per card and group), a card's own exit when its book flips, the $750 per-card limit, the account guard, the 15:54 flat.
+
+Score (after each close, from the second live day on): v5 real trades against the same day replayed as v4 (ungated); every GATED signal followed on paper to its v4 exit. Count of looks written, of entries allowed and gated, and the dollars of each group. Judged by Jose and Major, not by this runner.
+
+Rehearsal before live: replay 28 Dec with a look file made from this session's own looks of that day (the TAKE/WAIT/SKIP notes in trader/desk/looks/looks_2026-12-28.jsonl mapped to allow), check that every gated signal is logged once, that exits are never blocked, and that with a permissive file (allow both, always fresh) the result equals v4 exactly.

@@ -314,6 +314,10 @@ class LearnerRunner(_Base):
                      "trades until then" % need)
             self.cards = []
         self.off = fsl.fs.dix.is_early_close(day)
+        if mode == "live" and not self.off and not os.environ.get("LOOKS_DIR") and any(M.ID == "w4-looks" + PRACTICE_END for M in self.cards):
+            import subprocess                                  # the set looks' sides are written by a helper that sends no order (looks_plan.md)
+            if subprocess.run(["pgrep", "-f", "looks_prep.py run"], capture_output=True).returncode:
+                subprocess.Popen([sys.executable, os.path.join(HERE, "looks_prep.py"), "run"], start_new_session=True)
         self.say("CARDS", None, "%s | %d earlier sessions, last %s | %d live trades learned from%s" % (
             ", ".join("%s%s" % (M.ID, "" if M.dsr >= 0.95 else " (UNPROVEN)") for M in self.cards) or "none yet: no card "
             "has passed, so nothing will trade", len(self.prev), self.prev[-1].date if self.prev else "none",

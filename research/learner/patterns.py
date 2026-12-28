@@ -15,6 +15,7 @@ import json
 import os
 import sys
 import time
+import urllib.request
 
 import numpy as np
 
@@ -136,8 +137,66 @@ def past():
               100 * np.mean(np.array(S[key][n]) > 0)) for n in ("15", "30", "60")))
 
 
+def bars(day):
+    """Today's closed minutes from the free feed, 09:30 on, holes filled flat."""
+    t0 = dt.datetime.combine(day, dt.time(9, 30), lab.NY)
+    u = "https://data.alpaca.markets/v2/stocks/QQQ/bars?timeframe=1Min&feed=iex&limit=1000&start=" + t0.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with urllib.request.urlopen(urllib.request.Request(u, headers={"APCA-API-KEY-ID": "placeholder", "APCA-API-SECRET-KEY": "placeholder"}), timeout=20) as r:
+        R = {int((dt.datetime.fromisoformat(b["t"].replace("Z", "+00:00")) - t0).total_seconds() // 60): b for b in json.load(r).get("bars") or []}
+    now, out, last = int((dt.datetime.now(lab.NY) - t0).total_seconds() // 60), [], None
+    for k in range(min(now, 390)):
+        b = R.get(k)
+        last = b["c"] if b else last
+        if last is not None:
+            out.append((b["h"], b["l"], b["c"]) if b else (last, last, last))
+    return out
+
+
+def run():
+    """Live: every closed minute until 15:54, then the outcomes. Lines go to patterns/<day>.jsonl; no order is ever sent. CALLS (patterns/calls_<day>.json) are named patterns with two prices to watch."""
+    day = dt.datetime.now(lab.NY).date()
+    os.makedirs(OUT, exist_ok=True)
+    prev = [d for y in (day.year - 1, day.year) for d in lab.load_year(y) if d.date < day]
+    f, calls = os.path.join(OUT, "%s.jsonl" % day), os.path.join(OUT, "calls_%s.json" % day)
+    W, seen, told = None, 0, set()
+    hm = lambda k: "%02d:%02d" % divmod(571 + k, 60)
+    while True:
+        try:
+            B = bars(day)
+        except Exception as e:
+            print("PATTERN NOTE | bars: %r" % e, flush=True)
+            time.sleep(20)
+            continue
+        if B and W is None:
+            W = Watch(usual(prev) * B[0][2])
+        while W and seen < len(B):
+            for e in W.feed(*B[seen]):
+                e["by"] = hm(e["k"])
+                print("PATTERN %s | %s %s at %.2f %s" % (e["by"], e["pattern"], e["what"], e["price"], {a: e[a] for a in ("first", "middle", "second", "top", "bottom") if a in e}), flush=True)
+            for c in json.load(open(calls)) if os.path.exists(calls) else []:
+                h, l, x = B[seen]
+                w = "COMPLETE" if c["side"] * (x - c["line"]) > 0 else "DEAD" if c["side"] * ((h if c["side"] < 0 else l) - c["dead"]) < 0 else None
+                if w and c["name"] not in told and hm(seen) > c["written"]:
+                    told.add(c["name"])
+                    print("CALL %s | %s: %s at %.2f" % (hm(seen), c["name"], w, x), flush=True)
+            seen += 1
+        now = dt.datetime.now(lab.NY)
+        if now.time() >= dt.time(15, 56):
+            C = [b[2] for b in B]
+            with open(f, "w") as g:
+                for e in W.said if W else []:
+                    g.write(json.dumps(dict(e, later=later(C, e))) + "\n")
+            for c in json.load(open(calls)) if os.path.exists(calls) else []:
+                if c["name"] not in told:
+                    print("CALL 15:54 | %s: NEITHER by the end of the day, %.2f" % (c["name"], C[-1]), flush=True)
+            return
+        time.sleep(62 - now.second if now.second > 4 else 5)
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "past":
+    if sys.argv[1] == "run":
+        run()
+    elif sys.argv[1] == "past":
         past()
     elif sys.argv[1] == "day":
         d = dt.date.fromisoformat(sys.argv[2])

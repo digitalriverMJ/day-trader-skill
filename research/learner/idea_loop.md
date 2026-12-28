@@ -73,7 +73,7 @@ What this can see (spread of t 1.4 an idea, error of D 0.5): if the word is wort
 
 ## BASICS BEFORE WORK (Jose, 27 Dec 2026: "no point carry on testing idea that fail basics tests ... that's a waste of time and tokens")
 Record every fail at once with `idea_brain.py closed ID T "one line" "BROKE" "LEARNED" "NEXT" tags`, or the critic will take the same idea for new later. An idea set aside without a verdict: `parked ID WHY "one line" tags`.
-Write only the bare card (a few lines), commit it, run `lab.py basics CARD`: seconds, days before July 2020 only. A fail closes the idea there: no study, no controls,
+Write only the bare card (a few lines), commit it, run `lab.py basics CARD`: seconds, days before July 2020 only. A fail stops that version there: no study, no controls,
 no guesses. The same rule is never run again; a MENDED one may be (see MENDING). Only after a pass come the guesses, controls and predictions, committed, and then `test`. Basics is the idea's one try.
 
 ## Loop 4: MAKE IT STRONGER, ONCE

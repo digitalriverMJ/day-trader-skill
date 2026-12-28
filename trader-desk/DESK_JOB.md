@@ -41,6 +41,8 @@ another window.
 14. **Window 4 thinks by itself.** "I can't keep holding its hand." "We can't keep doing this." "It has all the info."
     It reads the market, spots patterns, uses what it has already studied and changes its kind of trade without Jose asking.
     The desk checks that through the day. When it sits still or misses something, the desk pushes it, before Jose has to.
+    **Every pattern on every chart size: 1, 3 and 5 minutes.** "Maybe the M is on the 1 minute window, not on the 5 minute
+    window." "All tests have to be done in all the different minute windows." The desk's own look at a chart covers all three.
 
 Before each answer to Jose: what was ordered, is every part done, and what is still open?
 

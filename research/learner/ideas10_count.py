@@ -6,9 +6,10 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ideas10 as I  # noqa: E402
 import ideas11 as J  # noqa: E402
+import ideas13 as K  # noqa: E402
 import lab  # noqa: E402
 
-SPAN = {"range30": (30, 150), "close_decides": (59, 60), "spent_bell": (4, 5), "quitters": (4, 5), "hurt_giant": (4, 5), "puts_settle": (329, 330), "day_count": (4, 5), "buyback": (4, 5), "trend_turn": (4, 5), "weekly_calls": (4, 5), "call_crowd": (4, 5)}          # every other rule speaks at 10:00
+SPAN = {"range30": (30, 150), "close_decides": (59, 60), "spent_bell": (4, 5), "quitters": (4, 5), "hurt_giant": (4, 5), "puts_settle": (329, 330), "day_count": (4, 5), "buyback": (4, 5), "trend_turn": (4, 5), "weekly_calls": (4, 5), "call_crowd": (4, 5), "caught_buyers": (30, 31), "caught_bears": (30, 31)}          # every other rule speaks at 10:00
 NAMES = ["spent_bell", "waits_for_four", "europe_both", "shelves", "lenders", "quitters", "no_leaners", "range30", "close_decides", "hurt_giant", "puts_settle", "day_count", "sold_at_the_high"]
 
 
@@ -16,7 +17,7 @@ D = []
 
 
 def one(name):
-    out, f = [], getattr(J if hasattr(J, name) and not hasattr(I, name) else I, name)
+    out, f = [], getattr(next(m for m in (I, J, K) if hasattr(m, name)), name)
     for i in range(1, len(D)):
         prev = D[:i]
         for k in range(*SPAN.get(name, (29, 30))):

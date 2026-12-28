@@ -28,3 +28,6 @@ Jose: "and i also sais when it was happening". When Jose names a pattern live, w
 
 # Fourth line: my own read of the picture (28 Dec 2026, line w4-picture-p1)
 Jose: "when they look at the chart ... reading the chart, watching how if it's going up, if it's going down". I draw the live one-minute chart (candles, middle line, bands, volume) and read the structure first, then the numbers. Only when the picture is clear do I write side, stop and target (jose_call.py --mine) and take one share; the bank is 1R at most, at most six a day. Every look is written down, also those not taken, with the price after 15, 30 and 60 minutes. Scored apart: taken against not taken, and against my number reads.
+
+# On paper only: a second share when the pattern finishes (28 Dec 2026)
+Jose: "If it keeps going down, then you bet heavy because it's going down." For each M or W that any of these lines trades: a second share at the close under the dip (over the middle for a W), stop one cent past the SECOND peak or low, target one height past the dip, else 15:54, 3 cents a share for the round trip. Never ordered; size stays one share. For Jose's and Major's decision.

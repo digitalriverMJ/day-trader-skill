@@ -204,8 +204,29 @@ def overlays(B, unit):
                     tot += (B[j][4] - mean) ** 2
             stage = "finished" if s * (cl - p2) > 0 else "turned" if s * (cl - p3) >= unit else "second %s forming" % ("peak" if s < 0 else "low")
             out[(s, i1, i2)] = dict(side=s, points=X, stage=stage, fit=max(0, 1 - res / tot) if tot else 0,
-                                    level=p3 + s * unit, stop=stop, take=take, dip=p2)
+                                    level=p3 + s * unit, stop=stop, take=take, dip=p2, checks=peak(B, X, s))
     return sorted(out.values(), key=lambda o: -o["points"][3][0] - 20 * o["fit"])
+
+
+def peak(B, X, side):
+    """Jose's four checks on the first peak (the first low of a W is the mirror), 28 Dec 2026: a clear climb of several
+    candles, never one; the buying candles beat the selling ones on the way up; the sellers win on the way down;
+    enough volume. "Enough" is the desk's number: the climb's average minute at least the usual (middle) minute of
+    the hour before it. Returns [(name, passed, what was seen)]."""
+    (i0, p0), (i1, p1), (i2, _) = X[:3]
+    up, dn = B[i0 + 1:i1 + 1], B[i1 + 1:i2 + 1]
+    good = lambda b, s: s * (b[4] - b[1]) > 0
+    vol = lambda bars, s: sum(b[5] for b in bars if good(b, s))
+    big = max((abs(b[4] - b[1]) for b in up), default=0) / max(.01, abs(p1 - p0))
+    before = sorted(b[5] for b in B[max(0, i0 - 60):i0 + 1])
+    usual, mean = before[len(before) // 2], sum(b[5] for b in up) / max(1, len(up))
+    a, b, c, d = vol(up, -side), vol(up, side), vol(dn, side), vol(dn, -side)
+    with_, against = ("green", "red") if side < 0 else ("red", "green")
+    n = sum(good(x, -side) for x in up), sum(good(x, side) for x in up)
+    return [("climb" if side < 0 else "drop", len(up) >= 4 and big <= .5, "%d candles, biggest is %d%% of it" % (len(up), 100 * big)),
+            (with_ + " wins", a > b and n[0] > n[1], "%d %s to %d %s, volume %dk to %dk" % (n[0], with_, n[1], against, a / 1000, b / 1000)),
+            (against + " wins back", c > d, "volume %dk to %dk" % (c / 1000, d / 1000)),
+            ("volume", mean >= usual, "%dk a minute, usual %dk" % (mean / 1000, usual / 1000))]
 
 
 def draw_over(path, sym="QQQ", at=None):
@@ -229,7 +250,8 @@ def draw_over(path, sym="QQQ", at=None):
         ax.plot([x[0] for x in X], [x[1] for x in X], color=col, lw=2.5, alpha=.75)
         w = max(6, X[3][0] - X[1][0])
         ax.plot([X[3][0], X[3][0] + w // 2, X[3][0] + w], [X[3][1], o["dip"], o["take"]], color=col, lw=2, ls="--", alpha=.8)
-        ax.text(X[1][0], X[1][1], "%s %s\nlooks like it: %d%%" % (name, o["stage"], 100 * o["fit"]), color=col, fontsize=9,
+        ax.text(X[1][0], X[1][1], "%s %s\nlooks like it: %d%%\nclear first %s: %d of 4" % (
+            name, o["stage"], 100 * o["fit"], "peak" if o["side"] < 0 else "low", sum(k[1] for k in o["checks"])), color=col, fontsize=9,
                 ha="center", va="bottom" if o["side"] < 0 else "top")
         for y, t in ((o["stop"], "stop"), (o["level"], "sell" if o["side"] < 0 else "buy"), (o["dip"], "dip" if o["side"] < 0 else "middle"), (o["take"], "target")):
             ax.plot([X[3][0], n + 14], [y, y], color=col, lw=.6, ls=":")
@@ -237,6 +259,8 @@ def draw_over(path, sym="QQQ", at=None):
         print("%s %s, looks like it %d%%: %s | %s %.2f stop %.2f target %.2f" % (
             name, o["stage"], 100 * o["fit"], " / ".join("%s %.2f" % (et[i].strftime("%H:%M"), p) for i, p in X[1:]),
             "sell" if o["side"] < 0 else "buy", o["level"], o["stop"], o["take"]))
+        for what, ok, seen in o["checks"]:
+            print("    first %s, %s: %s (%s)" % ("peak" if o["side"] < 0 else "low", what, "YES" if ok else "NO", seen))
     T = [i for i, t in enumerate(et) if t.minute % 15 == 0]
     ax.set_xticks(T)
     ax.set_xticklabels([et[i].strftime("%H:%M") for i in T])
@@ -271,7 +295,9 @@ def watch(sym="QQQ"):
                 print("%s PATTERN %s %s, looks like it %d%%, %s %.2f: %s | %s %.2f stop %.2f target %.2f" % (
                     now.strftime("%H:%M:%S"), "M" if o["side"] < 0 else "W", o["stage"], 100 * o["fit"], sym, B[-1][4],
                     " / ".join("%s %.2f" % (et[i], p) for i, p in X[1:]),
-                    "sell" if o["side"] < 0 else "buy", o["level"], o["stop"], o["take"]), flush=True)
+                    "sell" if o["side"] < 0 else "buy", o["level"], o["stop"], o["take"])
+                      + " | clear first %s %d of 4" % ("peak" if o["side"] < 0 else "low", sum(c[1] for c in o["checks"]))
+                      + "".join(", no " + c[0] for c in o["checks"] if not c[1]), flush=True)
         except Exception as e:
             print("Error: %s" % repr(e)[:150], flush=True)
             time.sleep(60)

@@ -1,18 +1,7 @@
 {
- "cards": [
-  "w4_open_impulse.py",
-  "w4_opex_fade.py",
-  "w4_smooth_up.py",
-  "desk_smooth_down.py"
- ],
- "practice": [
-  "w4_new_losers.py",
-  "w4_puts_settle.py",
-  "w4_no_leaners.py",
-  "w4_own_read.py",
-  "w4_looks.py",
-  "w4_reader.py", "w4_mw.py", "w4_peak.py", "w4_jose.py", "w4_picture.py"
- ],
- "practice_on": true,
- "eye_gate": true
+ "cards": [],
+ "practice": [],
+ "practice_on": false,
+ "eye_gate": true,
+ "stopped": "28 Dec 2026 14:16, Jose: 'AI trading, stop. Cancel all trading for AI trading now.' Only Jose, typed in window 4, starts it again. Lists before the stop: git show bbc0946:research/learner/live.json"
 }

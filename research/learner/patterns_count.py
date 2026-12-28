@@ -2,7 +2,8 @@
 """THE COUNT Jose ordered (28 Dec 2026: "check all time frames" / "1min 3 min 5 min" / "test"): M and W on 1-, 3- and 5-minute charts, days before July 2020 only. A count, no card, no try.
 Two moments: COMPLETE (a close through the dip; stop above the higher top, target one height beyond the dip, the usual rule) and FORMING (price a quarter of the height off the second top; same
 stop, target the dip itself). Entry at the next minute's open, out at stop, target or 15:54; a minute that touches both counts as the stop. R = the distance to the stop; costs 1 cent a share a side.
-RANDOM: the same side, stop and target distances at five random minutes of the same day, 10:00 to 15:29. Fixed before the run: 12 combinations; a real one should beat random by 3 errors or more."""
+RANDOM: the same side at the same minute of five OTHER random days, stop and target distances scaled to that day's usual range. (First version, 28 Dec 12:41: random minutes of the same day. Wrong:
+minutes before the pattern know that the day will bring one; both sides came out at +0.1 R. Thrown away.) A stop is filled at the worse of its price and the minute's open. Fixed before the run: 12 combinations; a real one should beat random by 3 errors or more."""
 import collections
 import multiprocessing as mp
 import os
@@ -15,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lab  # noqa: E402
 import patterns as P  # noqa: E402
 
-Q = []
+Q, U = [], []
 
 
 def race(D, k, side, stop, take):
@@ -27,7 +28,7 @@ def race(D, k, side, stop, take):
     h, l = D.h[k:384], D.l[k:384]
     bad, good = (l <= stop, h >= take) if side > 0 else (h >= stop, l <= take)
     b, g = int(bad.argmax()) if bad.any() else 999, int(good.argmax()) if good.any() else 999
-    x = stop if b <= g and b < 999 else take if g < 999 else float(D.o[384])
+    x = side * min(side * stop, side * float(D.o[k + b])) if b <= g and b < 999 else take if g < 999 else float(D.o[384])
     return (side * (x - px) - 2 * lab.COST) / risk, float(g < b), risk / px
 
 
@@ -52,9 +53,10 @@ def part(r):
                 continue
             px, R = float(D.o[k]), []
             for _ in range(5):
-                j = rng.randrange(30, 360)
-                p = float(D.o[j])
-                R.append(race(D, j, s, p + (tops + s * -.01 - px), p + (take - px)))
+                j = rng.randrange(20, len(Q))
+                p = float(Q[j].o[k])
+                u = U[j] / U[i] * p / px
+                R.append(race(Q[j], k, s, p + (tops + s * -.01 - px) * u, p + (take - px) * u))
             R = [x for x in R if x]
             out.append((e["chart"], e["pattern"], e["what"], t[0], t[1], t[2], float(np.mean([x[0] for x in R])), float(np.mean([x[1] for x in R])),
                         [e["later"].get(n) for n in ("15", "30", "60")]))
@@ -63,6 +65,7 @@ def part(r):
 
 if __name__ == "__main__":
     Q = [d for d in lab.load() if d.date < lab.HALF]
+    U = [None] * 20 + [P.usual(Q[i - 20:i]) for i in range(20, len(Q))]
     with mp.get_context("fork").Pool(3) as p:
         A = [x for r in p.map(part, [(a, min(len(Q), a + 60)) for a in range(20, len(Q), 60)], chunksize=1) for x in r]
     S = collections.defaultdict(list)

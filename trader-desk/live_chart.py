@@ -11,12 +11,13 @@
 
 Candles: the whole market's up to 16 minutes ago (feed=sip). After that the free live feed (one exchange):
 its trades, with each minute's close taken from the last bid and ask, because its trades alone are too few.
-About 20 small requests a picture. Needs matplotlib (use a separate venv, never the runner's own Python).
+About 20 small requests for the first picture, about 4 after that (finished minutes are kept). Needs matplotlib (use a separate venv, never the runner's own Python).
 """
 import datetime as D
 import json
 import os
 import sys
+import tempfile
 import urllib.parse as P
 import urllib.request as U
 
@@ -53,15 +54,30 @@ def candles(sym, minutes, now=None):
     up = sum(b["v"] for b in full.values()) / max(1, sum(b["v"] for k, b in thin.items() if k in full))
     t = D.datetime.fromisoformat(out[-1][0]).replace(tzinfo=D.timezone.utc) + MIN
     first = t.strftime("%Y-%m-%dT%H:%M")
+    memo = os.path.join(tempfile.gettempdir(), "live_chart_%s.json" % sym)  # finished minutes are asked for once
+    try:
+        old = json.load(open(memo))
+    except (OSError, ValueError):
+        old = {}
+    keep = {}
     while t <= now:
         k, last = t.strftime("%Y-%m-%dT%H:%M"), out[-1][4]
-        qs = get(sym, "quotes", feed="iex", start=z(t), end=z(min(now, t + MIN)), sort="desc", limit=20)
-        m = [(x["ap"] + x["bp"]) / 2 for x in qs if x["bp"] > 0 and 0 < x["ap"] - x["bp"] < .15]
+        if k in old:
+            m = [old[k]]
+        else:
+            qs = get(sym, "quotes", feed="iex", start=z(t), end=z(min(now, t + MIN)), sort="desc", limit=20)
+            m = [(x["ap"] + x["bp"]) / 2 for x in qs if x["bp"] > 0 and 0 < x["ap"] - x["bp"] < .15]
+        if m and now >= t + MIN + D.timedelta(seconds=5):
+            keep[k] = m[0]
         b = thin.get(k)
         c = m[0] if m else b["c"] if b else last
         v = [last, c] + ([b["h"], b["l"]] if b else [])
         out.append((k, last, max(v), min(v), c, b["v"] * up if b else 0))
         t += MIN
+    if keep.keys() - old.keys():
+        tmp = "%s.%d" % (memo, os.getpid())
+        json.dump(dict(sorted({**old, **keep}.items())[-200:]), open(tmp, "w"))
+        os.replace(tmp, memo)
     return out, first
 
 
@@ -202,7 +218,8 @@ def overlays(B, unit):
                 for j in range(a, b):
                     res += (B[j][4] - pa - (pb - pa) * (j - a) / (b - a)) ** 2
                     tot += (B[j][4] - mean) ** 2
-            stage = "finished" if s * (cl - p2) > 0 else "turned" if s * (cl - p3) >= unit else "second %s forming" % ("peak" if s < 0 else "low")
+            broke = any(s * (b[4] - p2) > 0 for b in after)  # a candle closed through the dip line
+            stage = "finished" if s * (cl - p2) > 0 else "over, price is back through the dip line" if broke and s * (p2 - cl) >= unit else "turned" if s * (cl - p3) >= unit else "second %s forming" % ("peak" if s < 0 else "low")
             out[(s, i1, i2)] = dict(side=s, points=X, stage=stage, fit=max(0, 1 - res / tot) if tot else 0,
                                     level=p3 + s * unit, stop=stop, take=take, dip=p2, checks=peak(B, X, s))
     return sorted(out.values(), key=lambda o: -o["points"][3][0] - 20 * o["fit"])
@@ -253,6 +270,7 @@ def draw_over(path, sym="QQQ", at=None):
         ax.text(X[1][0], X[1][1], "%s %s\nlooks like it: %d%%\nclear first %s: %d of 4" % (
             name, o["stage"], 100 * o["fit"], "peak" if o["side"] < 0 else "low", sum(k[1] for k in o["checks"])), color=col, fontsize=9,
                 ha="center", va="bottom" if o["side"] < 0 else "top")
+        ax.plot([X[0][0], n + 14], [o["dip"]] * 2, color=col, lw=1.4, alpha=.6)  # the dip line, right across (Jose's drawing)
         for y, t in ((o["stop"], "stop"), (o["level"], "sell" if o["side"] < 0 else "buy"), (o["dip"], "dip" if o["side"] < 0 else "middle"), (o["take"], "target")):
             ax.plot([X[3][0], n + 14], [y, y], color=col, lw=.6, ls=":")
             ax.text(n + 14, y, "%s %.2f" % (t, y), color=col, fontsize=7, va="center")

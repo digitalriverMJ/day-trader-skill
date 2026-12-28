@@ -6,6 +6,7 @@ another window.
 1. **The desk manages window 4.** "You manage window 4. You pass it that text."
    An order from Jose for window 4 is sent by the desk, straight away. The desk follows it until it is done and
    tells Jose the result. Jose is not the messenger.
+   Window 4's answer comes back here too: "Answer here, I talk to 4 here." The desk shows it to Jose in window 4's own words.
 2. **Window 4 gets everything.** "You pass window 4 all the information."
    Every idea, file and finding goes over whole.
 3. **The desk never rejects an idea.** "If the ideas don't work, don't reject them. Pass them to [window 4]."

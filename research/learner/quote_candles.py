@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One-minute QQQ candles from the live quotes (middle of bid and ask), so window 4 can SEE the market (Jose, 28 Dec 2026: "you cant see the market in real time live"). The free feed's trades
 are too few to draw a candle. One small request every 4 seconds; it steps back when Alpaca says too many. No order is ever sent.
-quote_candles.py run | chart [minutes] [file.png]   (chart: finished minutes from quotes, older ones from the feed's trades, drawn lighter; 20-minute middle line with bands)"""
+quote_candles.py run | chart [minutes] [file.png]   (chart: the whole market's candles up to 16 minutes ago, then live quotes, then the feed's few trades, drawn lighter; 20-minute middle line with bands)"""
 import datetime as dt
 import json
 import os
@@ -51,9 +51,17 @@ def candles(d):
     for k, (h, l, c) in enumerate(B):
         out[k] = (last if last is not None else c, max(h, last or h), min(l, last or l), c, False)
         last = c
+    t0 = dt.datetime.combine(d, dt.time(9, 30), lab.NY)                          # the whole market's candles, up to 16 minutes ago
+    z = lambda t: t.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    u = "https://data.alpaca.markets/v2/stocks/QQQ/bars?timeframe=1Min&feed=sip&limit=1000&start=%s&end=%s" % (z(t0), z(dt.datetime.now(lab.NY) - dt.timedelta(minutes=16)))
+    with urllib.request.urlopen(urllib.request.Request(u, headers=HD), timeout=15) as r:
+        for b in json.load(r).get("bars") or []:
+            k = int((dt.datetime.fromisoformat(b["t"].replace("Z", "+00:00")) - t0).total_seconds() // 60)
+            if 0 <= k < 390:
+                out[k] = (b["o"], b["h"], b["l"], b["c"], True)
     for x in open(FILE(d)) if os.path.exists(FILE(d)) else []:
         x = json.loads(x)
-        if x["n"] >= 5:
+        if x["n"] >= 5 and not out.get(x["k"], (0,) * 5)[4]:
             out[x["k"]] = (x["o"], x["h"], x["l"], x["c"], True)
     return out
 
@@ -81,7 +89,7 @@ def chart(n=90, png="chart.png"):
     x.set_xticks([k for k in K[S] if k % 10 == 0], ["%02d:%02d" % divmod(570 + k, 60) for k in K[S] if k % 10 == 0])
     x.yaxis.tick_right()
     x.grid(alpha=.2)
-    x.set_title("QQQ 1 minute, %s, last %.2f (solid candles: live quotes; pale: the feed's few trades)" % (dt.datetime.now(lab.NY).strftime("%d %b %H:%M"), c[-1]))
+    x.set_title("QQQ 1 minute, %s, last %.2f (pale candles: only the free feed's few trades)" % (dt.datetime.now(lab.NY).strftime("%d %b %H:%M"), c[-1]))
     f.savefig(png, dpi=80, bbox_inches="tight")
     print(png)
 

@@ -31,7 +31,7 @@ def day(d):
         f = os.path.join(DESK, f)
         if os.path.exists(f):
             L += [json.loads(x) for x in open(f)] if f.endswith("l") else [json.load(open(f))]
-    T = {t["id"]: t for x in L for t in x.get("trades", [x] if "line" in x else []) if t["line"] == "w4-mw-p1" and t["opened"][:10] == d and t["status"] == "closed"}
+    T = {t["id"]: t for x in L for t in x.get("trades", [x] if "line" in x else []) if t["line"] in ("w4-mw-p1", "w4-peak-p1") and t["opened"][:10] == d and t["status"] == "closed"}
     if not T:
         return print(d, "no M or W trade closed")
     B, prev = P.bars(dt.date.fromisoformat(d)), [x for x in lab.load_year(int(d[:4])) if x.date.isoformat() < d]
@@ -47,7 +47,7 @@ def day(d):
             E = [e for e in W.said if e["what"] == "COMPLETE" and e["pattern"] in "MW" and e["chart"] != "day" and abs(e["k"] - k) <= 1]
             down, up = abs(t["entry"] - t["stop0"]), abs(t["take"] - t["entry"])
             mean = lambda K: round(sum(run(B, i, t["side"], down, up) for i in K) / len(K), 3)
-            g.write(json.dumps({"day": d, "id": t["id"], "chart": max((e["chart"] for e in E), default="?"), "pattern": "M" if t["side"] < 0 else "W", "usd": t["usd"],
+            g.write(json.dumps({"day": d, "id": t["id"], "chart": "peak" if "peak" in t["line"] else max((e["chart"] for e in E), default="?"), "pattern": "M" if t["side"] < 0 else "W", "usd": t["usd"],
                                 "random_day": mean(range(29, 359)), "random_after": mean(range(k, max(k + 1, 359)))}) + "\n")
 
 
@@ -56,10 +56,10 @@ def show():
     for x in open(BOOK) if os.path.exists(BOOK) else []:
         x = json.loads(x)
         S[x["chart"], x["pattern"]].append(x)
-        S["all", "M and W"].append(x)
+        S["peak" if x["chart"] == "peak" else "done", "all"].append(x)
     for a, X in sorted(S.items()):
         s = lambda n: sum(x[n] for x in X)
-        print("%-4s min %-7s | %2d trades, %d won | $%+.2f | random minute that day $%+.2f, after the signal $%+.2f" % (*a, len(X), sum(x["usd"] > 0 for x in X), s("usd"), s("random_day"), s("random_after")))
+        print("%-6s %-4s | %2d trades, %d won | $%+.2f | random minute that day $%+.2f, after the signal $%+.2f" % (*a, len(X), sum(x["usd"] > 0 for x in X), s("usd"), s("random_day"), s("random_after")))
 
 
 if __name__ == "__main__":

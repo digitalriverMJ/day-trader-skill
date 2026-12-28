@@ -7,3 +7,16 @@ WHAT TO EXPECT: about half win, a small loss from costs. It teaches Jose and me 
 SCORE: apart, each chart size apart, against a sell (or buy) of the same size at a random minute, and Jose's own M calls apart again. After 20 trades: plainly, does it earn after costs.
 LIMITS, unchanged: one share, $100 a trade, $300 a day, three open the same way (all lines counted), nothing new after 15:30, flat 15:54.
 SCORING: research/learner/mw_score.py after each close. The earlier minutes of the same day are hindsight for an M (it completes after a fall), so the random minute is also shown for the minutes after the signal only.
+
+# Second line: Jose's second-peak sell (written 28 Dec 2026, before its first trade; line w4-peak-p1)
+Jose, 28 Dec, passed on by the desk with a chart: "so clear easy trades simple" / "loom at all that profit on the way down".
+TRIGGER, the shape as Jose draws it, 1-minute chart only, 10:00 to 15:29 (sell; a buy is the exact mirror):
+- first peak: the highest price of the last hour, after a climb at least as high as the dip that follows is deep;
+- a dip, at least four usual candles deep (usual = today's average of the last 60 one-minute candles);
+- a second peak, at least 10 minutes after the first, lower than it, but back up at least two thirds of the dip;
+- the turn: within five minutes of the second peak a minute closes two usual candles under it, and still over the dip. Sell the next minute.
+The numbers were set on one picture (Jose's M of 12:19 today: 676.50 / 675.71 / 676.30), not on results.
+STOP one cent above the first peak. TARGET one height below the dip, the whole fall: this one-share line may go past one times its risk (only here, no other line). Else out at 15:54.
+One at a time, only the first six of a day. Nobody knows at the second peak whether it becomes an M, so every one is taken and counted, also those that never complete.
+WHAT TO EXPECT: the count lost at the second peak, about as much as random trades did; it used the dip as target and costs that were too heavy. The count of Jose's version comes after the close.
+SCORE: apart from the completion trade, same way. All limits as above.

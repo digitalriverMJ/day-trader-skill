@@ -22,7 +22,7 @@ $100 COPIES (amendment 2): a card file also listed under "copies_100" in live.js
   plus all open risk and the new trade's risk). The size learner reads each line's own trades only.
 
 PRACTICE LINES (28 Dec 2026): files under "practice" in live.json, only while "practice_on" is true (Jose's own yes typed in window 4). One QQQ share a
-  trade, as line "<ID>-p1": the card's own entry, stop, 1R bank and exit. These cards did NOT pass, so they are scored apart and never feed the size learner.
+  trade, as line "<ID>-p1": the card's own entry, stop, 1R bank and exit. (A one-share signal with "ride" keeps its own target, also past 1R: mw_live_plan.md.) These cards did NOT pass, so they are scored apart and never feed the size learner.
   Their money counts in the day limit. A practice trade is refused when 3 trades of any kind are open its way; it never takes a real card's place.
 
 SAFETY (audit of 26 Dec 2026, tested against a fake broker): every order carries a fixed id, so a lost reply is looked up
@@ -562,7 +562,7 @@ class LearnerRunner(_Base):
             return None
         cap = t["entry"] + side * z["risk"] / qty
         tk = s.get("take")
-        t["take"] = round(cap if tk is None else (min(cap, tk) if side > 0 else max(cap, tk)), 4)
+        t["take"] = round(cap if tk is None else tk if s.get("ride") and is_practice(M.ID) and qty == 1 else (min(cap, tk) if side > 0 else max(cap, tk)), 4)
         t.update(risk_usd=z["risk"], read=rd, hold=s.get("hold"), in_m=m_now)
         self.say("PLAN", line, "bank at %.2f%s" % (t["take"], ", out after %d minutes" % t["hold"] if t["hold"] else ""))
         self.save()

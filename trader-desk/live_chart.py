@@ -4,6 +4,8 @@
   python3 live_chart.py OUT.png [SYMBOL] [MINUTES]     the last MINUTES (95) with the 20-minute bands
   python3 live_chart.py OUT.png [SYMBOL] day           the whole day with EMA 9 and 21, every swing high and low marked
                                                        with its price, and lines through the last two highs and lows
+  python3 live_chart.py OUT.png [SYMBOL] over [HH:MM]  lays an M or a W over the last two hours and projects the rest
+                                                       (HH:MM New York: as it stood at that minute today)
 
 Candles: the whole market's up to 16 minutes ago (feed=sip). After that the free live feed (one exchange):
 its trades, with each minute's close taken from the last bid and ask, because its trades alone are too few.
@@ -167,8 +169,88 @@ def draw_day(path, sym="QQQ", size=None):
     print(" ".join("%s%s %.2f" % ("H" if k > 0 else "L", et[i].strftime("%H:%M"), p) for i, p, k in S))
 
 
+def overlays(B, unit):
+    """M and W laid over the candles, best first. unit = a usual candle. Each: side (-1 M, 1 W), points
+    [start, first peak, dip, second peak] as (bar, price), stage, how well the lines fit the closes (0 to 1),
+    and its sell or buy level, stop and target. The fit says how much it LOOKS like one, not the odds that it pays."""
+    out, n, cl = {}, len(B), B[-1][4]
+    for mult in (2, 3, 5):
+        S = swings(B, mult * unit)
+        if not S:
+            continue
+        i, _, k = S[-1]
+        leg = range(i, n)
+        e = min(leg, key=lambda j: B[j][3]) if k > 0 else max(leg, key=lambda j: B[j][2])
+        T = S + ([(e, B[e][3] if k > 0 else B[e][2], -k)] if e > i else [])
+        for q in range(3, len(T)):
+            (i0, p0, _), (i1, p1, k1), (i2, p2, _), (i3, p3, _) = T[q - 3:q + 1]
+            s, deep = -k1, abs(p1 - p2)
+            back = abs(p3 - p2) / deep if deep else 0
+            if deep < 2 * unit or not .5 <= back <= 1.1 or abs(p1 - p0) < deep or not .25 <= (i3 - i2) / max(1, i2 - i1) <= 4:
+                continue
+            top = p1 if s * (p1 - p3) <= 0 else p3
+            stop, take = top - s * .01, p2 + s * deep
+            after = B[i3 + 1:]
+            if any(s * ((b[3] if s > 0 else b[2]) - stop) <= 0 or s * ((b[2] if s > 0 else b[3]) - take) >= 0 for b in after):
+                continue
+            X = [(i0, p0), (i1, p1), (i2, p2), (i3, p3)]
+            res = tot = 0
+            mean = sum(b[4] for b in B[i0:i3 + 1]) / (i3 + 1 - i0)
+            for (a, pa), (b, pb) in zip(X, X[1:]):
+                for j in range(a, b):
+                    res += (B[j][4] - pa - (pb - pa) * (j - a) / (b - a)) ** 2
+                    tot += (B[j][4] - mean) ** 2
+            stage = "finished" if s * (cl - p2) > 0 else "turned" if s * (cl - p3) >= unit else "second %s forming" % ("peak" if s < 0 else "low")
+            out[(s, i1, i2)] = dict(side=s, points=X, stage=stage, fit=max(0, 1 - res / tot) if tot else 0,
+                                    level=p3 + s * unit, stop=stop, take=take, dip=p2)
+    return sorted(out.values(), key=lambda o: -o["points"][3][0] - 20 * o["fit"])
+
+
+def draw_over(path, sym="QQQ", at=None):
+    from zoneinfo import ZoneInfo
+    ny = ZoneInfo("America/New_York")
+    now = D.datetime.now(D.timezone.utc)
+    if at:
+        now = now.astimezone(ny).replace(hour=int(at[:2]), minute=int(at[3:]), second=0, microsecond=0).astimezone(D.timezone.utc) - D.timedelta(seconds=1)
+    B, first = candles(sym, 120, now)
+    unit = sum(b[2] - b[3] for b in B[-60:]) / 60
+    et = [D.datetime.fromisoformat(b[0]).replace(tzinfo=D.timezone.utc).astimezone(ny) for b in B]
+    fig, ax = plt.subplots(figsize=(10, 6.5), dpi=130)
+    for i, (_, o, h, lo, cl, _v) in enumerate(B):
+        col = "#2e8b72" if cl >= o else "#e0383e"
+        ax.plot([i, i], [lo, h], color=col, lw=.8)
+        ax.bar(i, max(abs(cl - o), .008), bottom=min(o, cl), color=col, width=.7)
+    cl, n = B[-1][4], len(B)
+    print("%s %.2f at %s, usual candle %.2f" % (sym, cl, et[-1].strftime("%H:%M"), unit))
+    for o, col in zip(overlays(B, unit)[:2], ("#7b2ff7", "#0b7fab")):
+        X, name = o["points"], "M" if o["side"] < 0 else "W"
+        ax.plot([x[0] for x in X], [x[1] for x in X], color=col, lw=2.5, alpha=.75)
+        w = max(6, X[3][0] - X[1][0])
+        ax.plot([X[3][0], X[3][0] + w // 2, X[3][0] + w], [X[3][1], o["dip"], o["take"]], color=col, lw=2, ls="--", alpha=.8)
+        ax.text(X[1][0], X[1][1], "%s %s\nlooks like it: %d%%" % (name, o["stage"], 100 * o["fit"]), color=col, fontsize=9,
+                ha="center", va="bottom" if o["side"] < 0 else "top")
+        for y, t in ((o["stop"], "stop"), (o["level"], "sell" if o["side"] < 0 else "buy"), (o["dip"], "dip" if o["side"] < 0 else "middle"), (o["take"], "target")):
+            ax.plot([X[3][0], n + 14], [y, y], color=col, lw=.6, ls=":")
+            ax.text(n + 14, y, "%s %.2f" % (t, y), color=col, fontsize=7, va="center")
+        print("%s %s, looks like it %d%%: %s | %s %.2f stop %.2f target %.2f" % (
+            name, o["stage"], 100 * o["fit"], " / ".join("%s %.2f" % (et[i].strftime("%H:%M"), p) for i, p in X[1:]),
+            "sell" if o["side"] < 0 else "buy", o["level"], o["stop"], o["take"]))
+    T = [i for i, t in enumerate(et) if t.minute % 15 == 0]
+    ax.set_xticks(T)
+    ax.set_xticklabels([et[i].strftime("%H:%M") for i in T])
+    ax.set_xlim(0, n + 32)
+    ax.grid(alpha=.25)
+    ax.set_title("%s, 1 minute, New York time: %.2f at %s. Dashed = the pattern's projection, not a forecast" % (sym, cl, et[-1].strftime("%H:%M")), fontsize=10)
+    plt.tight_layout()
+    plt.savefig(path)
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
+    if "over" in a:
+        i = a.index("over")
+        draw_over(a[0], (a[1:i] or ["QQQ"])[0], *a[i + 1:i + 2])
+        sys.exit()
     if a[-1] == "day":
         draw_day(a[0], *a[1:-1])
         sys.exit()

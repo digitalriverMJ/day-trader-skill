@@ -4,6 +4,9 @@
   python3 live_chart.py OUT.png [SYMBOL] [MINUTES]     the last MINUTES (95) with the 20-minute bands
   python3 live_chart.py OUT.png [SYMBOL] day           the whole day with EMA 9 and 21, every swing high and low marked
                                                        with its price, and lines through the last two highs and lows
+  python3 live_chart.py OUT.png [SYMBOL] all [3|5]      the whole day with everything at once: candles, Bollinger, VWAP, EMA 9 and
+                                                       21, lines, levels, volume, RSI 14 and MACD, and the same in numbers
+                                                       (all counted from 09:30, so the first 20 or so candles have none)
   python3 live_chart.py OUT.png [SYMBOL] over [HH:MM] [3|5]  lays an M or a W over the candles and projects the rest
                                                        (HH:MM New York: as it stood at that minute today; 3 or 5 minute
                                                        candles look at the whole day from 09:30)
@@ -187,6 +190,112 @@ def draw_day(path, sym="QQQ", size=None):
     plt.savefig(path)
     print("%s %.2f at %s, swing size %.2f" % (sym, B[-1][4], et[-1].strftime("%H:%M"), size))
     print(" ".join("%s%s %.2f" % ("H" if k > 0 else "L", et[i].strftime("%H:%M"), p) for i, p, k in S))
+
+
+def ema(c, n):
+    e, y = c[0], []
+    for x in c:
+        e += (x - e) * 2 / (n + 1)
+        y.append(e)
+    return y
+
+
+def rsi(c, n=14):
+    """Wilder's RSI; None until n changes are known."""
+    out, u, d = [None] * len(c), 0, 0
+    for i in range(1, len(c)):
+        g, k = max(c[i] - c[i - 1], 0), max(c[i - 1] - c[i], 0)
+        if i <= n:
+            u, d = u + g / n, d + k / n
+        else:
+            u, d = (u * (n - 1) + g) / n, (d * (n - 1) + k) / n
+        if i >= n:
+            out[i] = 100 * u / (u + d) if u + d else 50
+    return out
+
+
+def draw_all(path, sym="QQQ", size=1):
+    from zoneinfo import ZoneInfo
+    ny, now = ZoneInfo("America/New_York"), D.datetime.now(D.timezone.utc)
+    start = now.astimezone(ny).replace(hour=9, minute=30, second=0, microsecond=0)
+    M, first = candles(sym, max(20, int((now - start) / MIN)), now)
+    M = merge([b for b in M if b[0] >= z(start.astimezone(D.timezone.utc))[:16]], 1)
+    pv, vv, V = 0, 0, {}
+    for b in M:                                  # VWAP from the minutes, read at each candle's last minute
+        pv, vv = pv + (b[2] + b[3] + b[4]) / 3 * b[5], vv + b[5]
+        V[b[0]] = pv / vv if vv else b[4]
+    B = merge(M, size)
+    ends = [b[0] for b in B[1:]] + ["9"]
+    keys = sorted(V)
+    vw = [V[[k for k in keys if k < e][-1]] for e in ends]
+    et = [D.datetime.fromisoformat(b[0]).replace(tzinfo=D.timezone.utc).astimezone(ny) for b in B]
+    c, n = [b[4] for b in B], len(B)
+    fig, (ax, av, ar, am) = plt.subplots(4, 1, figsize=(12, 11), dpi=130, sharex=True, height_ratios=(6, 1, 1.3, 1.3))
+    live = next((i for i, b in enumerate(B) if b[0] >= first), n)
+    for i, (_, o, h, lo, cl, vol) in enumerate(B):
+        col = "#2e8b72" if cl >= o else "#e0383e"
+        ax.plot([i, i], [lo, h], color=col, lw=.8)
+        ax.bar(i, max(abs(cl - o), .008), bottom=min(o, cl), color=col, width=.7)
+        av.bar(i, vol / 1000, color=col, width=.7, alpha=.35 if i >= live else .9)
+    X, up, dn = list(range(19, n)), [], []
+    for i in X:
+        w = c[i - 19:i + 1]
+        m = sum(w) / 20
+        s = (sum((x - m) ** 2 for x in w) / 20) ** .5
+        up.append(m + 2 * s), dn.append(m - 2 * s)
+    ax.fill_between(X, dn, up, color="#dcebfb", alpha=.7, zorder=0, label="Bollinger 20, 2")
+    e9, e21 = ema(c, 9), ema(c, 21)
+    ax.plot(e9, color="#f08c00", lw=1, label="EMA 9")
+    ax.plot(e21, color="#3b63f0", lw=1, label="EMA 21")
+    ax.plot(vw, color="#8b2fc9", lw=1.4, label="VWAP")
+    w = B[-90:]
+    S = swings(B, 3 * sum(b[2] - b[3] for b in w) / len(w))
+    for i, p, k in S:
+        ax.annotate("%.2f" % p, (i, p), (0, 9 * k), textcoords="offset points", ha="center", va="bottom" if k > 0 else "top", fontsize=7)
+    far = n + max(4, n // 16)
+    for k, col in ((1, "#e0383e"), (-1, "#2e8b72")):
+        q = [s for s in S if s[2] == k][-2:]
+        if len(q) == 2:
+            m = (q[1][1] - q[0][1]) / (q[1][0] - q[0][0])
+            ax.plot([q[0][0], far], [q[0][1], q[0][1] + m * (far - q[0][0])], color=col, lw=1, ls="--")
+    top, bot = max(b[2] for b in B), min(b[3] for b in B)
+    ax.set_ylim(bot - .08 * (top - bot), top + .08 * (top - bot))
+    v = sorted(b[5] / 1000 for b in B)
+    av.set_ylim(0, 1.2 * v[int(.97 * len(v))] or 1)
+    r = rsi(c)
+    ar.plot([x if x is not None else float("nan") for x in r], color="#8b2fc9", lw=1)
+    for y in (30, 50, 70):
+        ar.axhline(y, color="grey", lw=.7, ls="--")
+    ar.set_ylim(10, 90)
+    macd = [a - b for a, b in zip(ema(c, 12), ema(c, 26))]
+    sig = ema(macd, 9)
+    am.plot(range(26, n), macd[26:], color="#3b63f0", lw=1)
+    am.plot(range(26, n), sig[26:], color="#f08c00", lw=1)
+    am.bar(range(26, n), [a - b for a, b in zip(macd[26:], sig[26:])], color="#9aa5b1", width=.7)
+    am.axhline(0, color="grey", lw=.7)
+    for a, name in ((av, "volume, thousands (pale = guess from one exchange)"), (ar, "RSI 14"), (am, "MACD 12, 26, 9")):
+        a.set_title(name, fontsize=8, loc="left", pad=2)
+    for a in (ax, av, ar, am):
+        a.yaxis.tick_right(), a.grid(alpha=.25), a.axvline(live - .5, color="grey", ls=":", lw=.8)
+    T = [i for i, t in enumerate(et) if t.minute % 30 == 0]
+    am.set_xticks(T)
+    am.set_xticklabels([et[i].strftime("%H:%M") for i in T])
+    ax.legend(fontsize=8, loc="upper left")
+    ax.set_title("%s, %d minute candles, whole day, New York time: %.2f at %s (right of the dotted line: live feed)"
+                 % (sym, size, c[-1], now.astimezone(ny).strftime("%H:%M")), fontsize=10)
+    plt.tight_layout()
+    plt.savefig(path)
+    say = "%s %d min %.2f | EMA 9 %.2f, 21 %.2f | VWAP %.2f" % (sym, size, c[-1], e9[-1], e21[-1], vw[-1])
+    if up:
+        say += " | bands %.2f to %.2f" % (dn[-1], up[-1])
+    if r[-1] is not None:
+        say += " | RSI %.0f" % r[-1]
+    if n > 26:
+        say += " | MACD %.2f, signal %.2f" % (macd[-1], sig[-1])
+    if n > 22:                                   # the last finished candle against the 20 before it
+        say += " | volume %.1f times usual" % (B[-2][5] / max(1, sum(b[5] for b in B[-22:-2]) / 20))
+    print(say)
+    print("turns: " + " ".join("%s%s %.2f" % ("H" if k > 0 else "L", et[i].strftime("%H:%M"), p) for i, p, k in S[-8:]))
 
 
 def overlays(B, unit):
@@ -386,6 +495,10 @@ if __name__ == "__main__":
         i = a.index("over")
         more = a[i + 1:]
         draw_over(a[0], (a[1:i] or ["QQQ"])[0], next((x for x in more if ":" in x), None), next((int(x) for x in more if x.isdigit()), 1))
+        sys.exit()
+    if "all" in a:
+        i = a.index("all")
+        draw_all(a[0], (a[1:i] or ["QQQ"])[0], next((int(x) for x in a[i + 1:] if x.isdigit()), 1))
         sys.exit()
     if a[-1] == "day":
         draw_day(a[0], *a[1:-1])

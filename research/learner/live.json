@@ -13,5 +13,6 @@
   "w4_looks.py",
   "w4_reader.py", "w4_mw.py", "w4_peak.py", "w4_jose.py", "w4_picture.py"
  ],
- "practice_on": true
+ "practice_on": true,
+ "eye_gate": true
 }

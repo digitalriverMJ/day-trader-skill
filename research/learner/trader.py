@@ -25,6 +25,10 @@ PRACTICE LINES (28 Dec 2026): files under "practice" in live.json, only while "p
   trade, as line "<ID>-p1": the card's own entry, stop, 1R bank and exit. These cards did NOT pass, so they are scored apart and never feed the size learner.
   Their money counts in the day limit. A practice trade is refused when 3 trades of any kind are open its way; it never takes a real card's place.
 
+EYE GATE (28 Dec 2026, Jose: "No window can trade blind"): with "eye_gate" true in live.json every new entry waits for a look at the live chart. The signal is
+  printed as ASK; only a TAKE written with gate.py within two minutes sends the order (signal, size, stop, exit and limits unchanged). SKIP or no look: no order,
+  followed on paper. For entries at a set time the look can be written up to 15 minutes before. Exits never wait.
+
 SAFETY (audit of 26 Dec 2026, tested against a fake broker): every order carries a fixed id, so a lost reply is looked up
   and never sent twice; a cancel counts only when Alpaca confirms it; the 15:54 exit repeats until Alpaca itself shows
   zero shares and no open order; an entry that Alpaca holds and this ledger lacks is picked up again; a stop kept only
@@ -45,6 +49,7 @@ import uuid
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
+import gate  # noqa: E402
 import lab  # noqa: E402
 import free_shadow_live as fsl  # noqa: E402
 
@@ -54,6 +59,7 @@ PRIOR_N, PROBATION, DAY_LOSS, MAX_SAME_WAY = 30, 20, 300.0, 3
 COPY_RISK, WINDOW_LOSS, COPY_END = 100.0, 750.0, "-100"         # the $100 copies (learner-v1.md, amendment 2)
 PRACTICE_END = "-p1"                                            # one-share practice lines of cards that did not pass
 LIVE = os.path.join(HERE, "live.json")
+EYE_FREE = ("w4-jose", "w4-picture")                             # these two are written after a look anyway
 
 fsl.BASE = os.path.join(fsl.ROOT, "trader", "desk", "learner_acct")
 fsl.CARD, fsl.LABEL = "research/cards/learner-v1.md", LABEL
@@ -308,6 +314,7 @@ class LearnerRunner(_Base):
         self.prev = previous(day)
         self.hist = live_history(day)
         self._tag, self._n, self._looked, self._state = None, 0, False, None
+        self.eye = mode == "live" and bool(json.load(open(LIVE)).get("eye_gate")) and (not os.environ.get("LOOKS_DIR") or bool(os.environ.get("EYE_TEST")))
         need = last_full_session(day)
         if not self.prev or (mode == "live" and self.prev[-1].date != need) or (day - self.prev[-1].date).days > 5:
             self.say("ALERT", None, "the lab's bar files do not end on %s: run `lab.py data` and start again; nothing "
@@ -510,8 +517,12 @@ class LearnerRunner(_Base):
                     self._state = st
                 except Exception as e:
                     self.say("CARD-ERROR", fsl.LINE_BY_KEY[M.ID], "state: %s: %s" % (type(e).__name__, e))
+        if self.eye:
+            self.answers(D, ref, m_now)
         for M in self.cards:
             key = "%s|%d" % (M.ID, D.k)
+            if any(q["line"] == M.ID and q["do"] is None for q in self.L.get("asks", [])):
+                continue
             if D.k not in M.MINUTES or D.k >= lab.K_LAST_ENTRY or key in self.L["acted"] or M.ID in just or any(
                     t["line"] == M.ID for t in self.open_trades()):
                 continue
@@ -522,8 +533,42 @@ class LearnerRunner(_Base):
                 self.say("CARD-ERROR", fsl.LINE_BY_KEY[M.ID], "%s: %s" % (type(e).__name__, e))
                 continue
             if s:
-                self.take_signal(M, s, D, ref, m_now)
+                if self.gated(M):
+                    self.ask(M, s, D, ref, m_now)
+                else:
+                    self.take_signal(M, s, D, ref, m_now)
         self.save()
+
+    # ------------------------------------------------ the eye gate (Jose, 28 Dec 2026: "No window can trade blind")
+    def gated(self, M):
+        return self.eye and not M.ID.startswith(EYE_FREE)
+
+    def ask(self, M, s, D, ref, m_now):
+        """A signal waits for a look at the live chart. A look written in the minutes before (gate.py pre) answers at once."""
+        s = {a: (b if b is None or isinstance(b, (str, bool)) else float(b)) for a, b in s.items()}
+        s["side"], s["hold"] = int(s["side"]), None if s.get("hold") is None else int(s["hold"])
+        q = {"id": "%s|%d" % (M.ID, D.k), "line": M.ID, "k": D.k, "s": s, "ref": ref, "at": self.stamp(), "do": None}
+        self.L.setdefault("asks", []).append(q)
+        self.say("ASK", fsl.LINE_BY_KEY[M.ID], "%s at %.2f, stop %.2f, target %s, %s | id %s" % ("BUY" if s["side"] > 0 else "SELL", ref, s["stop"],
+                 "1R" if s.get("take") is None else "%.2f" % s["take"], s.get("state") or "set time", q["id"]))
+        self.answers(D, ref, m_now, first=q["id"])
+
+    def answers(self, D, ref, m_now, first=None):
+        """TAKE sends the order, SKIP or no look within two minutes does not. Skips are followed on paper by gate.py score."""
+        wait = [q for q in self.L.get("asks", []) if q["do"] is None and first in (None, q["id"])]
+        if not wait:
+            return
+        A = gate.read(self.day)
+        for q in wait:
+            a = next((x for x in A if x.get("id") == q["id"]), None) or next((x for x in reversed(A) if x.get("pre") == q["line"] and x["k"] <= q["k"] <= x["k"] + 15), None)
+            if a is None and (first or D.k < q["k"] + 2):
+                continue
+            M = next((M for M in self.cards if M.ID == q["line"]), None)
+            q["do"] = "NO LOOK" if a is None or M is None else a["do"] if "id" in a else "TAKE" if q["s"]["side"] in a["sides"] else "SKIP"
+            q["why"] = a["why"] if a else "nobody looked in time"
+            self.say("EYE", fsl.LINE_BY_KEY[q["line"]], "%s | %s" % (q["do"], q["why"]))
+            if q["do"] == "TAKE" and D.k <= q["k"] + 3 and D.k < lab.K_LAST_ENTRY and not any(t["line"] == q["line"] for t in self.open_trades()):
+                self.take_signal(M, q["s"], D, ref, m_now)
 
     def take_signal(self, M, s, D, ref, m_now):
         line, side, stop = fsl.LINE_BY_KEY[M.ID], int(s["side"]), round(float(s["stop"]), 2)

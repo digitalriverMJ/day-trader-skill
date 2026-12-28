@@ -31,3 +31,7 @@ Jose: "when they look at the chart ... reading the chart, watching how if it's g
 
 # On paper only: a second share when the pattern finishes (28 Dec 2026)
 Jose: "If it keeps going down, then you bet heavy because it's going down." For each M or W that any of these lines trades: a second share at the close under the dip (over the middle for a W), stop one cent past the SECOND peak or low, target one height past the dip, else 15:54, 3 cents a share for the round trip. Never ordered; size stays one share. For Jose's and Major's decision.
+
+# The eye gate (28 Dec 2026)
+Jose: "every window must trade only with live windows. No window can trade blind." From the first restart after 13:20 on 28 Dec every new entry of this window waits for a look at the live chart (trader.py EYE GATE, gate.py): the set looks, the market reader, the M lines, puts-settle, and from their next trade the four $25 cards. Only a TAKE sends the order; a SKIP or a missed look is followed on paper to its normal exit. Exits never wait. Signals, sizes, stops, exits and limits are unchanged.
+SCORES: trades before the gate and after it are never mixed. The ledger's "asks" list says which trades were gated; the lab results of the cards belong to the ungated version.

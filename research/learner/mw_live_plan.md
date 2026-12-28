@@ -22,3 +22,6 @@ ON PAPER beside each trade, what the full ride would have paid: A, one height be
 One at a time, only the first six of a day. Nobody knows at the second peak whether it becomes an M, so every one is taken and counted, also those that never complete.
 WHAT TO EXPECT: the count lost at the second peak, about as much as random trades did; it used the dip as target and costs that were too heavy. The count of Jose's version comes after the close.
 SCORE: apart from the completion trade, same way. All limits as above.
+
+# Third line: Jose's live calls (28 Dec 2026, line w4-jose-p1)
+Jose: "and i also sais when it was happening". When Jose names a pattern live, window 4 looks at once and decides within a minute, by its own judgement, whether to take one share. Side, stop and target are written with jose_call.py before the order; the bank is 1R at most. If not taken: one line why, and the call is still logged with its 15, 30 and 60 minutes. Scored as its own line. All limits as above.

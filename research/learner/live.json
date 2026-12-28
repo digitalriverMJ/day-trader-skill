@@ -4,5 +4,10 @@
   "w4_opex_fade.py",
   "w4_smooth_up.py",
   "desk_smooth_down.py"
- ]
+ ],
+ "practice": [
+  "w4_new_losers.py",
+  "w4_puts_settle.py"
+ ],
+ "practice_on": true
 }

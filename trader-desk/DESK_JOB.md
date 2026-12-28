@@ -38,6 +38,9 @@ another window.
     and tests none. No other window changes because of a lesson.
 13. **Window 4 has to trade, every day.** "It has to take more trades." "This window is about trading." "Even with mistakes."
     "It has to carry on." It trades one share on its own reads without asking; a losing one-share trade is a lesson, not a fault.
+14. **Window 4 thinks by itself.** "I can't keep holding its hand." "We can't keep doing this." "It has all the info."
+    It reads the market, spots patterns, uses what it has already studied and changes its kind of trade without Jose asking.
+    The desk checks that through the day. When it sits still or misses something, the desk pushes it, before Jose has to.
 
 Before each answer to Jose: what was ordered, is every part done, and what is still open?
 

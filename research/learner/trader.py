@@ -302,6 +302,16 @@ def as_day(bars, day, prev):
 _Base = fsl.Runner
 
 
+def quote_mid():
+    """The middle of the live bid and ask; the feed's last trade can be a minute old. None when it does not answer or the quote is wide."""
+    try:
+        st, x = http("GET", fsl.DATA + "/stocks/QQQ/quotes/latest?feed=iex")
+        b, a = float(x["quote"]["bp"]), float(x["quote"]["ap"])
+        return round((a + b) / 2, 2) if st == 200 and a > b > 0 and (a - b) / b < .0004 else None
+    except Exception:
+        return None
+
+
 class Tick:
     """The clock of the main loop. Its one-second pause also looks for a trade window 4 has just written, so it goes out within seconds, not at the next minute."""
     def __init__(self, base, runner):
@@ -311,7 +321,7 @@ class Tick:
         return getattr(self._base, name)
 
     def sleep(self, s):
-        if s == 1 and sys._getframe(1).f_code.co_name == "run_clock":
+        if s in (1, 2) and sys._getframe(1).f_code.co_name == "run_clock":       # 2: while it waits for the last minute bar
             self._runner.quick()
         self._base.sleep(s)
 
@@ -572,7 +582,7 @@ class LearnerRunner(_Base):
                     self.save()
                     line, now = fsl.LINE_BY_KEY[M.ID], fsl.now()
                     m_now, s = now.hour * 60 + now.minute, x["side"]
-                    ref = fsl.latest_prices().get("QQQ")
+                    ref = quote_mid() or fsl.latest_prices().get("QQQ")
                     plan = s * (x["px"] - x["stop"])
                     no = ("no price" if not ref else "written more than 90 seconds ago" if fsl.time.time() - x["t"] > 90 else
                           "no fresh minute bars" if not 0 <= m_now - 571 - D.k <= 3 else "after 15:30" if m_now >= 930 else

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Write one trade on a pattern Jose names live; the running trader takes it at the next minute (card w4_jose.py), with every limit of the trader.
-python3 research/learner/jose_call.py SELL|BUY STOP TARGET "why, in plain words" [--mine]      (--mine: my own read of the picture, card w4_picture.py, at most six a day)"""
+python3 research/learner/jose_call.py SELL|BUY STOP TARGET "why, in plain words" [--mine]      (--mine: my own read of the picture, card w4_picture.py, at most twelve a day; start the why with the strategy's name, e.g. FLAG:)"""
 import datetime as dt
 import json
 import os
@@ -23,8 +23,8 @@ k = n.hour * 60 + n.minute - 570
 if k not in J.MINUTES:
     raise SystemExit("REFUSED: only from 10:00 to 15:28")
 f = os.path.join(J.BOOK, "%s_%s.jsonl" % ("picture" if mine else "jose", n.date()))
-if mine and os.path.exists(f) and len(open(f).readlines()) >= 6:
-    raise SystemExit("REFUSED: six picture trades today")
+if mine and os.path.exists(f) and len(open(f).readlines()) >= 12:
+    raise SystemExit("REFUSED: twelve picture trades today")
 with open(f, "a") as f:
     f.write(json.dumps({"at": n.strftime("%H:%M:%S"), "k": k, "px": px, "side": side, "stop": stop, "take": take, "why": why}) + "\n")
 print("written %s at %.2f: one share at the next minute, unless price runs more than a quarter of the risk away" % (n.strftime("%H:%M:%S"), px))

@@ -302,6 +302,20 @@ def as_day(bars, day, prev):
 _Base = fsl.Runner
 
 
+class Tick:
+    """The clock of the main loop. Its one-second pause also looks for a trade window 4 has just written, so it goes out within seconds, not at the next minute."""
+    def __init__(self, base, runner):
+        self._base, self._runner = getattr(base, "_base", base), runner
+
+    def __getattr__(self, name):
+        return getattr(self._base, name)
+
+    def sleep(self, s):
+        if s == 1 and sys._getframe(1).f_code.co_name == "run_clock":
+            self._runner.quick()
+        self._base.sleep(s)
+
+
 class LearnerRunner(_Base):
     def __init__(self, mode, day, feed="iex"):
         _Base.__init__(self, mode, day, feed)
@@ -314,6 +328,9 @@ class LearnerRunner(_Base):
         self.prev = previous(day)
         self.hist = live_history(day)
         self._tag, self._n, self._looked, self._state = None, 0, False, None
+        self._D = None
+        if mode == "live":
+            fsl.time = Tick(fsl.time, self)
         self.eye = mode == "live" and bool(json.load(open(LIVE)).get("eye_gate")) and (not os.environ.get("LOOKS_DIR") or bool(os.environ.get("EYE_TEST")))
         need = last_full_session(day)
         if not self.prev or (mode == "live" and self.prev[-1].date != need) or (day - self.prev[-1].date).days > 5:
@@ -495,6 +512,7 @@ class LearnerRunner(_Base):
                 self.close(t, "time: held %d minutes" % t["hold"], ref)
                 just.add(t["line"])
         D = None if self.off or ref is None else as_day(Y["bars"], self.day, self.prev)
+        self._D = D
         if D is None:
             if not self.off:
                 self.note_once("gap|%d" % m_now, "NOTE", None, "no price or a hole in the bars: no signals this minute")
@@ -538,6 +556,36 @@ class LearnerRunner(_Base):
                 else:
                     self.take_signal(M, s, D, ref, m_now)
         self.save()
+
+    def quick(self):
+        """Trades written after a look (jose_call.py): taken at once, with every limit of take_signal. Refused when older than 90 seconds, when price ran a quarter of the risk
+        away, or when less than half of the planned distance to the stop is left."""
+        D = self._D
+        if self.off or D is None:
+            return
+        try:
+            for M in self.cards:
+                for key, x in (M.written(self.day) if hasattr(M, "written") else []):
+                    if key in self.L["acted"] or x["t"] > fsl.time.time() + 5:
+                        continue
+                    self.L["acted"].append(key)                          # first, so nothing can go out twice
+                    self.save()
+                    line, now = fsl.LINE_BY_KEY[M.ID], fsl.now()
+                    m_now, s = now.hour * 60 + now.minute, x["side"]
+                    ref = fsl.latest_prices().get("QQQ")
+                    plan = s * (x["px"] - x["stop"])
+                    no = ("no price" if not ref else "written more than 90 seconds ago" if fsl.time.time() - x["t"] > 90 else
+                          "no fresh minute bars" if not 0 <= m_now - 571 - D.k <= 3 else "after 15:30" if m_now >= 930 else
+                          "this line still has a trade" if any(t["line"] == M.ID for t in self.open_trades()) else
+                          "price ran away: %.2f, decided at %.2f" % (ref, x["px"]) if s * (ref - x["px"]) > .25 * plan else
+                          "too close to the stop now: %.2f" % ref if s * (ref - x["stop"]) < .5 * plan else None)
+                    if no:
+                        self.say("SKIP", line, no)
+                    else:
+                        self.take_signal(M, {"side": s, "stop": x["stop"], "take": x["take"], "hold": None, "state": x["why"][:60]}, D, ref, m_now)
+                    self.save()
+        except Exception as e:
+            self.say("ERROR", None, "written trade: %r" % e)
 
     # ------------------------------------------------ the eye gate (Jose, 28 Dec 2026: "No window can trade blind")
     def gated(self, M):

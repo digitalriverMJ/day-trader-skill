@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write one trade on a pattern Jose names live; the running trader takes it at the next minute (card w4_jose.py), with every limit of the trader.
+"""Write one trade on a pattern Jose names live; the running trader takes it within seconds (cards w4_jose.py, w4_picture.py), with every limit of the trader.
 python3 research/learner/jose_call.py SELL|BUY STOP TARGET "why, in plain words" [--mine]      (--mine: my own read of the picture, card w4_picture.py, at most twelve a day; start the why with the strategy's name, e.g. FLAG:)"""
 import datetime as dt
 import json
@@ -26,5 +26,5 @@ f = os.path.join(J.BOOK, "%s_%s.jsonl" % ("picture" if mine else "jose", n.date(
 if mine and os.path.exists(f) and len(open(f).readlines()) >= 12:
     raise SystemExit("REFUSED: twelve picture trades today")
 with open(f, "a") as f:
-    f.write(json.dumps({"at": n.strftime("%H:%M:%S"), "k": k, "px": px, "side": side, "stop": stop, "take": take, "why": why}) + "\n")
-print("written %s at %.2f: one share at the next minute, unless price runs more than a quarter of the risk away" % (n.strftime("%H:%M:%S"), px))
+    f.write(json.dumps({"at": n.strftime("%H:%M:%S"), "t": round(n.timestamp(), 1), "k": k, "px": px, "side": side, "stop": stop, "take": take, "why": why}) + "\n")
+print("written %s at %.2f: one share within seconds, unless price has run away or sits too close to the stop" % (n.strftime("%H:%M:%S"), px))

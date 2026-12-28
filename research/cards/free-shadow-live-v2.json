@@ -1,0 +1,37 @@
+{
+  "id": "free-shadow-live-v2",
+  "name": "Free shadow live v2: Account 2 (free-shadow-live-v1) plus ONE change, the look gate on new entries",
+  "status": "shadow on a second paper account; not approved",
+  "parent": "research/cards/free-shadow-live-v1.json (unchanged; research/free_shadow_live.py is not edited)",
+  "source": [
+    "Jose, 28 Dec 2026, typed in the desk window (checked by window 2 in the desk session's own events, 18:15:09 UTC): \"I don't mean all the rules. I mean this rule, which is the biggest. So every window must trade only with live windows. No window can trade blind.\"",
+    "Jose, 28 Dec 2026, desk window, 18:17:58 UTC: \"Every window must follow trading desk. If trading desk says a yes, you don't need a yes from me because it's got the yes from me.\"",
+    "Jose, 28 Dec 2026 ~13:22 ET (via the desk): windows 1, 2 and 3 stay as they are apart from this: \"Let's see now how it reacts to being able to ... watch ... The live charts.\""
+  ],
+  "the_only_change": "Before a NEW entry is sent, the runner reads a standing look file written by window 2's session from the live chart. Only if the look is fresh and allows the entry's side is the order sent. Everything else is free-shadow-live-v1 exactly: the same 11 lines and signals, the same sizes ($100 at the card's stop), stops, keeper (Major's rule), take (+$100 per line, trail_watch.TAKE_USD), netting, account checks, sanity checks, the $750 limit switched off, and the 15:54 flat.",
+  "look_file": {
+    "path": "trader/desk/shadow_acct/look_gate.json (outside git)",
+    "fields": "{\"t\": ISO time with zone, \"allow\": \"long\" | \"short\" | \"both\" | \"none\", \"why\": text, \"price\": QQQ price at the look}",
+    "written_by": "window 2's session about every 5 minutes from 09:25 to 15:50 ET, after drawing the live 1-minute chart (trader-desk/live_chart.py: whole day with EMA 9/21, lines, volume, and Jose's four M/W checks). TAKE side = what the picture supports (a trend, or an M or W the same way); against the picture, or choppy with no edge of the range = not allowed.",
+    "writer_tool": "research/gated_free_shadow_live.py look long|short|both|none \"why\" PRICE (atomic write, stamps the time)"
+  },
+  "gate_rule": [
+    "At a new entry (a replay entry the v1 runner would send, including the entry half of a flip): read look_gate.json.",
+    "No file, unreadable file, bad fields, or a look older than 6 minutes (360 s) at that moment = no entry.",
+    "allow 'none', or a side not allowed (a LONG needs long or both; a SHORT needs short or both) = no entry.",
+    "Otherwise the entry is sent exactly as v1 would send it.",
+    "The same rule applies to QQQ and TQQQ lines (the look is read from the QQQ chart; TQQQ is 3x QQQ, same direction)."
+  ],
+  "never_gated": "Exits, stops, the keeper (lock, trail, take), the close half of a flip, signal exits, rejected-order retries, the 15:54 flat and its clean-up never read the look and never wait for it.",
+  "skipped_entries": "Each gated-out entry prints SKIP-LOOK with the reason and is appended to trader/desk/shadow_acct/look_skips.jsonl (line, side, shares, ref, stop, sim_key, time, reason, the look). It is then followed on paper to its normal exit with free_shadow.py's own engine on that day's bars (the replay trade with the same sim_key: its exit and dollars), printed by `gated_free_shadow_live.py skips DATE`, so trading with the look can be counted against trading without it.",
+  "replay_and_rehearsal": "run --replay DATE --look-file F reads F with the bar clock (age measured from the bar being walked). With --look-file omitted in replay, every entry is allowed (the v1 replay), for comparison.",
+  "data_budget": "The runner's own data use is unchanged from v1. The look adds about 3 requests a picture (live_chart.py keeps finished minutes); the desk asked to keep runner plus looks well under 200 requests a minute.",
+  "weak_spots_named_before_the_run": [
+    "If window 2's session cannot look (a container restart, a long turn, a compaction), the file goes stale and every entry is skipped: it fails safe but can miss real signals.",
+    "A 5-minute-old picture can miss a fast turn.",
+    "An eye call cannot be replayed on past years; only live days and the paper-followed skips judge it."
+  ],
+  "judged": "No pass rule and no verdict: information for Jose and Major. Each day: entries taken against entries skipped (paper), in dollars. A few days are a tiny sample.",
+  "decision": "Changes nothing on account 1 or any other window. Further changes only with Jose's words (directly or carried by the desk, with his exact words).",
+  "label": "shadow on a second paper account; not approved"
+}

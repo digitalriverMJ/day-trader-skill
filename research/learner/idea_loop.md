@@ -29,6 +29,14 @@ WHAT EVERY BRIEF MUST GET RIGHT (coach round, 27 Dec 2026):
   brings under a third new doors, stop making rounds until there is NEW MATERIAL: a surprise in the live trades, a new data source, a fact with a date. More rounds from the
   same page repeat themselves.
 
+## THE LEARNING CURVE: every failure leaves a lesson (Jose, 28 Dec 2026 UTC: "you are missing the most important step the learning curve")
+A failed idea is filed with three short plain lines, or the memory refuses it: BROKE (the part that failed, with its number), LEARNED (what it says about the people or the market), NEXT (one repair,
+or "none, because ..."). "Not known" is honest and allowed. They come from the saved result only, never from a new look, and they are guesses about causes, not proof. `B book` and `B recall` show them.
+- Every idea round STARTS by reading them. Idea-makers and mender get the open NEXT lines first, then the outside material.
+- An idea mended or born from a failure names it: `parent=ID` in `B guess` and `B closed`.
+- `B curve` counts failures with and without lessons, repairs still open, and whether ideas born from failures do better than fresh ones. Say the counts every night. Under 10 of either kind it is too early to tell.
+- Keep the lines short: a longer memory is not a better one. A second lesson on the same idea replaces the first in what is shown; the old line stays in the file.
+
 ## MENDING: a failed idea may come back repaired (Jose, 28 Dec 2026 UTC: "even if the rules fail, try to find how to fix them and have ideas about them ... see where they don't work and try and fix them and come up with new ideas from those ideas")
 Every round, after WHAT IF. Take failed ideas: ours, the desk's, and those from outside. For each, three lines, written and committed BEFORE the mended card is run:
 1. WHERE IT BROKE, from its own result: cost, timing (random minutes did as well), wrong side, wrong days, stop, too few trades, a copy of another card, or the test itself was at fault.
@@ -60,7 +68,7 @@ What this can see (spread of t 1.4 an idea, error of D 0.5): if the word is wort
 "does not help" 2; if it is 1.5, "helps" 92. Slow and rough: about 40 tests. The trial takes the best of its pile, which leans a little against the critic.
 
 ## BASICS BEFORE WORK (Jose, 27 Dec 2026: "no point carry on testing idea that fail basics tests ... that's a waste of time and tokens")
-Record every fail at once with `idea_brain.py closed ID T "one line" tags`, or the critic will take the same idea for new later. An idea set aside without a verdict: `parked ID WHY "one line" tags`.
+Record every fail at once with `idea_brain.py closed ID T "one line" "BROKE" "LEARNED" "NEXT" tags`, or the critic will take the same idea for new later. An idea set aside without a verdict: `parked ID WHY "one line" tags`.
 Write only the bare card (a few lines), commit it, run `lab.py basics CARD`: seconds, days before July 2020 only. A fail closes the idea there: no study, no controls,
 no guesses. The same rule is never run again; a MENDED one may be (see MENDING). Only after a pass come the guesses, controls and predictions, committed, and then `test`. Basics is the idea's one try.
 
@@ -80,7 +88,7 @@ THE CLEAN HALF (Jose, 27 Dec): every look at our bars for a new idea stays befor
 The chance of a pass can't show skill while passes are this rare. Judge the guesses by ORDER: do ideas I rate higher come out stronger? `B check` prints it.
 Before a test: `python3 research/learner/answers.py write ID '{...}'` (twelve small guesses scored by the same test, no extra try), and
 `B guess ID LENS PCT "one line" tags` (written once, with the time); then push the notebook. The one line is the clue the memory is found by: say
-who acts, why price should move and when, in plain words, not a card's name. After it: `B result ID PASS|FAIL T`. Failures are
+who acts, why price should move and when, in plain words, not a card's name. After it: `B result ID PASS T` or `B result ID FAIL T WHY "BROKE" "LEARNED" "NEXT"`. Failures are
 remembered too. The next `lenses`, `recall` and `judge` already use the new result. `B check` also compares my own guesses with
 always saying 1 in 8. Small counts are noise: say so. Every lens keeps at least 2 ideas a night.
 

@@ -10,8 +10,9 @@ It learns: `guess` is written BEFORE a test, `result` after it, and `check` asks
 has not seen beat the plain average. Until they do, the judge says UNPROVEN and only orders ideas. It picks what to test first. It can
 never pass a card, change a gate, add a try or touch a trade.
 Usage: idea_brain.py book | recall "words" [tags] | judge tags | lenses [N] | check | show
-       idea_brain.py guess ID LENS PCT "one line" tags | result ID PASS|FAIL T [WHY]
-       idea_brain.py closed ID T "one line" tags      (stopped at `lab.py basics`, no guess was written: memory only, never scored)
+       idea_brain.py guess ID LENS PCT "one line" tags | [parent=ID] | result ID PASS | result ID FAIL T WHY "BROKE" "LEARNED" "NEXT"
+       idea_brain.py lesson ID "BROKE" "LEARNED" "NEXT"  |  curve      (the learning curve: what each failure taught, and whether ideas born from failures do better)
+       idea_brain.py closed ID T "one line" "BROKE" "LEARNED" "NEXT" tags [parent=ID]     (stopped at `lab.py basics`, no guess was written: memory only, never scored)
        idea_brain.py parked ID WHY "one line" tags    (set aside without a verdict: the critic sees it, no average and no judge counts it)
 `book` prints every old test, ours and the desk's, for a fresh agent to READ and match by cause. `recall` only matches words: when 24 old
 tests were described in new words (27 Dec), a reader found nearly all of them and the word search almost none. Never call an idea new from `recall` alone.
@@ -31,6 +32,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 BOOK = os.path.join(HERE, "..", "..", "trader", "research", "learner")
 MEM, CARD = os.path.join(BOOK, "idea_memory.jsonl"), os.path.join(BOOK, "idea_scorecard.jsonl")
+LESS = os.path.join(BOOK, "idea_lessons.jsonl")
 KEYS = {"origin": ("SOURCE", "INVENTED", "SURPRISE"), "clock": ("OPEN", "TEN", "MIDDAY", "LATE"),
         "act": ("WITH", "AGAINST", "CLOCK", "MODEL"), "days": ("ALL", "STATE", "CALENDAR")}
 USED = ("clock", "act", "days")     # not origin: ideas found in our own data look strong because they were found there
@@ -50,6 +52,27 @@ def tags(a):
         if v not in KEYS.get(k, ()):
             raise SystemExit("unknown tag %s=%s" % (k, v))
     return z
+
+
+def lessons():
+    """THE LEARNING CURVE (Jose, 28 Dec 2026 UTC: "you are missing the most important step the learning curve"): for each failed idea three plain lines. The last one counts."""
+    return {x["id"]: x for x in rows(LESS)}
+
+
+def learn(i, broke, learned, nxt, parent=None):
+    """BROKE: the part that failed, with the number that shows it. LEARNED: what it says about the market or the people. NEXT: one repair, or 'none, because ...'."""
+    if any(len(x.split()) < 3 for x in (broke, learned, nxt)) and "not known" not in broke + learned:
+        raise SystemExit("refused: a fail needs three plain lines, BROKE, LEARNED and NEXT ('not known' is allowed, empty is not)")
+    with open(LESS, "a") as f:
+        f.write(json.dumps({"id": i, "broke": broke, "learned": learned, "next": nxt, "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}) + "\n")
+
+
+def parent(a, M):
+    """The failed idea a new one was mended from or born from: parent=ID among the tags. -> (ID or None, the other words)."""
+    p = [x.split("=", 1)[1] for x in a if x.startswith("parent=")]
+    if p and p[0] not in {m["id"] for m in M}:
+        raise SystemExit("unknown parent " + p[0])
+    return (p[0] if p else None), [x for x in a if not x.startswith("parent=")]
 
 
 def words(s):
@@ -101,7 +124,9 @@ def recall_desk(text, D, n=6):
 
 def book(M, D):
     """Every old test in one short line, to be read whole. The desk's day-condition sweep is one line: hundreds of near-identical rows."""
-    L = ["%s | %s | %s %s" % (m["id"], m["what"], m["result"], m["why"] or "") for m in M]
+    W = lessons()
+    L = ["%s | %s | %s %s%s" % (m["id"], m["what"], m["result"], m["why"] or "", " | BROKE %(broke)s | LEARNED %(learned)s | NEXT %(next)s" % W[m["id"]]
+                                if m["id"] in W else "") for m in M]
     L += ["%s | %s | %s" % (d["id"], d["what"], d["verdict"][:110]) for d in D if ":" not in d["id"]]
     n = sum(":" in d["id"] for d in D)
     return L + ["day-cond | %d desk tests: does a card earn more on days picked by one condition (gap, VIX, yesterday's range, early move and so on) | see `recall`" % n]
@@ -185,6 +210,8 @@ def main(a):
     if c == "recall":
         for s, m in recall(a[1], tags(a[2:]), M):
             print("%.2f %-22s %-4s %-12s t %s  %s" % (s, m["id"], m["result"], m["why"] or "", "%+.1f" % m["t"] if m["t"] is not None else "  - ", m["what"]))
+            if m["id"] in lessons():
+                print("       BROKE   %(broke)s\n       LEARNED %(learned)s\n       NEXT    %(next)s" % lessons()[m["id"]])
         D = desk_tests()
         print("THE DESK'S OWN TESTS, by shared words (search again with other words for the same cause):" if D
               else "WARNING: the desk's tests could not be read; look in trader/brain/ on the private repo's main before calling an idea new")
@@ -222,31 +249,36 @@ def main(a):
             print("Do ideas I rate higher come out stronger? rank agreement %+.2f on %d ideas (0 = no); by luck this high %.1f%% of the time" % (
                 k, len(g), 100 * np.mean([np.corrcoef(x, r.permutation(y))[0, 1] >= k for _ in range(4000)])))
     elif c == "guess":
-        z = tags(a[5:])
+        par, rest = parent(a[5:], M)
+        z = tags(rest)
         if set(z) != set(KEYS) or a[2] not in LENSES + ("SURPRISE", "SOURCE") or any(s.get("id") == a[1] for s in S):
             raise SystemExit("refused: give all four tags and a known lens, and guess once per idea")
         with open(CARD, "a") as f:
-            f.write(json.dumps(dict(z, id=a[1], lens=a[2], guess=float(a[3]), what=a[4], result=None, judge_t=round(judge(z, T)[0], 3),
+            f.write(json.dumps(dict(z, id=a[1], lens=a[2], guess=float(a[3]), what=a[4], parent=par, result=None, judge_t=round(judge(z, T)[0], 3),
                                     avg_t=round(float(np.mean([m["t"] for m in T])), 3),
                                     at=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"))) + "\n")
         print("guess written:", a[1], a[3] + "%")
     elif c == "result":
         s = [s for s in S if s.get("id") == a[1]]
-        if len(s) != 1 or s[0]["result"] or a[2] not in ("PASS", "FAIL") or (a[2] == "FAIL" and len(a) < 5):
-            raise SystemExit("refused: needs one open guess, and a result is written once")
+        if len(s) != 1 or s[0]["result"] or a[2] not in ("PASS", "FAIL") or (a[2] == "FAIL" and len(a) < 8):
+            raise SystemExit("refused: needs one open guess, a result is written once, and a FAIL needs WHY and its three lines: BROKE, LEARNED, NEXT")
+        if a[2] == "FAIL":
+            learn(a[1], *a[5:8])
         s[0].update(result=a[2], t=float(a[3]))
         with open(CARD, "w") as f:
             f.writelines(json.dumps(x) + "\n" for x in S)
         with open(MEM, "a") as f:
-            f.write(json.dumps(dict({k: s[0][k] for k in KEYS}, id=a[1], family=a[1], what=s[0]["what"], t=float(a[3]), result=a[2],
+            f.write(json.dumps(dict({k: s[0][k] for k in KEYS}, id=a[1], family=a[1], what=s[0]["what"], parent=s[0].get("parent"), t=float(a[3]), result=a[2],
                                     why=a[4] if a[2] == "FAIL" else None)) + "\n")
         print("remembered")
     elif c == "closed":
-        z = tags(a[4:])
+        par, rest = parent(a[7:], M)
+        z = tags(rest)
         if set(z) != set(KEYS) or any(m["id"] == a[1] and m["result"] != "PARKED" for m in M) or any(s.get("id") == a[1] for s in S):
             raise SystemExit("refused: give all four tags, once per idea, and only for an idea without a guess")
+        learn(a[1], *a[4:7])
         with open(MEM, "a") as f:
-            f.write(json.dumps(dict(z, id=a[1], family=a[1], what=a[3], t=float(a[2]), result="FAIL", why="MONEY", stage="basics")) + "\n")
+            f.write(json.dumps(dict(z, id=a[1], family=a[1], what=a[3], parent=par, t=float(a[2]), result="FAIL", why="MONEY", stage="basics")) + "\n")
         print("remembered (stopped at basics)")
     elif c == "parked":
         z = tags(a[4:])
@@ -255,6 +287,17 @@ def main(a):
         with open(MEM, "a") as f:                                 # t stays empty, so averages, judge and pass rates never see it
             f.write(json.dumps(dict(z, id=a[1], family=a[1], what=a[3], t=None, result="PARKED", why=a[2])) + "\n")
         print("remembered (parked, no verdict)")
+    elif c == "lesson":
+        if a[1] not in {m["id"] for m in M if m["result"] == "FAIL"}:
+            raise SystemExit("refused: a lesson belongs to a failed idea in the memory")
+        learn(a[1], *a[2:5])
+        print("learned from", a[1])
+    elif c == "curve":                                            # do ideas born from failures do better than fresh ones?
+        F, W = [m for m in M if m["result"] == "FAIL"], lessons()
+        print("%d failures, %d with their three lines, %d with a repair to try | missing: %s" % (len(F), sum(m["id"] in W for m in F), sum(
+            m["id"] in W and not W[m["id"]]["next"].lower().startswith("none") for m in F), ", ".join(m["id"] for m in F if m["id"] not in W) or "none"))
+        for nm, Q in (("born from a failure", [m for m in T if m.get("parent")]), ("fresh", [m for m in T if not m.get("parent") and not m.get("seed")])):
+            print("%-20s %3d tested, %d passed, average t %s" % (nm, len(Q), sum(m["result"] == "PASS" for m in Q), "%+.2f" % np.mean([m["t"] for m in Q]) if Q else "-"))
     else:
         for k, vs in KEYS.items():
             for v in vs:

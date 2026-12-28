@@ -58,6 +58,8 @@ def part(r):
                 u = U[j] / U[i] * p / px
                 R.append(race(Q[j], k, s, p + (tops + s * -.01 - px) * u, p + (take - px) * u))
             R = [x for x in R if x]
+            if not R:                                                                     # distances under 2 cents on every other day
+                continue
             out.append((e["chart"], e["pattern"], e["what"], t[0], t[1], t[2], float(np.mean([x[0] for x in R])), float(np.mean([x[1] for x in R])),
                         [e["later"].get(n) for n in ("15", "30", "60")]))
     return out

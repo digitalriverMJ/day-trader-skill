@@ -58,7 +58,7 @@ def candles(d):
         for b in json.load(r).get("bars") or []:
             k = int((dt.datetime.fromisoformat(b["t"].replace("Z", "+00:00")) - t0).total_seconds() // 60)
             if 0 <= k < 390:
-                out[k] = (b["o"], b["h"], b["l"], b["c"], True)
+                out[k] = (b["o"], b["h"], b["l"], b["c"], True, b["v"])
     for x in open(FILE(d)) if os.path.exists(FILE(d)) else []:
         x = json.loads(x)
         if x["n"] >= 5 and not out.get(x["k"], (0,) * 5)[4]:
@@ -77,17 +77,22 @@ def chart(n=90, png="chart.png"):
     mid = np.array([c[max(0, i - 19):i + 1].mean() for i in range(len(c))])
     sd = np.array([c[max(0, i - 19):i + 1].std() for i in range(len(c))])
     S = slice(-n, None)
-    f, x = plt.subplots(figsize=(15, 8))
+    f, (x, y) = plt.subplots(2, 1, figsize=(15, 9.5), sharex=True, height_ratios=[4, 1], gridspec_kw={"hspace": .04})
     for k in K[S]:
-        o, h, l, e, q = C[k]
+        o, h, l, e, q = C[k][:5]
         col = "#1a8f5a" if e >= o else "#c8372d"
         x.plot([k, k], [l, h], color=col, lw=1, alpha=1 if q else .5)
         x.bar(k, max(abs(e - o), .005), bottom=min(o, e), width=.7, color=col, alpha=1 if q else .5)
+        if len(C[k]) > 5:
+            y.bar(k, C[k][5] / 1000, width=.7, color=col)
     x.plot(K[S], mid[S], color="#555", lw=1.2)
     for s in (2, -2):
         x.plot(K[S], (mid + s * sd)[S], color="#999", lw=.8)
     x.set_xticks([k for k in K[S] if k % 10 == 0], ["%02d:%02d" % divmod(570 + k, 60) for k in K[S] if k % 10 == 0])
     x.yaxis.tick_right()
+    y.yaxis.tick_right()
+    y.grid(alpha=.2)
+    y.set_ylabel("thousand shares, whole market\n(up to 16 minutes ago)")
     x.grid(alpha=.2)
     x.set_title("QQQ 1 minute, %s, last %.2f (pale candles: only the free feed's few trades)" % (dt.datetime.now(lab.NY).strftime("%d %b %H:%M"), c[-1]))
     f.savefig(png, dpi=80, bbox_inches="tight")

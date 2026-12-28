@@ -25,3 +25,6 @@ SCORE: apart from the completion trade, same way. All limits as above.
 
 # Third line: Jose's live calls (28 Dec 2026, line w4-jose-p1)
 Jose: "and i also sais when it was happening". When Jose names a pattern live, window 4 looks at once and decides within a minute, by its own judgement, whether to take one share. Side, stop and target are written with jose_call.py before the order; the bank is 1R at most. If not taken: one line why, and the call is still logged with its 15, 30 and 60 minutes. Scored as its own line. All limits as above.
+
+# Fourth line: my own read of the picture (28 Dec 2026, line w4-picture-p1)
+Jose: "when they look at the chart ... reading the chart, watching how if it's going up, if it's going down". I draw the live one-minute chart (candles, middle line, bands, volume) and read the structure first, then the numbers. Only when the picture is clear do I write side, stop and target (jose_call.py --mine) and take one share; the bank is 1R at most, at most six a day. Every look is written down, also those not taken, with the price after 15, 30 and 60 minutes. Scored apart: taken against not taken, and against my number reads.

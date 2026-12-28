@@ -60,3 +60,13 @@ My advice: don't. An AI score on old headlines is worse still, because the AI ma
 
 ## What I would do
 Honest view: cheap to run, but thirteen months for a 1 in 40 chance, and blind to small effects. Worth it only as a side log that costs no attention.
+
+## STARTED: Jose, 27 Dec 2026, typed in window 4: "Yeah, start the news log for window 4, of course. Why would you wait for January the 4th?"
+This is Jose's go-ahead; the skip of a few hours earlier is withdrawn. First real morning: Monday 28 December 2026. Code: news_log.py; the reader's instruction, word for word: news_log_prompt.txt.
+Changed BEFORE the first entry, from counts and headlines only, no price looked at:
+- The warm-up of 20 mornings was filled the same night: the headlines of the 20 sessions before 28 Dec, scored by four fresh readers with the same instruction, five mornings each, shuffled, without dates. They only
+  give the "usual" total (-1). So the first real morning already counts, and the verdict comes after 250 scored mornings: 27 December 2027 if none is missed.
+- LEAN = 1 vote or more above or below the usual total, not 2. On those 20 mornings a step of 2 gave 4 leans up and none down; a step of 1 gives 7 up and 4 down. Too few leans could not be judged.
+- Headlines about results that carry a % ("revenue up 40%") stay on the sheet; only talk of the share price is removed.
+- Checked: SPCX joined the Nasdaq-100 on 7 July 2026 and SNDK on 20 April 2026 (press reports), and neither is among the names reported as removed on 21 December.
+With a lean on about half the mornings the error of the news number is about 8 bp: a true effect of 19 bp is found 8 times in 10. My odds stay 1 in 40.

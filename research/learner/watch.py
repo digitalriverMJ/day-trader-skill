@@ -58,6 +58,9 @@ def main(a):
                     print("WATCHED (no order) %s %s: %s" % (ID, r["date"], "no signal" if not t else "%s %d at %.2f, out %.2f by %s, would have made %+.2f" % (
                         "short" if t["side"] < 0 else "buy", t["q"], t["px"], t["x"], t["why"], t["net"])))
         nights(days)
+    if a[:1] != ["status"]:
+        import news_log
+        news_log.main(["fill"])
     for f in CARDS:
         R = [r for r in rows() if r["card"] == f]
         n = sum(r["signal"] for r in R)

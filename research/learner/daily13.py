@@ -2,7 +2,7 @@
 """Open, close and shares of each session for the 13 big Nasdaq stocks (Alpaca daily bars, SIP, split-adjusted), outside git in lab.DATA/D1-<SYM>.json;
 and HYG's closes with payouts added back (D1ADJ-HYG.json).
 gaps(day) gives today's opens against the last closes. Only today's OPEN is ever read for `day`, known once minute 0 has closed.
-Usage: daily13.py download | check"""
+Usage: daily13.py download [SYMBOL ...] | check"""
 import bisect
 import datetime as dt
 import json
@@ -57,10 +57,17 @@ def paid_closes(day, n):
     return None if i < n or (day.date - dt.date.fromisoformat(D[i - 1])).days > 6 else [T[d] for d in D[i - n:i]]
 
 
-def download():
+def last_paid():
+    """The last session in HYG's file."""
+    p = os.path.join(lab.DATA, "D1ADJ-HYG.json")
+    return max(json.load(open(p))) if os.path.exists(p) else None
+
+
+def download(only=None):
     hd = {"APCA-API-KEY-ID": os.environ.get("APCA_API_KEY_ID") or "placeholder", "APCA-API-SECRET-KEY": os.environ.get("APCA_API_SECRET_KEY") or "placeholder"}
-    for s in BIG + ("HYG",):
-        q = {"timeframe": "1Day", "start": "2016-01-01T00:00:00Z", "end": "2026-12-24T23:00:00Z", "adjustment": "all" if s == "HYG" else "split", "feed": "sip", "limit": 10000}
+    end = dt.datetime.combine(dt.datetime.now(lab.NY).date(), dt.time(0), lab.NY).astimezone(dt.timezone.utc) - dt.timedelta(minutes=1)      # never today's unfinished bar
+    for s in only or BIG + ("HYG",):
+        q = {"timeframe": "1Day", "start": "2016-01-01T00:00:00Z", "end": end.strftime("%Y-%m-%dT%H:%M:%SZ"), "adjustment": "all" if s == "HYG" else "split", "feed": "sip", "limit": 10000}
         with urllib.request.urlopen(urllib.request.Request("https://data.alpaca.markets/v2/stocks/%s/bars?%s" % (s, urllib.parse.urlencode(q)), headers=hd), timeout=60) as r:
             d = json.load(r)
         out = {b["t"][:10]: b["c"] if s == "HYG" else [b["o"], b["c"], b["v"]] for b in d["bars"]}
@@ -78,4 +85,4 @@ def check():
 
 
 if __name__ == "__main__":
-    download() if sys.argv[1] == "download" else check()
+    download(sys.argv[2:]) if sys.argv[1] == "download" else check()

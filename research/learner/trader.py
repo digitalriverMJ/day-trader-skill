@@ -21,6 +21,10 @@ $100 COPIES (amendment 2): a card file also listed under "copies_100" in live.js
   their own limits above, unchanged. With copies on, the whole window stops new entries at a $750 day loss (realised,
   plus all open risk and the new trade's risk). The size learner reads each line's own trades only.
 
+PRACTICE LINES (28 Dec 2026): files under "practice" in live.json, only while "practice_on" is true (Jose's own yes typed in window 4). One QQQ share a
+  trade, as line "<ID>-p1": the card's own entry, stop, 1R bank and exit. These cards did NOT pass, so they are scored apart and never feed the size learner.
+  Their money counts in the day limit. A practice trade is refused when 3 trades of any kind are open its way; it never takes a real card's place.
+
 SAFETY (audit of 26 Dec 2026, tested against a fake broker): every order carries a fixed id, so a lost reply is looked up
   and never sent twice; a cancel counts only when Alpaca confirms it; the 15:54 exit repeats until Alpaca itself shows
   zero shares and no open order; an entry that Alpaca holds and this ledger lacks is picked up again; a stop kept only
@@ -48,6 +52,7 @@ LABEL = "W4 Learner v1: own cards, learned size; paper"
 OTHER_ACCOUNTS = ("PA3Z6NPEH", "PA3U28DVH", "PA3I64VLC", "PA3WILC1Z", "PA38KEE0K")
 PRIOR_N, PROBATION, DAY_LOSS, MAX_SAME_WAY = 30, 20, 300.0, 3
 COPY_RISK, WINDOW_LOSS, COPY_END = 100.0, 750.0, "-100"         # the $100 copies (learner-v1.md, amendment 2)
+PRACTICE_END = "-p1"                                            # one-share practice lines of cards that did not pass
 LIVE = os.path.join(HERE, "live.json")
 
 fsl.BASE = os.path.join(fsl.ROOT, "trader", "desk", "learner_acct")
@@ -219,13 +224,37 @@ def live_cards(strict=True):
         res = [r["res"] for r in lab.rows() if r["kind"] == "test" and r["sha"] == s]
         M.prior = res[-1]["cells"] if res else {"ALL": {"n": 0, "mean": 0.0, "sd": 1.0}}
         M.dsr = (res[-1].get("dsr") or 0.0) if res else 0.0
-        M.fixed = None
+        M.fixed, M.shares = None, None
         out.append(M)
         if os.path.basename(f) in copies:                  # the copy comes right after its card, from the same file
             C = lab.load_card(p)
-            C.ID, C.prior, C.dsr, C.fixed = M.ID + COPY_END, M.prior, M.dsr, COPY_RISK
+            C.ID, C.prior, C.dsr, C.fixed, C.shares = M.ID + COPY_END, M.prior, M.dsr, COPY_RISK, None
             out.append(C)
+    for f in live.get("practice", []) if live.get("practice_on") is True else []:      # last, so real cards always go first
+        p = os.path.join(HERE, "cards", os.path.basename(f))
+        if strict and not lab.committed(p):
+            print("W4 NOT TRADED practice %s: not committed" % f, flush=True)
+            continue
+        C = lab.load_card(p)
+        C.ID, C.prior, C.dsr, C.fixed, C.shares = C.ID + PRACTICE_END, {"ALL": {"n": 0, "mean": 0.0, "sd": 1.0}}, 0.0, None, 1
+        out.append(C)
     return out
+
+
+def is_practice(line):
+    return line.endswith(PRACTICE_END)
+
+
+def fresh(M, day):
+    """A practice card that reads another fund's daily closes needs the last session's close; stale prices would silence it without a word."""
+    if not M.ID.startswith("w4-no-leaners"):
+        return True
+    import daily13
+    import nyse_cal
+    d = day - dt.timedelta(1)
+    while not nyse_cal.is_open(d):
+        d -= dt.timedelta(1)
+    return daily13.last_paid() == d.isoformat()
 
 
 def is_copy_line(line):
@@ -266,6 +295,9 @@ class LearnerRunner(_Base):
     def __init__(self, mode, day, feed="iex"):
         _Base.__init__(self, mode, day, feed)
         self.cards = live_cards(strict=mode == "live")
+        for M in [M for M in self.cards if is_practice(M.ID) and mode == "live" and not fresh(M, day)]:
+            self.cards.remove(M)
+            print("W4 NOT TRADED %s: its daily prices do not end on the last session: run `daily13.py download HYG`" % M.ID, flush=True)
         for M in self.cards:
             fsl.LINE_BY_KEY[M.ID] = (M.ID, M.ID, [M.ID], {"sym": "QQQ", "kind": "learner", "name": M.ID})
         self.prev = previous(day)
@@ -482,13 +514,16 @@ class LearnerRunner(_Base):
             z["risk"] = M.fixed
         dist = side * (ref - stop)
         qty = int(min(math.floor(z["risk"] / dist + 1e-9), lab.MAX_NOTIONAL // ref)) if dist >= 0.02 else 0
+        if getattr(M, "shares", None) and dist >= 0.02:
+            qty, z["risk"] = M.shares, round(M.shares * dist, 2)
         copy, everything = is_copy_line(M.ID), self.open_trades()
         opened = [t for t in everything if is_copy_line(t["line"]) == copy]
         at_risk, all_risk = (sum(t.get("risk_usd", 100.0) for t in x) for x in (opened, everything))
         done = sum(t.get("usd") or 0.0 for t in self.L["trades"] if t["status"] == "closed" and is_copy_line(t["line"]) == copy)
         no = ("price already past the stop" if dist < 0.02 else
               "under one share at this stop" if qty < 1 else
-              "3 trades already open this way" if sum(t["side"] == side for t in opened) >= MAX_SAME_WAY else
+              "3 trades already open this way" if sum(t["side"] == side for t in (everything if is_practice(M.ID) else [
+                  t for t in opened if not is_practice(t["line"])])) >= MAX_SAME_WAY else
               "day limit: realised $%+.0f, open risk $%.0f" % (done, at_risk)
               if not copy and -done + at_risk + z["risk"] > DAY_LOSS else
               "window day limit $%.0f: realised $%+.0f, open risk $%.0f" % (WINDOW_LOSS, self.realised(), all_risk)
@@ -523,7 +558,7 @@ def all_lines():
     folder = os.path.join(HERE, "cards")
     for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
         if f.endswith(".py"):
-            for i in (lab.load_card(os.path.join(HERE, "cards", f)).ID + e for e in ("", COPY_END)):
+            for i in (lab.load_card(os.path.join(HERE, "cards", f)).ID + e for e in ("", COPY_END, PRACTICE_END)):
                 fsl.fs.LINES.append((i, i, [i], {"sym": "QQQ", "kind": "learner", "name": i}))
 
 

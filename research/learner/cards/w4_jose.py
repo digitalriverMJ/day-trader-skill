@@ -20,5 +20,9 @@ def signal(day):
         x = json.loads(x)
         if (f, i) not in _USED and x["k"] <= day.k <= x["k"] + 2:
             _USED.add((f, i))
+            c = float(day.c[-1])
+            if x.get("px") and x["side"] * (c - x["px"]) > .25 * abs(x["px"] - x["stop"]):       # price ran away while the order waited
+                print("W4 TOO LATE | %s | decided at %.2f, now %.2f: not taken" % (ID, x["px"], c), flush=True)
+                return None
             return {"side": x["side"], "stop": x["stop"], "take": x["take"], "hold": None, "state": "Jose: " + x["why"][:60]}
     return None

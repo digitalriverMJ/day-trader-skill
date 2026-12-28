@@ -234,6 +234,7 @@ def mark(families):
 
 
 def score(full, families):
+    import chart_families as CF
     A, K = answers(full), json.load(open(key(full)))
     if not os.path.exists(p(full, "lock")) or open(p(full, "lock")).read() != print_of(A):
         raise SystemExit("REFUSED: not locked, or an answer changed after the lock")
@@ -250,6 +251,10 @@ def score(full, families):
         if len(T) > 9 and len(S) > 9:
             g, z, a = gap(T, S, e)
             out.append("taken better than skipped by $%.1f per $100 = %+.1f errors (needs %.1f with %d families)%s" % (100 * g, z, mark(families), families, "" if e else " | " + ("PASS, now confirm on later days" if z >= mark(families) and a > 0 else "NO PASS")))
+    F = CF.get(K["family"])                                              # blind on EVERY moment found, so a lucky sample shows at once
+    DAYS.update(Q=Q, fam=F)
+    ALL = [dict(m, r=result(Q[m["i"]], m["k"], m["side"], m["stop"], m["take"], m["hold"])) for m in collect((20, len(Q)))]
+    out += ["EVERY MOMENT, not only the drawn ones", line("BLIND, own exit", ALL, 0), line("BLIND, 1R bank", ALL, 1)]
     print("\n".join(["%s | %d moments before the draw" % (full, K["found"])] + out))
     open(p(full, "result.txt"), "w").write("\n".join(out) + "\n")
     json.dump([dict(r, why=A[r["name"]]["why"]) for r in K["rows"]], open(p(full, "opened.json"), "w"))

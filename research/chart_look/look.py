@@ -87,6 +87,18 @@ def signals(fam, o, h, l, c, v, prev, size=1):
                     and top - l[max(0, i - 30):i].min() >= top - dip and (i, j) not in seen):
                 seen.add((i, j))
                 out.append((k, top))
+        elif fam == "m-early":              # the calculated guess: price is back near the first peak, first candle against it, stop just over
+            gap, z = {1: (10, 2 * u), 3: (6, 1.2 * u), 5: (5, u)}[size]
+            a = max(0, k - 60)
+            i = a + int(np.argmax(h[a:k + 1]))
+            if k < i + gap or i < 5 or i in seen:
+                continue
+            j = i + gap + int(np.argmax(h[i + gap:k + 1]))
+            top, dip, sec = h[i], l[i:j + 1].min(), h[j]
+            if (k - j <= 1 and c[k] < o[k] and sec - c[k] < z and sec < top and top - dip >= 2 * z and sec - dip >= (top - dip) * 2 / 3
+                    and top - l[max(0, i - 30):i].min() >= top - dip):
+                seen.add(i)
+                out.append((k, sec))
         elif fam == "average-cross":        # EMA 9 crosses under EMA 21
             if e9[k] < e21[k] and e9[k - 1] >= e21[k - 1]:
                 out.append((k, hi10))

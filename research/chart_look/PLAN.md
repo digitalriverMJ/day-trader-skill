@@ -27,3 +27,13 @@ the stop or 15:54 (shown beside it). Cost: 3 cents a round trip at a price of 67
 
 **Known weak spots.** The reader is an AI, not Jose. 240 signals can only show a clear difference, not a small one: "not shown" is not
 "doesn't work". The simple rules choose which moments are drawn, so a pattern the rule misses is never seen.
+
+## Amendment 1 (28 Dec 2026, 13:39 New York, before any answer file was scored)
+
+Jose: "If you catch it at the end of the move ... because you're trying to confirm ... you're not going to make money. You need to make
+calculated guesses." New family `m-early` on 1, 3 and 5 minutes: sold on the first candle against the climb when price is back near the
+first peak (two thirds of the drop won back or more), stop just over the second peak itself. A W is the mirror. It stands beside `m`,
+which waits for a clear turn and keeps its stop over the first peak. Tries: 36. The marks stay as they are (3.2 errors is stricter than
+36 tries ask for). `ride` stays the second number, shown for both.
+Split with window 4: the desk tests these twelve families; window 4 tests trend lines, channels, gaps, candles, volume, RSI, MACD and
+trend-or-choppy. One shared count of tries.

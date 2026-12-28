@@ -16,7 +16,9 @@ TRIGGER, the shape as Jose draws it, 1-minute chart only, 10:00 to 15:29 (sell; 
 - a second peak, at least 10 minutes after the first, lower than it, but back up at least two thirds of the dip;
 - the turn: within five minutes of the second peak a minute closes two usual candles under it, and still over the dip. Sell the next minute.
 The numbers were set on one picture (Jose's M of 12:19 today: 676.50 / 675.71 / 676.30), not on results.
-STOP one cent above the first peak. TARGET one height below the dip, the whole fall: this one-share line may go past one times its risk (only here, no other line). Else out at 15:54.
+STOP one cent above the first peak. TARGET one height below the dip, but banked at one times the risk at most, like every trade of this window (learner-v1.md section 6). Else out at 15:54.
+ON PAPER beside each trade, what the full ride would have paid: A, one height below the dip; B, in while a minute closes on the right side of the 20-minute middle line. A change of the bank needs Jose's and Major's written yes.
+(Corrected at 12:57, before any trade: a first version let this line go past one times its risk. That is not mine to change; it never ran live.)
 One at a time, only the first six of a day. Nobody knows at the second peak whether it becomes an M, so every one is taken and counted, also those that never complete.
 WHAT TO EXPECT: the count lost at the second peak, about as much as random trades did; it used the dip as target and costs that were too heavy. The count of Jose's version comes after the close.
 SCORE: apart from the completion trade, same way. All limits as above.

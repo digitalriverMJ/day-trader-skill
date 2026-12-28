@@ -1,10 +1,10 @@
-"""W4 line w4-peak: sell the turn from a lower second peak on the 1-minute chart (buy the mirror), one share, ride to one height past the dip (mw_live_plan.md, second line)."""
+"""W4 line w4-peak: sell the turn from a lower second peak on the 1-minute chart (buy the mirror), one share, banks at 1R like every trade here; the full ride is only logged on paper (mw_live_plan.md, second line)."""
 import numpy as np
 
 ID = "w4-peak"
 CHART = "clock rule: no chart size"
 LOOKED = "one picture"
-WHY = "Jose, 28 Dec 2026: sell the second peak and ride the whole fall. Plan and rule in mw_live_plan.md, written first; no edge shown yet. For one share only."
+WHY = "Jose, 28 Dec 2026: sell the second peak on the way down. Plan and rule in mw_live_plan.md, written first; no edge shown yet. For one share only."
 MINUTES = list(range(29, 359))
 MOST = 6
 
@@ -54,4 +54,4 @@ def signal(day):
     if not E or E[-1][0] != day.k or len({e[0] for e in E}) > MOST:
         return None
     k, s, first, dip, second = E[-1]
-    return {"side": s, "stop": round(first - s * .01, 2), "take": round(dip + s * abs(first - dip), 2), "hold": None, "ride": True, "state": "1 min second %s" % ("peak" if s < 0 else "low")}
+    return {"side": s, "stop": round(first - s * .01, 2), "take": round(dip + s * abs(first - dip), 2), "hold": None, "state": "1 min second %s" % ("peak" if s < 0 else "low")}

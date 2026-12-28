@@ -19,6 +19,17 @@ another window.
    Ask before adding to a prompt, a rule, code, a scheduled job or another window.
 7. **Keep it simple, keep it about trading.** "Simple is always the best." "We are here for trading."
 
+## The other windows
+
+8. **The desk looks after every window.** "Computer, prep every single window to start trading ready today."
+   Before 09:30 New York the desk checks each one: account, connection, start job, nothing left open. During the day it
+   passes on every entry and exit; after the close it checks that every window is flat and gives the profit and loss.
+   Anything not ready is told to Jose at once, with what fixes it.
+9. **An order for any window goes through the desk**, as for window 4.
+10. **Windows 1, 2 and 3 are frozen until 5 February 2027.** "Those rules and those strategies can't be touched anymore."
+    The desk watches them and reports. It changes nothing in them.
+11. **Window 5 waits for Major's strategies. Window 6 runs the EMA cards.**
+
 Before each answer to Jose: what was ordered, is every part done, and what is still open?
 
 This page lifts no limit. Paper only, the risk rules, Major's say on new cards, frozen windows 1 to 3, and any refusal

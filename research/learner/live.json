@@ -7,7 +7,8 @@
  ],
  "practice": [
   "w4_new_losers.py",
-  "w4_puts_settle.py"
+  "w4_puts_settle.py",
+  "w4_no_leaners.py"
  ],
  "practice_on": true
 }

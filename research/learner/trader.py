@@ -254,6 +254,11 @@ def fresh(M, day):
     d = day - dt.timedelta(1)
     while not nyse_cal.is_open(d):
         d -= dt.timedelta(1)
+    if daily13.last_paid() != d.isoformat():               # once, at the morning start
+        try:
+            daily13.download(["HYG"])
+        except Exception as e:
+            print("W4 NOTE | HYG download: %r" % e, flush=True)
     return daily13.last_paid() == d.isoformat()
 
 

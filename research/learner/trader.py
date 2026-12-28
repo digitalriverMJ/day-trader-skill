@@ -307,7 +307,7 @@ class LearnerRunner(_Base):
             fsl.LINE_BY_KEY[M.ID] = (M.ID, M.ID, [M.ID], {"sym": "QQQ", "kind": "learner", "name": M.ID})
         self.prev = previous(day)
         self.hist = live_history(day)
-        self._tag, self._n, self._looked = None, 0, False
+        self._tag, self._n, self._looked, self._state = None, 0, False, None
         need = last_full_session(day)
         if not self.prev or (mode == "live" and self.prev[-1].date != need) or (day - self.prev[-1].date).days > 5:
             self.say("ALERT", None, "the lab's bar files do not end on %s: run `lab.py data` and start again; nothing "
@@ -500,6 +500,15 @@ class LearnerRunner(_Base):
         if self.mode != "replay" and Y["raw"][-1]["t"] < Y["bars"][-1]["t"] - 60:
             self.say("NOTE", None, "the last bar has not arrived: no signals this minute")
             return self.save()
+        for M in self.cards:                                  # the market reader names the state, also when nothing trades
+            if hasattr(M, "state") and D.k in M.MINUTES:
+                try:
+                    st = M.state(lab.cut(D, D.k, self.prev))
+                    if st != self._state:
+                        self.say("MARKET", None, "%s -> %s | QQQ %.2f" % (self._state or "start", st, D.c[-1]))
+                    self._state = st
+                except Exception as e:
+                    self.say("CARD-ERROR", fsl.LINE_BY_KEY[M.ID], "state: %s: %s" % (type(e).__name__, e))
         for M in self.cards:
             key = "%s|%d" % (M.ID, D.k)
             if D.k not in M.MINUTES or D.k >= lab.K_LAST_ENTRY or key in self.L["acted"] or M.ID in just or any(
@@ -538,7 +547,7 @@ class LearnerRunner(_Base):
               "window day limit $%.0f: realised $%+.0f, open risk $%.0f" % (WINDOW_LOSS, self.realised(), all_risk)
               if -self.realised() + all_risk + z["risk"] > WINDOW_LOSS else
               self.sanity("QQQ", side, qty, ref, stop, float(D.c[-1])))
-        self.decide(dict(z, card=M.ID, k=D.k, read=rd, side=side, ref=ref, stop=stop, qty=qty, refused=no))
+        self.decide(dict(z, state=s.get("state"), card=M.ID, k=D.k, read=rd, side=side, ref=ref, stop=stop, qty=qty, refused=no))
         if no:
             return self.say("SKIP", line, no)
         self.save()                                        # `acted` is on disk before anything is sent

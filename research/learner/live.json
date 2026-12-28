@@ -10,7 +10,8 @@
   "w4_puts_settle.py",
   "w4_no_leaners.py",
   "w4_own_read.py",
-  "w4_looks.py"
+  "w4_looks.py",
+  "w4_reader.py"
  ],
  "practice_on": true
 }

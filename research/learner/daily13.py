@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Open and close of each session for the 13 big Nasdaq stocks (Alpaca daily bars, SIP, split-adjusted), outside git in lab.DATA/D1-<SYM>.json;
+"""Open, close and shares of each session for the 13 big Nasdaq stocks (Alpaca daily bars, SIP, split-adjusted), outside git in lab.DATA/D1-<SYM>.json;
 and HYG's closes with payouts added back (D1ADJ-HYG.json).
 gaps(day) gives today's opens against the last closes. Only today's OPEN is ever read for `day`, known once minute 0 has closed.
 Usage: daily13.py download | check"""
@@ -38,6 +38,15 @@ def gaps(day):
     return out
 
 
+def back(day, sym, n):
+    """The last n finished sessions of `sym` before `day`: [open, close, shares], oldest first, or None."""
+    k = (sym, "days")
+    if k not in _C:
+        _C[k] = sorted(table(sym))
+    i = bisect.bisect_left(_C[k], day.date.isoformat())
+    return None if i < n else [table(sym)[d] for d in _C[k][i - n:i]]
+
+
 def paid_closes(day, n):
     """The last n closes of HYG before `day`, with its monthly payouts added back (later payouts scale all of them alike, so only ratios may be used)."""
     if "HYG" not in _C:
@@ -54,7 +63,7 @@ def download():
         q = {"timeframe": "1Day", "start": "2016-01-01T00:00:00Z", "end": "2026-12-24T23:00:00Z", "adjustment": "all" if s == "HYG" else "split", "feed": "sip", "limit": 10000}
         with urllib.request.urlopen(urllib.request.Request("https://data.alpaca.markets/v2/stocks/%s/bars?%s" % (s, urllib.parse.urlencode(q)), headers=hd), timeout=60) as r:
             d = json.load(r)
-        out = {b["t"][:10]: b["c"] if s == "HYG" else [b["o"], b["c"]] for b in d["bars"]}
+        out = {b["t"][:10]: b["c"] if s == "HYG" else [b["o"], b["c"], b["v"]] for b in d["bars"]}
         json.dump(out, open(os.path.join(lab.DATA, "D1%s-%s.json" % ("ADJ" if s == "HYG" else "", s)), "w"))
         print(s, len(out), min(out), max(out), "more pages!" if d.get("next_page_token") else "", flush=True)
 

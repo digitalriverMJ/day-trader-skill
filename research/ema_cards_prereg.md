@@ -152,3 +152,17 @@ said (17 Dec, 09:36 ET): "PA38KEE0K is window 5, PA3WILC1Z is 6, connect 6". So 
 PA3U28DVH, PA31UCWGG and any number not starting "PA". Card file research/cards/ema-cards-v3.json. Every card rule,
 pot, size, exit (own exit only, as v2), day limit and flat time is unchanged from v2. The start is late today (after
 09:30); the runner's own late-start handling applies and is noted in its log.
+
+
+## v4 (Mon 28 Dec 2026, ~14:00 ET): take-profit on, written before any v4 code
+
+Jose's words (desk chat, relayed by the desk under Jose's 13:18 command): ~13:37 ET "EMAs are with take profits, otherwise we can't never see ... Take profit, close, make the next move." ~13:38 ET "100 at a time. Bank it. Go again."
+
+Changed versus v3, the take only:
+- (a) per card: take = real fill + side x $100 / qty (E4: the nearer of that and its own 2R target), exactly v1's T100 path.
+- (b) combined: when the open EMA lines' combined open profit, sum over open lines of side x (price - fill) x qty, reaches +$100, every open line is closed at market and booked at its real fill.
+- after a take, a card enters again only on its next own signal.
+
+Unchanged: signals, entries, stops, sizes, pots (B / 8), per-card $750 day limit, account guard (PA3WILC1Z only), 15:54 flat, no Trend Watcher.
+
+Test before live: replay of 28 Dec and the verify days with v4 on; the combined take must close every open line once, and nothing else may change against v1 replays. Live only after that, and the start of a live run still needs this session's permission check to pass.

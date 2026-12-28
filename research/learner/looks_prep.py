@@ -16,7 +16,7 @@ from daily13 import BIG  # noqa: E402
 
 KINDS = ("DAY", "GIANTS", "FEAR", "SMALL", "NEWS")
 LOOKS = ("11:50", "12:30", "13:15", "14:00", "14:45")
-DAY0, AHEAD = dt.date(2026, 12, 28), 150                                      # seconds before the look at which the work starts
+DAY0, AHEAD, FRESH = dt.date(2026, 12, 28), 150, 15                                      # seconds before the look: the work starts, the prices are read
 OUT = os.path.join(lab.OUT, "looks")
 sgn = lambda x: 0 if x is None else (x > 0) - (x < 0)
 
@@ -57,13 +57,16 @@ def news(day):
     return 1 if x.strip().startswith("UP") else -1 if x.strip().startswith("DOWN") else 0
 
 
-def look(day, name):
+def look(day, name, wait=None):
+    """`wait`: the moment (New York) at which the prices are read; the slow small-trader records come first."""
     at, v = dt.time(*map(int, name.split(":"))), {}
     for k, f in (("SMALL", lambda: small(day, at)), ("NEWS", lambda: news(day))):
         try:
             v[k] = f()
         except (Exception, SystemExit) as e:
             print("LOOKS NOTE | %s %s: %r" % (name, k, e), flush=True)
+    while wait and dt.datetime.now(lab.NY) < wait:
+        time.sleep(.5)
     try:
         m = moves()
         g = [m[s] for s in BIG if s in m]
@@ -87,7 +90,7 @@ def run():
             continue
         while dt.datetime.now(lab.NY) < t - dt.timedelta(seconds=AHEAD):
             time.sleep(1)
-        r = look(day, name)
+        r = look(day, name, t - dt.timedelta(seconds=FRESH))
         if dt.datetime.now(lab.NY) >= t - dt.timedelta(seconds=2):
             print("LOOKS NOTE | %s: written too late, no trade" % name, flush=True)
             continue

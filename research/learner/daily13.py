@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Open and close of each session for the 13 big Nasdaq stocks (Alpaca daily bars, SIP, split-adjusted), outside git in lab.DATA/D1-<SYM>.json.
+gaps(day) gives today's opens against the last closes. Only today's OPEN is ever read for `day`, known once minute 0 has closed.
+Usage: daily13.py download | check"""
+import datetime as dt
+import json
+import os
+import sys
+import urllib.parse
+import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lab  # noqa: E402
+from morning30 import BIG  # noqa: E402
+
+_C = {}
+
+
+def table(sym):
+    if sym not in _C:
+        _C[sym] = json.load(open(os.path.join(lab.DATA, "D1-%s.json" % sym)))
+    return _C[sym]
+
+
+def gaps(day):
+    """{sym: today's open over the close of the session before} or None when a bar is missing."""
+    if day.k < 0 or not day.prev:
+        return None
+    t, out = day.date.isoformat(), {}
+    for s in BIG:
+        T = table(s)
+        y = max((d for d in ((day.date - dt.timedelta(i)).isoformat() for i in range(1, 8)) if d in T), default=None)
+        if t not in T or y is None:
+            return None
+        out[s] = T[t][0] / T[y][1] - 1
+    return out
+
+
+def download():
+    hd = {"APCA-API-KEY-ID": os.environ.get("APCA_API_KEY_ID") or "placeholder", "APCA-API-SECRET-KEY": os.environ.get("APCA_API_SECRET_KEY") or "placeholder"}
+    for s in BIG:
+        q = {"timeframe": "1Day", "start": "2016-01-01T00:00:00Z", "end": "2026-12-24T23:00:00Z", "adjustment": "split", "feed": "sip", "limit": 10000}
+        with urllib.request.urlopen(urllib.request.Request("https://data.alpaca.markets/v2/stocks/%s/bars?%s" % (s, urllib.parse.urlencode(q)), headers=hd), timeout=60) as r:
+            d = json.load(r)
+        out = {b["t"][:10]: [b["o"], b["c"]] for b in d["bars"]}
+        json.dump(out, open(os.path.join(lab.DATA, "D1-%s.json" % s), "w"))
+        print(s, len(out), min(out), max(out), "more pages!" if d.get("next_page_token") else "", flush=True)
+
+
+def check():
+    """The daily open against the first half-hour bar's open (morning30.py), and missing sessions."""
+    from morning30 import table as half
+    for s in BIG:
+        A, B = table(s), half(s)
+        x = sorted(abs(A[d][0] / B[d][0] - 1) for d in A if d in B)
+        print(s, "common days", len(x), "| open differs: 99%% of days under %.3f%%, worst %.2f%%" % (100 * x[int(.99 * len(x))], 100 * x[-1]), "| not in half-hour file", sum(d not in B for d in A if d >= "2016-04-01"))
+
+
+if __name__ == "__main__":
+    download() if sys.argv[1] == "download" else check()

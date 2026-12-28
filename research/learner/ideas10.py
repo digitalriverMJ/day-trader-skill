@@ -9,6 +9,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import daily13  # noqa: E402
 import lab  # noqa: E402
 import xbars  # noqa: E402
 
@@ -166,3 +167,58 @@ def close_decides(day):
     a, b, c = float(day.h[30:60].max()), float(day.l[30:60].min()), float(day.c[59])
     s = 1 if c > hi else -1 if c < lo else -1 if a > hi and b >= lo else 1 if b < lo and a <= hi else 0
     return _go(day, s) if s else None
+
+
+def hurt_giant(day, alone=True):
+    """09:35 (from Instinct's rows 107 and 108): the worst of the 13 big stocks opened 3% or more down while the middle one of the other 12 opened within
+    0.5% of its last close: holders of the hurt stock hedged overnight with index futures and buy them back once its own options trade. Buy until 11:00,
+    stop 0.75%. alone=False is the control: the worst one 3% down and the others down with it."""
+    if not _ok(day, 4, 20):
+        return None
+    g = daily13.gaps(day)
+    if g is None:
+        return None
+    x = sorted(g.values())
+    mid = float(np.median(x[1:]))
+    if x[0] > -.03 or not (abs(mid) <= .005 if alone else mid < -.005):
+        return None
+    p = float(day.c[4])
+    return {"side": 1, "stop": p * .9925, "take": None, "hold": 85}
+
+
+def settles_today(d):
+    """S&P index options that settle on this afternoon's close: Fridays and Wednesdays, Mondays from 15 Aug 2016, Tuesdays from 18 Apr 2022, Thursdays from
+    11 May 2022 (Cboe's launch dates, from memory: check before a live use). Never the third Friday or the day before it."""
+    w = d.weekday()
+    if w == 4 and 15 <= d.day <= 21 or w == 3 and 14 <= d.day <= 20:
+        return False
+    return w in (2, 4) or w == 0 and d >= dt.date(2016, 8, 15) or w == 1 and d >= dt.date(2022, 4, 18) or w == 3 and d >= dt.date(2022, 5, 11)
+
+
+def puts_settle(day, on=True):
+    """15:00 (from research100 finds row 2): options settle this afternoon and QQQ is down from yesterday's close by half its 20-day average absolute daily
+    move or more: dealers who sold the puts buy their hedge back before 16:00. Buy until 15:54. on=False: the control, the same fall on other days."""
+    if not _ok(day, 329, 21) or settles_today(day.date) != on:
+        return None
+    P = day.prev[-21:]
+    usual = np.mean([abs(P[i + 1].c[-1] / P[i].c[-1] - 1) for i in range(20)])
+    return _go(day, 1) if day.c[329] / P[-1].c[-1] - 1 <= -usual / 2 else None
+
+
+def day_count(day):
+    """09:35 (from ideas-qqq row 13): 45 calendar days before a monthly expiry new puts are sold, dealers buy: buy; 21 days before it they are bought back,
+    dealers sell: sell. Until 12:00."""
+    if not _ok(day, 4, 20):
+        return None
+    for n, side in ((45, 1), (21, -1)):
+        e = day.date + dt.timedelta(n)
+        if e.weekday() == 4 and 15 <= e.day <= 21:
+            return _go(day, side, 145)
+    return None
+
+
+def sold_at_the_high(day):
+    """PARENT w4-waits-for-four (failed this night, 28 Dec 2026). The same mornings: the holders do not wait for the close, their selling sits AT yesterday's
+    high as resting orders, so the price above it is met by sellers: sell at 10:00 until 15:45."""
+    s = waits_for_four(day)
+    return _go(day, -1, 345, .005, .01) if s else None

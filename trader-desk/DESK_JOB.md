@@ -36,6 +36,8 @@ another window.
     and learning loops, that only window 4 has the ability to learn and create new strategies."
     Every trade of every window goes over after the close. The desk collects, checks and passes on; it invents no strategy
     and tests none. No other window changes because of a lesson.
+13. **Window 4 has to trade, every day.** "It has to take more trades." "This window is about trading." "Even with mistakes."
+    "It has to carry on." It trades one share on its own reads without asking; a losing one-share trade is a lesson, not a fault.
 
 Before each answer to Jose: what was ordered, is every part done, and what is still open?
 

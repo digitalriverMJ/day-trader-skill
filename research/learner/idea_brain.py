@@ -33,6 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BOOK = os.path.join(HERE, "..", "..", "trader", "research", "learner")
 MEM, CARD = os.path.join(BOOK, "idea_memory.jsonl"), os.path.join(BOOK, "idea_scorecard.jsonl")
 LESS = os.path.join(BOOK, "idea_lessons.jsonl")
+CLOSED_TO = 88                      # the first rows of the memory: everything tested or closed before the night of 28 Dec 2026
 KEYS = {"origin": ("SOURCE", "INVENTED", "SURPRISE"), "clock": ("OPEN", "TEN", "MIDDAY", "LATE"),
         "act": ("WITH", "AGAINST", "CLOCK", "MODEL"), "days": ("ALL", "STATE", "CALENDAR")}
 USED = ("clock", "act", "days")     # not origin: ideas found in our own data look strong because they were found there
@@ -68,8 +69,11 @@ def learn(i, broke, learned, nxt, parent=None):
 
 
 def parent(a, M):
-    """The failed idea a new one was mended from or born from: parent=ID among the tags. -> (ID or None, the other words)."""
+    """The failed idea a new one was mended from: parent=ID among the tags. -> (ID or None, the other words). Strategies closed before the night of
+    28 Dec 2026 stay closed (Jose, 28 Dec 2026 UTC: "Not the old strategies that have already gone through this process")."""
     p = [x.split("=", 1)[1] for x in a if x.startswith("parent=")]
+    if p and p[0] in {m["id"] for m in rows(MEM)[:CLOSED_TO] if m["result"] == "FAIL"}:
+        raise SystemExit("refused: %s was closed before 28 Dec 2026 and stays closed; only Jose opens an old one" % p[0])
     if p and p[0] not in {m["id"] for m in M}:
         raise SystemExit("unknown parent " + p[0])
     return (p[0] if p else None), [x for x in a if not x.startswith("parent=")]
@@ -294,7 +298,7 @@ def main(a):
         print("learned from", a[1])
     elif c == "curve":                                            # do ideas born from failures do better than fresh ones?
         F, W = [m for m in M if m["result"] == "FAIL"], lessons()
-        print("%d failures, %d with their three lines, %d with a repair to try | missing: %s" % (len(F), sum(m["id"] in W for m in F), sum(
+        print("%d failures, %d with their three lines, %d name a repair (those closed before 28 Dec 2026 are for looking up only) | missing: %s" % (len(F), sum(m["id"] in W for m in F), sum(
             m["id"] in W and not W[m["id"]]["next"].lower().startswith("none") for m in F), ", ".join(m["id"] for m in F if m["id"] not in W) or "none"))
         for nm, Q in (("born from a failure", [m for m in T if m.get("parent")]), ("fresh", [m for m in T if not m.get("parent") and not m.get("seed")])):
             print("%-20s %3d tested, %d passed, average t %s" % (nm, len(Q), sum(m["result"] == "PASS" for m in Q), "%+.2f" % np.mean([m["t"] for m in Q]) if Q else "-"))

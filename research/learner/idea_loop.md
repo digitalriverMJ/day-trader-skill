@@ -32,13 +32,16 @@ WHAT EVERY BRIEF MUST GET RIGHT (coach round, 27 Dec 2026):
 ## THE LEARNING CURVE: every failure leaves a lesson (Jose, 28 Dec 2026 UTC: "you are missing the most important step the learning curve")
 A failed idea is filed with three short plain lines, or the memory refuses it: BROKE (the part that failed, with its number), LEARNED (what it says about the people or the market), NEXT (one repair,
 or "none, because ..."). "Not known" is honest and allowed. They come from the saved result only, never from a new look, and they are guesses about causes, not proof. `B book` and `B recall` show them.
-- Every idea round STARTS by reading them. Idea-makers and mender get the open NEXT lines first, then the outside material.
+- They are there to look things up. Strategies closed before the night of 28 Dec 2026 STAY CLOSED: not mended, not turned round, not retested (Jose, 28 Dec 2026 UTC: "Not the old strategies that have already
+  gone through this process"). `parent=` refuses them; only Jose opens one.
+- Every idea round starts from NEW material. EVERY row of it gets a line, also the ones not tested: what it says, what works or breaks for a same-day QQQ trade, what it could become, or "nothing, because ..."
+  (Jose: "at least it looked at it, it learned, it realized why it didn't work, and maybe it can create an idea").
 - An idea mended or born from a failure names it: `parent=ID` in `B guess` and `B closed`.
 - `B curve` counts failures with and without lessons, repairs still open, and whether ideas born from failures do better than fresh ones. Say the counts every night. Under 10 of either kind it is too early to tell.
 - Keep the lines short: a longer memory is not a better one. A second lesson on the same idea replaces the first in what is shown; the old line stays in the file.
 
-## MENDING: a failed idea may come back repaired (Jose, 28 Dec 2026 UTC: "even if the rules fail, try to find how to fix them and have ideas about them ... see where they don't work and try and fix them and come up with new ideas from those ideas")
-Every round, after WHAT IF. Take failed ideas: ours, the desk's, and those from outside. For each, three lines, written and committed BEFORE the mended card is run:
+## MENDING: a NEW idea that fails may come back repaired (Jose, 28 Dec 2026 UTC: "even if the rules fail, try to find how to fix them and have ideas about them ... see where they don't work and try and fix them and come up with new ideas from those ideas")
+Every round, after WHAT IF. Take only ideas that came in or were made on or after the night of 28 Dec 2026 and don't work as they stand. For each, three lines, written and committed BEFORE the mended card is run:
 1. WHERE IT BROKE, from its own result: cost, timing (random minutes did as well), wrong side, wrong days, stop, too few trades, a copy of another card, or the test itself was at fault.
 2. WHY, in people: what the story got wrong.
 3. THE ONE REPAIR, aimed at exactly that part, with a reason of its own. A changed number alone is no repair. Turning the side round is one only with a new reason that explains why the first side lost.

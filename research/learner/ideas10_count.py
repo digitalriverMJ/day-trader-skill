@@ -7,10 +7,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ideas10 as I  # noqa: E402
 import lab  # noqa: E402
 
-SPAN = {"late_extreme": (210, 330), "wild_breakout": (1, 60), "range30": (30, 150), "trapped": (239, 240), "raw_fear": (120, 121), "close_decides": (59, 60),
-        "night_buyers": (14, 15), "night_swap": (4, 5), "rate_shock": (4, 5), "spent_bell": (4, 5), "quitters": (4, 5)}
-NAMES = ["late_extreme", "wild_breakout", "trapped", "fund_door", "even_selling", "night_swap", "raw_fear", "rate_shock", "night_buyers", "spent_bell",
-         "waits_for_four", "europe_both", "shelves", "lenders", "quitters", "no_leaners", "range30", "close_decides"]
+SPAN = {"range30": (30, 150), "close_decides": (59, 60), "spent_bell": (4, 5), "quitters": (4, 5)}          # every other rule speaks at 10:00
+NAMES = ["spent_bell", "waits_for_four", "europe_both", "shelves", "lenders", "quitters", "no_leaners", "range30", "close_decides"]
 
 
 D = []

@@ -12,13 +12,21 @@ BOOK = os.environ.get("LOOKS_DIR") or os.path.join(HERE, "../../../trader/resear
 _USED = set()
 
 
+def written(date):
+    """The trades written today, each with its own key; the trader's main loop takes a new one within seconds."""
+    f = os.path.join(BOOK, "jose_%s.jsonl" % date.isoformat())
+    if not os.path.exists(f):
+        return []
+    return [("%s|written %d" % (ID, i), x) for i, x in enumerate(json.loads(y) for y in open(f)) if "t" in x]
+
+
 def signal(day):
     f = os.path.join(BOOK, "jose_%s.jsonl" % day.date.isoformat())
     if day.k not in MINUTES or not os.path.exists(f):
         return None
     for i, x in enumerate(open(f)):
         x = json.loads(x)
-        if (f, i) not in _USED and x["k"] <= day.k <= x["k"] + 2:
+        if "t" not in x and (f, i) not in _USED and x["k"] <= day.k <= x["k"] + 2:
             _USED.add((f, i))
             c = float(day.c[-1])
             if x.get("px") and x["side"] * (c - x["px"]) > .25 * abs(x["px"] - x["stop"]):       # price ran away while the order waited

@@ -79,7 +79,7 @@ always saying 1 in 8. Small counts are noise: say so. Every lens keeps at least 
 Jose, 27 Dec 2026, typed in window 4: "You're asking very specific questions that are going to be hard to find ... We want ideas ... We need to find people that are posting ideas. Things that we haven't thought about."
 He was right: 30 profiles read, none useful. People don't post answers to our questions; they post what THEY find interesting.
 - KEEP IT SIMPLE (Jose, later the same evening): people who give advice on day trading QQQ and TQQQ, and on the Nasdaq 100 and its companies. That is the search; the brief stays under a page.
-- ASK WIDE: which kind of person, how people write when they tell something real, what to skip. No clock times, dates or card names in a search. Bring back the post in its own words and why it surprised.
+- TRADING ONLY (Jose, later still): "Well, everything is about trading. We are here for trading." Never send a search outside trading. Plain search words, no clock times, dates or card names. Bring back what the person said in their own words.
 - CONNECT HERE, not there. For each post, three steps: (1) What is true about people if this is right? (2) Where in a trading day would the same thing have to happen? (3) Which of our own facts or surprises does it explain?
   Only when 1 to 3 hold do we write a rule with minutes and numbers. The post gives the WHY, our data gives the WHEN and HOW MUCH. A post is never evidence.
 - A narrow question is still allowed for a FACT (a date, a rule, how a settlement works), looked up at its source, not asked of people. At most 3 open.

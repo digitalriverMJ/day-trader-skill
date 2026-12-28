@@ -39,6 +39,7 @@ def download(sym, y0, y1):
         print("%s %d: %d bars" % (sym, y, len(rows)), flush=True)
 
 if __name__ == "__main__":
+    __import__("bulk").guard()
     a = sys.argv[1:]
     y0 = int(a[a.index("--from") + 1]) if "--from" in a else 2016
     y1 = int(a[a.index("--to") + 1]) if "--to" in a else 2026

@@ -3,7 +3,8 @@
 Inside each minute the price goes open, low, high, close (or open, high, low, close on a falling minute).
 A day is ok when: the trader ends normally, every trade is closed, the broker ends flat with no order left, no ALERT, and every
 trade has the side the lab says and is there if the lab has it. Nothing leaves this machine; no real order can be sent.
-COPIES=1 adds the $100 copy of every card (learner-v1.md, amendment 2).
+PRACTICE=card.py,card.py adds the one-share practice lines. COPIES=1 adds the $100 copy of every card (learner-v1.md, amendment 2).
+EYE_TEST=1 turns the eye gate on (answers from LOOKS_DIR/gate_<day>.jsonl); lines then trade less than the lab, so PROBLEM is expected and the output is printed.
 Usage: LEARNER_DATA=folder rehearse.py DAYS CANCEL_DELAY card.py card.py ...     (DAYS = how many, or dates with commas)"""
 import collections
 import contextlib
@@ -20,7 +21,9 @@ want, delay, cards = sys.argv[1], float(sys.argv[2]), [os.path.join(T.HERE, "car
 h.CARDS[:] = cards
 T.LIVE = os.path.join(h.S, "live_rehearsal.json")
 names, copies = [os.path.basename(c) for c in cards], os.environ.get("COPIES") == "1"
-json.dump(dict({"cards": names}, **({"copies_100": names} if copies else {})), open(T.LIVE, "w"))
+prac = [c for c in os.environ.get("PRACTICE", "").split(",") if c]
+json.dump(dict({"cards": names, "practice": prac, "practice_on": bool(prac), "eye_gate": bool(os.environ.get("EYE_TEST"))}, **({"copies_100": names} if copies else {})), open(T.LIVE, "w"))
+T.fresh = lambda M, day: True
 lab.committed = lambda p: True
 year = [d for y in (2024, 2025, 2026) for d in h.load_year(y)]
 exp = collections.defaultdict(dict)
@@ -29,6 +32,9 @@ for c in cards:
         exp[t["date"]][lab.load_card(c).ID] = t
         if copies:
             exp[t["date"]][lab.load_card(c).ID + T.COPY_END] = t
+for c in prac:
+    for t in lab.run(os.path.join(T.HERE, "cards", c), year):
+        exp[t["date"]][lab.load_card(os.path.join(T.HERE, "cards", c)).ID + T.PRACTICE_END] = t
 
 
 def together(X):
@@ -70,6 +76,6 @@ for d in days:
         t["line"][3:], "long" if t["side"] > 0 else "short", t["qty"], t.get("in_m"), t.get("out_m"), str(t.get("why") or t.get("exit_why"))[:24],
         exp[d].get(t["line"], {}).get("why")) for t in L)), flush=True)
     if not ok:
-        print("   rc %s, left %s, lab expected %s\n%s" % (rc, left, {a: (t["side"], t["why"]) for a, t in exp[d].items()}, out.getvalue()[-2500:]))
+        print("   rc %s, left %s, lab expected %s\n%s" % (rc, left, {a: (t["side"], t["why"]) for a, t in exp[d].items()}, out.getvalue()[-(99999 if os.environ.get("EYE_TEST") else 2500):]))
 print("%d days, cancel delay %g s, problems %d | lab exits met: %s" % (len(days), delay, bad, dict(seen)))
 sys.exit(1 if bad else 0)

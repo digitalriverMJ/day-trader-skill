@@ -21,6 +21,14 @@ $100 COPIES (amendment 2): a card file also listed under "copies_100" in live.js
   their own limits above, unchanged. With copies on, the whole window stops new entries at a $750 day loss (realised,
   plus all open risk and the new trade's risk). The size learner reads each line's own trades only.
 
+PRACTICE LINES (28 Dec 2026): files under "practice" in live.json, only while "practice_on" is true (Jose's own yes typed in window 4). One QQQ share a
+  trade, as line "<ID>-p1": the card's own entry, stop, 1R bank and exit. These cards did NOT pass, so they are scored apart and never feed the size learner.
+  Their money counts in the day limit. A practice trade is refused when 3 trades of any kind are open its way; it never takes a real card's place.
+
+EYE GATE (28 Dec 2026, Jose: "No window can trade blind"): with "eye_gate" true in live.json every new entry waits for a look at the live chart. The signal is
+  printed as ASK; only a TAKE written with gate.py within two minutes sends the order (signal, size, stop, exit and limits unchanged). SKIP or no look: no order,
+  followed on paper. For entries at a set time the look can be written up to 15 minutes before. Exits never wait.
+
 SAFETY (audit of 26 Dec 2026, tested against a fake broker): every order carries a fixed id, so a lost reply is looked up
   and never sent twice; a cancel counts only when Alpaca confirms it; the 15:54 exit repeats until Alpaca itself shows
   zero shares and no open order; an entry that Alpaca holds and this ledger lacks is picked up again; a stop kept only
@@ -41,6 +49,7 @@ import uuid
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
+import gate  # noqa: E402
 import lab  # noqa: E402
 import free_shadow_live as fsl  # noqa: E402
 
@@ -48,7 +57,9 @@ LABEL = "W4 Learner v1: own cards, learned size; paper"
 OTHER_ACCOUNTS = ("PA3Z6NPEH", "PA3U28DVH", "PA3I64VLC", "PA3WILC1Z", "PA38KEE0K")
 PRIOR_N, PROBATION, DAY_LOSS, MAX_SAME_WAY = 30, 20, 300.0, 3
 COPY_RISK, WINDOW_LOSS, COPY_END = 100.0, 750.0, "-100"         # the $100 copies (learner-v1.md, amendment 2)
+PRACTICE_END = "-p1"                                            # one-share practice lines of cards that did not pass
 LIVE = os.path.join(HERE, "live.json")
+EYE_FREE = ("w4-jose", "w4-picture")                             # these two are written after a look anyway
 
 fsl.BASE = os.path.join(fsl.ROOT, "trader", "desk", "learner_acct")
 fsl.CARD, fsl.LABEL = "research/cards/learner-v1.md", LABEL
@@ -219,13 +230,42 @@ def live_cards(strict=True):
         res = [r["res"] for r in lab.rows() if r["kind"] == "test" and r["sha"] == s]
         M.prior = res[-1]["cells"] if res else {"ALL": {"n": 0, "mean": 0.0, "sd": 1.0}}
         M.dsr = (res[-1].get("dsr") or 0.0) if res else 0.0
-        M.fixed = None
+        M.fixed, M.shares = None, None
         out.append(M)
         if os.path.basename(f) in copies:                  # the copy comes right after its card, from the same file
             C = lab.load_card(p)
-            C.ID, C.prior, C.dsr, C.fixed = M.ID + COPY_END, M.prior, M.dsr, COPY_RISK
+            C.ID, C.prior, C.dsr, C.fixed, C.shares = M.ID + COPY_END, M.prior, M.dsr, COPY_RISK, None
             out.append(C)
+    for f in live.get("practice", []) if live.get("practice_on") is True else []:      # last, so real cards always go first
+        p = os.path.join(HERE, "cards", os.path.basename(f))
+        if strict and not lab.committed(p):
+            print("W4 NOT TRADED practice %s: not committed" % f, flush=True)
+            continue
+        C = lab.load_card(p)
+        C.ID, C.prior, C.dsr, C.fixed, C.shares = C.ID + PRACTICE_END, {"ALL": {"n": 0, "mean": 0.0, "sd": 1.0}}, 0.0, None, 1
+        out.append(C)
     return out
+
+
+def is_practice(line):
+    return line.endswith(PRACTICE_END)
+
+
+def fresh(M, day):
+    """A practice card that reads another fund's daily closes needs the last session's close; stale prices would silence it without a word."""
+    if not M.ID.startswith("w4-no-leaners"):
+        return True
+    import daily13
+    import nyse_cal
+    d = day - dt.timedelta(1)
+    while not nyse_cal.is_open(d):
+        d -= dt.timedelta(1)
+    if daily13.last_paid() != d.isoformat():               # once, at the morning start
+        try:
+            daily13.download(["HYG"])
+        except Exception as e:
+            print("W4 NOTE | HYG download: %r" % e, flush=True)
+    return daily13.last_paid() == d.isoformat()
 
 
 def is_copy_line(line):
@@ -262,21 +302,57 @@ def as_day(bars, day, prev):
 _Base = fsl.Runner
 
 
+def quote_mid():
+    """The middle of the live bid and ask; the feed's last trade can be a minute old. None when it does not answer or the quote is wide."""
+    try:
+        st, x = http("GET", fsl.DATA + "/stocks/QQQ/quotes/latest?feed=iex")
+        b, a = float(x["quote"]["bp"]), float(x["quote"]["ap"])
+        return round((a + b) / 2, 2) if st == 200 and a > b > 0 and (a - b) / b < .0004 else None
+    except Exception:
+        return None
+
+
+class Tick:
+    """The clock of the main loop. Its one-second pause also looks for a trade window 4 has just written, so it goes out within seconds, not at the next minute."""
+    def __init__(self, base, runner):
+        self._base, self._runner = getattr(base, "_base", base), runner
+
+    def __getattr__(self, name):
+        return getattr(self._base, name)
+
+    def sleep(self, s):
+        if s in (1, 2) and sys._getframe(1).f_code.co_name == "run_clock":       # 2: while it waits for the last minute bar
+            self._runner.quick()
+        self._base.sleep(s)
+
+
 class LearnerRunner(_Base):
     def __init__(self, mode, day, feed="iex"):
         _Base.__init__(self, mode, day, feed)
         self.cards = live_cards(strict=mode == "live")
+        for M in [M for M in self.cards if is_practice(M.ID) and mode == "live" and not fresh(M, day)]:
+            self.cards.remove(M)
+            print("W4 NOT TRADED %s: its daily prices do not end on the last session: run `daily13.py download HYG`" % M.ID, flush=True)
         for M in self.cards:
             fsl.LINE_BY_KEY[M.ID] = (M.ID, M.ID, [M.ID], {"sym": "QQQ", "kind": "learner", "name": M.ID})
         self.prev = previous(day)
         self.hist = live_history(day)
-        self._tag, self._n, self._looked = None, 0, False
+        self._tag, self._n, self._looked, self._state = None, 0, False, None
+        self._D = None
+        if mode == "live":
+            fsl.time = Tick(fsl.time, self)
+        self.eye = mode == "live" and bool(json.load(open(LIVE)).get("eye_gate")) and (not os.environ.get("LOOKS_DIR") or bool(os.environ.get("EYE_TEST")))
         need = last_full_session(day)
         if not self.prev or (mode == "live" and self.prev[-1].date != need) or (day - self.prev[-1].date).days > 5:
             self.say("ALERT", None, "the lab's bar files do not end on %s: run `lab.py data` and start again; nothing "
                      "trades until then" % need)
             self.cards = []
         self.off = fsl.fs.dix.is_early_close(day)
+        if mode == "live" and not self.off and not os.environ.get("LOOKS_DIR") and any(is_practice(M.ID) for M in self.cards):
+            import subprocess                                  # helpers that send no order: the set looks' sides, the pattern log
+            for f in ("looks_prep.py", "patterns.py"):
+                if subprocess.run(["pgrep", "-f", f + " run"], capture_output=True).returncode:
+                    subprocess.Popen([sys.executable, os.path.join(HERE, f), "run"], start_new_session=True)
         self.say("CARDS", None, "%s | %d earlier sessions, last %s | %d live trades learned from%s" % (
             ", ".join("%s%s" % (M.ID, "" if M.dsr >= 0.95 else " (UNPROVEN)") for M in self.cards) or "none yet: no card "
             "has passed, so nothing will trade", len(self.prev), self.prev[-1].date if self.prev else "none",
@@ -446,6 +522,7 @@ class LearnerRunner(_Base):
                 self.close(t, "time: held %d minutes" % t["hold"], ref)
                 just.add(t["line"])
         D = None if self.off or ref is None else as_day(Y["bars"], self.day, self.prev)
+        self._D = D
         if D is None:
             if not self.off:
                 self.note_once("gap|%d" % m_now, "NOTE", None, "no price or a hole in the bars: no signals this minute")
@@ -459,8 +536,21 @@ class LearnerRunner(_Base):
         if self.mode != "replay" and Y["raw"][-1]["t"] < Y["bars"][-1]["t"] - 60:
             self.say("NOTE", None, "the last bar has not arrived: no signals this minute")
             return self.save()
+        for M in self.cards:                                  # the market reader names the state, also when nothing trades
+            if hasattr(M, "state") and D.k in M.MINUTES:
+                try:
+                    st = M.state(lab.cut(D, D.k, self.prev))
+                    if st != self._state:
+                        self.say("MARKET", None, "%s -> %s | QQQ %.2f" % (self._state or "start", st, D.c[-1]))
+                    self._state = st
+                except Exception as e:
+                    self.say("CARD-ERROR", fsl.LINE_BY_KEY[M.ID], "state: %s: %s" % (type(e).__name__, e))
+        if self.eye:
+            self.answers(D, ref, m_now)
         for M in self.cards:
             key = "%s|%d" % (M.ID, D.k)
+            if any(q["line"] == M.ID and q["do"] is None for q in self.L.get("asks", [])):
+                continue
             if D.k not in M.MINUTES or D.k >= lab.K_LAST_ENTRY or key in self.L["acted"] or M.ID in just or any(
                     t["line"] == M.ID for t in self.open_trades()):
                 continue
@@ -471,8 +561,72 @@ class LearnerRunner(_Base):
                 self.say("CARD-ERROR", fsl.LINE_BY_KEY[M.ID], "%s: %s" % (type(e).__name__, e))
                 continue
             if s:
-                self.take_signal(M, s, D, ref, m_now)
+                if self.gated(M):
+                    self.ask(M, s, D, ref, m_now)
+                else:
+                    self.take_signal(M, s, D, ref, m_now)
         self.save()
+
+    def quick(self):
+        """Trades written after a look (jose_call.py): taken at once, with every limit of take_signal. Refused when older than 90 seconds, when price ran a quarter of the risk
+        away, or when less than half of the planned distance to the stop is left."""
+        D = self._D
+        if self.off or D is None:
+            return
+        try:
+            for M in self.cards:
+                for key, x in (M.written(self.day) if hasattr(M, "written") else []):
+                    if key in self.L["acted"] or x["t"] > fsl.time.time() + 5:
+                        continue
+                    self.L["acted"].append(key)                          # first, so nothing can go out twice
+                    self.save()
+                    line, now = fsl.LINE_BY_KEY[M.ID], fsl.now()
+                    m_now, s = now.hour * 60 + now.minute, x["side"]
+                    ref = quote_mid() or fsl.latest_prices().get("QQQ")
+                    plan = s * (x["px"] - x["stop"])
+                    no = ("no price" if not ref else "written more than 90 seconds ago" if fsl.time.time() - x["t"] > 90 else
+                          "no fresh minute bars" if not 0 <= m_now - 571 - D.k <= 3 else "after 15:30" if m_now >= 930 else
+                          "this line still has a trade" if any(t["line"] == M.ID for t in self.open_trades()) else
+                          "price ran away: %.2f, decided at %.2f" % (ref, x["px"]) if s * (ref - x["px"]) > .25 * plan else
+                          "too close to the stop now: %.2f" % ref if s * (ref - x["stop"]) < .5 * plan else None)
+                    if no:
+                        self.say("SKIP", line, no)
+                    else:
+                        self.take_signal(M, {"side": s, "stop": x["stop"], "take": x["take"], "hold": None, "state": x["why"][:60]}, D, ref, m_now)
+                    self.save()
+        except Exception as e:
+            self.say("ERROR", None, "written trade: %r" % e)
+
+    # ------------------------------------------------ the eye gate (Jose, 28 Dec 2026: "No window can trade blind")
+    def gated(self, M):
+        return self.eye and not M.ID.startswith(EYE_FREE)
+
+    def ask(self, M, s, D, ref, m_now):
+        """A signal waits for a look at the live chart. A look written in the minutes before (gate.py pre) answers at once."""
+        s = {a: (b if b is None or isinstance(b, (str, bool)) else float(b)) for a, b in s.items()}
+        s["side"], s["hold"] = int(s["side"]), None if s.get("hold") is None else int(s["hold"])
+        q = {"id": "%s|%d" % (M.ID, D.k), "line": M.ID, "k": D.k, "s": s, "ref": ref, "at": self.stamp(), "do": None}
+        self.L.setdefault("asks", []).append(q)
+        self.say("ASK", fsl.LINE_BY_KEY[M.ID], "%s at %.2f, stop %.2f, target %s, %s | id %s" % ("BUY" if s["side"] > 0 else "SELL", ref, s["stop"],
+                 "1R" if s.get("take") is None else "%.2f" % s["take"], s.get("state") or "set time", q["id"]))
+        self.answers(D, ref, m_now, first=q["id"])
+
+    def answers(self, D, ref, m_now, first=None):
+        """TAKE sends the order, SKIP or no look within two minutes does not. Skips are followed on paper by gate.py score."""
+        wait = [q for q in self.L.get("asks", []) if q["do"] is None and first in (None, q["id"])]
+        if not wait:
+            return
+        A = gate.read(self.day)
+        for q in wait:
+            a = next((x for x in A if x.get("id") == q["id"]), None) or next((x for x in reversed(A) if x.get("pre") == q["line"] and x["k"] <= q["k"] <= x["k"] + 15), None)
+            if a is None and (first or D.k < q["k"] + 2):
+                continue
+            M = next((M for M in self.cards if M.ID == q["line"]), None)
+            q["do"] = "NO LOOK" if a is None or M is None else a["do"] if "id" in a else "TAKE" if q["s"]["side"] in a["sides"] else "SKIP"
+            q["why"] = a["why"] if a else "nobody looked in time"
+            self.say("EYE", fsl.LINE_BY_KEY[q["line"]], "%s | %s" % (q["do"], q["why"]))
+            if q["do"] == "TAKE" and D.k <= q["k"] + 3 and D.k < lab.K_LAST_ENTRY and not any(t["line"] == q["line"] for t in self.open_trades()):
+                self.take_signal(M, q["s"], D, ref, m_now)
 
     def take_signal(self, M, s, D, ref, m_now):
         line, side, stop = fsl.LINE_BY_KEY[M.ID], int(s["side"]), round(float(s["stop"]), 2)
@@ -482,19 +636,22 @@ class LearnerRunner(_Base):
             z["risk"] = M.fixed
         dist = side * (ref - stop)
         qty = int(min(math.floor(z["risk"] / dist + 1e-9), lab.MAX_NOTIONAL // ref)) if dist >= 0.02 else 0
+        if getattr(M, "shares", None) and dist >= 0.02:
+            qty, z["risk"] = M.shares, round(M.shares * dist, 2)
         copy, everything = is_copy_line(M.ID), self.open_trades()
         opened = [t for t in everything if is_copy_line(t["line"]) == copy]
         at_risk, all_risk = (sum(t.get("risk_usd", 100.0) for t in x) for x in (opened, everything))
         done = sum(t.get("usd") or 0.0 for t in self.L["trades"] if t["status"] == "closed" and is_copy_line(t["line"]) == copy)
         no = ("price already past the stop" if dist < 0.02 else
               "under one share at this stop" if qty < 1 else
-              "3 trades already open this way" if sum(t["side"] == side for t in opened) >= MAX_SAME_WAY else
+              "3 trades already open this way" if sum(t["side"] == side for t in (everything if is_practice(M.ID) else [
+                  t for t in opened if not is_practice(t["line"])])) >= MAX_SAME_WAY else
               "day limit: realised $%+.0f, open risk $%.0f" % (done, at_risk)
               if not copy and -done + at_risk + z["risk"] > DAY_LOSS else
               "window day limit $%.0f: realised $%+.0f, open risk $%.0f" % (WINDOW_LOSS, self.realised(), all_risk)
               if -self.realised() + all_risk + z["risk"] > WINDOW_LOSS else
               self.sanity("QQQ", side, qty, ref, stop, float(D.c[-1])))
-        self.decide(dict(z, card=M.ID, k=D.k, read=rd, side=side, ref=ref, stop=stop, qty=qty, refused=no))
+        self.decide(dict(z, state=s.get("state"), card=M.ID, k=D.k, read=rd, side=side, ref=ref, stop=stop, qty=qty, refused=no))
         if no:
             return self.say("SKIP", line, no)
         self.save()                                        # `acted` is on disk before anything is sent
@@ -523,7 +680,7 @@ def all_lines():
     folder = os.path.join(HERE, "cards")
     for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
         if f.endswith(".py"):
-            for i in (lab.load_card(os.path.join(HERE, "cards", f)).ID + e for e in ("", COPY_END)):
+            for i in (lab.load_card(os.path.join(HERE, "cards", f)).ID + e for e in ("", COPY_END, PRACTICE_END)):
                 fsl.fs.LINES.append((i, i, [i], {"sym": "QQQ", "kind": "learner", "name": i}))
 
 

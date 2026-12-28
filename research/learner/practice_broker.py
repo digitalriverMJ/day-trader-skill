@@ -81,6 +81,7 @@ class Broker:
                 return r
         return s._http(method, url, body)
     def _http(s, method, url, body=None):
+        if "/quotes/latest" in url: return 200, {"quote": {"bp": s.px() - .01, "ap": s.px() + .01}}
         if "/trades/latest" in url: return 200, {"trades": {"QQQ": {"p": s.px()}, "TQQQ": {"p": 80.0}}}
         u = url[len(fsl.PAPER):]
         if "by_client_order_id" in u:

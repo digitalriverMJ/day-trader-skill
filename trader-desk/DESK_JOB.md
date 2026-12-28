@@ -32,6 +32,10 @@ another window.
 10. **Windows 1, 2 and 3 are frozen until 5 February 2027.** "Those rules and those strategies can't be touched anymore."
     The desk watches them and reports. It changes nothing in them.
 11. **Window 5 waits for Major's strategies. Window 6 runs the EMA cards.**
+12. **Only window 4 learns and creates new strategies.** "At the end of the day I need all trades analysed, fed to the brain
+    and learning loops, that only window 4 has the ability to learn and create new strategies."
+    Every trade of every window goes over after the close. The desk collects, checks and passes on; it invents no strategy
+    and tests none. No other window changes because of a lesson.
 
 Before each answer to Jose: what was ordered, is every part done, and what is still open?
 

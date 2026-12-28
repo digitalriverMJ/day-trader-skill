@@ -47,6 +47,7 @@ import desk_backtest as bt  # noqa: E402
 import desk_index as dix  # noqa: E402
 import desk_learn as learn  # noqa: E402
 import account_lock  # noqa: E402
+import look_gate  # noqa: E402
 import desk_guard as guard  # noqa: E402
 import desk_paper as paper  # noqa: E402
 
@@ -961,6 +962,13 @@ def cmd_guard(a, cfg):
         why = trend_gate(order, a.price, (rec or {}).get("card") or a.card or "")
         if why:
             ok, reasons = False, [why]
+    # LOOK GATE (card research/cards/w1-look-gate-v1.json; Jose, 28 Dec 2026: "No window can trade blind"):
+    # from LOOK_GATE_FROM, an opening ticket on window 1's account also needs a fresh standing look allowing its
+    # side. Exits never come here. A block is reported like a trend-gate block.
+    if ok and rec and rec.get("opening") and look_gate.active():
+        why = look_gate.refuse(order, (rec or {}).get("card") or a.card or "", price=a.price)
+        if why:
+            ok, reasons = False, [why]
     if ok and account_lock.window()[1]:              # a cloud window: its key must reach its own account
         why = account_lock.refuse()
         if why:
@@ -969,7 +977,7 @@ def cmd_guard(a, cfg):
     if ok:
         out("OK to send: this exact ticket has Jose's YES (#%d at %s)." % (rec["seq"], rec["at"]))
         return 0
-    if reasons and reasons[0].startswith("trend gate"):
+    if reasons and reasons[0].startswith(("trend gate", "look gate")):
         out("DO NOT SEND. " + reasons[0])
         return 3
     out("DO NOT SEND. Ask Jose again: " + "; ".join(reasons))

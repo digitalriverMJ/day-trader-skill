@@ -11,7 +11,7 @@ CHART = "clock rule: no chart size"
 LOOKED = "all years"
 WHY = ("Jose, 28 Dec 2026: window 4 must read the market by itself and use the trade that fits. States and menu fixed in reader_plan.md before any look; round numbers, nothing fitted; the parts are relatives of closed ideas (breakouts, range fades, following a move). LOOKED all years: written knowing those results. For one share only.")
 SIDE = {"BREAKOUT UP": 1, "BREAKOUT DOWN": -1, "CLIMBING": 1, "FALLING": -1, "QUIET TOP": -1, "QUIET BOTTOM": 1}
-FIRST, LAST, MOST = 59, 354, 6                          # 10:30 to 15:25, decided at the close of every fifth minute
+FIRST, LAST, MOST = 59, 354, 10                         # 10:30 to 15:25, decided at the close of every fifth minute
 MINUTES = list(range(FIRST, LAST + 1, 5))
 _U = {}
 

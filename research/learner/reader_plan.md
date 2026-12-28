@@ -10,7 +10,7 @@ EVERY FIVE MINUTES, 10:30 to 15:25, from closed QQQ minutes only. Everything is 
 | QUIET MIDDLE | range under 0.7 of the usual, price in between | none |
 | CHOPPY | range usual or more, the last 30 minutes less than half the usual move | none |
 | NO CLEAR STATE | anything else | none |
-The first line that fits counts. Stop a quarter of the usual day's range (0.3% at least), bank at the same distance, out after 45 minutes. One reader trade at a time, only the first six starts of a day.
+The first line that fits counts. Stop a quarter of the usual day's range (0.3% at least), bank at the same distance, out after 45 minutes. One reader trade at a time, only the first ten starts of a day (six on 28 Dec; ten from the 29th, because Jose wants a window that trades).
 HONESTY: breakouts, fades of a range and following a move were all tested here as cards and closed: none earned money on its own. Nothing here is a tested edge; numbers are round guesses, not fitted. These trades are there to learn state by state.
 SCORE: every state apart, against always buying at the same minute; shown every evening; a state that has cost more than 5 times its risk after 20 trades or more is switched off; none gets bigger by itself.
 LIMITS, unchanged: one share, $100 a trade, $300 a day, three open the same way (all lines counted), nothing new after 15:30, flat 15:54.

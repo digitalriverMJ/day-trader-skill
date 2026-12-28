@@ -7,6 +7,8 @@ day's range of the last 20 days in dollars, or of the pattern's own height; the 
  RANGE      the last 60 minutes stayed within 0.25 G: FORMING; COMPLETE: a close outside (up or down); no broken state.
  PULLBACK   a leg of 0.30 G or more gives 30 to 60% back: FORMING; COMPLETE: beyond the leg's end again; BROKEN: more than 80% given back.
  SQUEEZE    the Bollinger bands (20 five-minute closes, 2 deviations) are narrower than 0.15 G: FORMING; COMPLETE: a five-minute close outside them.
+CHART SIZES (added 28 Dec 12:40, Jose drew a small M on the one-minute chart that this watcher was too coarse to see): M, W and PULLBACK are also followed on 1-, 3- and 5-minute candles. There the
+turn that marks a top or dip is twice the average of today's last 60 candles of that size (the last 20 days' average until there are 20 today), all other sizes in the same proportion, times counted in candles. Chart "day" is the wide view above.
 Side of a pattern: M down, W up, range and squeeze the way of the break, pullback the way of the leg.
 Usage: patterns.py run | past | day YYYY-MM-DD"""
 import collections
@@ -25,8 +27,19 @@ import lab  # noqa: E402
 OUT = os.path.join(lab.OUT, "patterns")
 
 
+SIZES = (1, 3, 5)
+
+
+def scale(prev, n):
+    """G for candles of n minutes: its 0.12 is twice the usual high-low range of such a candle, in parts of the day's open."""
+    x = [np.mean(d.h[:384].reshape(-1, n).max(1) - d.l[:384].reshape(-1, n).min(1)) / d.o[0] if n in (1, 3) else np.mean([d.h[i:i + n].max() - d.l[i:i + n].min() for i in range(0, 380, n)]) / d.o[0] for d in prev[-20:]]
+    return 2 * float(np.mean(x)) / .12
+
+
 class Watch:
-    def __init__(self, G):
+    def __init__(self, G, n=0):
+        """n = 0: the wide view, fed with minutes; else fed with finished candles of n minutes, M, W and PULLBACK only."""
+        self.n = n
         self.G, self.z, self.P, self.live, self.said = G, .12 * G, [], {}, []
         self.H, self.L, self.C, self.dir, self.ext = [], [], [], 0, None
 
@@ -59,6 +72,9 @@ class Watch:
 
     def feed(self, h, l, c):
         self.H.append(h), self.L.append(l), self.C.append(c)
+        if self.n and len(self.C) >= 20:                                                         # the ruler is today's own candle
+            self.z = 2 * float(np.mean(np.array(self.H[-60:]) - np.array(self.L[-60:])))
+            self.G = self.z / .12
         k, out = len(self.C) - 1, []
         self._turns(k, h, l)
         S = self.P + ([(self.ext[0], self.ext[1], self.dir)] if self.dir else [])                 # with the open end
@@ -90,6 +106,8 @@ class Watch:
             if leg >= .30 * self.G and .3 <= back <= .6 and not any(e["key"] == key for e in self.said):
                 self.live[key] = {"name": "PULLBACK", "side": s, "line": B[1], "dead": B[1] - s * .8 * leg, "k": k}
                 out.append(self._say(k, "PULLBACK", "FORMING", s, key, start=A[1], end=B[1]))
+        if self.n:
+            return out
         free = lambda n: not any(p["name"] == n for p in self.live.values()) and not any(e["pattern"] == n and k - e["k"] < 60 for e in self.said)
         if k >= 60 and free("RANGE"):
             hi, lo = max(self.H[-60:]), min(self.L[-60:])
@@ -115,8 +133,27 @@ def later(C, e, end=384):
     return {str(n): round(float(100 * s * (C[e["k"] + n] / e["price"] - 1)), 3) for n in (15, 30, 60) if e["k"] + n < min(len(C), end)}
 
 
+class All:
+    """The wide view and the three candle sizes together; fed with closed minutes. k in the events is the minute at whose close it was seen."""
+    def __init__(self, prev, price):
+        self.W = {0: Watch(usual(prev) * price)}
+        self.W.update({n: Watch(scale(prev, n) * price, n) for n in SIZES})
+        self.B, self.said = [], []
+
+    def feed(self, h, l, c):
+        self.B.append((h, l, c))
+        k, out = len(self.B) - 1, []
+        for n, w in self.W.items():
+            if n > 1 and (k + 1) % n:
+                continue
+            b = self.B[-(n or 1):]
+            out += [dict(e, k=k, chart="%d min" % n if n else "day") for e in w.feed(max(x[0] for x in b), min(x[1] for x in b), c)]
+        self.said += out
+        return out
+
+
 def one(D, prev):
-    W = Watch(usual(prev) * float(D.o[0]))
+    W = All(prev, float(D.o[0]))
     for i in range(384):
         W.feed(float(D.h[i]), float(D.l[i]), float(D.c[i]))
     return [dict(e, later=later(D.c, e)) for e in W.said]
@@ -129,11 +166,11 @@ def past():
     for i in range(20, len(Q)):
         for e in one(Q[i], Q[i - 20:i]):
             for n, x in e["later"].items():
-                S[e["pattern"], e["what"]][n].append(x)
-                B[e["pattern"], e["what"]][n].append(x * (e["side"] or 1))
+                S[e["chart"], e["pattern"], e["what"]][n].append(x)
+                B[e["chart"], e["pattern"], e["what"]][n].append(x * (e["side"] or 1))
     print("%d days | average move in the pattern's direction, in hundredths of a percent, with its error; cost of a trade is about 1" % (len(Q) - 20))
     for key in sorted(S):
-        print("%-9s %-9s %5d | " % (key[0], key[1], len(S[key]["15"])) + " | ".join("%s min %+5.1f (%.1f) up-rate %.0f%%" % (n, 100 * np.mean(S[key][n]), 100 * np.std(S[key][n]) / len(S[key][n]) ** .5,
+        print("%-5s %-9s %-9s %6d | " % (key + (len(S[key]["15"]),)) + " | ".join("%s min %+5.1f (%.1f) up-rate %.0f%%" % (n, 100 * np.mean(S[key][n]), 100 * np.std(S[key][n]) / len(S[key][n]) ** .5,
               100 * np.mean(np.array(S[key][n]) > 0)) for n in ("15", "30", "60")))
 
 
@@ -168,11 +205,11 @@ def run():
             time.sleep(20)
             continue
         if B and W is None:
-            W = Watch(usual(prev) * B[0][2])
+            W = All(prev, B[0][2])
         while W and seen < len(B):
             for e in W.feed(*B[seen]):
                 e["by"] = hm(e["k"])
-                print("PATTERN %s | %s %s at %.2f %s" % (e["by"], e["pattern"], e["what"], e["price"], {a: e[a] for a in ("first", "middle", "second", "top", "bottom") if a in e}), flush=True)
+                print("PATTERN %s | %s chart | %s %s at %.2f %s" % (e["by"], e["chart"], e["pattern"], e["what"], e["price"], {a: e[a] for a in ("first", "middle", "second", "top", "bottom") if a in e}), flush=True)
             for c in json.load(open(calls)) if os.path.exists(calls) else []:
                 h, l, x = B[seen]
                 w = "COMPLETE" if c["side"] * (x - c["line"]) > 0 else "DEAD" if c["side"] * ((h if c["side"] < 0 else l) - c["dead"]) < 0 else None

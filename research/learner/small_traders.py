@@ -7,7 +7,7 @@ wrong for about one in four: a noisy count, not a census.
 LIVE USE: our data plan shows these records 15 minutes late (403 before that, checked 28 Dec 2026), so 09:30-09:44 is known from 10:00 on; a card decides at 10:01.
 KEPT per symbol, day and minute: shares and dollars bought and sold by small traders, all off-exchange shares, all shares. No later price is stored here.
 Slow on purpose: the live trader shares the same data allowance.
-Usage: small_traders.py download SYMBOL [--to 2020-07-01] | check SYMBOL"""
+Usage: small_traders.py download SYMBOL[@HHMM+MINUTES] [--from DATE] [--to 2020-07-01] | check SYMBOL"""
 import datetime as dt
 import json
 import os
@@ -26,7 +26,14 @@ _C = {}
 
 
 def path(sym):
+    """`sym` may carry a window: "TQQQ@1230+30" = 30 minutes from 12:30. Without one: 15 minutes from 09:30."""
     return os.path.join(lab.DATA, "SMALL-%s.jsonl" % sym)
+
+
+def window(sym):
+    name, _, w = sym.partition("@")
+    a, _, n = (w or "0930+15").partition("+")
+    return name, dt.time(int(a[:2]), int(a[2:])), int(n)
 
 
 def table(sym):
@@ -56,14 +63,15 @@ def page(sym, a, b, tok):
 
 
 def day(sym, d):
-    """15 rows (09:30 to 09:44): small buys, small sells, their dollars, off-exchange shares, all shares."""
-    t0 = dt.datetime.combine(d, dt.time(9, 30), lab.NY).astimezone(dt.timezone.utc)
+    """One row a minute (15 from 09:30 when `sym` names no window): small buys, small sells, their dollars, off-exchange shares, all shares."""
+    sym, start, n = window(sym)
+    t0 = dt.datetime.combine(d, start, lab.NY).astimezone(dt.timezone.utc)
     f = lambda t: t.strftime("%Y-%m-%dT%H:%M:%SZ")
-    M, tok = [[0, 0, 0., 0., 0, 0] for _ in range(15)], None
+    M, tok = [[0, 0, 0., 0., 0, 0] for _ in range(n)], None
     while True:
-        x = page(sym, f(t0), f(t0 + dt.timedelta(minutes=15, seconds=-1)), tok)
+        x = page(sym, f(t0), f(t0 + dt.timedelta(minutes=n, seconds=-1)), tok)
         for t in x.get("trades") or []:
-            m = M[min(14, max(0, (int(t["t"][11:13]) * 60 + int(t["t"][14:16])) - (t0.hour * 60 + t0.minute)))]
+            m = M[min(n - 1, max(0, (int(t["t"][11:13]) * 60 + int(t["t"][14:16])) - (t0.hour * 60 + t0.minute)))]
             m[5] += t["s"]
             if t["x"] != "D":
                 continue
@@ -78,9 +86,9 @@ def day(sym, d):
             return M
 
 
-def download(sym, to):
+def download(sym, to, since=dt.date(2016, 4, 1)):
     have = set(table(sym))
-    D = [d.date for y in range(2016, to.year + 1) for d in lab.load_year(y) if lab.FIRST_DAY <= d.date < to]
+    D = [d.date for y in range(since.year, to.year + 1) for d in lab.load_year(y) if max(lab.FIRST_DAY, since) <= d.date < to]
     with open(path(sym), "a") as f:
         for n, d in enumerate(D):
             if d.isoformat() not in have:
@@ -104,6 +112,7 @@ def check(sym):
 if __name__ == "__main__":
     a = sys.argv
     if a[1] == "download":
-        download(a[2], dt.date.fromisoformat(a[a.index("--to") + 1]) if "--to" in a else lab.HALF)
+        when = lambda k, x: dt.date.fromisoformat(a[a.index(k) + 1]) if k in a else x
+        download(a[2], when("--to", lab.HALF), when("--from", lab.FIRST_DAY))
     else:
         check(a[2])

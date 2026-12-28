@@ -67,6 +67,7 @@ import run_batch148 as b148  # noqa: E402  (the signal engine; importing it read
 NY = ZoneInfo("America/New_York")
 CARD_FILE = "research/cards/ema-cards-v3.json"  # v3: rules as v2, account PA3WILC1Z (window 6)
 T100_ON = False   # v2 (default, live): each card's own exit only. --v1 (replays only) sets True: +$100 take
+GROUP_TAKE = None  # v4 (--v4, live allowed): +$100 per card (T100) and all open lines banked at +$100 together
 LABEL = "forward paper test on Jose's word; not approved"
 INTENDED = "PA3WILC1Z"   # v3: Jose's Alpaca label "6"
 FORBIDDEN = {"PA3Z6NPEH": "the MAIN desk account", "PA3I64VLC": "the Original Cards account",
@@ -846,7 +847,23 @@ class Runner(object):
                 self.close(t, "take", "take %.2f (%s, local keeper)" % (
                     t["take"], ("+$100 line take" + (" / 2R" if t["card"] == "E4" else "")) if T100_ON
                     else "card's own target"), p)
+        self.group_take(p)
         self.save()
+
+    def group_take(self, p):
+        """v4: when the open lines' combined open profit reaches GROUP_TAKE, close every open line at market."""
+        if GROUP_TAKE is None or p is None:
+            return
+        op = [t for t in self.open_trades() if not t.get("pending_exit")]
+        if len(op) < 2:
+            return
+        tot = sum(t["side"] * (p - t["entry"]) * t["qty"] for t in op)
+        if tot >= GROUP_TAKE:
+            self.say("NOTE", None, "combined open profit $%+.2f >= $%.0f on %d lines: banking all (v4 group take)" % (
+                tot, GROUP_TAKE, len(op)))
+            for t in op:
+                if t["status"] == "open":
+                    self.close(t, "take", "group take: all open lines $%+.2f (v4)" % tot, p)
 
     def keep_bar(self, b):
         """Replay: inside the minute, sim_day's order: the stop at the stop price, then the take at the take price
@@ -860,6 +877,7 @@ class Runner(object):
                 continue
             if t["take"] is not None and ((s > 0 and b["h"] >= t["take"]) or (s < 0 and b["l"] <= t["take"])):
                 self.close(t, "take", "take %.2f" % t["take"], t["take"])
+        self.group_take(b["c"])
         self.save()
 
     # ------------------------------------------------ 15:54
@@ -1305,6 +1323,8 @@ def main():
     r.add_argument("--buying-power", type=float, default=DEFAULT_BP, metavar="B")
     r.add_argument("--hist", choices=("full", "60"), default="full", help="replay history: all sessions or the last 60")
     r.add_argument("--v1", action="store_true", help="v1 (T100, +$100 take) for replays only; live is always v2")
+    r.add_argument("--v4", action="store_true", help="v4 (card ema-cards-v4): +$100 per card and +$100 all open "
+                   "lines together; live allowed")
     s = sub.add_parser("status", help="per card position and today's dollars (from the ledger)")
     s.add_argument("--dry", action="store_true")
     s.add_argument("--replay", metavar="DATE")
@@ -1315,7 +1335,12 @@ def main():
     c = sub.add_parser("causal", help="point-in-time events vs full day for each DATE")
     c.add_argument("dates", nargs="+")
     a = ap.parse_args()
-    global T100_ON
+    global T100_ON, GROUP_TAKE, CARD_FILE
+    if getattr(a, "v4", False):
+        if getattr(a, "v1", False):
+            print("--v4 and --v1 together: pick one")
+            return 2
+        T100_ON, GROUP_TAKE, CARD_FILE = True, 100.0, "research/cards/ema-cards-v4.json"
     if getattr(a, "v1", False):
         if getattr(a, "live", False):
             print("--v1 is for replays only: live always runs v2 (own exit)")

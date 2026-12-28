@@ -7,3 +7,21 @@ WHAT TO EXPECT: about half win, a small loss from costs. It teaches Jose and me 
 SCORE: apart, each chart size apart, against a sell (or buy) of the same size at a random minute, and Jose's own M calls apart again. After 20 trades: plainly, does it earn after costs.
 LIMITS, unchanged: one share, $100 a trade, $300 a day, three open the same way (all lines counted), nothing new after 15:30, flat 15:54.
 SCORING: research/learner/mw_score.py after each close. The earlier minutes of the same day are hindsight for an M (it completes after a fall), so the random minute is also shown for the minutes after the signal only.
+
+# Second line: Jose's second-peak sell (written 28 Dec 2026, before its first trade; line w4-peak-p1)
+Jose, 28 Dec, passed on by the desk with a chart: "so clear easy trades simple" / "loom at all that profit on the way down".
+TRIGGER, the shape as Jose draws it, 1-minute chart only, 10:00 to 15:29 (sell; a buy is the exact mirror):
+- first peak: the highest price of the last hour, after a climb at least as high as the dip that follows is deep;
+- a dip, at least four usual candles deep (usual = today's average of the last 60 one-minute candles);
+- a second peak, at least 10 minutes after the first, lower than it, but back up at least two thirds of the dip;
+- the turn: within five minutes of the second peak a minute closes two usual candles under it, and still over the dip. Sell the next minute.
+The numbers were set on one picture (Jose's M of 12:19 today: 676.50 / 675.71 / 676.30), not on results.
+STOP one cent above the first peak. TARGET one height below the dip, but banked at one times the risk at most, like every trade of this window (learner-v1.md section 6). Else out at 15:54.
+ON PAPER beside each trade, what the full ride would have paid: A, one height below the dip; B, in while a minute closes on the right side of the 20-minute middle line. A change of the bank needs Jose's and Major's written yes.
+(Corrected at 12:57, before any trade: a first version let this line go past one times its risk. That is not mine to change; it never ran live.)
+One at a time, only the first six of a day. Nobody knows at the second peak whether it becomes an M, so every one is taken and counted, also those that never complete.
+WHAT TO EXPECT: the count lost at the second peak, about as much as random trades did; it used the dip as target and costs that were too heavy. The count of Jose's version comes after the close.
+SCORE: apart from the completion trade, same way. All limits as above.
+
+# Third line: Jose's live calls (28 Dec 2026, line w4-jose-p1)
+Jose: "and i also sais when it was happening". When Jose names a pattern live, window 4 looks at once and decides within a minute, by its own judgement, whether to take one share. Side, stop and target are written with jose_call.py before the order; the bank is 1R at most. If not taken: one line why, and the call is still logged with its 15, 30 and 60 minutes. Scored as its own line. All limits as above.

@@ -225,25 +225,43 @@ def overlays(B, unit):
     return sorted(out.values(), key=lambda o: -o["points"][3][0] - 20 * o["fit"])
 
 
+def start_of(B, i1, side):
+    """Where the build-up to the first peak really starts (Jose: "it starts from way down here"): the lowest low since
+    price was last above that peak, big red candles in between or not. Mirrored for a W."""
+    hi, lo = (2, 3) if side < 0 else (3, 2)
+    j = i1
+    while j > 0 and -side * (B[j - 1][hi] - B[i1][hi]) <= 0:
+        j -= 1
+    return min(range(j, i1 + 1), key=lambda k: -side * B[k][lo])
+
+
 def peak(B, X, side):
-    """Jose's four checks on the first peak (the first low of a W is the mirror), 28 Dec 2026: a clear climb of several
-    candles, never one; the buying candles beat the selling ones on the way up; the sellers win on the way down;
-    enough volume. "Enough" is the desk's number: the climb's average minute at least the usual (middle) minute of
-    the hour before it. Returns [(name, passed, what was seen)]."""
-    (i0, p0), (i1, p1), (i2, _) = X[:3]
-    up, dn = B[i0 + 1:i1 + 1], B[i1 + 1:i2 + 1]
+    """Jose's checks on an M (a W is the mirror), 28 Dec 2026. First peak: a clear build-up of several candles from the
+    very bottom, never one candle; the buyers beat the sellers on the way up; the sellers win on the way down; enough
+    volume. Second peak: momentum, so again several candles with the buyers ahead, and it gets more or less to the first
+    peak. The desk's numbers, not Jose's: 4 candles; no candle over half the climb; "enough" volume = the average minute
+    at least the usual (middle) minute of the hour before; "more or less" = two thirds of the drop won back.
+    Returns [(name, passed, what was seen)]."""
+    (i1, p1), (i2, p2), (i3, p3) = X[1:4]
+    i0 = start_of(B, i1, side)
+    up, dn, up2 = B[i0 + 1:i1 + 1], B[i1 + 1:i2 + 1], B[i2 + 1:i3 + 1]
     good = lambda b, s: s * (b[4] - b[1]) > 0
-    vol = lambda bars, s: sum(b[5] for b in bars if good(b, s))
-    big = max((abs(b[4] - b[1]) for b in up), default=0) / max(.01, abs(p1 - p0))
+    vol = lambda bars, s: sum(b[5] for b in bars if good(b, s)) / 1000
+    num = lambda bars, s: sum(good(b, s) for b in bars)
+    mean = lambda bars: sum(b[5] for b in bars) / max(1, len(bars)) / 1000
+    big = max((abs(b[4] - b[1]) for b in up), default=0) / max(.01, abs(p1 - (B[i0][3] if side < 0 else B[i0][2])))
     before = sorted(b[5] for b in B[max(0, i0 - 60):i0 + 1])
-    usual, mean = before[len(before) // 2], sum(b[5] for b in up) / max(1, len(up))
-    a, b, c, d = vol(up, -side), vol(up, side), vol(dn, side), vol(dn, -side)
-    with_, against = ("green", "red") if side < 0 else ("red", "green")
-    n = sum(good(x, -side) for x in up), sum(good(x, side) for x in up)
-    return [("climb" if side < 0 else "drop", len(up) >= 4 and big <= .5, "%d candles, biggest is %d%% of it" % (len(up), 100 * big)),
-            (with_ + " wins", a > b and n[0] > n[1], "%d %s to %d %s, volume %dk to %dk" % (n[0], with_, n[1], against, a / 1000, b / 1000)),
-            (against + " wins back", c > d, "volume %dk to %dk" % (c / 1000, d / 1000)),
-            ("volume", mean >= usual, "%dk a minute, usual %dk" % (mean / 1000, usual / 1000))]
+    usual, back = before[len(before) // 2] / 1000, abs(p3 - p2) / max(.01, abs(p1 - p2))
+    w, a = ("green", "red") if side < 0 else ("red", "green")
+    one, two = ("first peak", "second peak") if side < 0 else ("first low", "second low")
+    seen = lambda bars: "%d %s to %d %s, volume %dk to %dk" % (num(bars, -side), w, num(bars, side), a, vol(bars, -side), vol(bars, side))
+    ahead = lambda bars: num(bars, -side) > num(bars, side) and vol(bars, -side) > vol(bars, side)
+    return [(one + " build-up", len(up) >= 4 and big <= .5, "%d candles, biggest is %d%% of it" % (len(up), 100 * big)),
+            (one + " %s wins" % w, ahead(up), seen(up)),
+            (one + " volume", mean(up) >= usual, "%dk a minute, usual %dk" % (mean(up), usual)),
+            ("%s wins after it" % a, vol(dn, side) > vol(dn, -side), "volume %dk to %dk" % (vol(dn, side), vol(dn, -side))),
+            (two + " momentum", len(up2) >= 4 and ahead(up2), "%d candles, %s" % (len(up2), seen(up2))),
+            (two + " near the first", back >= 2 / 3, "won back %d%% of the move" % (100 * back))]
 
 
 def draw_over(path, sym="QQQ", at=None):
@@ -252,7 +270,7 @@ def draw_over(path, sym="QQQ", at=None):
     now = D.datetime.now(D.timezone.utc)
     if at:
         now = now.astimezone(ny).replace(hour=int(at[:2]), minute=int(at[3:]), second=0, microsecond=0).astimezone(D.timezone.utc) - D.timedelta(seconds=1)
-    B, first = candles(sym, 120, now)
+    B, first = candles(sym, 240, now)
     unit = sum(b[2] - b[3] for b in B[-60:]) / 60
     et = [D.datetime.fromisoformat(b[0]).replace(tzinfo=D.timezone.utc).astimezone(ny) for b in B]
     fig, ax = plt.subplots(figsize=(10, 6.5), dpi=130)
@@ -267,9 +285,9 @@ def draw_over(path, sym="QQQ", at=None):
         ax.plot([x[0] for x in X], [x[1] for x in X], color=col, lw=2.5, alpha=.75)
         w = max(6, X[3][0] - X[1][0])
         ax.plot([X[3][0], X[3][0] + w // 2, X[3][0] + w], [X[3][1], o["dip"], o["take"]], color=col, lw=2, ls="--", alpha=.8)
-        ax.text(X[1][0], X[1][1], "%s %s\nlooks like it: %d%%\nclear first %s: %d of 4" % (
-            name, o["stage"], 100 * o["fit"], "peak" if o["side"] < 0 else "low", sum(k[1] for k in o["checks"])), color=col, fontsize=9,
-                ha="center", va="bottom" if o["side"] < 0 else "top")
+        ax.text(X[1][0], X[1][1], "%s %s\nlooks like it: %d%%\nchecks: %d of %d" % (
+            name, o["stage"], 100 * o["fit"], sum(k[1] for k in o["checks"]), len(o["checks"])), color=col, fontsize=9,
+                ha="center", va="bottom" if o["side"] < 0 else "top", clip_on=True)
         ax.plot([X[0][0], n + 14], [o["dip"]] * 2, color=col, lw=1.4, alpha=.6)  # the dip line, right across (Jose's drawing)
         for y, t in ((o["stop"], "stop"), (o["level"], "sell" if o["side"] < 0 else "buy"), (o["dip"], "dip" if o["side"] < 0 else "middle"), (o["take"], "target")):
             ax.plot([X[3][0], n + 14], [y, y], color=col, lw=.6, ls=":")
@@ -278,11 +296,14 @@ def draw_over(path, sym="QQQ", at=None):
             name, o["stage"], 100 * o["fit"], " / ".join("%s %.2f" % (et[i].strftime("%H:%M"), p) for i, p in X[1:]),
             "sell" if o["side"] < 0 else "buy", o["level"], o["stop"], o["take"]))
         for what, ok, seen in o["checks"]:
-            print("    first %s, %s: %s (%s)" % ("peak" if o["side"] < 0 else "low", what, "YES" if ok else "NO", seen))
+            print("    %s: %s (%s)" % (what, "YES" if ok else "NO", seen))
     T = [i for i, t in enumerate(et) if t.minute % 15 == 0]
     ax.set_xticks(T)
     ax.set_xticklabels([et[i].strftime("%H:%M") for i in T])
-    ax.set_xlim(0, n + 32)
+    ax.set_xlim(max(0, n - 140), n + 32)
+    show = B[-140:]
+    room = .12 * (max(b[2] for b in show) - min(b[3] for b in show))
+    ax.set_ylim(min(b[3] for b in show) - room, max(b[2] for b in show) + 2 * room)
     ax.grid(alpha=.25)
     ax.set_title("%s, 1 minute, New York time: %.2f at %s. Dashed = the pattern's projection, not a forecast" % (sym, cl, et[-1].strftime("%H:%M")), fontsize=10)
     plt.tight_layout()
@@ -299,7 +320,7 @@ def watch(sym="QQQ"):
             print("END of the pattern watch", flush=True)
             return
         try:
-            B, _ = candles(sym, 120)
+            B, _ = candles(sym, 240)
             unit = sum(b[2] - b[3] for b in B[-60:]) / 60
             et = [D.datetime.fromisoformat(b[0]).replace(tzinfo=D.timezone.utc).astimezone(ny).strftime("%H:%M") for b in B]
             for o in overlays(B, unit):
@@ -314,7 +335,7 @@ def watch(sym="QQQ"):
                     now.strftime("%H:%M:%S"), "M" if o["side"] < 0 else "W", o["stage"], 100 * o["fit"], sym, B[-1][4],
                     " / ".join("%s %.2f" % (et[i], p) for i, p in X[1:]),
                     "sell" if o["side"] < 0 else "buy", o["level"], o["stop"], o["take"])
-                      + " | clear first %s %d of 4" % ("peak" if o["side"] < 0 else "low", sum(c[1] for c in o["checks"]))
+                      + " | checks %d of %d" % (sum(c[1] for c in o["checks"]), len(o["checks"]))
                       + "".join(", no " + c[0] for c in o["checks"] if not c[1]), flush=True)
         except Exception as e:
             print("Error: %s" % repr(e)[:150], flush=True)

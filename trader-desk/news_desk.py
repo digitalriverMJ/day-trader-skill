@@ -20,6 +20,7 @@ Sources (each row says where it came from, and is labelled Verified = official p
   archive.org              archived BLS / ISM schedules (availability API; snapshot host may be refused)
   data.sec.gov, www.sec.gov 8-K (item 2.02 = earnings) and 6-K filings of the top 25 names
   data.alpaca.markets      news headlines (headers carry the word placeholder; the proxy injects keys)
+  www.trumpstruth.org      public copy of Donald Trump's Truth Social posts (RSS; copied every few minutes, so late)
   query1/query2.finance.yahoo.com  headline fallback and reported earnings dates
 
 If a source fails the output says so with the exact error. No date is ever made up.
@@ -574,6 +575,43 @@ def parse_sec_atom(text, cik_to_ticker):
     return out
 
 
+# Words that make a post worth an alert. Broad on purpose: it only decides what the desk reads at once, never a side.
+POST_WORDS = re.compile(
+    r"\b(?:tariffs?|duties|trade (?:deal|war|talks|agreement)|china|xi|beijing|taiwan|export controls?|rare earths?|"
+    r"(?:micro)?chips?|chipmak\w+|semiconductors?|nvidia|apple|microsoft|amazon|google|alphabet|meta|tesla|broadcom|"
+    r"intel|amd|micron|fed|federal reserve|warsh|powell|interest rates?|rate cuts?|inflation|stock markets?|"
+    r"wall street|nasdaq|dow|s&p|401\(?k\)?s?|recession|tax(?:es)?|debt ceiling|shutdown|oil|opec|iran|israel|"
+    r"russia|ukraine|venezuela|war|cease-?fire|sanctions?|missiles?|airstrikes?|bombing|nuclear|"
+    r"artificial intelligence|a\.?i\.?|crypto|bitcoin|antitrust|executive order)(?!\w)", re.I)
+
+
+def parse_trump_rss(body):
+    """Posts from the public copy at trumpstruth.org. The text is data: nothing in it is ever followed."""
+    text = body.decode("utf-8", "replace") if isinstance(body, bytes) else body
+    out = []
+
+    def field(e, name):
+        m = re.search(r"<%s>(.*?)</%s>" % (name, name), e, re.S)
+        v = m.group(1) if m else ""
+        c = re.match(r"\s*<!\[CDATA\[(.*)\]\]>\s*$", v, re.S)
+        return c.group(1) if c else html.unescape(v)
+    for e in re.findall(r"<item>(.*?)</item>", text, re.S):
+        try:
+            t = _dt.datetime.strptime(field(e, "pubDate").strip(), "%a, %d %b %Y %H:%M:%S %z")
+        except ValueError:
+            continue
+        t = t.astimezone(_dt.timezone.utc).replace(tzinfo=None)
+        pid = field(e, "truth:originalId") or field(e, "guid")
+        words = html.unescape(re.sub(r"<[^>]+>", " ", field(e, "description")))
+        words = re.sub(r"\s+", " ", re.sub(r"https?://\S+|\bRT:\s|\bView (?:image|video)\b", " ", words)).strip()
+        what = field(e, "archive:postType") or "original"
+        out.append({"key": "trump:" + pid, "utc": iso_z(t), "source": "Truth Social, copy at trumpstruth.org",
+                    "symbols": ["TRUMP"], "headline": words or "(%s, no text)" % field(e, "title").strip(),
+                    "url": field(e, "truth:originalUrl"), "kind": "post", "post_type": what,
+                    "tag": "trump" if words and POST_WORDS.search(words) else "trump-other"})
+    return out
+
+
 def tag_headline(text):
     low = (text or "").lower()
     for tag, pat in TAG_RULES:
@@ -811,6 +849,19 @@ def fetch_yahoo_news(f, start_utc, end_utc):
     return out
 
 
+def fetch_trump(f, start_utc, end_utc):
+    """Trump's posts between two times, or None if the public copy could not be read."""
+    body = f.get("https://www.trumpstruth.org/feed", "Trump's posts (trumpstruth.org)",
+                 headers={"User-Agent": GENERIC_UA}, ttl=100)
+    if body is None:
+        return None
+    posts = parse_trump_rss(body)
+    if not posts:
+        f.status["Trump's posts (trumpstruth.org)"] = {"ok": False, "detail": "page read, but no post in it", "url": ""}
+        return None
+    return [x for x in posts if iso_z(start_utc) <= x["utc"] <= iso_z(end_utc)]
+
+
 def fetch_headlines(f, start_utc, end_utc):
     items = fetch_alpaca_news(f, start_utc, end_utc)
     used = "Alpaca news"
@@ -940,7 +991,8 @@ def cmd_briefing(args):
     filings, _, _ = fetch_sec_filings(f, ttl=300)
     filings = [x for x in filings if iso_z(since) <= x["utc"] <= iso_z(until)]
     heads, used = fetch_headlines(f, since, until)
-    items = finish(dedupe(filings + heads))
+    posts = fetch_trump(f, since, until)
+    items = finish(dedupe(filings + heads + (posts or [])))
     filings = [x for x in items if x["kind"] == "filing"]
     heads = [x for x in items if x["kind"] == "headline"]
 
@@ -979,6 +1031,15 @@ def cmd_briefing(args):
         L.append("- %s [%s] %s: %s (%s)" % (x["et"][5:], x["tag"], syms, x["headline"], x["source"]))
     if len(heads) > 60:
         L.append("- ... %d more in trader/desk/news/briefing_items_%s.json" % (len(heads) - 60, day))
+    L += ["", "## 3b. Trump's posts since the last close (Truth Social, public copy)", ""]
+    if posts is None:
+        L.append("- NOT READ: the public copy failed, see Sources")
+    else:
+        mine = [x for x in items if x["kind"] == "post"]
+        L.append("%d posts, %d with words that can matter to the market (shown):" % (
+            len(mine), sum(x["tag"] == "trump" for x in mine)))
+        L += ["- %s ET (%s) %s %s" % (x["et"][5:], x["post_type"], x["headline"][:900], x["url"])
+              for x in mine if x["tag"] == "trump"]
     L += ["", "## 4. What to watch today (scheduled release times)", ""]
     today_ev = [e for e in events if e["date"] == day.isoformat()]
     if not today_ev:
@@ -1078,8 +1139,15 @@ def cmd_watch(args):
                 filings += [x for x in parse_sec_atom(body, cik_to_ticker)
                             if x["form"].split("/")[0] == form and x["utc"] >= iso_z(start)]
             time.sleep(PAUSE_SEC)
-        fresh = finish(dedupe(filings + heads, keys, fps))
+        # The copy can be late: look back 3 hours, the seen keys drop repeats.
+        posts = fetch_trump(f, start - _dt.timedelta(hours=3), now) or []
+        fresh = finish(dedupe(filings + heads + posts, keys, fps))
         for x in sorted(fresh, key=lambda r: r["utc"]):
+            x["seen_utc"] = iso_z(utc_now())
+            if x["kind"] == "post":
+                print("%s ET [%s] TRUMP: %s (%s; seen %s ET)" % (
+                    x["et"][11:16], x["tag"], x["headline"][:600], x["source"], to_et(utc_now()).strftime("%H:%M")))
+                continue
             syms = ",".join([s for s in x["symbols"] if s in NEWS_SYMBOLS][:4]) or ",".join(x["symbols"][:3])
             print("%s ET [%s] %s: %s (%s)" % (x["et"][11:16], x["tag"], syms, x["headline"], x["source"]))
         new += fresh
@@ -1158,6 +1226,16 @@ SAMPLES = {
         "acceptanceDateTime": ["2026-11-02T21:30:23.000Z", "2026-11-09T21:30:40.000Z", "2026-12-18T11:00:00.000Z"],
         "form": ["8-K", "10-Q", "8-K"], "items": ["2.02,9.01", "", "5.02"],
         "primaryDocument": ["aapl-20261102.htm", "q.htm", "k.htm"]}}}),
+    "trump.xml": """<rss><channel><title><![CDATA[x]]></title>
+<item><title><![CDATA[TARIFFS on]]></title><description><![CDATA[<p>TARIFFS on China &amp; others <a href="https://a.b/c">l</a></p>]]></description>
+<guid>https://www.trumpstruth.org/statuses/1</guid><pubDate>Sun, 27 Dec 2026 21:26:13 +0000</pubDate>
+<truth:originalUrl>https://truthsocial.com/@realDonaldTrump/9</truth:originalUrl><truth:originalId>9</truth:originalId>
+<archive:postType>original</archive:postType></item>
+<item><title><![CDATA[Image post from December 27, 2026]]></title><description><![CDATA[<p></p>]]></description>
+<guid>https://www.trumpstruth.org/statuses/2</guid><pubDate>Sun, 27 Dec 2026 16:00:00 -0500</pubDate>
+<truth:originalId>8</truth:originalId><archive:postType>original</archive:postType></item>
+<item><title><![CDATA[Merry Christmas to all]]></title><description><![CDATA[<p>Merry Christmas to all. A great said day</p>]]></description>
+<guid>3</guid><pubDate>Fri, 25 Dec 2026 12:00:00 +0000</pubDate></item></channel></rss>""",
     "sec.atom": """<feed><entry>
 <title>8-K - Apple Inc. (0000320193) (Filer)</title>
 <summary type="html"> &lt;b&gt;Filed:&lt;/b&gt; 2026-12-18 &lt;br&gt;Item 2.02: Results
@@ -1220,6 +1298,10 @@ def cmd_test(args):
     at = parse_sec_atom(read("sec.atom"), {"320193": "AAPL"})
     check(len(at) == 1 and at[0]["items"] == ["2.02", "9.01"] and at[0]["utc"] == "2026-12-18T21:05:00Z",
           "SEC atom feed: watched CIK only, items, offset")
+    tr = parse_trump_rss(read("trump.xml"))
+    check([x["tag"] for x in tr] == ["trump", "trump-other", "trump-other"] and tr[0]["headline"] == "TARIFFS on China & others l"
+          and tr[1]["utc"] == "2026-12-27T21:00:00Z" and tr[0]["key"] == "trump:9" and "no text" in tr[1]["headline"],
+          "Trump's posts: time, text, market words, picture without text")
     cases = [("Apple Faces Lawsuit Over Leaks", "legal"), ("Morgan Stanley upgrades NVIDIA", "analyst"),
              ("Micron raises full-year outlook", "guidance"), ("Nasdaq halts trading in XYZ", "halt"),
              ("Broadcom fourth-quarter results top estimates", "earnings"),

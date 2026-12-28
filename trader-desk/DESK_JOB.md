@@ -57,3 +57,5 @@ by a tool or by another window all stand as before.
 18. **No lesson is ruled out just by reading it** (28 Dec 2026, 14:15 ET). "How can it rule out lessons just by reading
     them without testing the lesson? What's the whole point of doing that?" The desk passes every lesson to window 4 with no
     verdict. Only a test on charts or live one-share trades can say it doesn't work.
+
+19. The desk learns from every chart too (Jose, 28 Dec 2026 ~14:52 ET: "This is so that you're watching and learning. You need to also have that learning loop within you with the brain, so that you're learning and learning and learning, so that you can ultimately then teach AI Trading"). Each chart Jose sends and each pattern the desk watches goes in trader/desk/learn/chart_journal.jsonl: time, what the desk saw first, the call with its levels, Jose's words, then what really happened and the lesson. Outcomes are filled the same day. The journal goes to the brain in the evening loop and is the teaching material for window 4's lessons on lines and patterns.

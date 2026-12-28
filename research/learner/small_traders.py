@@ -112,6 +112,7 @@ def check(sym):
 if __name__ == "__main__":
     a = sys.argv
     if a[1] == "download":
+        __import__("bulk").guard()
         when = lambda k, x: dt.date.fromisoformat(a[a.index(k) + 1]) if k in a else x
         download(a[2], when("--to", lab.HALF), when("--from", lab.FIRST_DAY))
     else:

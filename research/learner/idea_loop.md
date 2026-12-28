@@ -38,6 +38,18 @@ Has it been tried? The critic first READS the whole of `B book` (every old test,
 matches words and misses the same idea said differently. A close match to a dead idea needs a written reason why this one differs.
 An idea it cannot fault is not proven; it has only survived.
 
+## SMALL TRIAL: is the critic's "cannot tell" pile really worse? (Jose, 28 Dec 2026 UTC: "green light"; rules written before its first test)
+For every three GOOD ENOUGH ideas tested, one CANNOT TELL idea is tested: of that pile, the one with the best odds the critic wrote AND enough signals by count (45 before July
+2020, 100 to Dec 2024). It is named as the trial's idea in the notes and its card before `basics`. No GOOD ENOUGH tests, no trial test. Ideas from before 28 Dec 2026 UTC don't count.
+It counts as a try, inside Jose's ten a night. Every gate, the blind rebuild, the sealed look and Jose's yes for a live card stay as they are.
+MEASURE: each idea's t from `basics` (days before July 2020, the same for all, also for those that stop there). Look once, when ten trial ideas (and so about 30 GOOD ENOUGH) are done.
+D = average t of GOOD ENOUGH less average t of the trial ideas:
+- D of 0.8 or more: THE CRITIC'S WORD HELPS. The trial ends, only GOOD ENOUGH is tested.
+- D of 0 or less: IT DOES NOT HELP. Put to Jose: order everything but EMPTY by the odds.
+- between: CAN'T TELL. The trial ends and the rule stays as it was.
+What this can see (spread of t 1.4 an idea, error of D 0.5): if the word is worthless, "helps" comes up 6 times in 100 and "does not help" 50; if the true gap is 1.0, "helps" 65 and
+"does not help" 2; if it is 1.5, "helps" 92. Slow and rough: about 40 tests. The trial takes the best of its pile, which leans a little against the critic.
+
 ## BASICS BEFORE WORK (Jose, 27 Dec 2026: "no point carry on testing idea that fail basics tests ... that's a waste of time and tokens")
 Record every fail at once with `idea_brain.py closed ID T "one line" tags`, or the critic will take the same idea for new later. An idea set aside without a verdict: `parked ID WHY "one line" tags`.
 Write only the bare card (a few lines), commit it, run `lab.py basics CARD`: seconds, days before July 2020 only. A fail closes the idea there: no study, no controls,

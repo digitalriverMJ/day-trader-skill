@@ -1,0 +1,38 @@
+{
+  "id": "w1-look-gate-v1",
+  "name": "Window 1 (PA3Z6NPEH) look gate: every new entry needs a fresh standing look from the live chart that allows its side",
+  "status": "rule for the window 1 paper lines from Tue 29 Dec 2026 09:30 ET; not a strategy card, not approved by Major yet (flagged for his review)",
+  "applies_to": "every NEW entry on Alpaca paper account PA3Z6NPEH that passes `desk.py guard check`: JB-1 (research/jb1_bb.py, its entries and the entry half of its card flip), Card 2, Card 2 MP and O1 MP (QQQ and TQQQ), O1, Mauricio v1, the control, Card 46/46C and the lag-1 line. Other windows' accounts are not touched (the gate reads account_lock.window() and acts only for PA3Z6NPEH).",
+  "source": [
+    "Jose, 28 Dec 2026, typed in the desk window (18:15:09 UTC, checked in the desk session's own events): \"So every window must trade only with live windows. No window can trade blind.\"",
+    "Jose, 28 Dec 2026, desk window, 18:17:58 UTC: \"Every window must follow trading desk. If trading desk says a yes, you don't need a yes from me because it's got the yes from me.\"",
+    "Jose, 28 Dec 2026 ~13:22 ET (via the desk): windows 1, 2 and 3 stay as they are; the look gate is the only change (\"see how it reacts to being able to watch the live charts\").",
+    "Plan agreed with the desk on 28 Dec: a standing look file written about every 5 minutes, read only at a signal, older than about 6 minutes = no entry, skipped signals followed on paper, exits and account checks unchanged, built in a copy, rehearsed on 28 Dec's tape, switched on 29 Dec 09:30, noted for Major."
+  ],
+  "the_only_change": "After the trend gate in `desk.py guard check`, an OPENING ticket on PA3Z6NPEH from LOOK_GATE_FROM (2026-12-29) on also needs the standing look. Nothing else moves: signals, sizes ($100 at each card's stop, Major's rule), stops, keeper, take (+$100 per line), book mode, per-card loss limits, Rule One, G4, chop days, HALT, the account lock and the 15:54 flatten stay exactly as they are.",
+  "look_file": {
+    "path": "trader/desk/look_gate.json (outside git)",
+    "fields": "{\"t\": ISO time with zone, \"allow\": \"long\" | \"short\" | \"both\" | \"none\", \"why\": text, \"price\": QQQ price at the look}",
+    "written_by": "window 1's session about every 5 minutes from 09:25 to 15:50 ET, after drawing the live 1-minute QQQ chart (scratchpad live_chart.py, the same picture as the 28 Dec looks). TAKE side = what the picture supports (trend, or an M or W that way, prices read from the printed numbers, not the bands); against the picture, or choppy in the middle of a range = not allowed.",
+    "writer_tool": "python3 trader-desk/look_gate.py look long|short|both|none \"why\" PRICE (atomic write, stamps the time; every look is also appended to trader/desk/looks/looks_DATE.jsonl as before)"
+  },
+  "gate_rule": [
+    "At an opening ticket's guard check: read look_gate.json.",
+    "No file, unreadable file, bad fields, a look from another day, or a look older than 6 minutes (360 s) = no entry.",
+    "allow 'none', or a side not allowed (a buy-to-open needs long or both, a sell-to-open needs short or both) = no entry.",
+    "TQQQ lines use the same QQQ look (same direction).",
+    "A block prints 'DO NOT SEND. look gate: ...' (exit code 3, the same path as a trend-gate block), so the runner and the line checks treat it like any gate block."
+  ],
+  "never_gated": "Exits, stops, the keeper (lock, trail, take), signal exits through closeline, the 15:54 flatten, Lag-1's market-on-close exit and the account lock check never read the look. A flip whose new side is gated keeps the old line with its stop, as v8 already does for any gate block.",
+  "skipped_entries": "Each blocked opening ticket is appended to trader/desk/look_skips.jsonl (time, card, symbol, side, qty, price, stop if given, reason, the look). `look_gate.py skips DATE` follows each on paper on that day's 1-minute bars with Major's rule as written for the card: its own stop, the +$100 take, or the 15:54 flat, whichever comes first. Paper only, never mixed into the real P&L.",
+  "rehearsal_before_live": "28 Dec tape: every real entry and every gated signal of the day run through the gate with fake look files (fresh long, fresh short, both, none, stale, missing, other day, broken) and with the session's logged looks turned into a look stream; unit tests for the gate and the skip follow-up. Results go to the desk, no numbers in git.",
+  "weak_spots_named_before_the_run": [
+    "If window 1's session cannot look for 6 minutes (a long turn, a compaction, a restart), every entry is skipped: safe, but it can miss real signals.",
+    "A look up to 6 minutes old can miss a fast turn.",
+    "The eye cannot be replayed on past years; only live days and the paper-followed skips can judge it.",
+    "The look writer must run on time while scheduled checks and Watcher reads also arrive; the writer is a short command so it fits between them."
+  ],
+  "judged": "No pass rule and no verdict: information for Jose and Major. Each day: entries taken vs entries skipped (followed on paper), in dollars.",
+  "decision": "Further changes only with Jose's or Major's words.",
+  "label": "window 1 look gate; not approved by Major yet"
+}

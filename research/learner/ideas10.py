@@ -198,7 +198,7 @@ def settles_today(d):
 
 def puts_settle(day, on=True):
     """15:00 (from research100 finds row 2): options settle this afternoon and QQQ is down from yesterday's close by half its 20-day average absolute daily
-    move or more: dealers who sold the puts buy their hedge back before 16:00. Buy until 15:54. on=False: the control, the same fall on other days."""
+    move or more (critic, untested: the control wrongly holds third Fridays, month ends are missing): dealers who sold the puts buy their hedge back before 16:00. Buy until 15:54. on=False: the control, the same fall on other days."""
     if not _ok(day, 329, 21) or settles_today(day.date) != on:
         return None
     P = day.prev[-21:]

@@ -29,6 +29,15 @@ WHAT EVERY BRIEF MUST GET RIGHT (coach round, 27 Dec 2026):
   brings under a third new doors, stop making rounds until there is NEW MATERIAL: a surprise in the live trades, a new data source, a fact with a date. More rounds from the
   same page repeat themselves.
 
+## MENDING: a failed idea may come back repaired (Jose, 28 Dec 2026 UTC: "even if the rules fail, try to find how to fix them and have ideas about them ... see where they don't work and try and fix them and come up with new ideas from those ideas")
+Every round, after WHAT IF. Take failed ideas: ours, the desk's, and those from outside. For each, three lines, written and committed BEFORE the mended card is run:
+1. WHERE IT BROKE, from its own result: cost, timing (random minutes did as well), wrong side, wrong days, stop, too few trades, a copy of another card, or the test itself was at fault.
+2. WHY, in people: what the story got wrong.
+3. THE ONE REPAIR, aimed at exactly that part, with a reason of its own. A changed number alone is no repair. Turning the side round is one only with a new reason that explains why the first side lost.
+A mended card is a NEW card with its own id and a new counted try. It names its parent, says in LOOKED what was already seen, and passes every gate like any other. One mend at a time: a mended card that fails may be mended
+again only for a different break. "Nothing to mend" is a fair answer when the story itself was wrong. The critic judges the repair first: does it touch the part that broke, or only hide the loss?
+Window 4 judges ideas, not the desk: nothing from outside is set aside before the critic has seen it, unless we can't trade it (held overnight, options), and then ask what the same people do inside one day.
+
 ## Loop 3: KILL IT
 One fresh agent gets only the ideas and the closed lines, not the author's favourites. For each idea it asks: Has it been tried?
 Is it the same bet as a live card? Is the move bigger than the cost? Can it reach 100 trades? What result would prove it wrong?
@@ -53,7 +62,7 @@ What this can see (spread of t 1.4 an idea, error of D 0.5): if the word is wort
 ## BASICS BEFORE WORK (Jose, 27 Dec 2026: "no point carry on testing idea that fail basics tests ... that's a waste of time and tokens")
 Record every fail at once with `idea_brain.py closed ID T "one line" tags`, or the critic will take the same idea for new later. An idea set aside without a verdict: `parked ID WHY "one line" tags`.
 Write only the bare card (a few lines), commit it, run `lab.py basics CARD`: seconds, days before July 2020 only. A fail closes the idea there: no study, no controls,
-no guesses, no second version. Only after a pass come the guesses, controls and predictions, committed, and then `test`. Basics is the idea's one try.
+no guesses. The same rule is never run again; a MENDED one may be (see MENDING). Only after a pass come the guesses, controls and predictions, committed, and then `test`. Basics is the idea's one try.
 
 ## Loop 4: MAKE IT STRONGER, ONCE
 For the best 3 survivors: "What is the weakest part, and what one change fixes it?" One rewrite, no data. Then rank them in
@@ -92,4 +101,4 @@ CHANGED MY MIND: one thing I believed yesterday and don't now, and which result 
 Notes are raw first: keep the result line as it was. A lesson is written fresh from the raw lines when a session needs it, used once and not stored; rewritten lessons drift from
 the facts (arXiv 2605.12978, 2610.27406). Exceptions, always kept and read: jose_lessons.md (Jose's own words) and incidents.jsonl (dated mistakes and fixes).
 
-Not allowed: reopening a closed line under a new name, extra tries because there are more ideas, or tuning after a result.
+Not allowed: reopening a closed line under a new name without a repair, extra tries because there are more ideas, or tuning after a result (the same rule with only a number changed).

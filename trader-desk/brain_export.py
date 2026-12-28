@@ -20,6 +20,7 @@ KEY = re.compile(rb"\b(PK|AK)[A-Z0-9]{16,}\b|SECRET_KEY=[A-Za-z0-9/+]{20,}")
 README = """The brain. The desk writes it after each close (trader-desk/brain_export.py); everyone else only reads it.
 - trade_table, analyst_reviews (one review per trade), lessons, findings: every window's trades and what was learned from them.
   A lesson with under 30 trades is a hint, not a fact ("trades" says how many it rests on). Never build or drop a card on one.
+- day_info/<day>.md: what every window reported after the close besides its trades: signals not taken, late or failed orders, day P&L.
 - jose_lessons.md, HANDOVER.md, incidents.jsonl: Jose's rules, where the work stands, every logged mistake. These are the CURRENT
   ones. trader/desk/ in this repo is window 1's own older copy: do not read the rules there.
 - desk_tests.jsonl: every test the desk ever ran, one line each. Window 4's idea memory searches it (idea_brain.py recall).
@@ -85,6 +86,10 @@ def main():
     for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
         if f.endswith(".csv"):
             out["instinct/files/" + f] = open(os.path.join(d, f), "rb").read()
+    d = os.path.join(DESK, "learn", "day_info")                    # what each window told the desk after the close (Jose, 28 Dec 2026)
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if f.endswith(".md"):
+            out["day_info/" + f] = open(os.path.join(d, f), "rb").read()
     for top in ("research_notes", "reports"):                      # the desk's research, whole: window 4 gets all the information (Jose, 28 Dec 2026)
         for base, _, fs in os.walk(os.path.join(ROOT, top)):
             for f in sorted(fs):

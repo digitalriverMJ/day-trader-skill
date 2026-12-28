@@ -23,9 +23,14 @@ class LookGate(unittest.TestCase):
         with open(self.p, "w") as f:
             json.dump(g, f)
 
-    def test_default_card_is_v5_with_gate(self):
-        self.assertEqual(oc.CARD, oc.CARD_V5)
-        self.assertTrue(oc.LOOK)
+    def test_default_is_v4_and_v5_has_gate(self):
+        self.assertEqual(oc.CARD, oc.CARD_V4)
+        self.assertFalse(oc.LOOK)
+        oc.setup(oc.CARD_V5)
+        try:
+            self.assertTrue(oc.LOOK)
+        finally:
+            oc.setup(oc.CARD_V4)
 
     def test_missing(self):
         self.assertIn("no look file", oc.look_refuses(1, self.now, self.p))
@@ -82,11 +87,13 @@ class LookGateRehearsal(unittest.TestCase):
         d = tempfile.mkdtemp()
         old_file, old_modes = oc.LOOK_FILE, oc.GATE_MODES
         oc.LOOK_FILE, oc.GATE_MODES = os.path.join(d, "look_gate.json"), ("live", "dry", "replay")
+        oc.setup(oc.CARD_V5)
         try:
             oc.write_look(allow, "rehearsal", path=oc.LOOK_FILE)
             r = oc.run_replay(dt.date.fromisoformat(self.DAY), quiet=True)
         finally:
             oc.LOOK_FILE, oc.GATE_MODES = old_file, old_modes
+            oc.setup(oc.CARD_V4)
         if r is None:
             self.skipTest("no cached bars for %s" % self.DAY)
         return r[0].L
@@ -99,11 +106,7 @@ class LookGateRehearsal(unittest.TestCase):
     def test_both_equals_v4(self):
         import datetime as dt
         L5 = self.run_day("both")
-        oc.setup(oc.CARD_V4)
-        try:
-            r = oc.run_replay(dt.date.fromisoformat(self.DAY), quiet=True)
-        finally:
-            oc.setup(oc.CARD_V5)
+        r = oc.run_replay(dt.date.fromisoformat(self.DAY), quiet=True)
         key = lambda L: [(t["line"], t["side"], t["qty"], t.get("entry"), t.get("exit"), t.get("usd")) for t in L["trades"]]
         self.assertEqual(key(L5), key(r[0].L))
         self.assertEqual(L5.get("look_skips", []), [])

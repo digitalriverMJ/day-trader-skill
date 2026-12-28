@@ -155,7 +155,7 @@ CARD, CARDS, KEYS, C46, LINES, POT, TAKE, LOOK = None, {}, (), (), {}, None, Non
 
 
 def setup(path):
-    """Load a pre-registered card file (v5 by default; v4 / v3 / v2 / v1 for replays) into the module globals."""
+    """Load a pre-registered card file (v4 by default; v5 with --v5; v3 / v2 / v1 for replays) into the module globals."""
     global CARD, CARDS, KEYS, C46, LINES, POT, TAKE, LOOK
     CARD = path
     CARDS = load_cards(path)
@@ -223,7 +223,7 @@ def write_look(allow, why, price=None, path=None):
     return g
 
 
-setup(CARD_V5)
+setup(CARD_V4)              # live default stays v4 until v5 is chosen with --v5 on the owner's word
 
 
 def norm(x, is_open=False):
@@ -1292,13 +1292,13 @@ def main():
     vp = argparse.ArgumentParser(add_help=False)
     vg = vp.add_mutually_exclusive_group()
     vg.add_argument("--v1", action="store_true", help="use the v1 card file (Card 2, O1, Card 46): replays, the sim "
-                    "clock and tests only; live and dry runs always use v5")
+                    "clock and tests only; live and dry runs use v4, or v5 with --v5")
     vg.add_argument("--v2", action="store_true", help="use the v2 card file (six cards, 74 shares, no pots): replays, "
-                    "the sim clock and tests only; live and dry runs always use v5")
+                    "the sim clock and tests only; live and dry runs use v4, or v5 with --v5")
     vg.add_argument("--v3", action="store_true", help="use the v3 card file (pots, no take): replays, the sim clock "
-                    "and tests only; live and dry runs always use v5 (or v4 with --v4)")
-    vg.add_argument("--v4", action="store_true", help="use the v4 card file (no look gate): replays, tests, and the "
-                    "live fallback only if v5 failed its rehearsal (research/original_cards_v5_prereg.md)")
+                    "and tests only; live and dry runs use v4, or v5 with --v5")
+    vg.add_argument("--v5", action="store_true", help="use the v5 card file (v4 + look gate, "
+                    "research/original_cards_v5_prereg.md): live, dry, replays and tests")
     bpp = argparse.ArgumentParser(add_help=False)
     bpp.add_argument("--buying-power", type=float, default=DEFAULT_BP, metavar="B",
                      help="B for the v3 pots in replays, the sim clock, tests and a dry run off PA3I64VLC (default "
@@ -1327,11 +1327,11 @@ def main():
     os.makedirs(BASE, exist_ok=True)
     old = "--v1" if getattr(a, "v1", False) else ("--v2" if getattr(a, "v2", False) else
                                                    ("--v3" if getattr(a, "v3", False) else None))
-    if getattr(a, "v4", False):
-        setup(CARD_V4)
+    if getattr(a, "v5", False):
+        setup(CARD_V5)
     if old:
         if a.cmd == "run" and not (a.replay or a.sim_clock):
-            print("%s is for replays, the sim clock and tests only: live and dry runs use v5 (%s)" % (old, CARD_V5))
+            print("%s is for replays, the sim clock and tests only: live and dry runs use v4 (%s) or --v5" % (old, CARD_V4))
             return 2
         if a.cmd == "status" and not (a.replay or a.sim):
             print("%s is for replay / sim status only" % old)

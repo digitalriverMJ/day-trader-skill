@@ -33,7 +33,7 @@ change: every other rule of v4 stays as it is.
 
 ## Rehearsal before the first live run (29 Dec 2026)
 
-All must pass, or the 29 Dec start uses v4 (--v4) and the desk is told why:
+All must pass before any live start with --v5 (the runner's live default stays v4; v5 runs only when started with --v5):
 
 1. v5 replays equal v4 replays trade for trade on at least 5 past days.
 2. Gate unit tests: missing, stale, unreadable, other-day, allow none, other side, same side, both.

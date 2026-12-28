@@ -48,3 +48,18 @@ his Truth Social posts since Feb 2022, each with its source and the date it was 
 
 ## Price in tries
 One try for the first look, whatever the number of shown figures. A card from it is a new idea with its own basics and gates.
+
+## RESULT OF THE COUNTS, 27 Dec 2026 evening: STOPPED by the plan's own rules. No price was looked at, no try spent.
+Truth Social, 14 Feb 2022 to 27 Dec 2026 (third-party copy), trump_count.py, words unchanged. Events with a side, 09:35 to 14:50 New York, one an hour:
+| Years | His own posts | In those hours | Events with a side |
+|---|---|---|---|
+| 2022 to 19 Jan 2025, candidate | 14,498 | 3,687 | 8 |
+| 2025 in office | 4,134 | 867 | 28 |
+| 2026 in office | 4,345 | 922 | 11 |
+1. TOO FEW: 39 in almost two years in office; 80 were needed. (That mark was set for the first-term tweets, which we don't have; the sealed look would have had only these 39.)
+2. THE WORDS DON'T WORK: a fresh reader (text only, no dates, no prices) agreed on 17 of 39 posts, 7 in 10 were needed. 21 of the 39 announced nothing for tech at all: boasting, old news, one small
+   product. Where the reader saw a side, the words had it right 17 times of 18. So direction is easy and relevance is hard.
+As written beforehand, no second word list is made.
+WHAT IT TEACHES: posts that really announce trade news for big tech in market hours came about 18 times in two years, 9 a year. Even a perfect sorter could not reach the 100 trades our lab needs. Most of
+what matters comes at night or before the open, where it is in the opening gap: that is the morning read's question, not this one.
+Counting did open the text and times of second-term posts, but no price: the sealed look is not spoiled, and it is not going to be used for this.

@@ -36,7 +36,8 @@ The shaded part is the last 30 five-minute candles. The labels use those candles
   swing   7 usual candles or more from top to bottom, one long move up and one long move down (each 60% of the height
           or more), ended about where it began, no box
   unclear fits none of these. --hard and --frames skip border cases: --hard's label must hold with a stricter
-          and a looser turn, --frames leaves out charts between sideways and a trend
+          and a looser turn, and no sideways chart is asked where a hair decides (a turn on the quarter line, 6 or 7
+          crossings, or an end right at a limit). --frames leaves out charts between sideways and a trend
 In --frames say up, down or sideways for each chart's last 30 candles (30, 90 and 150 minutes): up or down ended 3 usual
 candles or more away and 55% of the height or more, sideways 35% or less. The darker band is the same last 30 minutes
 on all three. What the 1 minute means inside the 5 minute, as a picture and never as a signal:
@@ -200,10 +201,22 @@ def label(bars, turn=TURN):
     return None, f
 
 
+def close_call(f):
+    """True when a hair decides the kind: a turn on the quarter line, 6 or 7 crossings, or the end on a limit."""
+    use, w = f["usual"], f["top"] - f["bottom"]
+    lines = {"H": f["top"] - w / 4, "L": f["bottom"] + w / 4}
+    end = abs(f["net"]) / f["width"]
+    return (any(abs(p - lines[k]) < .15 * use for _, p, k in f["swings"]) or f["cross"] in (6, 7)
+            or min(abs(end - .35), abs(end - .25)) < .03)
+
+
 def sure(bars):
     """The kind if a stricter and a looser turn agree on it, 'unclear' if none ever fits, None for a border case."""
     k = {label(bars, t)[0] for t in (2, TURN, 3)}
-    return (k.pop() or "unclear") if len(k) == 1 else None
+    if len(k) > 1:
+        return None
+    kind, f = label(bars)
+    return kind if kind in ("up", "down") else None if not f or close_call(f) else kind or "unclear"
 
 
 def way(bars):

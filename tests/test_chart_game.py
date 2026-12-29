@@ -190,3 +190,10 @@ def test_change_answer_checks_line_and_time(monkeypatch, capsys):
     g.score()
     g.progress()
     assert "did it hold, 2 charts: 1 all right" in capsys.readouterr().out
+
+
+def test_no_sideways_chart_that_a_hair_decides():
+    f = dict(usual=1, top=8, bottom=0, net=0, width=8, cross=3, swings=[(1, 7.5, "H"), (5, .5, "L")])
+    assert not g.close_call(f)
+    assert g.close_call(dict(f, cross=7)) and g.close_call(dict(f, net=2.9))
+    assert g.close_call(dict(f, swings=[(1, 6.1, "H")]))

@@ -17,6 +17,14 @@ it, learns why it works or doesn't, and decides (Jose, 28 Dec 2026 UTC; the desk
 3. Window 4 answers each in its idea file: CHANGED (what), KEPT (why), or DON'T KNOW (what would tell us). It may prove the desk wrong.
 4. One follow-up round at most. If the two still disagree, both views go to Jose in one line each.
 
+## During the course (Jose, 28 Dec 2026: "It's a two-way street ... You need to be talking to each other. Remember the learning loop.")
+1. After reading a lesson, window 4 writes to the desk by itself: what it understood, what confuses it, its questions, and where a
+   teacher or the desk is wrong. Its questions are also in window4/questions.md (trader-desk/w4_questions.py shows the open ones).
+2. The desk answers every question, teaches, and pushes back with its own.
+3. Window 4 answers: CHANGED, KEPT or DON'T KNOW. It pushes back on the desk too.
+4. The exam comes only when neither has anything open. Then each writes one line on what to do differently next lesson.
+The day's trades wait until the course is finished; the talking never does.
+
 ## Is it really learning? Counted after every 10 tested ideas, against the start on 27 Dec 2026
 - Guesses: are window 4's odds, written before the test, better than always saying 1 in 8?
 - Passes: does the loop pass more often than before it, under the same gates?

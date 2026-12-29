@@ -20,6 +20,8 @@ R.add("ideas",name="a",source="def decide(b,p,y):\n    return None\n",code="x",g
 def boom(*a): raise ValueError("secret price 612.33")
 T.play=boom; said(T.go,1,False); r=R.read("results"); ok("a practice test that crashes writes its result",len(r)==1 and not r[0]["passed"]); ok("  and can't be run again","REFUSED" in said(T.go,1,False))
 r0=R.read("results"); R.add("ideas",name="b",source="x",code="y",guess="g"); R.add("results",idea=2,kind="practice",passed=True); o=said(T.go,2,True); ok("a hidden test that crashes: written, no price shown",R.read("results")[-1]["kind"]=="final" and "612" not in o+str(R.read("results")[-1]))
+p=os.path.dirname(rec)+"/ideas/z.py"; open(p,"w").write("def decide(b,p,y):\n    return 1\n"); g="I guess this one fails because it has no edge at all"
+ok("a card from window 2 without a change: refused","REFUSED" in said(T.idea,p,"n",g,"W2 card 46")); ok("a card with the change and the reason: saved","saved" in said(T.idea,p,"n",g,"W2 card 46: stop at half the range instead of the band because most losers never came back"))
 import lesson as Q
 W="the first pullback after a strong open often holds the average line, so I wait for it"
 ok("lesson too short: refused","REFUSED" in said(Q.learned,"short")); said(Q.learned,W); ok("used without a look: refused","REFUSED" in said(Q.used,"1","QQQ",W)); R.add("looks",symbol="QQQ",price=1,picture="x",fingerprint="x"); ok("used after a look: saved","was used" in said(Q.used,"1","QQQ",W))

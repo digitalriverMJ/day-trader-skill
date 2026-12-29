@@ -22,11 +22,16 @@ ALWAYS = {("gate.py", x) for x in ("out", "flat", "status", "daily", "notrade", 
     ("calls.py", "show"), ("tests.py", "show"), ("cost.py", ""), ("save.py", "")}
 LOOKS = {("chart.py", ""), ("chart.py", "QQQ"), ("chart.py", "TQQQ"), ("calls.py", "call"), ("gate.py", "in")}
 WORK = {("tests.py", x) for x in ("idea", "run", "final", "drop")} | {("calls.py", "score"), ("record.py", ""), ("lesson.py", "learned"), ("lesson.py", "used")}
+# Windows 1, 2, 3 and 6: AI4 may look at their work and their rules, and touch nothing (the owner, 29 Dec 2026).
+OTHERS = ("W1 ", "W2 ", "W3 ", "W6 ")
+RULES_OF_OTHERS = [os.path.join(PROJECT, x) for x in (
+    "trader-desk/index_cards", "trader-desk/variant_cards", "trader-desk/mix_cards", "trader-desk/tqqq_cards", "research/cards")]
+RUNNERS = [os.path.join(PROJECT, "research", x) for x in ("free_shadow_live.py", "gated_free_shadow_live.py", "original_cards_live.py", "ema_cards_live.py")]
 CHECKS = {("check.py", "get"), ("check.py", "test"), ("check.py", "show")}
 NUM, WORDS, SYM, SIDE = r"\d{1,4}", r"[^-/\s][^\0]{0,1500}", r"QQQ|TQQQ", r"up|down"
 PCT, RULES = r"\d{0,2}\.?\d{1,4}", r"[\w./-]{1,200}\.py"
-FORMS = {("gate.py", "in"): (SYM, SIDE, PCT, PCT, WORDS), ("gate.py", "out"): (NUM, WORDS), ("gate.py", "notrade"): (WORDS,),
-         ("calls.py", "call"): (SYM, SIDE, PCT, WORDS, WORDS), ("tests.py", "idea"): (RULES, WORDS, WORDS), ("tests.py", "run"): (NUM,),
+FORMS = {("gate.py", "in"): (SYM, SIDE, PCT, PCT, NUM, WORDS), ("gate.py", "out"): (NUM, WORDS), ("gate.py", "notrade"): (WORDS,),
+         ("calls.py", "call"): (SYM, SIDE, PCT, WORDS, WORDS), ("tests.py", "idea"): (RULES, WORDS, WORDS, WORDS), ("tests.py", "run"): (NUM,),
          ("tests.py", "final"): (NUM,), ("tests.py", "drop"): (NUM, WORDS), ("check.py", "test"): (NUM,), ("check.py", "show"): (NUM,),
          ("lesson.py", "learned"): (WORDS,), ("lesson.py", "used"): (NUM, SYM, WORDS)}     # what may follow; else nothing may
 CHECKED = {("save.py", ""), ("cost.py", "")}
@@ -44,6 +49,11 @@ def listed(name):
         import save
         return save.windows()
     return json.load(open(os.path.join(HERE, "allowed.json")))[name]
+
+
+def others():
+    from save import account_lock                          # save.py knows where the table is
+    return ["session_" + k for k, v in account_lock.WINDOWS.items() if v[0].startswith(OTHERS)]
 
 
 def command(text):
@@ -92,10 +102,11 @@ def refuse(call, now=None, used=None, who="ai4"):
             if tool == "Read":
                 if inside(NOTES, IDEAS, PICTURES) or os.path.dirname(path) == HERE:
                     return None
-                return no % "AI4 reads its programs, its notes, its ideas and its pictures."
-            if not (inside(NOTES) and path.endswith(".md") or inside(IDEAS) and path.endswith(".py")):
+                if not ((inside(*RULES_OF_OTHERS) and path.endswith(".json") and not re.search("learner|major|opt-walls|shorts-jm|stock-", os.path.basename(path))) or path in RUNNERS):
+                    return no % "AI4 reads its own files, and the rules of windows 1, 2, 3 and 6."
+            elif not (inside(NOTES) and path.endswith(".md") or inside(IDEAS) and path.endswith(".py")):
                 return no % "AI4 writes notes (.md) in its notes folder and rules (.py) in its ideas folder."
-            if inside(NOTES):
+            elif inside(NOTES):
                 return None                                # writing down what happened is never cut off
         elif tool == SEND:
             if args.get("session_id") in [listed("desk")] + [v for k, v in listed("windows").items() if v and k != who] and not args.get("to") and not args.get("attachments"):
@@ -104,6 +115,11 @@ def refuse(call, now=None, used=None, who="ai4"):
         elif tool == EVENTS and boss:
             if args.get("session_id") != listed("windows")["ai4"]:
                 return no % "The manager reads only AI4's window."
+        elif tool == EVENTS:
+            if args.get("session_id") not in others():
+                return no % "AI4 may look at windows 1, 2, 3 and 6 only."
+            if not 1 <= int(args.get("limit") or 20) <= 40 or not args.get("kinds") or not set(args["kinds"]) <= {"assistant", "user", "result"}:
+                return no % "Ask for at most 40 events, with kinds assistant, user or result. More costs too much."
         elif tool == DRIVE and not boss:
             if (args.get("fileId") or args.get("file_id")) not in listed("lessons"):
                 return no % "That file is not one of its lessons."

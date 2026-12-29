@@ -67,16 +67,16 @@ def t(name,f,*a):
     print("%-24s %s"%(name,out.getvalue().strip().replace("\n"," / ")[:230]))
 def look(s="QQQ",p=600.): R.add("looks",symbol=s,price=p,picture="x",fingerprint="x",numbers=[])
 def say(w): sys.stdin=io.StringIO(json.dumps(dict(prompt=w))); G.owner()
-IN=lambda *a:G.enter(*(a or ("QQQ","up",".3",".6",W)))
+IN=lambda *a:G.enter(*(a or ("QQQ","up",".3",".6","0",W)))
 look(); t("before start",IN); t("sentence with start",say,"please start now ok"); t("still no",IN)
 t("owner types Start.",say,"Start."); t("guard off",lambda:(guard.__setitem__(0,False),IN())); guard[0]=True
-t("SPY",IN,"SPY","up",".3",".6",W); t("no reason",IN,"QQQ","up",".3",".6","feels good"); t("no stop",IN,"QQQ","up","0",".6",W)
-look("QQQ",6000.); t("risk 180 dollars",IN,"QQQ","up","3",".6",W); look()
+t("idea that is not there",IN,"QQQ","up",".3",".6","7",W); t("SPY",IN,"SPY","up",".3",".6","0",W); t("no reason",IN,"QQQ","up",".3",".6","0","feels good"); t("no stop",IN,"QQQ","up","0",".6","0",W)
+look("QQQ",6000.); t("risk 180 dollars",IN,"QQQ","up","3",".6","0",W); look()
 B.left=30; t("30 min left",IN); B.left=None; t("market shut",IN); B.left=120
 money[0]=8.5; t("cost 8.50",IN); money[0]=0; B.eq=99701; t("day -299",IN); B.eq=100000
 clock[0]+=D.timedelta(minutes=6); t("old picture",IN); look(); t("wrong account",lambda:(setattr(G.account_lock,"refuse",lambda *a,**k:"ACCOUNT LOCK: other"),IN())); G.account_lock.refuse=lambda *a,**k:None
 for k in (1,2,3,4): t("trade %d up"%k,IN)
-t("other way",IN,"QQQ","down",".3",".6",W); look("TQQQ",80.); t("4th up on TQQQ",IN,"TQQQ","up",".3",".6",W); t("TQQQ down",IN,"TQQQ","down",".3",".6",W)
+t("other way",IN,"QQQ","down",".3",".6","0",W); look("TQQQ",80.); t("4th up on TQQQ",IN,"TQQQ","up",".3",".6","0",W); t("TQQQ down",IN,"TQQQ","down",".3",".6","0",W)
 first=G.order(min(G.running())); fill(first["legs"][1],598.2); first["legs"][0]["status"]="canceled"; t("stop hit at broker",G.status)
 t("out by hand",G.leave,str(min(G.running())),"done"); t("out twice",G.leave,"99","done"); print("positions",B.pos)
 B.lose="answer"; t("answer lost",IN); B.lose="refuse"; t("broker refuses",IN); B.lose=False; t("status",G.status)
@@ -90,7 +90,7 @@ try: G.guard()
 except KeyboardInterrupt: pass
 print("after stop: positions",B.pos,"open",len(G.running())); B.left=120; t("after stop, new trade",IN)
 say("start"); B.left=120; G.minutes_left=lambda:B.left; look(); t("trade again",IN); B.left=6; t("short day, 6 min left",G.guard); print("positions",B.pos,"open",len(G.running()))
-t("daily",G.daily); B.fills.append(dict(order_id="ghost",side="buy",qty="1",price="600")); t("daily, unknown fill",G.daily)
+t("daily",G.daily); real=G.now; keep=B.fills; B.fills=[]; clock[0]+=D.timedelta(days=1); t("a day without a trade",G.daily); R.add("notrade",why="the broker was down all day long"); t("  with a reason",G.daily); clock[0]-=D.timedelta(days=1); G.now=real; B.fills=keep; B.fills.append(dict(order_id="ghost",side="buy",qty="1",price="600")); t("daily, unknown fill",G.daily)
 
 B.fills.pop(); B.left=120; look()
 t("trade",IN); B.patch=False; t("take cannot be moved",G.leave,str(min(G.running())),"done"); print("positions",B.pos); B.patch=True

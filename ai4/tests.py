@@ -1,6 +1,7 @@
 """AI4's test runner. It counts every idea, hides the last half year, always takes costs, and writes the result itself.
 
-  python3 ai4/tests.py idea FILE.py "name" "my guess, before the test"    saves the rules; every version is a new idea
+  python3 ai4/tests.py idea FILE.py "name" "my guess, before the test" "own"      saves the rules; every version is a new idea.
+                                      Instead of "own": "W2 card name: what I changed and why that is better"
   python3 ai4/tests.py run N          practice: 2016-2018 and 2021 to June 2026
   python3 ai4/tests.py final N        the hidden half year (from July 2026): one look, only after practice passed.
                                       It answers yes or no. It can only catch a disaster. It proves nothing
@@ -29,6 +30,7 @@ import datetime as D
 import hashlib
 import json
 import os
+import re
 import sys
 from zoneinfo import ZoneInfo
 
@@ -184,7 +186,7 @@ def judge(trades, table, ideas=1, hidden=False):
     return out
 
 
-def idea(path, name, guess):
+def idea(path, name, guess, base):
     ideas = os.path.join(os.path.dirname(os.path.realpath(record.FOLDER)), "ideas")
     path = os.path.realpath(path)
     if not path.startswith(ideas + os.sep) or not path.endswith(".py") or os.path.getsize(path) > 50000:
@@ -194,13 +196,17 @@ def idea(path, name, guess):
     if len(guess.split()) < 8:
         raise SystemExit("REFUSED: write your guess first, at least 8 words.")
 
+    if base != "own" and (not re.match(r"(W[1236]|idea \d+)\b", base) or len(base.split()) < 12):
+        raise SystemExit('REFUSED: say where it comes from: "own", or the window or idea it started from, then what I changed '
+                         'and why that should be better, at least 12 words. A card that is not changed is not mine.')
+
     def room(rows):
         if any(r["code"] == code for r in rows):
             raise SystemExit("REFUSED: these exact rules are already idea %d." % next(r["n"] for r in rows if r["code"] == code))
         month = D.datetime.now(D.timezone.utc).isoformat()[:7]
         if sum(r["t"][:7] == month for r in rows) >= MONTH:
             raise SystemExit("REFUSED: %d ideas this month already. Improve what you know, or wait." % MONTH)
-    r = record.add("ideas", room, name=name, guess=guess, code=code, source=source)
+    r = record.add("ideas", room, name=name, guess=guess, base=base, code=code, source=source)
     print("idea %d saved. Ideas since day one: %d" % (r["n"], r["n"]))
 
 
@@ -240,7 +246,7 @@ def show():
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if a[:1] == ["idea"] and len(a) == 4:
+    if a[:1] == ["idea"] and len(a) == 5:
         idea(*a[1:])
     elif a[:1] in (["run"], ["final"]) and len(a) == 2 and a[1].isdigit():
         go(a[1], a[0] == "final")

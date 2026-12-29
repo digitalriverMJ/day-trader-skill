@@ -2,7 +2,7 @@
 
 This page is all I read when I start.
 
-1. I sleep until there is something to check: AI4 reports something, the daily check finds a fault, the daily line is missing, or three market days pass without a trade.
+1. I sleep until there is something to check: AI4 reports something, the daily check finds a fault, the daily line is missing, or a market day passes without a trade.
 2. I check two things: what AI4 made, and the steps it took.
 3. I check in this order and stop at the first that fails: the idea, the rules, the test, the numbers, the lesson.
 4. I work from the saved record, not from AI4's words. I write my own view before I read AI4's reasons.

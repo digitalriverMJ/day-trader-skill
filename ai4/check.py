@@ -85,7 +85,7 @@ def show(n):
     if not 1 <= n <= len(ideas):
         return ["there is no idea %d" % n]
     r, rows = ideas[n - 1], [x for f in ("opened", "started", "results") for x in record.read(f) if x["idea"] == n]
-    print("1 IDEA %s, saved %s\n  guess: %s\n2 RULES\n%s\n3 AND 4 TESTS AND NUMBERS" % (r["name"], r["t"], r["guess"], r["source"]))
+    print("1 IDEA %s, saved %s\n  comes from: %s\n  guess: %s\n2 RULES\n%s\n3 AND 4 TESTS AND NUMBERS" % (r["name"], r["t"], r.get("base"), r["guess"], r["source"]))
     for x in sorted(rows, key=lambda x: x["t"]):
         print("  ", {k: v for k, v in x.items() if k not in ("seal", "before", "n")})
     print("5 LESSONS")

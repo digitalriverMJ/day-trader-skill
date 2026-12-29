@@ -1,8 +1,9 @@
 """AI4's only road to the broker. Paper only, one share. It refuses what is over the limits; getting out is never refused.
 
-  python3 ai4/gate.py in QQQ up STOP% TAKE% "why, and what I see"     buys (up) or sells short (down) one share
+  python3 ai4/gate.py in QQQ up STOP% TAKE% N "why, and what I see"   buys (up) or sells short (down) one share. N is the
+                                         number of my idea that it follows, or 0 for my own read of the chart
   python3 ai4/gate.py out N "why"        closes trade N
-  python3 ai4/gate.py notrade "why"      the reason for a day without a trade
+  python3 ai4/gate.py notrade "why"      what stopped me from trading today; the manager is told
   python3 ai4/gate.py status
   python3 ai4/gate.py guard              runs all day by itself: closes everything 6 minutes before the close (15:54, or 12:54 on a short day)
   python3 ai4/gate.py flat               closes everything now
@@ -120,14 +121,16 @@ def settle():
             record.add("trades", what="failed", trade=n, why="no fill: %s" % (o["status"] if o else "the order never arrived"))
 
 
-def enter(sym, side, stop, take, why):
+def enter(sym, side, stop, take, idea, why):
     def no(x):
         raise SystemExit("REFUSED: " + x)
     if sym not in SYMBOLS or side not in ("up", "down"):
         no("QQQ or TQQQ, up or down.")
     if len(why.split()) < 8:
         no("write the reason first, at least 8 words.")
-    stop, take = float(stop), float(take)
+    stop, take, idea = float(stop), float(take), int(idea)
+    if idea > len(record.read("ideas")) or any(r["idea"] == idea and r["kind"] == "dropped" for r in record.read("results")):
+        no("there is no idea %d, or it was dropped." % idea)
     if not .05 <= stop <= 3 or not .05 <= take <= 10:
         no("the stop must be 0.05 to 3 percent away and the take 0.05 to 10.")
     word = [r["word"] for r in record.read("owner")]
@@ -165,7 +168,7 @@ def enter(sym, side, stop, take, why):
         if any(r["symbol"] == sym and r["side"] != side for r in live):
             no("%s is open the other way. Close that one first." % sym)
     n = record.add("trades", last, what="in", symbol=sym, side=side, stop=round(price * (1 - s * stop / 100), 2),
-                   take=round(price * (1 + s * take / 100), 2), risk=round(risk, 2), price=price, why=why, look=look[-1]["n"])
+                   take=round(price * (1 + s * take / 100), 2), risk=round(risk, 2), price=price, idea=idea, why=why, look=look[-1]["n"])
     try:
         api("POST", "/orders", dict(symbol=sym, qty="1", side="buy" if s > 0 else "sell", type="market", time_in_force="day",
                                     client_order_id="ai4-%d" % n["n"], order_class="bracket",
@@ -398,16 +401,10 @@ def daily():
         wrong.append("something is still open")
     gain = sum((1 if f["side"] == "buy" else -1) * -float(f["qty"]) * float(f["price"]) for f in fills)
     n = sum(r["what"] == "in" for r in ours(T)) - sum(r["what"] == "failed" for r in ours(T))
-    if not n and not ours(record.read("notrade")):
-        wrong.append("no trade today, and no reason written")
-    before = [r for r in record.read("daily") if r["day"] != today]
-    idle = 0
-    for r in reversed(before):
-        if r["trades"]:
-            break
-        idle += 1
-    if not n and idle >= 2:
-        wrong.append("%d market days in a row without a trade" % (idle + 1))
+    words = [r["word"] for r in record.read("owner")]
+    if not n and words and words[-1] == "start":           # it trades every market day (the owner, 29 Dec 2026)
+        reason = [r["why"] for r in ours(record.read("notrade"))]
+        wrong.append("no trade today: %s" % (reason[-1] if reason else "and no reason written"))
     try:
         used = round(cost.spent(), 2)
     except RuntimeError as e:
@@ -447,7 +444,7 @@ def status():
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if a[:1] == ["in"] and len(a) == 6:
+    if a[:1] == ["in"] and len(a) == 7 and a[5].isdigit():
         enter(*a[1:])
     elif a[:1] == ["out"] and len(a) == 3 and a[1].isdigit():
         leave(*a[1:])

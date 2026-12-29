@@ -19,7 +19,8 @@ yesterday's high and low, dotted is yesterday's close.
 THE DECISION is marked by what could be known then, never by how it ended. An entry needs all three:
   side    with the trend of the last 30 candles (chart_game's own rules: up means buy, down means short); in a box the
           entry price itself (the real next open) must be in the outer third, trading towards the inside: short in the top
-          third, buy in the bottom third of the last 30 closed candles; in choppy, swing or unclear no entry
+          third, buy in the bottom third of the last 30 closed candles. A box named up to 5 candles ago still counts if
+          no candle has closed past its edges since and no trend has started; in choppy, swing or unclear no entry
   stop    behind a real turn: a swing point, or the low (high) of the last 6 candles, lies between the entry and the stop,
           and the stop is at least 1 usual candle away
   room    the target is 1.5 times the risk or more at the real entry
@@ -122,14 +123,27 @@ def draw(out, d, title=""):
     plt.close(fig)
 
 
+def at_edge(bars, s, entry):
+    """Is this entry in the outer third of a box? The box may have been named up to 5 candles ago, if no candle has closed
+    past its edges since: price reaching an edge moves the end away from the start, and that alone doesn't end a box."""
+    for back in range(6):
+        seen = bars[len(bars) - back - g.N:len(bars) - back]
+        if len(seen) < g.N:
+            return False
+        kind, f = g.label(seen)
+        if kind == "box" and all(f["bottom"] <= b[3] <= f["top"] for b in bars[len(bars) - back:]):
+            place = (entry - f["bottom"]) / (f["top"] - f["bottom"])
+            return 0 <= place <= 1 / 3 if s > 0 else 2 / 3 <= place <= 1
+    return False
+
+
 def judge(bars, side, entry, stop, target):
     """The three marks, from candles closed before the entry."""
     s = 1 if side == "buy" else -1
     seen = bars[-g.N:]
     kind, f = g.label(seen)
     use, risk = f["usual"], (entry - stop) * s
-    place = (entry - f["bottom"]) / (f["top"] - f["bottom"])
-    good = kind == ("up" if s > 0 else "down") or kind == "box" and (place <= 1 / 3 if s > 0 else place >= 2 / 3)
+    good = kind == ("up" if s > 0 else "down") or kind not in ("up", "down") and at_edge(bars, s, entry)
     turns = [p for _, p, x in f["swings"] if x == ("L" if s > 0 else "H")]
     turns.append(min(b[2] for b in seen[-6:]) if s > 0 else max(b[1] for b in seen[-6:]))
     return dict(side=bool(good), stop=risk >= use and any((entry - p) * s >= 0 and (p - stop) * s >= 0 for p in turns),

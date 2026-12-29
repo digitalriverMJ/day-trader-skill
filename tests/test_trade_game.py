@@ -66,3 +66,16 @@ def test_too_late_and_no_trade(day, capsys):
     assert "CANCELLED" in capsys.readouterr().out and t.load()["trade"] is None
     t.act("pass", "x", "nothing here")
     assert g.rows("trade_log.jsonl")[0]["traded"] is False
+
+
+def test_a_box_named_just_before_still_counts_at_its_edge(monkeypatch):
+    """The move into the top third can fail the naming test by itself: a short there is right, unless a close went past."""
+    f = dict(top=110, bottom=100, usual=1, swings=[])
+    bars = [c(103, 104, 102, 103)] * 34 + [c(105, 108, 105, 107.5)]
+    monkeypatch.setattr(g, "label", lambda b, *a: ("box" if b[-1][3] < 107 else None, f))
+    assert t.judge(bars, "short", 107.4, 111, 101)[0]["side"]
+    assert not t.judge(bars, "short", 106, 111, 101)[0]["side"]
+    assert not t.judge(bars, "buy", 107.4, 105, 115)[0]["side"]
+    assert not t.judge(bars[:-1] + [c(105, 112, 105, 111)], "short", 109, 113, 101)[0]["side"]
+    monkeypatch.setattr(g, "label", lambda b, *a: ("box" if b[-1][3] < 107 else "up", f))
+    assert not t.judge(bars, "short", 107.4, 111, 101)[0]["side"]

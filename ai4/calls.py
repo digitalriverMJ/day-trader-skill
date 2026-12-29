@@ -1,11 +1,13 @@
 """AI4's call book: what it says before it knows. Every scored call is one fair coin for a guesser.
 
-  python3 ai4/calls.py call QQQ up 0.25 "kind of market" "why, and what I see"
+  python3 ai4/calls.py call QQQ up 0.25 70 3,7 12 "kind of market" "why, and what I see"
+                                        70: how sure I am, 50 to 90 percent. 3,7: the facts of my last look that I use. 12: the fact
+                                        on it that speaks most against me
   python3 ai4/calls.py score            scores every call whose hour is over
   python3 ai4/calls.py show             the count so far against the two marks
 
 A call says up or down and a distance in percent. The start is the first price of the next full minute, set by the
-market and not by AI4. Right: price goes the distance that way before it goes the same distance the other way. If it does
+market and not by AI4. 50 means "I don't know": it is scored apart, it doesn't count in the marks and nothing trades on it. Right: price goes the distance that way before it goes the same distance the other way. If it does
 neither in 60 minutes it is "unresolved": neither right nor wrong, and shown beside the others. If it does both in the
 same minute it is "unclear" and counts as not right. One call at a time, on QQQ or TQQQ, from 09:50; the hour must end
 before the broker's closing time. The marks: 59 right of the first 100; else 118 of the first 200. They never move and nothing starts again."""
@@ -39,7 +41,7 @@ def when(row):
     return D.datetime.fromisoformat(row["t"])
 
 
-def call(sym, side, pct, market, why):
+def call(sym, side, pct, sure, uses, against, market, why):
     now = D.datetime.now(D.timezone.utc)
     pct, times = float(pct), 3 if sym == "TQQQ" else 1
     if sym not in SYMBOLS or side not in ("up", "down"):
@@ -48,6 +50,9 @@ def call(sym, side, pct, market, why):
         raise SystemExit("REFUSED: the distance must be %.2f to %.2f percent for %s." % (LOW * times, HIGH * times, sym))
     if len(market.split()) < 2 or len(why.split()) < 8:
         raise SystemExit("REFUSED: say the kind of market, and why in at least 8 words.")
+    sure, uses, against = int(sure), sorted({int(x) for x in uses.split(",")}), int(against)
+    if not 50 <= sure <= 90:
+        raise SystemExit("REFUSED: how sure is 50 to 90. 50 means I don't know, and that costs nothing.")
     ny = now.astimezone(NY)
     from gate import minutes_left                          # the broker's clock knows holidays and short days
     left = minutes_left()
@@ -64,12 +69,18 @@ def call(sym, side, pct, market, why):
     if same != look["fingerprint"]:
         raise SystemExit("REFUSED: the picture is not the one that was drawn.")
 
+    F = look.get("facts") or []
+    if not all(1 <= k <= len(F) for k in uses + [against]) or against in uses:
+        raise SystemExit("REFUSED: name facts of look %d by their numbers, 1 to %d, and one other fact that speaks most against the call." % (look["n"], len(F)))
+    import facts
+    said = facts.checked(market + ". " + why, "call")
+
     def one(rows):
         if rows and now - when(rows[-1]) < D.timedelta(minutes=HOUR + 2):
             raise SystemExit("REFUSED: call %d is still running. One call at a time." % rows[-1]["n"])
-    r = record.add("calls", one, symbol=sym, side=side, pct=pct, market=market, why=why, look=look["n"])
-    print("call %d saved: %s %s %.2f%% either way, scored after %s" % (
-        r["n"], sym, side, pct, (ny + D.timedelta(minutes=HOUR + 18)).strftime("%H:%M")))
+    r = record.add("calls", one, symbol=sym, side=side, pct=pct, sure=sure, uses=uses, against=against, market=market, why=why, look=look["n"], hour=look.get("hour"), **said)
+    print("call %d saved: %s %s %.2f%% either way, %d%% sure, scored after %s" % (
+        r["n"], sym, side, pct, sure, (ny + D.timedelta(minutes=HOUR + 18)).strftime("%H:%M")))
 
 
 def after(sym, t):
@@ -100,13 +111,22 @@ def score():
     show()
 
 
+def counted():
+    """The scores that count in the marks, in the order of the calls: all but the ones where it said "I don't know"."""
+    unsure = {r["n"] for r in record.read("calls") if r.get("sure") == 50}
+    return sorted((r for r in record.read("scores") if r["call"] not in unsure), key=lambda r: r["call"])
+
+
 def show():
-    s = [r["result"] for r in sorted(record.read("scores"), key=lambda r: r["call"])]
+    s = [r["result"] for r in counted()]
+    unsure = len(record.read("scores")) - len(s)
     real = [x for x in s if x in ("right", "wrong", "unclear")]
     print("%d calls: %d counted, %d right, %d of the rest unclear | not counted: %d unresolved, %d without candles" % (
         len(record.read("calls")), len(real), real.count("right"), s.count("unclear"), s.count("unresolved"), s.count("no candles")))
+    if unsure:
+        print("%d times I said I don't know: not in the marks" % unsure)
     side = {r["n"]: r["side"] for r in record.read("calls")}
-    ups = [(side[r["call"]] == "up") == (r["result"] == "right") for r in record.read("scores") if r["result"] in ("right", "wrong")]
+    ups = [(side[r["call"]] == "up") == (r["result"] == "right") for r in counted() if r["result"] in ("right", "wrong")]
     if ups:                                                # a market that only rises makes "always up" look clever
         print("somebody who always says up: %d right; always down: %d right" % (sum(ups), len(ups) - sum(ups)))
     for n, need in ((100, 59), (200, 118)):
@@ -117,7 +137,7 @@ def show():
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if a[:1] == ["call"] and len(a) == 6:
+    if a[:1] == ["call"] and len(a) == 9:
         call(*a[1:])
     elif a in (["score"], ["show"]):
         {"score": score, "show": show}[a[0]]()

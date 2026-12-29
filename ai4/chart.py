@@ -3,7 +3,7 @@
   python3 ai4/chart.py [QQQ|TQQQ]
 
 One picture: the whole day, then 5, 3 and 1 minute candles, with VWAP, EMA 9 and 21, Bollinger bands and volume.
-Then the same in numbers. Right of the dotted line the prices are the free live feed (one exchange); left of it, the
+Then a numbered list of facts from the same candles, each with its time. Right of the dotted line the prices are the free live feed (one exchange); left of it, the
 whole market. The picture is saved in the record with its time and fingerprint: a call needs one under 5 minutes old."""
 import datetime as D
 import hashlib
@@ -97,17 +97,6 @@ def picture(path, sym, M, first):
     plt.close(fig)
 
 
-def numbers(sym, M):
-    out = ["%s %.2f | day open %.2f, high %.2f, low %.2f" % (sym, M[-1][4], M[0][1], max(b[2] for b in M), min(b[3] for b in M))]
-    for size in (5, 3, 1):
-        m = measures(M, size)
-        s = "%d min: EMA 9 %.2f, EMA 21 %.2f, VWAP %.2f" % (size, m["e9"][-1], m["e21"][-1], m["vwap"][-1])
-        s += ", bands %.2f to %.2f" % m["band"][-1] if m["band"][-1] else ", bands not ready"
-        s += ", RSI %.0f" % m["rsi"][-1] if m["rsi"][-1] is not None else ", RSI not ready"
-        out.append(s)
-    return out
-
-
 def look(sym="QQQ"):
     if sym not in SYMBOLS:
         raise SystemExit("QQQ and TQQQ only.")
@@ -118,10 +107,11 @@ def look(sym="QQQ"):
     path = os.path.join(folder, name)
     picture(path, sym, M, first)
     print_ = hashlib.sha256(open(path, "rb").read()).hexdigest()
-    n = numbers(sym, M)
-    r = record.add("looks", symbol=sym, picture=name, fingerprint=print_, price=M[-1][4], numbers=n)
+    from facts import panel
+    F, hour = panel(sym, M)
+    r = record.add("looks", symbol=sym, picture=name, fingerprint=print_, price=M[-1][4], facts=F, hour=hour)
     print("look %d: %s" % (r["n"], path))
-    print("\n".join(n))
+    print("\n".join("%d  %s" % x for x in enumerate(F, 1)))
 
 
 if __name__ == "__main__":

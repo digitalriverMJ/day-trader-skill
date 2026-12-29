@@ -1,5 +1,6 @@
 """AI4's record: lines are added, never changed. Each line carries the fingerprint of the line before it, so a line
-that is edited, removed or put in between shows at once (`python3 ai4/record.py` checks every file).
+that is edited, removed or put in between shows at once (`python3 ai4/record.py` checks every file;
+`python3 ai4/record.py show calls 12` shows one line of calls, scores, trades, looks, ideas, results or lessons).
 It shows tampering, it does not stop it: the copy on GitHub and the manager's check do the rest."""
 import datetime as D
 import fcntl
@@ -63,7 +64,18 @@ def add(name, check=None, /, **row):
     return row
 
 
+SHOWN = ("calls", "scores", "trades", "looks", "ideas", "results", "lessons")
+
+
+def show(name, n):
+    """One line of the record, so that nobody has to answer from memory."""
+    r = next((r for r in read(name) if r["n"] == int(n)), None) if name in SHOWN else None
+    print("%s %s is not in the record" % (name, n) if not r else "\n".join("%s: %s" % (k, v) for k, v in r.items() if k not in ("seal", "before", "source", "fingerprint")))
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["show"] and len(sys.argv) == 4 and sys.argv[3].isdigit():
+        sys.exit(show(*sys.argv[2:]))
     names = sorted(n[:-6] for n in os.listdir(FOLDER) if n.endswith(".jsonl")) if os.path.isdir(FOLDER) else []
     for n in names:
         r = read(n)

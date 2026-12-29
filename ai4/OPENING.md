@@ -13,8 +13,11 @@ For the desk. Both windows stay closed until the owner says yes.
 No trade opens before the owner types "start" in AI4's window. Before that word, both old window 4s must be archived: they sit in the
 same environment, so the same key reaches AI4's account from there, and their own copy of the lock is an old one.
 
-**Exams.** The desk sends the questions, one exam at a time. They and the answers are not in this project. When all eight are marked and passed, the marker
-raises `open_lesson` in `ai4/allowed.json` by one, pushes it, and tells AI4 to pull. Until then the lock keeps the next lesson and its picture shut.
+**The tests of the lessons.** Every lesson has three: easy, medium, hard. The files go in `manager/exams/` on the manager's private branch, never in this project
+(`ai4/exam.py` says how they are written), with a second set for a second try. The manager scores them. The next lesson opens by itself when all three are passed
+and the manager has saved. The first three tests are also marked by the desk and by the writer of the questions, without seeing the manager's marks. If they differ, the desk finds out why.
+
+**Before AI4 starts** the fact checker takes its test in two parts, written by somebody who didn't write the checker: `python3 ai4/check/facts.py FILE`. After any change to `ai4/facts.py`, both parts again.
 
 **The size.** One share for the first 20 closed trades, then about $50 at the stop. A fault of the machinery (an order refused, a stop missing or not
 moved, something left behind, broker and record apart) puts it back to one share. The desk finds the cause, repairs it, and only then adds

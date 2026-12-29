@@ -14,7 +14,7 @@ import account_lock  # noqa: E402
 PRIVATE = os.path.join(os.path.dirname(os.path.dirname(HERE)), "day-trader-desk-files")
 URL = "https://github.com/digitalriverMJ/day-trader-desk-files"
 OWN = {"ai4": ("ai4-record", "ai4"), "manager": ("ai4-manager", "manager")}     # who: (branch, folder)
-KINDS = (".jsonl", ".md", ".py", ".png")
+KINDS = (".jsonl", ".md", ".py", ".png", ".json")
 
 
 class Stop(Exception):

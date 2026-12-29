@@ -12,7 +12,7 @@ NY = ZoneInfo("America/New_York")
 FILES = "/root/.claude/projects/*/**/*.jsonl"
 PRICE = dict(input_tokens=4, cache_read_input_tokens=.2, output_tokens=20, ephemeral_1h_input_tokens=8, ephemeral_5m_input_tokens=5)
 KNOWN = "opus-5"                                            # another model is counted five times, so it can never be missed
-WORK, TRADE = 7.0, 8.5                                      # AI4's share of the $10; the manager stops at $1.50
+WORK, TRADE = 6.5, 8.0                                      # AI4's share of the $10; the manager stops at $2.00
 
 
 def spent(files=None, now=None):

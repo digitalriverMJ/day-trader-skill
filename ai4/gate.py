@@ -11,6 +11,9 @@
   python3 ai4/gate.py owner              (a hook runs this) the owner's typed word: "start" allows trades; "stop" forbids
                                          them and closes everything within a minute, from a phone too
 
+An idea in use (passed its test, and the owner typed "approve N") is traded at the normal size. An idea that hasn't passed is on
+trial: one share, one such idea at a time, 20 trades at most, and never when an idea in use has a signal in the same hour.
+The owner's typed "approve N", "retry N" or "skip N" counts only for an idea that passed.
 The size is the program's, never mine: one share until 20 trades are closed and the machinery made no fault, then as many
 as lose about $50 at the stop. A fault puts it back to one share until the desk has fixed it.
 The stop is at least 0.30% away (TQQQ 0.90%), the take at least twice the stop. A trade needs my own call the same way,
@@ -19,6 +22,7 @@ import datetime as D
 import fcntl
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -174,6 +178,29 @@ def settle():
     late_fills()
 
 
+def shelf(idea, sym, no):
+    """Which of the three scores this trade belongs to: "own" view, an idea on "trial", or a "tested" idea."""
+    if not idea:
+        return "own"
+    import tests
+    if tests.ending(idea):
+        no("idea %d is dead. %s" % (idea, tests.ending(idea)))
+    if tests.stage(idea, {}) == "in use":
+        return "tested"
+    trial = tests.on_trial()
+    if any(n != idea for n in trial):
+        no("idea %d is on trial already. One at a time: test it or drop it first." % next(n for n in trial if n != idea))
+    if trial.get(idea, 0) >= tests.TRIAL:
+        no("idea %d has had its %d trades on trial. Now it takes the test, or I drop it." % (idea, tests.TRIAL))
+    try:
+        first = tests.signals()
+    except (Exception, SystemExit) as e:                   # not known is not the same as none: a trial can wait
+        no("can't see whether an idea in use has a signal (%s), so no trade on trial now." % repr(e)[:120])
+    if first:
+        no("idea %d is in use and has a signal in this hour. It goes first." % first[0])
+    return "trial"
+
+
 def enter(sym, side, stop, take, idea, why):
     def no(x):
         raise SystemExit("REFUSED: " + x)
@@ -186,14 +213,19 @@ def enter(sym, side, stop, take, idea, why):
         no("there is no idea %d, or it was dropped." % idea)
     if idea and record.read("ideas")[idea - 1].get("base", "").startswith("copy "):
         no("idea %d is another window's card, kept as a yardstick. It is never traded." % idea)
+    book = shelf(idea, sym, no)
     if not FLOOR[sym] <= stop <= WIDEST[sym] or not 2 * stop - 1e-9 <= take <= 10:
         no("on %s the stop must be %.2f to %d percent away, and the take at least twice as far as the stop, at most 10." % (sym, FLOOR[sym], WIDEST[sym]))
-    word = [r["word"] for r in record.read("owner")]
+    word = [r["word"] for r in record.read("owner") if r["word"] in ("start", "stop")]
     if not word or word[-1] != "start":
         no("the owner has not typed start.")
     bad = account_lock.refuse()
     if bad:
         no(bad)
+    import facts
+    bad = facts.blocked()
+    if bad:
+        no("no new trades today: %s." % bad)
     if cost.spent() >= cost.TRADE:
         no("today's cost limit is reached. No new trades.")
     left = minutes_left()
@@ -207,9 +239,12 @@ def enter(sym, side, stop, take, idea, why):
     said = record.read("calls")
     if not said or now() - when(said[-1]) > D.timedelta(minutes=60) or said[-1]["side"] != side:
         no("first my own call. The last one must say %s and be less than an hour old." % side)
+    if said[-1].get("sure") == 50:
+        no("the last call says I don't know. There is nothing to trade on.")
+    words = facts.checked(why, "trade")
     settle()
     price, s = look[-1]["price"], 1 if side == "up" else -1
-    small = not_ready()
+    small = not_ready() or book == "trial" and "idea %d is on trial" % idea
     qty = 1 if small else max(1, int(MONEY / (price * stop / 100)))
     risk = qty * price * stop / 100
     if risk > RISK:
@@ -230,7 +265,7 @@ def enter(sym, side, stop, take, idea, why):
         if any(r["symbol"] == sym and r["side"] != side for r in live):
             no("%s is open the other way. Close that one first." % sym)
     n = record.add("trades", last, what="in", symbol=sym, side=side, stop=round(price * (1 - s * stop / 100), 2),
-                   practice=bool(small), qty=qty, call=said[-1]["n"], take=round(price * (1 + s * take / 100), 2), away=[stop, take], risk=round(risk, 2), price=price, idea=idea, why=why, look=look[-1]["n"])
+                   practice=bool(small), qty=qty, call=said[-1]["n"], take=round(price * (1 + s * take / 100), 2), away=[stop, take], risk=round(risk, 2), price=price, idea=idea, book=book, why=why, look=look[-1]["n"], **words)
     try:
         api("POST", "/orders", dict(symbol=sym, qty=str(qty), side="buy" if s > 0 else "sell", type="market", time_in_force="day",
                                     client_order_id="ai4-%d" % n["n"], order_class="bracket",
@@ -407,7 +442,7 @@ def guarding():
 
 
 def stopped():
-    w = [r["word"] for r in record.read("owner")]
+    w = [r["word"] for r in record.read("owner") if r["word"] in ("start", "stop")]
     return bool(w) and w[-1] == "stop"
 
 
@@ -507,7 +542,7 @@ def daily():
     hand = sum(str(x).startswith("by hand") for x in ends)
     gain = sum((1 if f["side"] == "buy" else -1) * -float(f["qty"]) * float(f["price"]) for f in fills)
     n = sum(r["what"] == "in" for r in ours(T)) - sum(r["what"] == "failed" for r in ours(T))
-    words = [r["word"] for r in record.read("owner")]
+    words = [r["word"] for r in record.read("owner") if r["word"] in ("start", "stop")]
     small = not_ready()
     print("SIZE: %s" % ("one share, because " + small if small else "about $%d at the stop" % MONEY))
     if not n and words and words[-1] == "start":           # it trades every market day (the owner, 29 Dec 2026)
@@ -518,6 +553,9 @@ def daily():
     except RuntimeError as e:
         used = 0
         wrong.append(str(e))
+    import facts
+    if facts.blocked():
+        wrong.append(facts.blocked())
     r = record.add("daily", day=today, trades=n, dollars=round(gain, 2), calls=len(ours(record.read("calls"))), cost=used, wrong=wrong,
                    at_take=ends.count("take"), at_stop=ends.count("stop"), by_hand=hand, prices="paper fills: a real order can get a worse price")
     print("%s: %d trades, %d calls, used about $%.2f" % (today, n, r["calls"], r["cost"]))
@@ -534,6 +572,16 @@ def owner():
     if save.role() != "ai4":
         return
     word = str(json.load(sys.stdin).get("prompt", "")).strip().strip(".!\"'").lower()
+    choice = re.fullmatch(r"(approve|retry|skip) (\d{1,4})", word)
+    if choice:
+        import tests
+        n = int(choice[2])
+        if n > len(record.read("ideas")) or n < 1 or tests.stage(n, {}) != "owner decides":
+            print("NOT noted: idea %d is not waiting for the owner. Tell the owner so." % n)
+            return
+        record.add("owner", word=choice[1], idea=n)
+        print("The owner typed %s for idea %d: noted. %s" % (choice[1], n, dict(approve="It is in use now.", retry="It goes back: a change is a new idea.", skip="It is dropped.")[choice[1]]))
+        return
     if word in ("start", "stop"):
         try:
             record.add("owner", word=word)
@@ -553,7 +601,7 @@ def status():
     for n, r in running().items():
         print("trade %d open%s: %s %s, %d shares, stop %.2f, take %.2f, risk $%.2f" % (n, " (practice)" if r.get("practice") else "", r["symbol"], r["side"], r.get("qty", 1), r["stop"], r["take"], r["risk"]))
     print("next trade: %s" % ("one share, because " + small if small else "about $%d at the stop" % MONEY))
-    w = [r["word"] for r in record.read("owner")]
+    w = [r["word"] for r in record.read("owner") if r["word"] in ("start", "stop")]
     print("%d open | owner's word: %s | guard %s" % (len(running()), w[-1] if w else "none yet", "on" if guarding() else "OFF"))
 
 
@@ -564,7 +612,8 @@ if __name__ == "__main__":
     elif a[:1] == ["out"] and len(a) == 3 and a[1].isdigit():
         leave(a[1], "by hand: " + a[2])
     elif a[:1] == ["notrade"] and len(a) == 2 and len(a[1].split()) >= 5:
-        record.add("notrade", why=a[1])
+        import facts
+        record.add("notrade", why=a[1], **facts.checked(a[1], "notrade"))
     elif a in (["guard"], ["flat"], ["daily"], ["owner"], ["status"]):
         {"guard": guard, "flat": flat, "daily": daily, "owner": owner, "status": status}[a[0]]()
     else:

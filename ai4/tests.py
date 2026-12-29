@@ -48,7 +48,8 @@ BLIND = D.date(2026, 7, 1)                                 # a model may know ol
 PRACTICE = [(y, None, BLIND) for y in (2016, 2017, 2018, 2021, 2022, 2023, 2024, 2025, 2026)]
 HIDDEN = [(2026, BLIND, None)]
 COST = .01                                                 # percent, each way: about 7 cents a share at 675
-FLOOR, WIDEST = .30, 2                                     # percent: the smallest and the widest stop, the same as in gate.py
+SYMBOL = "QQQ"                                             # the only one tested here so far. A TQQQ test sets this first
+FLOOR, WIDEST = dict(QQQ=.30, TQQQ=.90), dict(QQQ=2, TQQQ=3)  # percent: the smallest and the widest stop, the same as in gate.py
 LAST_IN, FLAT = 360, 384                                   # 15:30 and 15:54
 DAYS, PER_DOLLAR, LUCK, BEST = 100, 1.20, .05, 5           # what a practice pass needs
 FEW = 30                                                   # trades in the hidden half year: enough to see a disaster only
@@ -59,7 +60,7 @@ MONTH = 8                                                  # new ideas a month
 def days(years):
     ny, out = ZoneInfo("America/New_York"), {}
     for y, since, until in years:
-        for b in json.load(open(os.path.join(PRICES, "QQQ-1min-%d.json" % y))):
+        for b in json.load(open(os.path.join(PRICES, "%s-1min-%d.json" % (SYMBOL, y)))):
             t = D.datetime.fromtimestamp(b[0], ny)
             m = t.hour * 60 + t.minute - 570
             if since and t.date() < since or until and t.date() >= until:
@@ -111,10 +112,10 @@ def play(source, years, copy=False):
                     break
                 want = box.ask(["bar", [m, o, h, lo, c, v], pos and dict(side=pos["side"], entry=pos["entry"], minutes=m - pos["at"], r=pos["side"] * (c - pos["entry"]) / pos["risk"])])
                 if want not in (None, "exit"):
-                    ok = isinstance(want, dict) and want.get("side") in (1, -1) and isinstance(want.get("stop"), (int, float)) and (.05 if copy else FLOOR) <= want["stop"] <= WIDEST
+                    ok = isinstance(want, dict) and want.get("side") in (1, -1) and isinstance(want.get("stop"), (int, float)) and (.05 if copy else FLOOR[SYMBOL]) <= want["stop"] <= WIDEST[SYMBOL]
                     ok = ok and (want.get("take") is None or isinstance(want["take"], (int, float)) and (0 if copy else 2 * want["stop"] - 1e-9) < want["take"] <= 10)
                     if not ok:
-                        raise RuntimeError("answer not understood, or a stop not between %.2f and %d, or a take under twice the stop: %s" % (FLOOR, WIDEST, str(want)[:200]))
+                        raise RuntimeError("answer not understood, or a stop not between %.2f and %d, or a take under twice the stop: %s" % (FLOOR[SYMBOL], WIDEST[SYMBOL], str(want)[:200]))
     finally:
         box.close()
     return trades, table

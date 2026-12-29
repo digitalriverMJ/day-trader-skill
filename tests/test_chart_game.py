@@ -1,0 +1,93 @@
+"""Chart game (trader-desk/chart_game.py): labels, no future, hidden answers, marking, no network."""
+import json
+import os
+import random
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "trader-desk"))
+import chart_game as g  # noqa: E402
+
+
+def walk(points):
+    """30 candles through these closes, each one point high to low at least."""
+    xs = [points[0] + 0.0]
+    step = 30 / (len(points) - 1)
+    for i in range(1, 31):
+        j = min(int(i / step), len(points) - 2)
+        a = i / step - j
+        xs.append(points[j] * (1 - a) + points[j + 1] * a)
+    return [[a, max(a, b) + .3, min(a, b) - .3, b, 100] for a, b in zip(xs, xs[1:])]
+
+
+UP = walk([100, 112, 104, 118, 110, 124])
+BOX = walk([103, 110, 97, 110, 97, 103])
+
+
+@pytest.fixture(autouse=True)
+def quiet(monkeypatch, tmp_path):
+    monkeypatch.setattr(g, "DIR", str(tmp_path))
+    monkeypatch.setattr(g, "draw", lambda *a, **k: None)
+
+
+def test_labels():
+    flip = [[300 - o, 300 - lo, 300 - h, 300 - c, v] for o, h, lo, c, v in UP]
+    assert g.label(UP)[0] == "up"
+    assert g.label(flip)[0] == "down"
+    assert g.label(BOX)[0] == "box"
+    assert g.label(walk([106, 100, 106]))[0] is None      # a V is not a box
+    assert g.label(walk([100, 115]))[0] is None           # no pullback, no structure: skipped
+
+
+def test_exam_and_used_days_never_come_up():
+    assert not any(g.allowed(d) for d in g.SEEN | {"2018-09-12"})
+    days = ["2017-03-%02d" % d for d in range(1, 31)]
+    assert sum(g.for_exam(d) for d in days) == 6
+    assert not any(g.allowed(d) for d in days if g.for_exam(d))
+
+
+def open_chart(monkeypatch, kind="up", bars=UP):
+    day = next(d for d in ("2017-03-%02d" % i for i in range(1, 9)) if g.allowed(d))
+    full = bars + [[1, 999, 0, 1, 1]] * 48
+    monkeypatch.setattr(g, "month", lambda y, m: {day: full})
+    monkeypatch.setattr(g, "find", lambda k, rng, used: (day, 30, full[:30]))
+    g.new("x.png", rng=random.Random(1))
+    return day
+
+
+def test_answer_marks_name_and_eye(monkeypatch, capsys):
+    day = open_chart(monkeypatch)
+    said = capsys.readouterr().out
+    assert day not in said and "UP:" not in said          # nothing given away
+    with pytest.raises(SystemExit):
+        g.new("y.png")                                    # one chart at a time
+    with pytest.raises(SystemExit):
+        g.answer("up", "higher highs")                    # prices must be read too
+    g.answer("box", "looks flat", 1, 1, 1)
+    out = capsys.readouterr().out
+    assert "WRONG" in out and "LOOK AGAIN" in out and day in out
+    row = g.rows()[0]
+    assert row["kind"] == "up" and row["right"] is False and day in g.used_days()
+
+
+def test_reading_right_prices(monkeypatch):
+    open_chart(monkeypatch)
+    import base64
+    import zlib
+    k = json.loads(zlib.decompress(base64.b64decode(open(g.path("sealed.bin")).read())))["k"]
+    f = g.label(UP)[1]
+    g.answer("up", "x", f["top"] * k, f["bottom"] * k, f["last"] * k)
+    assert g.rows()[0]["right"] and g.rows()[0]["miss"] == 0
+
+
+def test_missed_kind_comes_back_more():
+    log = [dict(kind="box", right=False)] * 3 + [dict(kind="up", right=True)] * 3
+    assert g.weights(log) == [1, 1, 4, 1]
+
+
+def test_shuffle_keeps_the_candles_and_the_ends():
+    s = g.shuffled(UP, random.Random(3))
+    assert s[0][0] == pytest.approx(100, abs=1) and s[-1][3] == pytest.approx(UP[-1][3])
+    size = lambda x: sorted(round(b[1] - b[2], 6) for b in x)  # noqa: E731
+    assert size(s) == size(UP) and [b[3] for b in s] != [b[3] for b in UP]

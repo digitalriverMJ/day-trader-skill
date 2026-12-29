@@ -34,7 +34,7 @@ The shaded part is the last 30 five-minute candles. The labels use those candles
   choppy  a narrow mess: at most 5 usual candles from top to bottom, crossed its own middle seven times or more, ended
           in the middle, and no clean box or trend fits
   swing   7 usual candles or more from top to bottom, one long move up and one long move down (each 60% of the height
-          or more), ended about where it began, no box
+          or more), ended within a quarter of the height from its START, no box
   unclear fits none of these. --hard and --frames skip border cases: --hard's label must hold with a stricter
           and a looser turn, and no sideways chart is asked where a hair decides (a turn on the quarter line, 6 or 7
           crossings, or an end right at a limit), nor any where a usual candle read 6% off changes the answer. --hard
@@ -558,6 +558,7 @@ def draw(out, panels, title, shade=True, marks=None, after=0, lines=()):
         if shade:
             for x in ax:
                 x.axvspan(len(bars) - after - N - .5, len(bars) - after - .5, color="#4575b4", alpha=.08)
+                x.axvline(len(bars) - after - N - .5, color="#4575b4", lw=1.2)       # the first of the 30 is right of it
             t = list(range(0, len(bars), 6))
             a.set_xticks(t, [])
             ax[-1].set_xlim(-1, len(bars) + 1)

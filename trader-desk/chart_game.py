@@ -190,7 +190,10 @@ def label(bars, turn=TURN):
     if abs(net) > .35 * width:
         return None, f
     if width >= 4 * use and ht >= 2 and lt >= 2:        # edge to edge three times: one drop or a V is no box
-        return ("box" if trips >= 3 else None), f
+        if trips >= 3:
+            return "box", f
+        if width < 7 * use:                             # tall enough can still be a swing, checked below
+            return None, f
     calm = abs(net) <= 1.5 * use and width <= 5 * use and .25 <= (last - bot) / width <= .75
     if cross >= 7 and calm and trips < 2:
         return "choppy", f

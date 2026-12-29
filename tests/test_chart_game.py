@@ -197,3 +197,10 @@ def test_no_sideways_chart_that_a_hair_decides():
     assert not g.close_call(f)
     assert g.close_call(dict(f, cross=7)) and g.close_call(dict(f, net=2.9))
     assert g.close_call(dict(f, swings=[(1, 6.1, "H")]))
+
+
+def test_a_small_dip_between_two_tops_does_not_hide_a_swing():
+    """Both edges touched twice but only one trip up and one down: no box, yet a tall one is still a swing."""
+    kind, f = g.label(walk([101, 110, 105.5, 110, 100, 102]))
+    assert f["top_touches"] >= 2 and f["bottom_touches"] >= 2 and f["width"] >= 7
+    assert kind == "swing"

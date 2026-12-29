@@ -40,11 +40,10 @@ MANAGER = 1.5                                              # the manager's share
 EVENTS = "mcp__claude-code-remote__list_events"
 PULL = "git pull origin claude/tender-ride-ld9ud0"
 SEND = "mcp__claude-code-remote__send_message"
-DRIVE = "mcp__Google_Drive__read_file_content"
 
 
 def listed(name):
-    """ids: the two "windows" from the account table; the "desk", the "lessons" AI4 may read in Drive, and
+    """ids: the two "windows" from the account table; the "desk" and
     "open_lesson", the last one that is open, from ai4/allowed.json. Only the marker changes that number, after a passed exam."""
     if name == "windows":
         import save
@@ -130,9 +129,6 @@ def refuse(call, now=None, used=None, who="ai4"):
             if t.strftime("%H:%M") < "16:00" and not any(when(r).astimezone(cost.NY).date() == t.date() for r in record.read("calls")):
                 return no % "First your own call of today, then their trades."
             peek = args["session_id"]
-        elif tool == DRIVE and not boss:
-            if (args.get("fileId") or args.get("file_id")) not in listed("lessons"):
-                return no % "That file is not one of its lessons."
         else:
             return no % ("%s is not on the list." % tool)
         t = (now or D.datetime.now(cost.NY)).astimezone(cost.NY)

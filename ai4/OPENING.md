@@ -10,4 +10,5 @@ For the desk. Both windows stay closed until the owner says yes.
 6. The manager is opened the same way, after AI4.
 7. The desk's check after the close looks for AI4's daily line and wakes the manager if it is missing.
 
-No trade opens before the owner types "start" in AI4's window.
+No trade opens before the owner types "start" in AI4's window. Before that word, both old window 4s must be archived: they sit in the
+same environment, so the same key reaches AI4's account from there, and their own copy of the lock is an old one.

@@ -1,7 +1,8 @@
 """AI4's test runner. It counts every idea, hides the last half year, always takes costs, and writes the result itself.
 
   python3 ai4/tests.py idea FILE.py "name" "my guess, before the test" "own"      saves the rules; every version is a new idea.
-                                      Instead of "own": "W2 card name: what I changed and why that is better"
+                                      Instead of "own": "copy of W2 card name" for a yardstick, never traded,
+                                      or "from N: what I changed and why that is better", N = the yardstick
   python3 ai4/tests.py run N          practice: 2016-2018 and 2021 to June 2026
   python3 ai4/tests.py final N        the hidden half year (from July 2026): one look, only after practice passed.
                                       It answers yes or no. It can only catch a disaster. It proves nothing
@@ -196,18 +197,41 @@ def idea(path, name, guess, base):
     if len(guess.split()) < 8:
         raise SystemExit("REFUSED: write your guess first, at least 8 words.")
 
-    if base != "own" and (not re.match(r"(W[1236]|idea \d+)\b", base) or len(base.split()) < 12):
-        raise SystemExit('REFUSED: say where it comes from: "own", or the window or idea it started from, then what I changed '
-                         'and why that should be better, at least 12 words. A card that is not changed is not mine.')
+    first = re.match(r"from (\d+): ", base)
+    if not (base == "own" or re.match(r"copy of W[1236] .", base) or first and len(base.split()) >= 12):
+        raise SystemExit('REFUSED: say where it comes from: "own"; "copy of W2 card name" for a yardstick; or "from N: what I '
+                         'changed and why that should be better", at least 12 words. A card that is not changed is not mine.')
+    if first and not any(r["idea"] == int(first[1]) for r in record.read("runs")):
+        raise SystemExit("REFUSED: test idea %s first. A change is measured against the original's own trades." % first[1])
 
     def room(rows):
         if any(r["code"] == code for r in rows):
             raise SystemExit("REFUSED: these exact rules are already idea %d." % next(r["n"] for r in rows if r["code"] == code))
         month = D.datetime.now(D.timezone.utc).isoformat()[:7]
-        if sum(r["t"][:7] == month for r in rows) >= MONTH:
+        if sum(r["t"][:7] == month and not yardstick(r) for r in rows) >= MONTH and not base.startswith("copy "):
             raise SystemExit("REFUSED: %d ideas this month already. Improve what you know, or wait." % MONTH)
     r = record.add("ideas", room, name=name, guess=guess, base=base, code=code, source=source)
     print("idea %d saved. Ideas since day one: %d" % (r["n"], r["n"]))
+
+
+def yardstick(r):
+    return r.get("base", "").startswith("copy ")
+
+
+def compared(new, old, bar):
+    """Is the change real, and is it better? By the trades, on the same days, never by the words."""
+    was = {(d, at): (side, stop) for d, at, side, stop, _ in old}
+    same = [(x, was[x[0], x[1]]) for x in new if (x[0], x[1]) in was]
+    alike = sum(x[2] == o[0] and abs(x[3] - o[1]) <= .1 * o[1] for x, o in same)
+    by = {}
+    for rows, sign in ((new, 1), (old, -1)):
+        for x in rows:
+            by[x[0]] = by.get(x[0], 0) + sign * x[4]
+    out = dict(entries_in_the_same_minute=round(len(same) / len(new), 3) if new else 1, of_those_alike=round(alike / len(same), 3) if same else 0,
+               better_by_r=round(sum(by.values()), 1), better_luck=round(luck(by), 5))
+    out["changed"] = bool(new and len(same) < len(new) / 2 and alike <= len(same) / 2)
+    out["better"] = bool(out["better_by_r"] > 0 and out["better_luck"] <= bar)
+    return out
 
 
 def go(n, hidden):
@@ -220,13 +244,26 @@ def go(n, hidden):
         raise SystemExit("REFUSED: idea %d has had its %s test. A change is a new idea." % (n, kind))
     if hidden and not any(r["kind"] == "practice" and r.get("passed") for r in done):
         raise SystemExit("REFUSED: the hidden half year opens only after practice is passed.")
+    base, runs = ideas[n - 1].get("base", ""), []
+    if hidden and yardstick(ideas[n - 1]):
+        raise SystemExit("REFUSED: a yardstick is never taken further.")
     if hidden:                                             # the look is used up before it starts: a crash does not give it back
         record.add("opened", lambda rows: rows and any(r["idea"] == n for r in rows) and sys.exit("REFUSED: already opened."), idea=n)
     record.add("started", idea=n, kind=kind)               # a test that dies leaves this line without a result
+    count = sum(not yardstick(x) for x in ideas) or 1
     try:
-        r = judge(*play(ideas[n - 1]["source"], HIDDEN if hidden else PRACTICE), len(ideas), hidden)
+        trades, table = play(ideas[n - 1]["source"], HIDDEN if hidden else PRACTICE)
+        r = judge(trades, table, count, hidden)
+        if not hidden:
+            runs = [[t["day"].isoformat(), t["at"], t["side"], t["stop"], round(float(t["r"]), 4)] for t in trades]
+            if base.startswith("from "):
+                k = int(re.match(r"from (\d+)", base)[1])
+                r.update(compared(runs, next(x["trades"] for x in record.read("runs") if x["idea"] == k), r["bar"]))
+                r["passed"] = r["passed"] and r["changed"] and r["better"]
     except (Exception, SystemExit) as e:                   # whatever went wrong, the result is written
         r = dict(passed=False, error="the test stopped" if hidden else repr(e)[:600])      # no hidden prices in an error
+    if not hidden and "error" not in r:
+        record.add("runs", idea=n, trades=runs)            # a later change is measured against these
     record.add("results", idea=n, kind=kind, **r)
     print("idea %d, %s: %s" % (n, kind, json.dumps(r)))
 

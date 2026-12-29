@@ -4,7 +4,7 @@ rec=os.environ["AI4_RECORD"]; shutil.rmtree(rec,ignore_errors=True)
 sys.path.insert(0,"ai4"); import gate as G, record as R, calls as C, save as V
 V.role=lambda:'ai4'
 class B:
-    left=120; eq=100000; orders={}; pos={}; fills=[]; lose=False; n=0; dead=0; patch=True; naked=0; price=600.; nest=True; lost=0; idx=0
+    left=120; eq=100000; orders={}; pos={}; fills=[]; lose=False; n=0; dead=0; patch=True; naked=0; price=600.; nest=True; ghost=False; slow=False; lost=0; idx=0
 def fill(o,p):
     o["status"]="filled"; o["filled_avg_price"]=str(p); q=1 if o["side"]=="buy" else -1
     if "-out-" in str(o.get("client_order_id")) and B.pos.get(o["symbol"],0)*q>=0: print("!!! A CLOSE OPENED THE OTHER WAY",o["client_order_id"])
@@ -22,7 +22,7 @@ def api(m,path,body=None):
         if k=="stop_price" or not (float(body[k])<=B.price if o["side"]=="sell" else float(body[k])>=B.price): return o
         assert stops(o["symbol"]),"no stop while leaving"; fill(o,B.price)
         for l in par["legs"]+par["kids"]:
-            if l["type"]=="stop" and l["status"]=="new": l["status"]="canceled"
+            if l["type"]=="stop" and l["status"]=="new" and not B.ghost: l["status"]="canceled"
         return o
     if path=="/clock": return dict(is_open=B.left is not None,next_close=(G.now()+D.timedelta(minutes=B.left or 999)).isoformat())
     if path=="/account": return dict(account_number="PA3Z6NPEH",equity=B.eq,last_equity=100000)
@@ -36,6 +36,7 @@ def api(m,path,body=None):
             for t in ("limit","stop"):
                 B.n+=1; l=dict(id="o%d"%B.n,type=t,status="new",side=a,symbol=body["symbol"],legs=[],client_order_id="x%d"%B.n,stop_price=(body.get("stop_loss") or {}).get("stop_price"),limit_price=(body.get("take_profit") or {}).get("limit_price")); o["legs"].append(l); B.orders[l["id"]]=l
         if not body.get("order_class") and not stops(o["symbol"]): B.naked+=1
+        if B.slow: return o
         fill(o,B.price)
         if B.lose=="answer": raise OSError("answer lost")
         return o
@@ -125,5 +126,14 @@ print("   positions",B.pos); g2=os.path.join(rec,"owner.jsonl"); og=open(g2).rea
 open(g2,"w").write(og); open(f,"w").write(good); G.time.sleep=lambda s:None; clock[0]=D.datetime(2026,12,31,14,40,tzinfo=D.timezone.utc); B.pos={"QQQ":1}; say("start"); seq=[389,389,None]; G.minutes_left=lambda:seq.pop(0) if len(seq)>1 else None
 t("left open yesterday, guard starts",G.guard); print("   positions",B.pos,"open",len(G.running()))
 B.pos={"QQQ":1}; V.role=lambda:"manager"; t("the manager runs flat",G.flat); print("   positions",B.pos); V.role=lambda:"ai4"
+clock[0]=D.datetime(2026,12,31,16,0,tzinfo=D.timezone.utc); G.minutes_left=lambda:120; reset(); IN(); B.ghost=True; t("broker forgets to drop the stop",G.leave,str(min(G.running())),"done"); print("   stops left",len(stops("QQQ")),"positions",B.pos); B.ghost=False
+reset(); B.slow=True; t("slow fill",IN); print("   record",st()[0]); o=[x for x in B.orders.values() if x.get("order_class")][-1]; fill(o,600.8); B.slow=False
+def once(s):
+    if s==15: raise KeyboardInterrupt
+G.time.sleep=once; clock[0]+=D.timedelta(seconds=60)
+try: G.guard()
+except KeyboardInterrupt: pass
+print("   after one round of the guard",st()[0]); G.time.sleep=lambda s:None
+t("anchor on a closed trade",lambda:print(G.anchor(1,.3,.6))); R.add("ideas",name="y",source="",code="q",guess="g",base="copy of W2 card 46"); t("trade a yardstick",IN,"QQQ","up",".3",".6","1",W); t("status",G.status)
 B.fills=[dict(id=str(i),order_id="z",side="buy",qty="1",price="1") for i in range(130)]; pg=G.api; G.api=lambda m,p,b=None:(B.fills[100:] if "page_token" in p else B.fills[:100]) if "FILL" in p else pg(m,p,b); print("130 fills read:",len(G.fills_of("x")))
 V.role=lambda:None; n=len(R.read("owner")); say("start"); print("another window types start: recorded",len(R.read("owner"))-n)

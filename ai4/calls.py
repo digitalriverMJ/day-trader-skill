@@ -64,6 +64,10 @@ def call(sym, side, pct, market, why):
     if same != look["fingerprint"]:
         raise SystemExit("REFUSED: the picture is not the one that was drawn.")
 
+    peeks = record.read("peeks")
+    if peeks and now - when(peeks[-1]) < D.timedelta(minutes=5):
+        raise SystemExit("REFUSED: you looked into another window less than 5 minutes ago. This call must be your own.")
+
     def one(rows):
         if rows and now - when(rows[-1]) < D.timedelta(minutes=HOUR + 2):
             raise SystemExit("REFUSED: call %d is still running. One call at a time." % rows[-1]["n"])

@@ -31,6 +31,7 @@ from calls import when  # noqa: E402
 from chart import NY, SYMBOLS  # noqa: E402
 
 # At one share the $100 cannot bind: the widest stop allowed, 3%, is about $20. The $300 day, three one way and the clock do the work.
+PRACTICE = 20                                              # the first trades are labelled practice, wherever they are shown
 RISK, DAY, SAME, LAST, FLAT = 100, 300, 3, 30, 6           # dollars, dollars, trades one way, minutes before the close
 
 
@@ -131,6 +132,8 @@ def enter(sym, side, stop, take, idea, why):
     stop, take, idea = float(stop), float(take), int(idea)
     if idea > len(record.read("ideas")) or any(r["idea"] == idea and r["kind"] == "dropped" for r in record.read("results")):
         no("there is no idea %d, or it was dropped." % idea)
+    if idea and record.read("ideas")[idea - 1].get("base", "").startswith("copy "):
+        no("idea %d is another window's card, kept as a yardstick. It is never traded." % idea)
     if not .05 <= stop <= 3 or not .05 <= take <= 10:
         no("the stop must be 0.05 to 3 percent away and the take 0.05 to 10.")
     word = [r["word"] for r in record.read("owner")]
@@ -168,7 +171,7 @@ def enter(sym, side, stop, take, idea, why):
         if any(r["symbol"] == sym and r["side"] != side for r in live):
             no("%s is open the other way. Close that one first." % sym)
     n = record.add("trades", last, what="in", symbol=sym, side=side, stop=round(price * (1 - s * stop / 100), 2),
-                   take=round(price * (1 + s * take / 100), 2), risk=round(risk, 2), price=price, idea=idea, why=why, look=look[-1]["n"])
+                   practice=sum(r["what"] == "in" for r in record.read("trades")) < PRACTICE, take=round(price * (1 + s * take / 100), 2), away=[stop, take], risk=round(risk, 2), price=price, idea=idea, why=why, look=look[-1]["n"])
     try:
         api("POST", "/orders", dict(symbol=sym, qty="1", side="buy" if s > 0 else "sell", type="market", time_in_force="day",
                                     client_order_id="ai4-%d" % n["n"], order_class="bracket",
@@ -178,13 +181,30 @@ def enter(sym, side, stop, take, idea, why):
             record.add("trades", what="failed", trade=n["n"], why=str(e)[:300])
             raise SystemExit("NOT SENT: %s" % e)
     r = anchor(n["n"], stop, take)
+    if not r:
+        print("trade %d is already closed" % n["n"])
+        return
     print("trade %d: %s %s, stop %.2f, take %.2f, risk about $%.2f" % (n["n"], sym, side, r["stop"], r["take"], r["risk"]))
+
+
+def no_stop_left(n):
+    """After a close by hand: a stop that is still alive would open a trade the other way later. The guard asks again."""
+    alive = [x for x in legs(n, order(n)) if x["status"] not in ("filled", "canceled", "expired", "rejected", "replaced")]
+    for x in alive:
+        try:
+            api("DELETE", "/orders/" + x["id"])
+            print("trade %d: an order was still alive after the close, cancelled" % n, flush=True)
+        except (RuntimeError, OSError) as e:
+            print("trade %d: an order is still alive and can't be cancelled yet: %s" % (n, repr(e)[:150]), flush=True)
+    return not alive
 
 
 def anchor(n, stop, take):
     """The picture's last price is one exchange's, the fill is the whole market's. So the stop and the take are moved to
     their distance from the fill, and the real risk goes in the record. The first stop holds until the new one is there."""
-    t = running()[n]
+    t = running().get(n)
+    if not t:
+        return None                                        # closed in the same second
     s, o = 1 if t["side"] == "up" else -1, order(n)
     if not o or not filled(o["id"]):
         print("trade %d: no fill seen yet. The first stop holds" % n)
@@ -236,6 +256,7 @@ def leave(n, why):
             if c:
                 closed(n, c["filled_avg_price"], c["id"], why)
                 print("trade %d closed at %s" % (n, c["filled_avg_price"]))
+                no_stop_left(n)
                 return
         except (RuntimeError, OSError, StopIteration, TypeError, KeyError) as e:
             print("trade %d: moving the take failed (%s), closing at market" % (n, repr(e)[:120]))
@@ -321,7 +342,7 @@ def guard():
     if not f:
         raise SystemExit("the guard is already running")
     print("guard on", flush=True)
-    naked = {}
+    naked, clean = {}, set()
     while True:
         try:
             left = minutes_left()
@@ -340,7 +361,12 @@ def guard():
                 flat("left open from an earlier day")
             else:
                 settle()
-                for n in running():
+                for r in record.read("trades")[-60:]:      # trades closed by hand today: is their stop really gone?
+                    if r["what"] == "leaving" and r["trade"] not in clean and r["trade"] not in running() and no_stop_left(r["trade"]):
+                        clean.add(r["trade"])
+                for n, t in running().items():
+                    if "fill" not in t and (now() - when(t)).total_seconds() > 30:
+                        anchor(n, *t["away"])              # a slow fill: the stop still has to move to its place
                     o = order(n)
                     safe = not o or o["status"] != "filled" or any(x["type"].startswith("stop") and x["status"] in (
                         "new", "held", "accepted", "filled", "pending_new", "pending_replace") for x in legs(n, o))
@@ -402,6 +428,8 @@ def daily():
     gain = sum((1 if f["side"] == "buy" else -1) * -float(f["qty"]) * float(f["price"]) for f in fills)
     n = sum(r["what"] == "in" for r in ours(T)) - sum(r["what"] == "failed" for r in ours(T))
     words = [r["word"] for r in record.read("owner")]
+    if sum(r["what"] == "in" for r in T) <= PRACTICE:
+        print("PRACTICE: trades 1 to %d are for learning only. They prove nothing either way." % PRACTICE)
     if not n and words and words[-1] == "start":           # it trades every market day (the owner, 29 Dec 2026)
         reason = [r["why"] for r in ours(record.read("notrade"))]
         wrong.append("no trade today: %s" % (reason[-1] if reason else "and no reason written"))
@@ -437,7 +465,7 @@ def owner():
 def status():
     settle()
     for n, r in running().items():
-        print("trade %d open: %s %s, stop %.2f, take %.2f" % (n, r["symbol"], r["side"], r["stop"], r["take"]))
+        print("trade %d open%s: %s %s, stop %.2f, take %.2f, risk $%.2f" % (n, " (practice)" if r.get("practice") else "", r["symbol"], r["side"], r["stop"], r["take"], r["risk"]))
     w = [r["word"] for r in record.read("owner")]
     print("%d open | owner's word: %s | guard %s" % (len(running()), w[-1] if w else "none yet", "on" if guarding() else "OFF"))
 

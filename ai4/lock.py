@@ -80,7 +80,7 @@ def refuse(call, now=None, used=None, who="ai4"):
         tool, args = call["tool_name"], call["tool_input"]
         if tool in FREE:
             return None
-        what, want = "work", None                          # lessons, notes and ideas count as work
+        peek, what, want = None, "work", None                          # lessons, notes and ideas count as work
         if tool == "Bash":
             if args["command"] == PULL and os.path.realpath(call["cwd"]) == PROJECT:
                 return None
@@ -120,6 +120,12 @@ def refuse(call, now=None, used=None, who="ai4"):
                 return no % "AI4 may look at windows 1, 2, 3 and 6 only."
             if not 1 <= int(args.get("limit") or 20) <= 40 or not args.get("kinds") or not set(args["kinds"]) <= {"assistant", "user", "result"}:
                 return no % "Ask for at most 40 events, with kinds assistant, user or result. More costs too much."
+            import record
+            from calls import when
+            t = (now or D.datetime.now(cost.NY)).astimezone(cost.NY)
+            if t.strftime("%H:%M") < "16:00" and not any(when(r).astimezone(cost.NY).date() == t.date() for r in record.read("calls")):
+                return no % "First your own call of today, then their trades."
+            peek = args["session_id"]
         elif tool == DRIVE and not boss:
             if (args.get("fileId") or args.get("file_id")) not in listed("lessons"):
                 return no % "That file is not one of its lessons."
@@ -131,6 +137,8 @@ def refuse(call, now=None, used=None, who="ai4"):
         used = cost.spent() if used is None else used
         if used >= (MANAGER if boss else cost.TRADE if what == "look" else cost.WORK):
             return no % ("Today's cost limit is reached (about $%.2f used). Close, report and save still work." % used)
+        if peek:                                           # written down first: calls.py refuses a call for five minutes after it
+            record.add("peeks", window=peek)
         return None
     except Exception as e:
         return no % ("The lock could not read this call (%s)." % type(e).__name__)

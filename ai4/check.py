@@ -18,7 +18,7 @@ import record  # noqa: E402
 import save  # noqa: E402
 import tests  # noqa: E402
 
-FILES = ("looks", "calls", "scores", "ideas", "started", "results", "opened", "trades", "notrade", "daily", "owner", "lessons")
+FILES = ("looks", "calls", "scores", "ideas", "started", "results", "opened", "runs", "peeks", "trades", "notrade", "daily", "owner", "lessons")
 SEEN = os.path.join(save.PRIVATE, "manager", "record", "seen.jsonl")
 
 
@@ -100,7 +100,14 @@ def again(n):
     if not 1 <= n <= len(ideas) or not said:
         return ["idea %d has no practice test in the record" % n]
     try:
-        r = tests.judge(*tests.play(ideas[n - 1]["source"], tests.PRACTICE), said[0].get("ideas") or len(ideas))
+        trades, table = tests.play(ideas[n - 1]["source"], tests.PRACTICE)
+        r = tests.judge(trades, table, said[0].get("ideas") or len(ideas))
+        base = ideas[n - 1].get("base", "")
+        if base.startswith("from "):
+            runs = {x["idea"]: x["trades"] for x in record.read("runs")}
+            mine = [[t["day"].isoformat(), t["at"], t["side"], t["stop"], round(float(t["r"]), 4)] for t in trades]
+            r.update(tests.compared(mine, runs[int(base.split()[1].strip(":"))], r["bar"]))
+            r["passed"] = r["passed"] and r["changed"] and r["better"]
     except RuntimeError as e:
         r = dict(passed=False, error=str(e)[:600])
     print("the record: %s\nrun again:  %s" % ({k: said[0].get(k) for k in r}, r))

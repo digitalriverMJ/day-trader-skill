@@ -1,0 +1,305 @@
+"""AI4's only road to the broker. Paper only, one share. It refuses what is over the limits; getting out is never refused.
+
+  python3 ai4/gate.py in QQQ up STOP% TAKE% "why, and what I see"     buys (up) or sells short (down) one share
+  python3 ai4/gate.py out N "why"        closes trade N
+  python3 ai4/gate.py notrade "why"      the reason for a day without a trade
+  python3 ai4/gate.py status
+  python3 ai4/gate.py guard              runs all day by itself: closes everything 6 minutes before the close (15:54, or 12:54 on a short day)
+  python3 ai4/gate.py flat               closes everything now
+  python3 ai4/gate.py daily              after the close: the broker's trades against the record
+  python3 ai4/gate.py owner              (a hook runs this) the owner's typed word: "start" allows trades; "stop" forbids
+                                         them and closes everything within a minute, from a phone too
+
+The stop and the take are held by the broker, so they work when this window sleeps."""
+import datetime as D
+import fcntl
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "trader-desk")]
+import account_lock  # noqa: E402
+import cost  # noqa: E402
+import record  # noqa: E402
+from calls import when  # noqa: E402
+from chart import NY, SYMBOLS  # noqa: E402
+
+RISK, DAY, SAME, LAST, FLAT = 100, 300, 3, 30, 6           # dollars, dollars, trades one way, minutes before the close
+
+
+def api(method, path, body=None):
+    r = urllib.request.Request(account_lock.PAPER + path, method=method, headers={**account_lock.HDR, "Content-Type": "application/json"},
+                               data=json.dumps(body).encode() if body else None)
+    try:
+        with urllib.request.urlopen(r, timeout=15) as f:
+            return json.loads(f.read() or b"null")
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise RuntimeError("the broker refused: %s" % e.read().decode()[:300])
+
+
+def now():
+    return D.datetime.now(D.timezone.utc)
+
+
+def minutes_left():
+    """Minutes to today's close, or None when the market is shut. The broker knows the short days."""
+    c = api("GET", "/clock")
+    return (D.datetime.fromisoformat(c["next_close"]) - now()).total_seconds() / 60 if c["is_open"] else None
+
+
+def running():
+    """The trades that are not closed, by number: the record's own lines."""
+    t = {r["n"]: r for r in record.read("trades") if r["what"] == "in"}
+    for r in record.read("trades"):
+        if r["what"] in ("out", "failed"):
+            t.pop(r["trade"], None)
+    return t
+
+
+def order(n):
+    return api("GET", "/orders:by_client_order_id?client_order_id=ai4-%d&nested=true" % n)
+
+
+def settle():
+    """Note every trade that the broker has closed at its stop or take."""
+    for n in running():
+        o = order(n)
+        for leg in (o or {}).get("legs") or []:
+            if leg["status"] == "filled":
+                record.add("trades", what="out", trade=n, price=float(leg["filled_avg_price"]), order=leg["id"],
+                           why="take" if leg["type"] == "limit" else "stop")
+        if o is None or o["status"] in ("rejected", "canceled", "expired"):
+            record.add("trades", what="failed", trade=n, why="no fill: %s" % (o["status"] if o else "the order never arrived"))
+
+
+def enter(sym, side, stop, take, why):
+    def no(x):
+        raise SystemExit("REFUSED: " + x)
+    if sym not in SYMBOLS or side not in ("up", "down"):
+        no("QQQ or TQQQ, up or down.")
+    if len(why.split()) < 8:
+        no("write the reason first, at least 8 words.")
+    stop, take = float(stop), float(take)
+    if not .05 <= stop <= 3 or not .05 <= take <= 10:
+        no("the stop must be 0.05 to 3 percent away and the take 0.05 to 10.")
+    word = [r["word"] for r in record.read("owner")]
+    if not word or word[-1] != "start":
+        no("the owner has not typed start.")
+    bad = account_lock.refuse()
+    if bad:
+        no(bad)
+    if cost.spent() >= cost.TRADE:
+        no("today's cost limit is reached. No new trades.")
+    left = minutes_left()
+    if left is None or left <= LAST or now().astimezone(NY).strftime("%H:%M") < "09:50":
+        no("new trades run from 09:50 until 30 minutes before the close.")
+    if not guarding():
+        no("the guard is not running, so nothing would close this trade at 15:54. Start it first.")
+    look = [r for r in record.read("looks") if r["symbol"] == sym]
+    if not look or now() - when(look[-1]) > D.timedelta(minutes=5):
+        no("look first. The last picture of %s is missing or over 5 minutes old." % sym)
+    settle()
+    price, s = look[-1]["price"], 1 if side == "up" else -1
+    risk = price * stop / 100
+    if risk > RISK:
+        no("the risk is $%.2f, over $%d." % (risk, RISK))
+    acct = api("GET", "/account")
+    day = float(acct["equity"]) - float(acct["last_equity"])
+    held = running()
+    if day - sum(r["risk"] for r in held.values()) - risk < -DAY:
+        no("the day is at $%.2f, and the open stops with this one could pass the $%d loss limit." % (day, DAY))
+
+    def last(rows):                                        # asked again while the file is held: two orders at once
+        done = {r["trade"] for r in rows if r["what"] in ("out", "failed")}
+        live = [r for r in rows if r["what"] == "in" and r["n"] not in done]
+        if sum(r["side"] == side for r in live) >= SAME:
+            no("%d trades are already open the same way." % SAME)
+        if any(r["symbol"] == sym and r["side"] != side for r in live):
+            no("%s is open the other way. Close that one first." % sym)
+    n = record.add("trades", last, what="in", symbol=sym, side=side, stop=round(price * (1 - s * stop / 100), 2),
+                   take=round(price * (1 + s * take / 100), 2), risk=round(risk, 2), price=price, why=why, look=look[-1]["n"])
+    try:
+        api("POST", "/orders", dict(symbol=sym, qty="1", side="buy" if s > 0 else "sell", type="market", time_in_force="day",
+                                    client_order_id="ai4-%d" % n["n"], order_class="bracket",
+                                    stop_loss=dict(stop_price="%.2f" % n["stop"]), take_profit=dict(limit_price="%.2f" % n["take"])))
+    except (RuntimeError, OSError) as e:
+        if order(n["n"]) is None:                          # an answer that got lost is not an order that got lost
+            record.add("trades", what="failed", trade=n["n"], why=str(e)[:300])
+            raise SystemExit("NOT SENT: %s" % e)
+    print("trade %d: %s %s, stop %.2f, take %.2f, risk about $%.2f" % (n["n"], sym, side, n["stop"], n["take"], risk))
+
+
+def leave(n, why):
+    settle()
+    t = running().get(int(n))
+    if not t:
+        print("trade %s is not open" % n)
+        return
+    o = order(t["n"])
+    for x in [o] + (o.get("legs") or []):
+        if x["status"] not in ("filled", "canceled", "expired", "rejected"):
+            try:
+                api("DELETE", "/orders/" + x["id"])
+            except RuntimeError:
+                pass                                       # it filled or was cancelled meanwhile: settle() reads which
+    for _ in range(20):
+        o = order(t["n"])
+        if all(x["status"] in ("filled", "canceled", "expired", "rejected") for x in [o] + (o.get("legs") or [])):
+            break
+        time.sleep(.5)
+    settle()
+    if t["n"] not in running():
+        print("trade %d was already closed by the broker" % t["n"])
+        return
+    c = api("POST", "/orders", dict(symbol=t["symbol"], qty="1", side="sell" if t["side"] == "up" else "buy", type="market",
+                                    time_in_force="day", client_order_id="ai4-%d-out-%d" % (t["n"], int(time.time()))))
+    for _ in range(20):
+        c = api("GET", "/orders/" + c["id"])
+        if c["status"] == "filled":
+            record.add("trades", what="out", trade=t["n"], price=float(c["filled_avg_price"]), order=c["id"], why=why)
+            print("trade %d closed at %s" % (t["n"], c["filled_avg_price"]))
+            return
+        time.sleep(.5)
+    raise RuntimeError("trade %d: the closing order has not filled yet" % t["n"])
+
+
+def flat(why="flat"):
+    bad = account_lock.refuse()
+    if bad:
+        raise SystemExit(bad)
+    for n in list(running()):
+        try:
+            leave(n, why)
+        except (RuntimeError, OSError) as e:
+            print("trade %d: %s" % (n, e))
+    if api("GET", "/positions"):                           # anything left on AI4's own account goes too
+        api("DELETE", "/positions?cancel_orders=true")
+        time.sleep(3)
+    rest = api("GET", "/positions")
+    print("FLAT" if not rest else "NOT FLAT, TELL THE OWNER: %s" % [(p["symbol"], p["qty"]) for p in rest])
+    return not rest
+
+
+def hold():
+    os.makedirs(record.FOLDER, exist_ok=True)
+    f = open(os.path.join(record.FOLDER, ".guard"), "w")
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return f
+    except BlockingIOError:
+        return None
+
+
+def guarding():
+    f = hold()
+    if f:
+        f.close()
+    return f is None
+
+
+def stopped():
+    w = [r["word"] for r in record.read("owner")]
+    return bool(w) and w[-1] == "stop"
+
+
+def guard():
+    f = hold()
+    if not f:
+        raise SystemExit("the guard is already running")
+    print("guard on", flush=True)
+    while True:
+        try:
+            left = minutes_left()
+            if left is None:
+                if now().astimezone(NY).strftime("%H:%M") > "09:35":
+                    print("market shut, guard off", flush=True)
+                    return
+            elif running() and stopped():
+                flat("the owner typed stop")
+            elif left <= FLAT:
+                if flat("close"):
+                    return
+            else:
+                settle()
+                for n in running():
+                    o = order(n)
+                    if o and o["status"] == "filled" and not any(x["type"].startswith("stop") and x["status"] in ("new", "held", "accepted", "filled") for x in o.get("legs") or []):
+                        print("trade %d has no stop: closing it" % n, flush=True)
+                        leave(n, "no stop at the broker")
+        except Exception as e:                             # the guard must outlive every error
+            print("guard: %s" % repr(e)[:200], flush=True)
+        time.sleep(15)
+
+
+def daily():
+    settle()
+    today = now().astimezone(NY).date().isoformat()
+    ours = lambda rows: [r for r in rows if when(r).astimezone(NY).date().isoformat() == today]
+    T = record.read("trades")
+    fills = api("GET", "/account/activities/FILL?date=%s&page_size=100" % today) or []
+    asked = {o["id"]: o for o in api("GET", "/orders?status=all&nested=false&limit=500&after=%sT05:00:00Z" % today) or []}
+    at_broker = {f["order_id"] for f in fills}
+    known, wrong = {r["order"] for r in T if r["what"] == "out"}, []
+    ins = {"ai4-%d" % r["n"]: r["n"] for r in T if r["what"] == "in"}
+    for i in at_broker:
+        if i not in known and (asked.get(i) or {}).get("client_order_id") not in ins:
+            wrong.append("the broker filled order %s, which is not in the record" % i)
+    for r in ours(T):
+        if r["what"] == "out" and r["order"] not in at_broker:
+            wrong.append("trade %d is closed in the record, but the broker shows no fill" % r["trade"])
+    if running() or api("GET", "/positions"):
+        wrong.append("something is still open")
+    gain = sum((1 if f["side"] == "buy" else -1) * -float(f["qty"]) * float(f["price"]) for f in fills)
+    n = sum(r["what"] == "in" for r in ours(T)) - sum(r["what"] == "failed" for r in ours(T))
+    if not n and not ours(record.read("notrade")):
+        wrong.append("no trade today, and no reason written")
+    before = [r for r in record.read("daily") if r["day"] != today]
+    idle = 0
+    for r in reversed(before):
+        if r["trades"]:
+            break
+        idle += 1
+    if not n and idle >= 2:
+        wrong.append("%d market days in a row without a trade" % (idle + 1))
+    r = record.add("daily", day=today, trades=n, dollars=round(gain, 2), calls=len(ours(record.read("calls"))), cost=round(cost.spent(), 2), wrong=wrong)
+    print("%s: %d trades, %d calls, used about $%.2f" % (today, n, r["calls"], r["cost"]))
+    print("One share a trade: the dollars (%.2f) only check the books. They never show that AI4 makes or loses money." % r["dollars"])
+    print("WAKE THE MANAGER: " + "; ".join(wrong) if wrong else "broker and record agree")
+
+
+def owner():
+    """Runs on every message typed in this window. Only the bare word counts, never a sentence or another window's message."""
+    word = str(json.load(sys.stdin).get("prompt", "")).strip().strip(".!\"'").lower()
+    if word in ("start", "stop"):
+        record.add("owner", word=word)
+        print("The owner typed %s: noted. %s" % (word, "Trades may open, one share." if word == "start" else "No new trades. The guard is closing everything now."))
+        if word == "stop" and not guarding():
+            flat("the owner typed stop")
+
+
+def status():
+    settle()
+    for n, r in running().items():
+        print("trade %d open: %s %s, stop %.2f, take %.2f" % (n, r["symbol"], r["side"], r["stop"], r["take"]))
+    w = [r["word"] for r in record.read("owner")]
+    print("%d open | owner's word: %s | guard %s" % (len(running()), w[-1] if w else "none yet", "on" if guarding() else "OFF"))
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a[:1] == ["in"] and len(a) == 6:
+        enter(*a[1:])
+    elif a[:1] == ["out"] and len(a) == 3 and a[1].isdigit():
+        leave(*a[1:])
+    elif a[:1] == ["notrade"] and len(a) == 2 and len(a[1].split()) >= 5:
+        record.add("notrade", why=a[1])
+    elif a in (["guard"], ["flat"], ["daily"], ["owner"], ["status"]):
+        {"guard": guard, "flat": flat, "daily": daily, "owner": owner, "status": status}[a[0]]()
+    else:
+        sys.exit(__doc__)

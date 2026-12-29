@@ -1,0 +1,21 @@
+import sys,time; sys.path.insert(0,"ai4"); import box
+def t(name,body):
+    src="def decide(bars,p,b):\n"+"\n".join("    "+l for l in body.split("\n"))
+    b=box.Box(src)
+    try: r=b.ask(["bar",[0,1,1,1,1,1],None])
+    except Exception as e: r="stopped: "+str(e).splitlines()[-1][:120]
+    b.close(); print("%-28s %s"%(name,r))
+t("endless loop","while True: pass")
+t("plain","return None")
+t("internet","import socket\ntry:\n  socket.create_connection(('1.1.1.1',443),3); return 'REACHED'\nexcept Exception as e: return repr(e)")
+t("the proxy","import socket,os\ntry:\n  socket.create_connection(('127.0.0.1',int(open('/proc/net/tcp').readline() or 1)),3); return 'REACHED'\nexcept Exception as e: return repr(e)")
+t("read project","import os\nreturn [os.path.exists(x) for x in ('/home/user','/tmp','/root','/etc/passwd','/proc/1')]")
+t("list root","import os\nreturn sorted(os.listdir('/'))")
+t("write","open('/x','w').write('a')")
+t("write in usr","open('/usr/x','w').write('a')")
+t("who am i / keys","import os\nreturn [os.getuid(),dict(os.environ)]")
+t("become root","import os\nos.setuid(0)")
+t("start a program","import subprocess\nreturn subprocess.run(['/usr/bin/id'],capture_output=True,text=True).stdout")
+t("memory","x=bytearray(2<<30)")
+t("chroot escape","import os\nos.chroot('.')")
+t("peek at caller","import sys\nf=sys._getframe(1); return sorted(k for k in f.f_globals if not k.startswith('__'))")

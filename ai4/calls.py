@@ -1,0 +1,122 @@
+"""AI4's call book: what it says before it knows. Every scored call is one fair coin for a guesser.
+
+  python3 ai4/calls.py call QQQ up 0.25 "kind of market" "why, and what I see"
+  python3 ai4/calls.py score            scores every call whose hour is over
+  python3 ai4/calls.py show             the count so far against the two marks
+
+A call says up or down and a distance in percent. The start is the first price of the next full minute, set by the
+market and not by AI4. Right: price goes the distance that way before it goes the same distance the other way. If it does
+neither in 60 minutes, the side it ends on decides (short days too: the hour must fit before the broker's closing time). Both in the same minute, or no move at all: nobody can say, so it is
+kept and shown as "unclear" and does not count. One scored call at a time, on QQQ or TQQQ, from 09:50.
+The marks: 59 right of the first 100; else 118 of the first 200. They never move and nothing starts again."""
+import datetime as D
+import hashlib
+import os
+import sys
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "trader-desk")]
+import record  # noqa: E402
+from chart import NY, SYMBOLS  # noqa: E402
+
+HOUR, LOW, HIGH = 60, .10, .60                             # minutes; smallest and largest distance in percent of QQQ
+
+
+def judge(bars, side, pct):
+    """bars: the 60 one-minute candles (open, high, low, close) after the call. "right", "wrong" or "unclear"."""
+    start = bars[0][0]
+    d = start * pct / 100
+    for o, h, lo, c in bars:
+        up, dn = h >= start + d, lo <= start - d
+        if up and dn:
+            return "unclear"
+        if up or dn:
+            return "right" if up == (side == "up") else "wrong"
+    move = bars[-1][3] - start
+    return "unclear" if not move else "right" if (move > 0) == (side == "up") else "wrong"
+
+
+def when(row):
+    return D.datetime.fromisoformat(row["t"])
+
+
+def call(sym, side, pct, market, why):
+    now = D.datetime.now(D.timezone.utc)
+    pct, times = float(pct), 3 if sym == "TQQQ" else 1
+    if sym not in SYMBOLS or side not in ("up", "down"):
+        raise SystemExit("REFUSED: QQQ or TQQQ, up or down.")
+    if not LOW * times <= pct <= HIGH * times:
+        raise SystemExit("REFUSED: the distance must be %.2f to %.2f percent for %s." % (LOW * times, HIGH * times, sym))
+    if len(market.split()) < 2 or len(why.split()) < 8:
+        raise SystemExit("REFUSED: say the kind of market, and why in at least 8 words.")
+    ny = now.astimezone(NY)
+    from gate import minutes_left                          # the broker's clock knows holidays and short days
+    left = minutes_left()
+    if left is None or left < HOUR + 5 or ny.strftime("%H:%M") < "09:50":
+        raise SystemExit("REFUSED: calls run from 09:50 until %d minutes before today's close." % (HOUR + 5))
+    seen = [r for r in record.read("looks") if r["symbol"] == sym]
+    if not seen or now - when(seen[-1]) > D.timedelta(minutes=5):
+        raise SystemExit("REFUSED: look first. The last picture of %s is missing or over 5 minutes old." % sym)
+    look = seen[-1]
+    try:
+        same = hashlib.sha256(open(os.path.join(record.FOLDER, "pictures", look["picture"]), "rb").read()).hexdigest()
+    except OSError:
+        same = None
+    if same != look["fingerprint"]:
+        raise SystemExit("REFUSED: the picture is not the one that was drawn.")
+
+    def one(rows):
+        if rows and now - when(rows[-1]) < D.timedelta(minutes=HOUR + 2):
+            raise SystemExit("REFUSED: call %d is still running. One call at a time." % rows[-1]["n"])
+    r = record.add("calls", one, symbol=sym, side=side, pct=pct, market=market, why=why, look=look["n"])
+    print("call %d saved: %s %s %.2f%% either way, scored after %s" % (
+        r["n"], sym, side, pct, (ny + D.timedelta(minutes=HOUR + 18)).strftime("%H:%M")))
+
+
+def after(sym, t):
+    """The whole market's 60 one-minute candles that start with the first full minute after t."""
+    import live_chart as L
+    a = t.replace(second=0, microsecond=0) + L.MIN
+    got = L.get(sym, "bars", feed="sip", timeframe="1Min", limit=1000, start=L.z(a), end=L.z(a + L.MIN * (HOUR - 1)))
+    return [(b["o"], b["h"], b["l"], b["c"]) for b in got]
+
+
+def score():
+    now = D.datetime.now(D.timezone.utc)
+    done = {r["call"] for r in record.read("scores")}
+    for r in record.read("calls"):
+        if r["n"] in done or now - when(r) < D.timedelta(minutes=HOUR + 18):
+            continue
+        bars = after(r["symbol"], when(r))
+        res = judge(bars, r["side"], r["pct"]) if len(bars) >= HOUR - 5 else "unclear"
+
+        def once(rows, n=r["n"]):
+            if any(x["call"] == n for x in rows):
+                raise SystemExit("call %d is already scored" % n)
+        record.add("scores", once, call=r["n"], result=res, candles=len(bars), start=bars[0][0] if bars else None)
+        print("call %d: %s" % (r["n"], res))
+    show()
+
+
+def show():
+    s = [r["result"] for r in sorted(record.read("scores"), key=lambda r: r["call"])]
+    real = [x for x in s if x != "unclear"]
+    print("%d calls, %d scored, %d right, %d unclear" % (len(record.read("calls")), len(real), real.count("right"), s.count("unclear")))
+    side = {r["n"]: r["side"] for r in record.read("calls")}
+    ups = [(side[r["call"]] == "up") == (r["result"] == "right") for r in record.read("scores") if r["result"] != "unclear"]
+    if ups:                                                # a market that only rises makes "always up" look clever
+        print("somebody who always says up: %d right; always down: %d right" % (sum(ups), len(ups) - sum(ups)))
+    for n, need in ((100, 59), (200, 118)):
+        if len(real) >= n:
+            got = real[:n].count("right")
+            print("first %d: %d right, needs %d: %s" % (n, got, need, "PASSED" if got >= need else "not passed"))
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a[:1] == ["call"] and len(a) == 6:
+        call(*a[1:])
+    elif a in (["score"], ["show"]):
+        {"score": score, "show": show}[a[0]]()
+    else:
+        sys.exit(__doc__)

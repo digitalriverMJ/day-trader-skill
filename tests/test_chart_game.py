@@ -36,7 +36,7 @@ def test_labels():
     assert g.label(UP)[0] == "up"
     assert g.label(flip)[0] == "down"
     assert g.label(BOX)[0] == "box"
-    assert g.label(walk([106, 100, 106]))[0] is None      # a V is not a box
+    assert g.label(walk([106, 100, 106]))[0] != "box"     # a V is not a box
     assert g.label(walk([100, 115]))[0] is None           # no pullback, no structure: skipped
 
 
@@ -91,3 +91,35 @@ def test_shuffle_keeps_the_candles_and_the_ends():
     assert s[0][0] == pytest.approx(100, abs=1) and s[-1][3] == pytest.approx(UP[-1][3])
     size = lambda x: sorted(round(b[1] - b[2], 6) for b in x)  # noqa: E731
     assert size(s) == size(UP) and [b[3] for b in s] != [b[3] for b in UP]
+
+
+def test_swing_and_border_cases():
+    assert g.label(walk([106, 90, 106]))[0] == "swing"
+    assert g.sure(UP) == "up" and g.sure(BOX) == "box"
+    assert g.sure(walk([100, 115])) == "unclear"
+
+
+def test_way_and_what_the_small_chart_means():
+    assert g.way(UP)[0] == "up" and g.way(BOX)[0] == "sideways"
+    assert [g.means(*x) for x in (("up", "up"), ("down", "up"), ("sideways", "down"), ("up", "sideways"))] == [
+        "together", "pullback", "pause", "nothing"]
+
+
+def test_joining_minutes_keeps_the_ends():
+    five = g.join([[i, i + 2, i - 1, i + 1, 10] for i in range(10)], 5)
+    assert five == [[0, 6, -1, 5, 50], [5, 11, 4, 10, 50]]
+
+
+def test_three_charts_are_marked_and_kept_hidden(monkeypatch, capsys):
+    one = [[100 + i * .1, 100 + i * .1 + .2, 100 + i * .1 - .1, 100.1 + i * .1, 5] for i in range(150)]
+    monkeypatch.setattr(g, "draw_frames", lambda *a, **k: None)
+    monkeypatch.setattr(g, "find_frames", lambda *a: ("2017-03-03", one, ["up"] * 3))
+    g.new("x.png", rng=random.Random(1), frames=True)
+    assert "2017-03-03" not in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        g.answer("up,up", "x", meaning="together")
+    g.answer("up,down,up", "x", meaning="together")
+    row = g.rows()[0]
+    assert row["right"] and row["hit"] == [True, False, True]
+    g.score()
+    assert "meaning 1 right" in capsys.readouterr().out

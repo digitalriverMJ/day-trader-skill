@@ -6,6 +6,10 @@ Practice only: it reads old prices, places no order and touches no card, ledger 
   python3 chart_game.py answer up|down|box|choppy --hi P --lo P --last P --why ".." [--out ANSWER.png]
   python3 chart_game.py new OUT.png --fake          two charts, one real day and one with its candles shuffled
   python3 chart_game.py answer 1|2 --why ".."       which one is REAL (1 is the top one)
+ROUND 2 adds --hard (two more kinds, swing and unclear) and --frames (the same moment on 1, 3 and 5 minutes):
+  python3 chart_game.py examples DIR --hard | --frames
+  python3 chart_game.py new OUT.png --hard          then answer up|down|box|choppy|swing|unclear --hi --lo --last --why
+  python3 chart_game.py new OUT.png --frames        then answer K1,K3,K5 --means together|pullback|pause|nothing --why
   python3 chart_game.py score                       every kind, what you mix up, and how well you read prices
 
 The shaded part is the last 30 five-minute candles. The labels use those candles only, nothing that came later:
@@ -17,7 +21,16 @@ The shaded part is the last 30 five-minute candles. The labels use those candles
           least three times and ended about where it began
   choppy  a narrow mess: at most 5 usual candles from top to bottom, crossed its own middle seven times or more, ended
           in the middle, and no clean box or trend fits
-Charts that fit none of these clearly are skipped, so real days are harder than this game. The label is what the chart
+  swing   7 usual candles or more from top to bottom, one long move up and one long move down (each 60% of the height
+          or more), ended about where it began, no box
+  unclear fits none of these. --hard and --frames skip border cases: --hard's label must hold with a stricter
+          and a looser turn, --frames leaves out charts between sideways and a trend
+In --frames say up, down or sideways for each chart's last 30 candles (30, 90 and 150 minutes): up or down ended 3 usual
+candles or more away and 55% of the height or more, sideways 35% or less. The darker band is the same last 30 minutes
+on all three. What the 1 minute means inside the 5 minute, as a picture and never as a signal:
+  together the 5 minute trends and the 1 minute goes the same way    pullback the 1 minute goes against it
+  pause    the 5 minute trends and the 1 minute has no direction     nothing  the 5 minute has no trend
+Without --hard, charts that fit nothing are skipped, so real days are harder than this game. The label is what the chart
 IS, never what comes next. --hi, --lo and --last are the shaded part's highest, lowest and last price as you read them
 from the picture: your eye is checked against the real numbers. A kind you miss comes back more often.
 Days are 2016 to 2020, prices times a hidden number, no day twice. One day in five is kept back for exams.
@@ -40,6 +53,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DIR = os.environ.get("CHART_GAME_DIR") or os.path.join(HERE, "..", "trader", "desk", "chart_game")
 NY = ZoneInfo("America/New_York")
 KINDS = ("up", "down", "box", "choppy")
+HARD = KINDS + ("swing", "unclear")
+WAYS = ("up", "down", "sideways")
+MEANS = ("together", "pullback", "pause", "nothing")
 N = 30                                                  # shaded candles
 TURN = 2.5                                              # usual candles that make a swing
 SEEN = {"2016-08-02", "2016-11-23", "2017-02-14", "2017-05-22", "2017-06-14", "2017-06-23", "2018-12-04", "2019-05-08",
@@ -130,7 +146,7 @@ def swings(bars, turn):
     return out
 
 
-def label(bars):
+def label(bars, turn=TURN):
     """(kind or None, facts) for these candles alone."""
     use = S.median(b[1] - b[2] for b in bars)
     top, bot = max(b[1] for b in bars), min(b[2] for b in bars)
@@ -138,7 +154,7 @@ def label(bars):
     if use <= 0 or width <= 0:
         return None, {}
     net = last - bars[0][0]
-    sw = swings(bars, TURN * use)
+    sw = swings(bars, turn * use)
     H, L = [p for _, p, k in sw if k == "H"], [p for _, p, k in sw if k == "L"]
     closes = [b[3] for b in bars]
     mid = (top + bot) / 2
@@ -162,7 +178,34 @@ def label(bars):
     calm = abs(net) <= 1.5 * use and width <= 5 * use and .25 <= (last - bot) / width <= .75
     if cross >= 7 and calm and trips < 2:
         return "choppy", f
+    legs = [b[1] - a[1] for a, b in zip(sw, sw[1:])]
+    both = legs and min(max(legs), -min(legs)) >= .6 * width
+    if width >= 7 * use and both and abs(net) <= .25 * width:
+        return "swing", f
     return None, f
+
+
+def sure(bars):
+    """The kind if a stricter and a looser turn agree on it, 'unclear' if none ever fits, None for a border case."""
+    k = {label(bars, t)[0] for t in (2, TURN, 3)}
+    return (k.pop() or "unclear") if len(k) == 1 else None
+
+
+def way(bars):
+    """(up, down, sideways or None for a border case, the reason): only where price ended against where it began."""
+    use = S.median(b[1] - b[2] for b in bars)
+    width = max(b[1] for b in bars) - min(b[2] for b in bars)
+    net = bars[-1][3] - bars[0][0]
+    part = abs(net) / width if width else 0
+    k = "sideways" if part <= .35 else ("up" if net > 0 else "down") if part >= .55 and abs(net) >= 3 * use else None
+    return k, "ended %+.1f usual candles from where it began, %.0f%% of its whole height" % (
+        net / (use or 1), 100 * part)
+
+
+def means(one, five):
+    if five not in ("up", "down"):
+        return "nothing"
+    return "together" if one == five else "pullback" if one in ("up", "down") else "pause"
 
 
 def why(kind, f, k=1.0):
@@ -173,22 +216,99 @@ def why(kind, f, k=1.0):
            "down": "swing highs and swing lows both fall, and price ended near the bottom",
            "box": "the top was touched %d times and the bottom %d times, and price ended about where it began"
                   % (f["top_touches"], f["bottom_touches"]),
+           "swing": "price went a long way up and a long way down and ended about where it began",
+           "unclear": "it fits none of the kinds; the honest answer is that you can't tell",
            "choppy": "price crossed its own middle %d times and got nowhere; no clean top and bottom" % f["cross"]}[kind]
     return ("%s: %s.\n  swing highs %s | swing lows %s\n  ended %+.1f usual candles from where it began, %.1f from top to "
             "bottom (usual candle %.2f)" % (kind.upper(), say, H, L, f["net"], f["width"], f["usual"] * k))
 
 
-def find(kind, rng, used):
+def find(kind, rng, used, name=lambda b: label(b)[0]):
     """A random (day, end candle, bars) whose shaded part is this kind."""
     for _ in range(25):
         days = month(rng.randrange(2016, 2021), rng.randrange(1, 13))
         spots = [(d, e) for d, v in days.items() if allowed(d) and d not in used
-                 for e in range(N, 73) if label(v[e - N:e])[0] == kind]
+                 for e in range(N, 73) if name(v[e - N:e]) == kind]
         if spots:
             d, _ = rng.choice(spots)                    # the day first, so long trends don't get more weight
             e = rng.choice([e for x, e in spots if x == d])
             return d, e, days[d][:e]
     die("no %s chart found: run it again" % kind)
+
+
+def minutes(day):
+    """The day's 390 one-minute candles, or None if one is missing."""
+    a = D.datetime.combine(D.date.fromisoformat(day), D.time(9, 30), NY).astimezone(D.timezone.utc)
+    q = dict(timeframe="1Min", limit=1000, feed="sip", adjustment="raw", start=a.strftime("%Y-%m-%dT%H:%M:%SZ"),
+             end=(a + D.timedelta(minutes=389)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    h = {"APCA-API-KEY-ID": os.environ.get("APCA_API_KEY_ID", "placeholder"),
+         "APCA-API-SECRET-KEY": os.environ.get("APCA_API_SECRET_KEY", "placeholder")}
+    r = U.Request("https://data.alpaca.markets/v2/stocks/QQQ/bars?" + P.urlencode(q), headers=h)
+    b = json.load(U.urlopen(r, timeout=20)).get("bars") or []
+    return [[x["o"], x["h"], x["l"], x["c"], x["v"]] for x in b] if len(b) == 390 else None
+
+
+def join(bars, n):
+    """n one-minute candles into one."""
+    return [[g[0][0], max(b[1] for b in g), min(b[2] for b in g), g[-1][3], sum(b[4] for b in g)]
+            for g in (bars[i:i + n] for i in range(0, len(bars) - n + 1, n))]
+
+
+def find_frames(want, rng, used):
+    """(day, one-minute candles so far, [kind on 1, 3 and 5 minutes]) where the 1 minute means `want`."""
+    for _ in range(40):
+        days = month(rng.randrange(2016, 2021), rng.randrange(1, 13))
+        ok = [d for d in days if allowed(d) and d not in used]
+        rng.shuffle(ok)
+        for d in ok[:6]:
+            ends = [e for e in range(N, 73, 3) if (way(days[d][e - N:e])[0] in ("up", "down")) == (want != "nothing")]
+            one = minutes(d) if ends else None
+            if not one:
+                continue
+            rng.shuffle(ends)
+            for e in ends:
+                b = one[:e * 5]
+                k = [way(join(b, n)[-N:])[0] for n in (1, 3, 5)]
+                if None not in k and means(k[0], k[2]) == want:
+                    return d, b, k
+    die("no such chart found: run it again")
+
+
+def draw_frames(out, bars, title, kinds=None):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(3, 1, figsize=(13, 13))
+    for j, (a, n) in enumerate(zip(ax, (1, 3, 5))):
+        b, end = join(bars, n), len(bars)
+        first = max(0, len(b) - 60)
+        b = b[first:]
+        use = S.median(x[1] - x[2] for x in b)
+        for i, x in enumerate(b):
+            c = "#1a9850" if x[3] >= x[0] else "#d73027"
+            a.plot([i, i], [x[2], x[1]], color=c, lw=1)
+            a.bar(i, max(abs(x[3] - x[0]), use * .03), bottom=min(x[0], x[3]), color=c, width=.7)
+        a.axvspan(len(b) - N - .5, len(b) - .5, color="#4575b4", alpha=.08)
+        a.axvspan(len(b) - 30 / n - .5, len(b) - .5, color="#4575b4", alpha=.13)
+        t = [i for i in range(len(b)) if (first + i) * n % (10 * n) == 0]
+        a.set_xticks(t, ["%d:%02d" % divmod(570 + (first + i) * n, 60) for i in t])
+        a.set_xlim(-1, len(b) + 1)
+        a.yaxis.tick_right()
+        a.locator_params(axis="y", nbins=12)
+        a.grid(alpha=.3)
+        a.set_title("%d minute chart%s" % (n, ": " + kinds[j].upper() if kinds else ""))
+    fig.suptitle("%s  (all three end at %d:%02d)" % ((title,) + divmod(570 + end, 60)))
+    fig.tight_layout()
+    fig.savefig(out, dpi=100)
+    plt.close(fig)
+
+
+def why_frames(bars, kinds):
+    out = []
+    for n, kind in zip((1, 3, 5), kinds):
+        out.append("%d minute  %s: %s" % (n, kind.upper(), way(join(bars, n)[-N:])[1]))
+    m = means(kinds[0], kinds[2])
+    return "MEANS %s\n" % m.upper() + "\n".join(out)
 
 
 def shuffled(bars, rng):
@@ -252,12 +372,12 @@ def marks_of(f, k, off):
     return [(i + off, p * k, s) for i, p, s in f["swings"]]
 
 
-def weights(log):
-    """A kind missed in its last 6 answers comes back up to four times as often."""
+def weights(log, kinds=KINDS, more=()):
+    """A kind missed in its last 6 answers comes back up to four times as often; `more` counts double."""
     w = []
-    for kind in KINDS:
+    for kind in kinds:
         last = [r["right"] for r in log if r.get("kind") == kind][-6:]
-        w.append(1 + 3 * (last.count(False) / len(last) if last else 0))
+        w.append((2 if kind in more else 1) + 3 * (last.count(False) / len(last) if last else 0))
     return w
 
 
@@ -265,12 +385,29 @@ def used_days():
     return {r["day"] for r in rows() + rows("examples.jsonl")}
 
 
-def examples(folder, rng=random):
+def examples_frames(folder, rng=random):
     os.makedirs(folder, exist_ok=True)
     text, used = [], used_days()
-    for kind in KINDS:
+    for want in MEANS:
+        for n in (1, 2):
+            day, bars, kinds = find_frames(want, rng, used)
+            used.add(day)
+            k = rng.uniform(100, 400) / bars[0][0]
+            name = "%s_%d.png" % (want, n)
+            draw_frames(os.path.join(folder, name), scaled(bars, k), want.upper(), kinds)
+            text.append("%s\n%s" % (name, why_frames(bars, kinds)))
+            add("examples.jsonl", {"day": day, "kind": want})
+    with open(os.path.join(folder, "why.txt"), "w") as f:
+        f.write("\n\n".join(text) + "\n")
+    print("8 examples and why.txt are in %s" % folder)
+
+
+def examples(folder, rng=random, hard=False):
+    os.makedirs(folder, exist_ok=True)
+    text, used = [], used_days()
+    for kind in HARD[4:] if hard else KINDS:
         for n in range(1, 4):
-            day, e, bars = find(kind, rng, used)
+            day, e, bars = find(kind, rng, used, **({"name": sure} if hard else {}))
             used.add(day)
             k = rng.uniform(100, 400) / bars[0][0]
             _, f = label(bars[-N:])
@@ -281,10 +418,10 @@ def examples(folder, rng=random):
             add("examples.jsonl", {"day": day, "kind": kind})
     with open(os.path.join(folder, "why.txt"), "w") as f:
         f.write("\n\n".join(text) + "\n")
-    print("12 examples and why.txt are in %s" % folder)
+    print("%d examples and why.txt are in %s" % (len(text), folder))
 
 
-def new(out, fake=False, rng=random):
+def new(out, fake=False, rng=random, hard=False, frames=False):
     if os.path.exists(path("sealed.bin")):
         die("a chart is still open: `answer` it first")
     log = rows()
@@ -306,18 +443,26 @@ def new(out, fake=False, rng=random):
         d = dict(mode="fake", day=day, right=right)
         draw(out, pair, "", shade=False)
         ask = "One is a real QQQ day, one is the same candles shuffled. Which is REAL? answer 1|2 --why"
-    else:
-        kind = rng.choices(KINDS, weights(log))[0]
-        day, e, bars = find(kind, rng, used_days())
+    elif frames:
+        day, bars, kinds = find_frames(rng.choice(MEANS), rng, used_days())
         k = rng.uniform(100, 400) / bars[0][0]
-        d = dict(mode="name", day=day, kind=kind, k=k, bars=bars)
-        draw(out, [scaled(bars, k)], "Name the shaded part: up, down, box or choppy?")
-        ask = "LOOK at %s, then: answer up|down|box|choppy --hi P --lo P --last P --why \"..\"" % out
+        d = dict(mode="frames", day=day, kinds=kinds, k=k, bars=bars)
+        draw_frames(out, scaled(bars, k), "Name the shaded part of each chart, then what the 1 minute means")
+        ask = "LOOK at %s, then: answer K1,K3,K5 --means together|pullback|pause|nothing --why \"..\"" % out
+    else:
+        w = (HARD, weights(log, HARD, ("box", "swing"))) if hard else (KINDS, weights(log))
+        kind = rng.choices(*w)[0]
+        day, e, bars = find(kind, rng, used_days(), **({"name": sure} if hard else {}))
+        k = rng.uniform(100, 400) / bars[0][0]
+        d = dict(mode="name", day=day, kind=kind, k=k, bars=bars, hard=hard)
+        draw(out, [scaled(bars, k)], "Name the shaded part: " + ", ".join(HARD if hard else KINDS))
+        ask = "LOOK at %s, then: answer %s --hi P --lo P --last P --why \"..\"" % (
+            out, "|".join(HARD if hard else KINDS))
     save("sealed.bin", base64.b64encode(zlib.compress(json.dumps(d).encode())).decode())
     print("chart %d is open. %s" % (len(log) + 1, ask))
 
 
-def answer(said, reason, hi=None, lo=None, last=None, out=None):
+def answer(said, reason, hi=None, lo=None, last=None, out=None, meaning=None):
     if not os.path.exists(path("sealed.bin")):
         die("no chart open: run `new`")
     if not (reason or "").strip():
@@ -330,12 +475,27 @@ def answer(said, reason, hi=None, lo=None, last=None, out=None):
         right = int(said) == d["right"]
         print("%s. Chart %d was real (%s)." % ("RIGHT" if right else "WRONG", d["right"], d["day"]))
         row = dict(mode="fake", day=d["day"], said=said, right=right, why=reason)
+    elif d["mode"] == "frames":
+        got = said.split(",")
+        if len(got) != 3 or any(x not in WAYS for x in got) or meaning not in MEANS:
+            die("answer three kinds for 1, 3 and 5 minutes, like down,sideways,up, and --means " + "|".join(MEANS))
+        m = means(d["kinds"][0], d["kinds"][2])
+        hit = [a == b for a, b in zip(got, d["kinds"])]
+        right = meaning == m
+        print("names %d of 3 (you %s, truth %s); meaning %s" % (
+            sum(hit), said, ",".join(d["kinds"]), "RIGHT" if right else "WRONG, you said " + meaning))
+        print(why_frames(d["bars"], d["kinds"]) + "\n  day %s" % d["day"])
+        if out:
+            draw_frames(out, scaled(d["bars"], d["k"]), m.upper(), d["kinds"])
+        row = dict(mode="frames", day=d["day"], kinds=d["kinds"], names=got, hit=hit, means=m, said=meaning, right=right,
+                   why=reason)
     else:
-        if said not in KINDS:
-            die("answer up, down, box or choppy")
+        kinds = HARD if d.get("hard") else KINDS
+        if said not in kinds:
+            die("answer " + ", ".join(kinds))
         if None in (hi, lo, last):
             die("read the shaded part's prices from the picture too: --hi --lo --last")
-        kind, f = label(d["bars"][-N:])
+        kind, f = d["kind"], label(d["bars"][-N:])[1]
         k, right = d["k"], said == kind
         miss = {a: round(abs(x - y * k) / (f["usual"] * k), 2)
                 for a, x, y in (("hi", hi, f["top"]), ("lo", lo, f["bottom"]), ("last", last, f["last"]))}
@@ -346,7 +506,8 @@ def answer(said, reason, hi=None, lo=None, last=None, out=None):
         if out:
             draw(out, [scaled(d["bars"], k)], "%s (your answer: %s)" % (kind.upper(), said),
                  marks=marks_of(f, k, len(d["bars"]) - N))
-        row = dict(mode="name", day=d["day"], kind=kind, said=said, right=right, miss=max(miss.values()), why=reason)
+        row = dict(mode="name", hard=bool(d.get("hard")), day=d["day"], kind=kind, said=said, right=right,
+                   miss=max(miss.values()), why=reason)
     add("log.jsonl", row)
     os.remove(path("sealed.bin"))
 
@@ -355,7 +516,7 @@ def score():
     log = rows()
     name, fake = [r for r in log if r["mode"] == "name"], [r for r in log if r["mode"] == "fake"]
     print("named %d charts, %d right" % (len(name), sum(r["right"] for r in name)))
-    for kind in KINDS:
+    for kind in HARD if any(r.get("hard") for r in name) else KINDS:
         q = [r for r in name if r["kind"] == kind]
         bad = [r["said"] for r in q if not r["right"]]
         print("  %-7s %d of %d%s" % (kind, len(q) - len(bad), len(q), ", called " + ", ".join(bad) if bad else ""))
@@ -363,6 +524,13 @@ def score():
         t = name[-20:]
         print("last %d: %d right; prices read within half a candle on %d" % (
             len(t), sum(r["right"] for r in t), sum(r["miss"] <= .5 for r in t)))
+    fr = [r for r in log if r["mode"] == "frames"]
+    if fr:
+        print("three charts, %d times: 1 minute %d right, 3 minute %d, 5 minute %d; meaning %d right" % (
+            (len(fr),) + tuple(sum(r["hit"][i] for r in fr) for i in range(3)) + (sum(r["right"] for r in fr),)))
+        for m in MEANS:
+            q = [r for r in fr if r["means"] == m]
+            print("  %-8s %d of %d" % (m, sum(r["right"] for r in q), len(q)))
     if fake:
         print("real or shuffled: %d of %d (guessing gives half)" % (sum(r["right"] for r in fake), len(fake)))
 
@@ -370,24 +538,30 @@ def score():
 def main(argv=None):
     p = argparse.ArgumentParser(description="Name old charts, answer at once. No orders.")
     s = p.add_subparsers(dest="cmd", required=True)
-    s.add_parser("examples").add_argument("folder")
+    a = s.add_parser("examples")
+    a.add_argument("folder")
+    a.add_argument("--hard", action="store_true")
+    a.add_argument("--frames", action="store_true")
     a = s.add_parser("new")
     a.add_argument("out")
     a.add_argument("--fake", action="store_true")
+    a.add_argument("--hard", action="store_true")
+    a.add_argument("--frames", action="store_true")
     a = s.add_parser("answer")
     a.add_argument("said")
     a.add_argument("--why", required=True)
     for x in ("--hi", "--lo", "--last"):
         a.add_argument(x, type=float)
     a.add_argument("--out")
+    a.add_argument("--means")
     s.add_parser("score")
     a = p.parse_args(argv)
     if a.cmd == "examples":
-        examples(a.folder)
+        examples_frames(a.folder) if a.frames else examples(a.folder, hard=a.hard)
     elif a.cmd == "new":
-        new(a.out, a.fake)
+        new(a.out, a.fake, hard=a.hard, frames=a.frames)
     elif a.cmd == "answer":
-        answer(a.said, a.why, a.hi, a.lo, a.last, a.out)
+        answer(a.said, a.why, a.hi, a.lo, a.last, a.out, a.means)
     else:
         score()
 

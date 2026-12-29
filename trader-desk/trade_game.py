@@ -17,8 +17,9 @@ counts. An entry is cancelled if at the real open the target is nearer than the 
 yesterday's high and low, dotted is yesterday's close.
 
 THE DECISION is marked by what could be known then, never by how it ended. An entry needs all three:
-  side    with the trend of the last 30 candles (chart_game's own rules: up means buy, down means short); in a box only from
-          the outer third back inside; in choppy, swing or unclear no entry
+  side    with the trend of the last 30 candles (chart_game's own rules: up means buy, down means short); in a box the
+          entry price itself (the real next open) must be in the outer third, trading towards the inside: short in the top
+          third, buy in the bottom third of the last 30 closed candles; in choppy, swing or unclear no entry
   stop    behind a real turn: a swing point, or the low (high) of the last 6 candles, lies between the entry and the stop,
           and the stop is at least 1 usual candle away
   room    the target is 1.5 times the risk or more at the real entry

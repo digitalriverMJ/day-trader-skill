@@ -4,7 +4,7 @@
 Two limits, the smaller wins:
   1. The loss at the stop is $100 at most.
   2. All open trades and waiting entries in one direction together are at most half the account, counted as QQQ. TQQQ and
-     SQQQ move three times as fast, so they count three times. Buying SQQQ is a bet on QQQ falling.
+     SQQQ move three times as fast, so they count three times. SQQQ is only counted if held: window 4 never enters it.
 The stop comes from the chart and is never moved to fit more shares in. Until a setup passes tested_bar.py and Jose says
 yes, the answer is still one share: pass tested=True only then.
 
@@ -20,8 +20,8 @@ TIMES = {"QQQ": 1, "TQQQ": 3, "SQQQ": -3}
 
 def size(symbol, side, entry, stop, equity, held=(), tested=False):
     """(shares, why). held: (symbol, signed shares, price) of open trades and waiting entries."""
-    if symbol not in TIMES or side not in ("buy", "short"):
-        return 0, "only QQQ, TQQQ or SQQQ, buy or short"
+    if symbol not in ("QQQ", "TQQQ") or side not in ("buy", "short"):       # SQQQ is only counted if held, never entered
+        return 0, "only QQQ or TQQQ, buy or short"
     if not all(isinstance(x, (int, float)) and math.isfinite(x) and x > 0 for x in (entry, stop, equity)):
         return 0, "entry, stop and equity must be real prices"
     if (entry - stop) * (1 if side == "buy" else -1) <= 0:

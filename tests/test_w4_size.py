@@ -20,7 +20,7 @@ def test_same_direction_shares_the_limit():
     assert n("QQQ", "buy", 500, 499.9, E, held=[("TQQQ", 200, 50)]) == 40
     assert n("QQQ", "buy", 500, 499.9, E, held=[("QQQ", 100, 500)]) == 0
     assert n("QQQ", "short", 500, 500.1, E, held=[("SQQQ", 200, 50)]) == 40
-    assert n("SQQQ", "buy", 50, 49.9, E, held=[("QQQ", -40, 500)]) == 200
+    assert n("SQQQ", "buy", 50, 49.9, E) == 0            # out of scope
     assert n("QQQ", "buy", 500, 499.9, E, held=[("QQQ", -40, 500)]) == 100   # the other way adds no room
 
 

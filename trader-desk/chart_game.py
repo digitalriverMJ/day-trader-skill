@@ -37,7 +37,8 @@ The shaded part is the last 30 five-minute candles. The labels use those candles
           or more), ended about where it began, no box
   unclear fits none of these. --hard and --frames skip border cases: --hard's label must hold with a stricter
           and a looser turn, and no sideways chart is asked where a hair decides (a turn on the quarter line, 6 or 7
-          crossings, or an end right at a limit). --frames leaves out charts between sideways and a trend
+          crossings, or an end right at a limit), nor any where a usual candle read 6% off changes the answer. --hard
+          prints the usual candle on the chart. --frames leaves out charts between sideways and a trend
 In --frames say up, down or sideways for each chart's last 30 candles (30, 90 and 150 minutes): up or down ended 3 usual
 candles or more away and 55% of the height or more, sideways 35% or less. The darker band is the same last 30 minutes
 on all three. What the 1 minute means inside the 5 minute, as a picture and never as a signal:
@@ -162,9 +163,9 @@ def swings(bars, turn):
     return out
 
 
-def label(bars, turn=TURN):
-    """(kind or None, facts) for these candles alone."""
-    use = S.median(b[1] - b[2] for b in bars)
+def label(bars, turn=TURN, stretch=1.0):
+    """(kind or None, facts) for these candles alone. stretch: as if the usual candle were read that much bigger."""
+    use = S.median(b[1] - b[2] for b in bars) * stretch
     top, bot = max(b[1] for b in bars), min(b[2] for b in bars)
     width, last = top - bot, bars[-1][3]
     if use <= 0 or width <= 0:
@@ -214,8 +215,9 @@ def close_call(f):
 
 
 def sure(bars):
-    """The kind if a stricter and a looser turn agree on it, 'unclear' if none ever fits, None for a border case."""
-    k = {label(bars, t)[0] for t in (2, TURN, 3)}
+    """The kind if a stricter and a looser turn agree on it, and a usual candle read 6% too small or too big gives the
+    same; 'unclear' if none ever fits, None for a border case."""
+    k = {label(bars, t)[0] for t in (2, TURN, 3)} | {label(bars, TURN, x)[0] for x in (.94, 1.06)}
     if len(k) > 1:
         return None
     kind, f = label(bars)
@@ -748,7 +750,9 @@ def new(out, fake=False, rng=random, hard=False, frames=False, more=None):
             d = dict(mode="name", day=day, kind=kind, bars=bars, hard=hard)
         bars = d["bars"]
         k = d["k"] = rng.uniform(100, 400) / bars[0][0]
-        draw(out, [scaled(bars, k)], "Name the shaded part: " + ", ".join(HARD if hard else KINDS))
+        use = S.median(b[1] - b[2] for b in bars[-N:]) * k
+        draw(out, [scaled(bars, k)], "Name the shaded part: " + (
+            ", ".join(HARD) + ".  Usual candle %.3f" % use if hard else ", ".join(KINDS)))
         ask = "LOOK at %s, then: answer %s --hi P --lo P --last P --why \"..\"" % (
             out, "|".join(HARD if hard else KINDS))
     save("sealed.bin", base64.b64encode(zlib.compress(json.dumps(d).encode())).decode())

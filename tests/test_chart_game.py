@@ -204,3 +204,12 @@ def test_a_small_dip_between_two_tops_does_not_hide_a_swing():
     kind, f = g.label(walk([101, 110, 105.5, 110, 100, 102]))
     assert f["top_touches"] >= 2 and f["bottom_touches"] >= 2 and f["width"] >= 7
     assert kind == "swing"
+
+
+def test_a_one_cent_reading_error_never_decides_a_hard_chart(monkeypatch):
+    """The same chart with the usual candle read 6% off must keep its kind, or it is a border case."""
+    f = dict(usual=1, top=8, bottom=0, net=0, width=8, cross=3, swings=[(1, 7.5, "H"), (5, .5, "L")])
+    monkeypatch.setattr(g, "label", lambda b, t=g.TURN, stretch=1.0: ("swing", f))
+    assert g.sure(BOX) == "swing"
+    monkeypatch.setattr(g, "label", lambda b, t=g.TURN, stretch=1.0: ("swing" if stretch <= 1 else None, f))
+    assert g.sure(BOX) is None

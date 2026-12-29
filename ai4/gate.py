@@ -35,6 +35,7 @@ from chart import NY, SYMBOLS  # noqa: E402
 
 PRACTICE, MONEY = 20, 50                                   # trades with one share; after them, dollars lost at the stop
 FLOOR = dict(QQQ=.30, TQQQ=.90)                            # percent: closer than this, chance and costs decide the trade
+WIDEST = dict(QQQ=2, TQQQ=3)                               # percent: the widest stop. On QQQ the same as in tests.py
 RISK, DAY, SAME, LAST, FLAT = 100, 300, 3, 30, 6           # dollars, dollars, trades one way, minutes before the close
 
 
@@ -95,12 +96,13 @@ def fault(n, why):
 def not_ready():
     """Why the size is still one share, or None. It asks whether the machinery worked, never whether money was made."""
     import lock
-    T, fixed = record.read("trades"), lock.listed("fixed_up_to")
-    out, seen = {r["trade"] for r in T if r["what"] == "out"}, {r["trade"] for r in T if r["what"] == "filled"}
-    bad = [(r["trade"], r["why"]) for r in T if r["what"] in ("fault", "failed")] + [(n, "its fill was never seen") for n in sorted(out - seen)]
-    bad = [x for x in bad if x[0] > fixed]
+    T, repaired = record.read("trades"), lock.listed("repaired")
+    out, seen = {r["trade"]: r["n"] for r in T if r["what"] == "out"}, {r["trade"] for r in T if r["what"] == "filled"}
+    bad = [(r["n"], r["trade"], r["why"]) for r in T if r["what"] in ("fault", "failed")]
+    bad += [(line, n, "its fill was never seen") for n, line in out.items() if n not in seen]
+    bad = [x for x in bad if x[0] not in repaired]         # by its own line in the record: one repair, one fault
     if bad:
-        return "trade %d had a fault: %s" % bad[0]
+        return "fault %d, on trade %d: %s" % min(bad)
     if len(out) < PRACTICE:
         return "%d of %d practice trades are closed" % (len(out), PRACTICE)
 
@@ -147,6 +149,18 @@ def closed(n, price, oid, why):
         pass
 
 
+def late_fills():
+    """A trade can hit its stop before its fill was noted. That is the market, not a fault: the broker's own price is written."""
+    T = record.read("trades")
+    noted = {r["trade"] for r in T if r["what"] == "filled"}
+    for n in {r["trade"] for r in T if r["what"] == "out"} - noted:
+        t, o = next(r for r in T if r["n"] == n), order(n)
+        if o and o.get("filled_avg_price"):
+            fill = float(o["filled_avg_price"])
+            risk = (fill - t["stop"]) * (1 if t["side"] == "up" else -1) * float(o.get("filled_qty") or t.get("qty", 1))
+            record.add("trades", what="filled", trade=n, fill=fill, stop=t["stop"], take=t["take"], risk=round(risk, 2), legs=[], late=True)
+
+
 def settle():
     """Note every trade that the broker has closed at its stop or take."""
     asked = {r["trade"]: r["why"] for r in record.read("trades") if r["what"] == "leaving"}
@@ -157,6 +171,7 @@ def settle():
                 closed(n, leg["filled_avg_price"], leg["id"], asked.get(n) or ("take" if leg["type"] == "limit" else "stop"))
         if (o is None or o["status"] in ("rejected", "canceled", "expired")) and n in running() and never(n, t["symbol"]):
             record.add("trades", what="failed", trade=n, why="no fill: %s" % (o["status"] if o else "the order never arrived"))
+    late_fills()
 
 
 def enter(sym, side, stop, take, idea, why):
@@ -171,8 +186,8 @@ def enter(sym, side, stop, take, idea, why):
         no("there is no idea %d, or it was dropped." % idea)
     if idea and record.read("ideas")[idea - 1].get("base", "").startswith("copy "):
         no("idea %d is another window's card, kept as a yardstick. It is never traded." % idea)
-    if not FLOOR[sym] <= stop <= 3 or not 2 * stop - 1e-9 <= take <= 10:
-        no("on %s the stop must be %.2f to 3 percent away, and the take at least twice as far as the stop, at most 10." % (sym, FLOOR[sym]))
+    if not FLOOR[sym] <= stop <= WIDEST[sym] or not 2 * stop - 1e-9 <= take <= 10:
+        no("on %s the stop must be %.2f to %d percent away, and the take at least twice as far as the stop, at most 10." % (sym, FLOOR[sym], WIDEST[sym]))
     word = [r["word"] for r in record.read("owner")]
     if not word or word[-1] != "start":
         no("the owner has not typed start.")
@@ -275,7 +290,11 @@ def anchor(n, stop, take):
     record.add("trades", what="filled", trade=n, fill=fill, risk=round(s * (fill - now_["stop"]) * t.get("qty", 1), 2), legs=ids, **now_)
     if now_ != want:
         fault(n, "the stop or the take could not be moved to its place")
-    return running().get(n) or dict(t, **now_)
+    t = running().get(n)
+    if t and t["risk"] > RISK:                             # the real fill was worse and the stop could not follow it
+        print("trade %d: at its real price it risks $%.2f, over $%d. Closing it" % (n, t["risk"], RISK), flush=True)
+        leave(n, "the real risk was over $%d" % RISK)
+    return running().get(n)
 
 
 def filled(oid):
@@ -484,6 +503,8 @@ def daily():
         wrong.append("something is still open")
     if wrong and T:
         fault(max([r["n"] for r in T if r["what"] == "in"] or [0]), "broker and record did not agree at the end of the day")
+    ends = [r["why"] for r in ours(T) if r["what"] == "out"]
+    hand = sum(str(x).startswith("by hand") for x in ends)
     gain = sum((1 if f["side"] == "buy" else -1) * -float(f["qty"]) * float(f["price"]) for f in fills)
     n = sum(r["what"] == "in" for r in ours(T)) - sum(r["what"] == "failed" for r in ours(T))
     words = [r["word"] for r in record.read("owner")]
@@ -497,8 +518,11 @@ def daily():
     except RuntimeError as e:
         used = 0
         wrong.append(str(e))
-    r = record.add("daily", day=today, trades=n, dollars=round(gain, 2), calls=len(ours(record.read("calls"))), cost=used, wrong=wrong)
+    r = record.add("daily", day=today, trades=n, dollars=round(gain, 2), calls=len(ours(record.read("calls"))), cost=used, wrong=wrong,
+                   at_take=ends.count("take"), at_stop=ends.count("stop"), by_hand=hand, prices="paper fills: a real order can get a worse price")
     print("%s: %d trades, %d calls, used about $%.2f" % (today, n, r["calls"], r["cost"]))
+    print("ended at the take %d, at the stop %d, closed early by me %d, other %d" % (ends.count("take"), ends.count("stop"), hand, len(ends) - ends.count("take") - ends.count("stop") - hand))
+    print("Paper fills: a real order can get a worse price. This is no live result.")
     print("Dollars today: %.2f. Whether a strategy works is read in risks won per trade and in the luck test, not in dollars." % r["dollars"])
     if small:
         print("PRACTICE: these trades are for learning only. They prove nothing either way.")
@@ -538,7 +562,7 @@ if __name__ == "__main__":
     if a[:1] == ["in"] and len(a) == 7 and a[5].isdigit():
         enter(*a[1:])
     elif a[:1] == ["out"] and len(a) == 3 and a[1].isdigit():
-        leave(*a[1:])
+        leave(a[1], "by hand: " + a[2])
     elif a[:1] == ["notrade"] and len(a) == 2 and len(a[1].split()) >= 5:
         record.add("notrade", why=a[1])
     elif a in (["guard"], ["flat"], ["daily"], ["owner"], ["status"]):

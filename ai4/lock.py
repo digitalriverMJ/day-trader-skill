@@ -44,8 +44,8 @@ SEND = "mcp__claude-code-remote__send_message"
 
 def listed(name):
     """ids: the two "windows" from the account table; the "desk" and
-    "open_lesson", the last one that is open, from ai4/allowed.json. Only the marker changes that number, after a passed exam. "fixed_up_to": faults up to
-    this trade are repaired. Only the desk changes it, after it has checked the repair."""
+    "open_lesson", the last one that is open, from ai4/allowed.json. Only the marker changes that number, after a passed exam. "repaired": the line
+    numbers of the faults that are repaired. Only the desk changes it, after it has checked the repair."""
     if name == "windows":
         import save
         return save.windows()

@@ -77,7 +77,7 @@ IN=lambda *a:G.enter(*(a or ("QQQ","up",".3",".6","0",W)))
 look(); t("before start",IN); t("sentence with start",say,"please start now ok"); t("still no",IN)
 t("owner types Start.",say,"Start."); t("guard off",lambda:(guard.__setitem__(0,False),IN())); guard[0]=True
 t("idea that is not there",IN,"QQQ","up",".3",".6","7",W); t("SPY",IN,"SPY","up",".3",".6","0",W); t("no reason",IN,"QQQ","up",".3",".6","0","feels good"); t("no stop",IN,"QQQ","up","0",".6","0",W)
-look("QQQ",6000.); t("risk 180 dollars",IN,"QQQ","up","3","6","0",W); look()
+look("QQQ",6000.); t("risk 120 dollars",IN,"QQQ","up","2","6","0",W); t("stop 2.1 percent",IN,"QQQ","up","2.1","6","0",W); look()
 B.left=30; t("30 min left",IN); B.left=None; t("market shut",IN); B.left=120
 money[0]=8.5; t("cost 8.50",IN); money[0]=0; B.eq=99701; t("day -299",IN); B.eq=100000
 clock[0]+=D.timedelta(minutes=6); t("old picture",IN); look(); t("wrong account",lambda:(setattr(G.account_lock,"refuse",lambda *a,**k:"ACCOUNT LOCK: other"),IN())); G.account_lock.refuse=lambda *a,**k:None
@@ -143,7 +143,7 @@ print("   after one round of the guard",st()[0]); G.time.sleep=lambda s:None
 t("stop 0.29",IN,"QQQ","up",".29",".6","0",W); t("take 1.9 times the stop",IN,"QQQ","up",".3",".57","0",W)
 clock[0]+=D.timedelta(minutes=61); R.add("looks",symbol="QQQ",price=600.,picture="x",fingerprint="x",numbers=[]); t("call 61 minutes old",IN)
 print("SIZE after the faults above:",G.not_ready())
-rec2=rec+"_size"; shutil.rmtree(rec2,ignore_errors=True); R.FOLDER=rec2; say("start"); fixed=[0]; import lock as LK; LK.listed=lambda n:fixed[0]
+rec2=rec+"_size"; shutil.rmtree(rec2,ignore_errors=True); R.FOLDER=rec2; say("start"); fixed=[]; import lock as LK; LK.listed=lambda n:fixed
 def one(end="take"):
     reset(); IN(); n=max(G.running()); o=G.order(n); q=o["qty"]
     l=next(x for x in G.legs(n,o) if x["type"]==("limit" if end=="take" else "stop") and x["status"]=="new"); fill(l,603.6 if end=="take" else 598.2)
@@ -171,7 +171,12 @@ def rounds(k):
 nr=G.not_ready; G.not_ready=lambda:None
 reset(); B.part=9; t("only 9 shares filled",IN); B.part=0; clock[0]+=D.timedelta(seconds=40); print("   guard:",rounds(4)[-190:]); print("   positions",B.pos,"open",len(G.running()))
 reset(); IN(); IN(); a_,b_=sorted(G.running()); G.leave(a_,"done"); print("two open, one closed: shares held",B.pos,"= shares of the other",G.shares(G.running()[b_])); print("   mismatch over the shares:",[x for x in G.mismatch() if "holds" in x])
-G.not_ready=nr; print("SIZE after a fault:",nr()); fixed[0]=9999; print("   after the desk's repair:",nr()); reset(); t("  next trade",IN); fixed[0]=0; R.FOLDER=rec; reset()
+G.not_ready=nr; print("SIZE after a fault:",nr()); line=lambda:[r["n"] for r in R.read("trades") if r["what"] in ("fault","failed")]; G.fault(75,"a second fault on the same trade"); G.fault(3,"an old fault, never repaired")
+print("   faults:",line()); fixed+=line()[:1]; print("   first repaired:",nr()); fixed+=line()[1:2]; print("   second too:",nr()); fixed+=line(); print("   all repaired:",nr()); reset(); t("  next trade",IN)
+reset(); B.slow=True; IN(); B.slow=False; n=max(G.running()); o=G.order(n); fill(o,600.4); l=[x for x in o["legs"] if x["type"]=="stop"][0]; fill(l,598.2); [x.update(status="canceled") for x in o["legs"] if x["type"]=="limit"]
+t("stopped before the fill was seen",G.settle); print("   its fill:",[(r["fill"],r["risk"],r["late"]) for r in R.read("trades") if r["what"]=="filled" and r["trade"]==n],"| size:",nr() or "stays up")
+reset(); B.price=606.; B.patch=False; t("fill 1% worse, stop can't move",IN); print("   positions",B.pos,"open",len(G.running())); B.patch=True; fixed+=line()
+reset(); B.price=606.; t("fill 1% worse, stop moves",IN); reset(); IN(); G.leave(max(G.running()),"by hand: "+W); t("daily",G.daily); print("   ",{k:v for k,v in R.read("daily")[-1].items() if k in ("at_take","at_stop","by_hand","prices")}); R.FOLDER=rec; reset()
 t("anchor on a closed trade",lambda:print(G.anchor(1,.3,.6))); R.add("ideas",name="y",source="",code="q",guess="g",base="copy of W2 card 46"); t("trade a yardstick",IN,"QQQ","up",".3",".6","1",W); t("status",G.status)
 B.fills=[dict(id=str(i),order_id="z",side="buy",qty="1",price="1") for i in range(130)]; pg=G.api; G.api=lambda m,p,b=None:(B.fills[100:] if "page_token" in p else B.fills[:100]) if "FILL" in p else pg(m,p,b); print("130 fills read:",len(G.fills_of("x")))
 V.role=lambda:None; n=len(R.read("owner")); say("start"); print("another window types start: recorded",len(R.read("owner"))-n)

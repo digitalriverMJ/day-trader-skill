@@ -100,7 +100,7 @@ def again(n):
     if not 1 <= n <= len(ideas) or not said:
         return ["idea %d has no practice test in the record" % n]
     try:
-        trades, table = tests.play(ideas[n - 1]["source"], tests.PRACTICE)
+        trades, table = tests.play(ideas[n - 1]["source"], tests.PRACTICE, tests.yardstick(ideas[n - 1]))
         r = tests.judge(trades, table, said[0].get("ideas") or len(ideas))
         base = ideas[n - 1].get("base", "")
         if base.startswith("from "):

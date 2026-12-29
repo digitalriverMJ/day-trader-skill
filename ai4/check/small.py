@@ -27,15 +27,6 @@ old=[[d,30,1,.5,g2.choice([1.2,-1])] for d in days]; X=lambda f:T.compared([f(x)
 r=X(lambda x:x[:4]+[x[4]+.5]); ok("same trades, stop a cent wider: not changed",not r["changed"] and not X(lambda x:[x[0],x[1],1,.501,x[4]+.5])["changed"])
 r=X(lambda x:[x[0],45,1,.5,x[4]+.001]); ok("other trades, a cent wider or not: changed",r["changed"]); r2=X(lambda x:[x[0],45,1,.5,g2.choice([1.2,-1])]); ok("other trades, only luck: not better",r2["changed"] and not r2["better"])
 r=X(lambda x:[x[0],45,1,.5,x[4]+g2.choice([.6,-.2])]); ok("other trades, clearly better: both",r["changed"] and r["better"])
-import calls as C2,gate as G2
-G2.minutes_left=lambda:200
-class Noon(D.datetime):
-    @classmethod
-    def now(c,tz=None): return D.datetime(2026,12,30,16,0,tzinfo=D.timezone.utc)
-R.D=type("M",(),dict(datetime=Noon,timezone=D.timezone)); R.add("peeks",window="w"); C2.D=type("M",(),dict(datetime=Noon,timezone=D.timezone,timedelta=D.timedelta))
-pic=b"pic"; os.makedirs(rec+"/pictures",exist_ok=True); open(rec+"/pictures/p.png","wb").write(pic); import hashlib; R.add("looks",symbol="QQQ",price=1,picture="p.png",fingerprint=hashlib.sha256(pic).hexdigest())
-ok("a call right after a look into a window: refused","another window" in said(C2.call,"QQQ","up",".2","down day","price holds above the average and buyers keep coming back")); R.D=C2.D=D
-os.remove(rec+"/looks.jsonl")
 import lesson as Q
 W="the first pullback after a strong open often holds the average line, so I wait for it"
 ok("lesson too short: refused","REFUSED" in said(Q.learned,"short")); said(Q.learned,W); ok("used without a look: refused","REFUSED" in said(Q.used,"1","QQQ",W)); R.add("looks",symbol="QQQ",price=1,picture="x",fingerprint="x"); ok("used after a look: saved","was used" in said(Q.used,"1","QQQ",W))

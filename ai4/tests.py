@@ -14,7 +14,8 @@ FILE.py holds decide(bars, position, before). It is called once a minute with wh
   position  None, or {"side", "entry", "minutes", "r"} (r = gain now, in risks)
   before    the day before: {"open", "high", "low", "close", "weekday"} (weekday is today's), or None
 Prices are scaled so that yesterday's close is 100, and no date is given: a test must not run on memory of the news.
-It answers None, "exit", or {"side": 1 or -1, "stop": percent, "take": percent or None}. The order is filled at the next
+It answers None, "exit", or {"side": 1 or -1, "stop": percent, "take": percent or None}. The stop is at least 0.30 and the
+take at least twice the stop, as in real trades. Only a yardstick, which is never traded, may keep its own. The order is filled at the next
 minute's first price. The stop is assumed to come before the take in the same minute. No entry after 15:30, flat 15:54.
 
 What a practice pass needs, all of it:
@@ -47,6 +48,7 @@ BLIND = D.date(2026, 7, 1)                                 # a model may know ol
 PRACTICE = [(y, None, BLIND) for y in (2016, 2017, 2018, 2021, 2022, 2023, 2024, 2025, 2026)]
 HIDDEN = [(2026, BLIND, None)]
 COST = .01                                                 # percent, each way: about 7 cents a share at 675
+FLOOR = .30                                                # percent: the smallest stop, the same as in gate.py
 LAST_IN, FLAT = 360, 384                                   # 15:30 and 15:54
 DAYS, PER_DOLLAR, LUCK, BEST = 100, 1.20, .05, 5           # what a practice pass needs
 FEW = 30                                                   # trades in the hidden half year: enough to see a disaster only
@@ -77,7 +79,7 @@ def days(years):
     return full
 
 
-def play(source, years):
+def play(source, years, copy=False):
     """Every trade: day, gain in risks and in percent, and its ticket. With them, every day's prices for the comparison."""
     box, trades, table = Box(source), [], {}
     try:
@@ -109,10 +111,10 @@ def play(source, years):
                     break
                 want = box.ask(["bar", [m, o, h, lo, c, v], pos and dict(side=pos["side"], entry=pos["entry"], minutes=m - pos["at"], r=pos["side"] * (c - pos["entry"]) / pos["risk"])])
                 if want not in (None, "exit"):
-                    ok = isinstance(want, dict) and want.get("side") in (1, -1) and isinstance(want.get("stop"), (int, float)) and .05 <= want["stop"] <= 2
-                    ok = ok and (want.get("take") is None or isinstance(want["take"], (int, float)) and 0 < want["take"] <= 10)
+                    ok = isinstance(want, dict) and want.get("side") in (1, -1) and isinstance(want.get("stop"), (int, float)) and (.05 if copy else FLOOR) <= want["stop"] <= 2
+                    ok = ok and (want.get("take") is None or isinstance(want["take"], (int, float)) and (0 if copy else 2 * want["stop"] - 1e-9) < want["take"] <= 10)
                     if not ok:
-                        raise RuntimeError("answer not understood: %s" % str(want)[:200])
+                        raise RuntimeError("answer not understood, or a stop under %.2f, or a take under twice the stop: %s" % (FLOOR, str(want)[:200]))
     finally:
         box.close()
     return trades, table
@@ -252,7 +254,7 @@ def go(n, hidden):
     record.add("started", idea=n, kind=kind)               # a test that dies leaves this line without a result
     count = sum(not yardstick(x) for x in ideas) or 1
     try:
-        trades, table = play(ideas[n - 1]["source"], HIDDEN if hidden else PRACTICE)
+        trades, table = play(ideas[n - 1]["source"], HIDDEN if hidden else PRACTICE, yardstick(ideas[n - 1]))
         r = judge(trades, table, count, hidden)
         if not hidden:
             runs = [[t["day"].isoformat(), t["at"], t["side"], t["stop"], round(float(t["r"]), 4)] for t in trades]

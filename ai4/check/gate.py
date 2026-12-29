@@ -4,12 +4,12 @@ rec=os.environ["AI4_RECORD"]; shutil.rmtree(rec,ignore_errors=True)
 sys.path.insert(0,"ai4"); import gate as G, record as R, calls as C, save as V
 V.role=lambda:'ai4'
 class B:
-    left=120; eq=100000; orders={}; pos={}; fills=[]; lose=False; n=0; dead=0; patch=True; naked=0; price=600.; nest=True; ghost=False; slow=False; lost=0; idx=0
-def fill(o,p):
-    o["status"]="filled"; o["filled_avg_price"]=str(p); q=1 if o["side"]=="buy" else -1
+    left=120; eq=100000; orders={}; pos={}; fills=[]; lose=False; n=0; dead=0; patch=True; naked=0; price=600.; nest=True; ghost=False; slow=False; lost=0; idx=0; bp=200000; part=0
+def fill(o,p,part=None):
+    k=part or int(o["qty"])-int(o.get("filled_qty") or 0); o["filled_qty"]=str(int(o.get("filled_qty") or 0)+k); o["status"]="partially_filled" if part else "filled"; o["filled_avg_price"]=str(p); q=k if o["side"]=="buy" else -k
     if "-out-" in str(o.get("client_order_id")) and B.pos.get(o["symbol"],0)*q>=0: print("!!! A CLOSE OPENED THE OTHER WAY",o["client_order_id"])
     B.pos[o["symbol"]]=B.pos.get(o["symbol"],0)+q; B.pos={k:v for k,v in B.pos.items() if v}
-    B.fills.append(dict(order_id=o["id"],side=o["side"],qty="1",price=str(p)))
+    B.fills.append(dict(order_id=o["id"],side=o["side"],qty=str(k),price=str(p)))
 def stops(sym): return [l for o in B.orders.values() for l in (o.get("legs") or [])+o.get("kids",[]) if l["type"]=="stop" and l["symbol"]==sym and l["status"] in ("new","held")]
 def api(m,path,body=None):
     if B.dead and m!="GET": B.dead-=1; raise OSError("broker down")
@@ -25,7 +25,7 @@ def api(m,path,body=None):
             if l["type"]=="stop" and l["status"]=="new" and not B.ghost: l["status"]="canceled"
         return o
     if path=="/clock": return dict(is_open=B.left is not None,next_close=(G.now()+D.timedelta(minutes=B.left or 999)).isoformat())
-    if path=="/account": return dict(account_number="PA3Z6NPEH",equity=B.eq,last_equity=100000)
+    if path=="/account": return dict(account_number="PA3Z6NPEH",equity=B.eq,last_equity=100000,buying_power=B.bp)
     if m=="GET" and path=="/positions": return [dict(symbol=k,qty=v,current_price=str(B.price)) for k,v in B.pos.items()]
     if m=="DELETE" and path.startswith("/positions"): B.pos={}; return []
     if m=="POST":
@@ -34,9 +34,12 @@ def api(m,path,body=None):
         if body.get("order_class"):
             a="sell" if body["side"]=="buy" else "buy"
             for t in ("limit","stop"):
-                B.n+=1; l=dict(id="o%d"%B.n,type=t,status="new",side=a,symbol=body["symbol"],legs=[],client_order_id="x%d"%B.n,stop_price=(body.get("stop_loss") or {}).get("stop_price"),limit_price=(body.get("take_profit") or {}).get("limit_price")); o["legs"].append(l); B.orders[l["id"]]=l
+                B.n+=1; l=dict(id="o%d"%B.n,qty=body["qty"],type=t,status="new",side=a,symbol=body["symbol"],legs=[],client_order_id="x%d"%B.n,stop_price=(body.get("stop_loss") or {}).get("stop_price"),limit_price=(body.get("take_profit") or {}).get("limit_price")); o["legs"].append(l); B.orders[l["id"]]=l
         if not body.get("order_class") and not stops(o["symbol"]): B.naked+=1
         if B.slow: return o
+        if B.part:
+            for l in o["legs"]: l["status"]="held"
+            fill(o,B.price,B.part); return o
         fill(o,B.price)
         if B.lose=="answer": raise OSError("answer lost")
         return o
@@ -66,18 +69,20 @@ def t(name,f,*a):
         except SystemExit as e: print(e)
         except Exception as e: print("CRASH",repr(e))
     print("%-24s %s"%(name,out.getvalue().strip().replace("\n"," / ")[:230]))
-def look(s="QQQ",p=600.): R.add("looks",symbol=s,price=p,picture="x",fingerprint="x",numbers=[])
+def say_call(side="up"): R.add("calls",symbol="QQQ",side=side,pct=.3)
+def look(s="QQQ",p=600.):
+    say_call(); R.add("looks",symbol=s,price=p,picture="x",fingerprint="x",numbers=[])
 def say(w): sys.stdin=io.StringIO(json.dumps(dict(prompt=w))); G.owner()
 IN=lambda *a:G.enter(*(a or ("QQQ","up",".3",".6","0",W)))
 look(); t("before start",IN); t("sentence with start",say,"please start now ok"); t("still no",IN)
 t("owner types Start.",say,"Start."); t("guard off",lambda:(guard.__setitem__(0,False),IN())); guard[0]=True
 t("idea that is not there",IN,"QQQ","up",".3",".6","7",W); t("SPY",IN,"SPY","up",".3",".6","0",W); t("no reason",IN,"QQQ","up",".3",".6","0","feels good"); t("no stop",IN,"QQQ","up","0",".6","0",W)
-look("QQQ",6000.); t("risk 180 dollars",IN,"QQQ","up","3",".6","0",W); look()
+look("QQQ",6000.); t("risk 180 dollars",IN,"QQQ","up","3","6","0",W); look()
 B.left=30; t("30 min left",IN); B.left=None; t("market shut",IN); B.left=120
 money[0]=8.5; t("cost 8.50",IN); money[0]=0; B.eq=99701; t("day -299",IN); B.eq=100000
 clock[0]+=D.timedelta(minutes=6); t("old picture",IN); look(); t("wrong account",lambda:(setattr(G.account_lock,"refuse",lambda *a,**k:"ACCOUNT LOCK: other"),IN())); G.account_lock.refuse=lambda *a,**k:None
 for k in (1,2,3,4): t("trade %d up"%k,IN)
-t("other way",IN,"QQQ","down",".3",".6","0",W); look("TQQQ",80.); t("4th up on TQQQ",IN,"TQQQ","up",".3",".6","0",W); t("TQQQ down",IN,"TQQQ","down",".3",".6","0",W)
+t("down against its call",IN,"QQQ","down",".3",".6","0",W); say_call("down"); t("other way",IN,"QQQ","down",".3",".6","0",W); look("TQQQ",80.); t("4th up on TQQQ",IN,"TQQQ","up",".9","1.8","0",W); t("TQQQ stop too close",IN,"TQQQ","up",".89","1.8","0",W); say_call("down"); t("TQQQ down",IN,"TQQQ","down",".9","1.8","0",W); say_call()
 first=G.order(min(G.running())); fill(first["legs"][1],598.2); first["legs"][0]["status"]="canceled"; t("stop hit at broker",G.status)
 t("out by hand",G.leave,str(min(G.running())),"done"); t("out twice",G.leave,"99","done"); print("positions",B.pos)
 B.lose="answer"; t("answer lost",IN); B.lose="refuse"; t("broker refuses",IN); B.lose=False; t("status",G.status)
@@ -134,6 +139,39 @@ G.time.sleep=once; clock[0]+=D.timedelta(seconds=60)
 try: G.guard()
 except KeyboardInterrupt: pass
 print("   after one round of the guard",st()[0]); G.time.sleep=lambda s:None
+# ---- the size, the stop, the call
+t("stop 0.29",IN,"QQQ","up",".29",".6","0",W); t("take 1.9 times the stop",IN,"QQQ","up",".3",".57","0",W)
+clock[0]+=D.timedelta(minutes=61); R.add("looks",symbol="QQQ",price=600.,picture="x",fingerprint="x",numbers=[]); t("call 61 minutes old",IN)
+print("SIZE after the faults above:",G.not_ready())
+rec2=rec+"_size"; shutil.rmtree(rec2,ignore_errors=True); R.FOLDER=rec2; say("start"); fixed=[0]; import lock as LK; LK.listed=lambda n:fixed[0]
+def one(end="take"):
+    reset(); IN(); n=max(G.running()); o=G.order(n); q=o["qty"]
+    l=next(x for x in G.legs(n,o) if x["type"]==("limit" if end=="take" else "stop") and x["status"]=="new"); fill(l,603.6 if end=="take" else 598.2)
+    for x in G.legs(n,o):
+        if x["status"]=="new": x["status"]="canceled"
+    G.settle(); return q
+with contextlib.redirect_stdout(io.StringIO()): qs=[one("stop" if i%2 else "take") for i in range(20)]
+print("20 practice trades, shares:",set(qs),"| then:",G.not_ready())
+reset(); t("trade 21",IN); print("   shares",B.pos,"record",st()[0]); t("  status",G.status); t("  leave",G.leave,str(min(G.running())),"done"); print("   positions",B.pos,"stops left",len(stops("QQQ")))
+B.bp=10000; reset(); t("too little money",IN); B.bp=200000
+look("TQQQ",80.); t("TQQQ size",IN,"TQQQ","up",".9","1.8","0",W); reset()
+reset(); IN(); n=min(G.running()); o=G.order(n); l=[x for x in G.legs(n,o) if x["type"]=="stop"][-1]; fill(l,598.2,10); B.patch=False; t("stop filled 10 of 27, leave",G.leave,str(n),"done"); print("   positions",B.pos,"| size now:",G.not_ready()); B.patch=True
+def rounds(k):
+    c=[0]
+    def f(s):
+        if s==15:
+            c[0]+=1
+            if c[0]>=k: raise KeyboardInterrupt
+    G.time.sleep=f
+    out=io.StringIO()
+    with contextlib.redirect_stdout(out):
+        try: G.guard()
+        except KeyboardInterrupt: pass
+    G.time.sleep=lambda s:None; return out.getvalue().strip().replace("\n"," / ")
+nr=G.not_ready; G.not_ready=lambda:None
+reset(); B.part=9; t("only 9 shares filled",IN); B.part=0; clock[0]+=D.timedelta(seconds=40); print("   guard:",rounds(4)[-190:]); print("   positions",B.pos,"open",len(G.running()))
+reset(); IN(); IN(); a_,b_=sorted(G.running()); G.leave(a_,"done"); print("two open, one closed: shares held",B.pos,"= shares of the other",G.shares(G.running()[b_])); print("   mismatch over the shares:",[x for x in G.mismatch() if "holds" in x])
+G.not_ready=nr; print("SIZE after a fault:",nr()); fixed[0]=9999; print("   after the desk's repair:",nr()); reset(); t("  next trade",IN); fixed[0]=0; R.FOLDER=rec; reset()
 t("anchor on a closed trade",lambda:print(G.anchor(1,.3,.6))); R.add("ideas",name="y",source="",code="q",guess="g",base="copy of W2 card 46"); t("trade a yardstick",IN,"QQQ","up",".3",".6","1",W); t("status",G.status)
 B.fills=[dict(id=str(i),order_id="z",side="buy",qty="1",price="1") for i in range(130)]; pg=G.api; G.api=lambda m,p,b=None:(B.fills[100:] if "page_token" in p else B.fills[:100]) if "FILL" in p else pg(m,p,b); print("130 fills read:",len(G.fills_of("x")))
 V.role=lambda:None; n=len(R.read("owner")); say("start"); print("another window types start: recorded",len(R.read("owner"))-n)

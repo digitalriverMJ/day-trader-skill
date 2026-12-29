@@ -44,7 +44,8 @@ SEND = "mcp__claude-code-remote__send_message"
 
 def listed(name):
     """ids: the two "windows" from the account table; the "desk" and
-    "open_lesson", the last one that is open, from ai4/allowed.json. Only the marker changes that number, after a passed exam."""
+    "open_lesson", the last one that is open, from ai4/allowed.json. Only the marker changes that number, after a passed exam. "fixed_up_to": faults up to
+    this trade are repaired. Only the desk changes it, after it has checked the repair."""
     if name == "windows":
         import save
         return save.windows()
@@ -124,10 +125,8 @@ def refuse(call, now=None, used=None, who="ai4"):
             if not 1 <= int(args.get("limit") or 20) <= 40 or not args.get("kinds") or not set(args["kinds"]) <= {"assistant", "user", "result"}:
                 return no % "Ask for at most 40 events, with kinds assistant, user or result. More costs too much."
             import record
-            from calls import when
-            t = (now or D.datetime.now(cost.NY)).astimezone(cost.NY)
-            if t.strftime("%H:%M") < "16:00" and not any(when(r).astimezone(cost.NY).date() == t.date() for r in record.read("calls")):
-                return no % "First your own call of today, then their trades."
+            if (now or D.datetime.now(cost.NY)).astimezone(cost.NY).strftime("%H:%M") < "15:30":
+                return no % "Their trades can be read from 15:30, when no call and no trade of today can follow them."
             peek = args["session_id"]
         else:
             return no % ("%s is not on the list." % tool)
@@ -137,7 +136,7 @@ def refuse(call, now=None, used=None, who="ai4"):
         used = cost.spent() if used is None else used
         if used >= (MANAGER if boss else cost.TRADE if what == "look" else cost.WORK):
             return no % ("Today's cost limit is reached (about $%.2f used). Close, report and save still work." % used)
-        if peek:                                           # written down first: calls.py refuses a call for five minutes after it
+        if peek:                                           # written down first: the manager sees when it looked
             record.add("peeks", window=peek)
         return None
     except Exception as e:

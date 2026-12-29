@@ -1,7 +1,7 @@
-"""AI4's only road to the broker. Paper only, one share. It refuses what is over the limits; getting out is never refused.
+"""AI4's only road to the broker. Paper only. It refuses what is over the limits; getting out is never refused.
 
-  python3 ai4/gate.py in QQQ up STOP% TAKE% N "why, and what I see"   buys (up) or sells short (down) one share. N is the
-                                         number of my idea that it follows, or 0 for my own read of the chart
+  python3 ai4/gate.py in QQQ up STOP% TAKE% N "why, and what I see"   buys (up) or sells short (down). N is the number of my
+                                         idea that it follows, or 0 for my own read of the chart
   python3 ai4/gate.py out N "why"        closes trade N
   python3 ai4/gate.py notrade "why"      what stopped me from trading today; the manager is told
   python3 ai4/gate.py status
@@ -11,7 +11,10 @@
   python3 ai4/gate.py owner              (a hook runs this) the owner's typed word: "start" allows trades; "stop" forbids
                                          them and closes everything within a minute, from a phone too
 
-The stop and the take are held by the broker, so they work when this window sleeps."""
+The size is the program's, never mine: one share until 20 trades are closed and the machinery made no fault, then as many
+as lose about $50 at the stop. A fault puts it back to one share until the desk has fixed it.
+The stop is at least 0.30% away (TQQQ 0.90%), the take at least twice the stop. A trade needs my own call the same way,
+less than an hour old. The stop and the take are held by the broker, so they work when this window sleeps."""
 import datetime as D
 import fcntl
 import json
@@ -30,8 +33,8 @@ import save  # noqa: E402
 from calls import when  # noqa: E402
 from chart import NY, SYMBOLS  # noqa: E402
 
-# At one share the $100 cannot bind: the widest stop allowed, 3%, is about $20. The $300 day, three one way and the clock do the work.
-PRACTICE = 20                                              # the first trades are labelled practice, wherever they are shown
+PRACTICE, MONEY = 20, 50                                   # trades with one share; after them, dollars lost at the stop
+FLOOR = dict(QQQ=.30, TQQQ=.90)                            # percent: closer than this, chance and costs decide the trade
 RISK, DAY, SAME, LAST, FLAT = 100, 300, 3, 30, 6           # dollars, dollars, trades one way, minutes before the close
 
 
@@ -68,6 +71,40 @@ def running():
     return t
 
 
+def shares(r):
+    """What a trade adds to the position: its shares, minus when it was sold short."""
+    return r.get("qty", 1) * (1 if r["side"] == "up" else -1)
+
+
+def others(n, sym):
+    return sum(shares(r) for k, r in running().items() if r["symbol"] == sym and k != n)
+
+
+def fault(n, why):
+    """The machinery did not do its work on trade n. Written once; the size goes back to one share."""
+    def once(rows):
+        if any(r["what"] == "fault" and r["trade"] == n and r["why"] == why for r in rows):
+            raise LookupError
+    try:
+        record.add("trades", once, what="fault", trade=n, why=why)
+        print("FAULT on trade %d: %s. One share until the desk has fixed it. Tell the manager." % (n, why), flush=True)
+    except LookupError:
+        pass
+
+
+def not_ready():
+    """Why the size is still one share, or None. It asks whether the machinery worked, never whether money was made."""
+    import lock
+    T, fixed = record.read("trades"), lock.listed("fixed_up_to")
+    out, seen = {r["trade"] for r in T if r["what"] == "out"}, {r["trade"] for r in T if r["what"] == "filled"}
+    bad = [(r["trade"], r["why"]) for r in T if r["what"] in ("fault", "failed")] + [(n, "its fill was never seen") for n in sorted(out - seen)]
+    bad = [x for x in bad if x[0] > fixed]
+    if bad:
+        return "trade %d had a fault: %s" % bad[0]
+    if len(out) < PRACTICE:
+        return "%d of %d practice trades are closed" % (len(out), PRACTICE)
+
+
 def order(n):
     return api("GET", "/orders:by_client_order_id?client_order_id=ai4-%d&nested=true" % n)
 
@@ -88,12 +125,12 @@ def never(n, sym):
     """True only when the broker, asked five times over a minute, has no such order alive and holds no share for it."""
     for i in range(5):
         o = order(n)
-        if o and o["status"] not in ("rejected", "canceled", "expired"):
-            return False
+        if o and (o["status"] not in ("rejected", "canceled", "expired") or float(o.get("filled_qty") or 0)):
+            return False                                   # also when only a part was bought before it ended
         if i < 4:
             time.sleep(15)
     held = sum(float(p["qty"]) for p in api("GET", "/positions") if p["symbol"] == sym)
-    if held != sum(1 if r["side"] == "up" else -1 for k, r in running().items() if r["symbol"] == sym and k != n):
+    if held != others(n, sym):
         print("trade %d: the broker does not show the order but holds the share. It stays watched. TELL THE OWNER." % n, flush=True)
         return False
     return True
@@ -134,8 +171,8 @@ def enter(sym, side, stop, take, idea, why):
         no("there is no idea %d, or it was dropped." % idea)
     if idea and record.read("ideas")[idea - 1].get("base", "").startswith("copy "):
         no("idea %d is another window's card, kept as a yardstick. It is never traded." % idea)
-    if not .05 <= stop <= 3 or not .05 <= take <= 10:
-        no("the stop must be 0.05 to 3 percent away and the take 0.05 to 10.")
+    if not FLOOR[sym] <= stop <= 3 or not 2 * stop - 1e-9 <= take <= 10:
+        no("on %s the stop must be %.2f to 3 percent away, and the take at least twice as far as the stop, at most 10." % (sym, FLOOR[sym]))
     word = [r["word"] for r in record.read("owner")]
     if not word or word[-1] != "start":
         no("the owner has not typed start.")
@@ -152,13 +189,20 @@ def enter(sym, side, stop, take, idea, why):
     look = [r for r in record.read("looks") if r["symbol"] == sym]
     if not look or now() - when(look[-1]) > D.timedelta(minutes=5):
         no("look first. The last picture of %s is missing or over 5 minutes old." % sym)
+    said = record.read("calls")
+    if not said or now() - when(said[-1]) > D.timedelta(minutes=60) or said[-1]["side"] != side:
+        no("first my own call. The last one must say %s and be less than an hour old." % side)
     settle()
     price, s = look[-1]["price"], 1 if side == "up" else -1
-    risk = price * stop / 100
+    small = not_ready()
+    qty = 1 if small else max(1, int(MONEY / (price * stop / 100)))
+    risk = qty * price * stop / 100
     if risk > RISK:
         no("the risk is $%.2f, over $%d." % (risk, RISK))
     acct = api("GET", "/account")
     day = float(acct["equity"]) - float(acct["last_equity"])
+    if float(acct["buying_power"]) < 1.05 * qty * price:   # read live before every order
+        no("the account can't carry %d shares: it has $%.0f of buying power left. Tell the manager." % (qty, float(acct["buying_power"])))
     held = running()
     if day - sum(r["risk"] for r in held.values()) - risk < -DAY:
         no("the day is at $%.2f, and the open stops with this one could pass the $%d loss limit." % (day, DAY))
@@ -171,9 +215,9 @@ def enter(sym, side, stop, take, idea, why):
         if any(r["symbol"] == sym and r["side"] != side for r in live):
             no("%s is open the other way. Close that one first." % sym)
     n = record.add("trades", last, what="in", symbol=sym, side=side, stop=round(price * (1 - s * stop / 100), 2),
-                   practice=sum(r["what"] == "in" for r in record.read("trades")) < PRACTICE, take=round(price * (1 + s * take / 100), 2), away=[stop, take], risk=round(risk, 2), price=price, idea=idea, why=why, look=look[-1]["n"])
+                   practice=bool(small), qty=qty, call=said[-1]["n"], take=round(price * (1 + s * take / 100), 2), away=[stop, take], risk=round(risk, 2), price=price, idea=idea, why=why, look=look[-1]["n"])
     try:
-        api("POST", "/orders", dict(symbol=sym, qty="1", side="buy" if s > 0 else "sell", type="market", time_in_force="day",
+        api("POST", "/orders", dict(symbol=sym, qty=str(qty), side="buy" if s > 0 else "sell", type="market", time_in_force="day",
                                     client_order_id="ai4-%d" % n["n"], order_class="bracket",
                                     stop_loss=dict(stop_price="%.2f" % n["stop"]), take_profit=dict(limit_price="%.2f" % n["take"])))
     except (RuntimeError, OSError) as e:
@@ -184,19 +228,25 @@ def enter(sym, side, stop, take, idea, why):
     if not r:
         print("trade %d is already closed" % n["n"])
         return
-    print("trade %d: %s %s, stop %.2f, take %.2f, risk about $%.2f" % (n["n"], sym, side, r["stop"], r["take"], r["risk"]))
+    print("trade %d: %s %s, %d share%s, stop %.2f, take %.2f, risk about $%.2f%s" % (
+        n["n"], sym, side, qty, "" if qty == 1 else "s", r["stop"], r["take"], r["risk"], " (one share: %s)" % small if small else ""))
 
 
 def no_stop_left(n):
-    """After a close by hand: a stop that is still alive would open a trade the other way later. The guard asks again."""
-    alive = [x for x in legs(n, order(n)) if x["status"] not in ("filled", "canceled", "expired", "rejected", "replaced")]
+    """After a close: a stop or take that is still alive would open a trade the other way later. The guard asks again."""
+    for i in range(6):                                     # the broker drops it by itself, a moment later
+        alive = [x for x in legs(n, order(n)) if x["status"] not in ("filled", "canceled", "expired", "rejected", "replaced")]
+        if not alive:
+            return True
+        time.sleep(.5)
+    fault(n, "an order was left behind after the close")
     for x in alive:
         try:
             api("DELETE", "/orders/" + x["id"])
             print("trade %d: an order was still alive after the close, cancelled" % n, flush=True)
         except (RuntimeError, OSError) as e:
             print("trade %d: an order is still alive and can't be cancelled yet: %s" % (n, repr(e)[:150]), flush=True)
-    return not alive
+    return False
 
 
 def anchor(n, stop, take):
@@ -222,7 +272,9 @@ def anchor(n, stop, take):
             ids.append(y["id"])
         except (RuntimeError, OSError, TypeError, KeyError) as e:
             print("trade %d: the %s stays where it was (%s)" % (n, k, repr(e)[:120]))
-    record.add("trades", what="filled", trade=n, fill=fill, risk=round(s * (fill - now_["stop"]), 2), legs=ids, **now_)
+    record.add("trades", what="filled", trade=n, fill=fill, risk=round(s * (fill - now_["stop"]) * t.get("qty", 1), 2), legs=ids, **now_)
+    if now_ != want:
+        fault(n, "the stop or the take could not be moved to its place")
     return running().get(n) or dict(t, **now_)
 
 
@@ -277,11 +329,13 @@ def leave(n, why):
         print("trade %d was already closed by the broker" % n)
         return
     held = sum(float(x["qty"]) for x in api("GET", "/positions") if x["symbol"] == t["symbol"])
-    if held * (1 if up else -1) <= 0:                      # closing what is no longer there would open the other way
+    rest = min(t.get("qty", 1), int((held - others(n, t["symbol"])) * (1 if up else -1)))     # a part may be gone already
+    if rest <= 0:                                          # closing what is no longer there would open the other way
         closed(n, None, None, "already gone at the broker")
+        fault(n, "it was gone at the broker, without a known price")
         print("trade %d: the broker no longer holds it. Price unknown, the manager must look" % n)
         return
-    c = api("POST", "/orders", dict(symbol=t["symbol"], qty="1", side="sell" if up else "buy", type="market",
+    c = api("POST", "/orders", dict(symbol=t["symbol"], qty=str(rest), side="sell" if up else "buy", type="market",
                                     time_in_force="day", client_order_id="ai4-%d-out-%d" % (n, int(time.time()))))
     c = filled(c["id"])
     if not c:
@@ -310,6 +364,7 @@ def flat(why="flat"):
     try:
         for n in running() if not rest else ():
             closed(n, None, None, "closed with the whole account")
+            fault(n, "it had to be closed with the whole account")
     except SystemExit:
         pass                                               # the record is broken: said above
     print("FLAT" if not rest else "NOT FLAT, TELL THE OWNER: %s" % [(p["symbol"], p["qty"]) for p in rest])
@@ -361,18 +416,20 @@ def guard():
                 flat("left open from an earlier day")
             else:
                 settle()
-                for r in record.read("trades")[-60:]:      # trades closed by hand today: is their stop really gone?
-                    if r["what"] == "leaving" and r["trade"] not in clean and r["trade"] not in running() and no_stop_left(r["trade"]):
+                for r in record.read("trades")[-60:]:      # closed trades: are their stop and take really gone?
+                    if r["what"] in ("leaving", "out") and r["trade"] not in clean and r["trade"] not in running() and no_stop_left(r["trade"]):
                         clean.add(r["trade"])
                 for n, t in running().items():
                     if "fill" not in t and (now() - when(t)).total_seconds() > 30:
                         anchor(n, *t["away"])              # a slow fill: the stop still has to move to its place
                     o = order(n)
-                    safe = not o or o["status"] != "filled" or any(x["type"].startswith("stop") and x["status"] in (
-                        "new", "held", "accepted", "filled", "pending_new", "pending_replace") for x in legs(n, o))
+                    safe = not o or not (o["status"] == "filled" or float(o.get("filled_qty") or 0)) or any(      # also a part that filled
+                        x["type"].startswith("stop") and x["status"] in ("new", "accepted", "filled", "partially_filled", "pending_new", "pending_replace")
+                        or x["type"].startswith("stop") and x["status"] == "held" and o["status"] == "filled" for x in legs(n, o))
                     naked[n] = 0 if safe else naked.get(n, 0) + 1
                     if naked[n] >= 2:                      # twice in a row: the stop may be on its way to a new price
                         print("trade %d has no stop: closing it" % n, flush=True)
+                        fault(n, "it had no stop at the broker")
                         leave(n, "no stop at the broker")
         except (Exception, SystemExit) as e:               # the guard must outlive every error
             print("guard: %s" % repr(e)[:200], flush=True)
@@ -411,7 +468,7 @@ def mismatch():
         if r["what"] == "out" and r["order"] not in at_broker:
             wrong.append("trade %d is closed in the record, but the broker shows no fill" % r["trade"])
     for sym, qty in {p["symbol"]: float(p["qty"]) for p in api("GET", "/positions") or []}.items():
-        if qty != sum((1 if r["side"] == "up" else -1) for r in running().values() if r["symbol"] == sym):
+        if qty != others(None, sym):
             wrong.append("%s: the broker holds %g, the record says otherwise" % (sym, qty))
     if api("GET", "/account")["account_number"] != account_lock.window()[2]:
         wrong.append("this key reaches another account")
@@ -425,11 +482,13 @@ def daily():
     T, fills = record.read("trades"), fills_of(today)
     if running() or api("GET", "/positions"):
         wrong.append("something is still open")
+    if wrong and T:
+        fault(max([r["n"] for r in T if r["what"] == "in"] or [0]), "broker and record did not agree at the end of the day")
     gain = sum((1 if f["side"] == "buy" else -1) * -float(f["qty"]) * float(f["price"]) for f in fills)
     n = sum(r["what"] == "in" for r in ours(T)) - sum(r["what"] == "failed" for r in ours(T))
     words = [r["word"] for r in record.read("owner")]
-    if sum(r["what"] == "in" for r in T) <= PRACTICE:
-        print("PRACTICE: trades 1 to %d are for learning only. They prove nothing either way." % PRACTICE)
+    small = not_ready()
+    print("SIZE: %s" % ("one share, because " + small if small else "about $%d at the stop" % MONEY))
     if not n and words and words[-1] == "start":           # it trades every market day (the owner, 29 Dec 2026)
         reason = [r["why"] for r in ours(record.read("notrade"))]
         wrong.append("no trade today: %s" % (reason[-1] if reason else "and no reason written"))
@@ -440,7 +499,9 @@ def daily():
         wrong.append(str(e))
     r = record.add("daily", day=today, trades=n, dollars=round(gain, 2), calls=len(ours(record.read("calls"))), cost=used, wrong=wrong)
     print("%s: %d trades, %d calls, used about $%.2f" % (today, n, r["calls"], r["cost"]))
-    print("One share a trade: the dollars (%.2f) only check the books. They never show that AI4 makes or loses money." % r["dollars"])
+    print("Dollars today: %.2f. Whether a strategy works is read in risks won per trade and in the luck test, not in dollars." % r["dollars"])
+    if small:
+        print("PRACTICE: these trades are for learning only. They prove nothing either way.")
     print("WAKE THE MANAGER: " + "; ".join(wrong) if wrong else "broker and record agree")
 
 
@@ -457,15 +518,17 @@ def owner():
             if word == "stop":                             # a broken record must not stand in the way of "stop"
                 flat("the owner typed stop")
             return
-        print("The owner typed %s: noted. %s" % (word, "Trades may open, one share." if word == "start" else "No new trades. The guard is closing everything now."))
+        print("The owner typed %s: noted. %s" % (word, "Trades may open." if word == "start" else "No new trades. The guard is closing everything now."))
         if word == "stop" and not guarding():
             flat("the owner typed stop")
 
 
 def status():
     settle()
+    small = not_ready()
     for n, r in running().items():
-        print("trade %d open%s: %s %s, stop %.2f, take %.2f, risk $%.2f" % (n, " (practice)" if r.get("practice") else "", r["symbol"], r["side"], r["stop"], r["take"], r["risk"]))
+        print("trade %d open%s: %s %s, %d shares, stop %.2f, take %.2f, risk $%.2f" % (n, " (practice)" if r.get("practice") else "", r["symbol"], r["side"], r.get("qty", 1), r["stop"], r["take"], r["risk"]))
+    print("next trade: %s" % ("one share, because " + small if small else "about $%d at the stop" % MONEY))
     w = [r["word"] for r in record.read("owner")]
     print("%d open | owner's word: %s | guard %s" % (len(running()), w[-1] if w else "none yet", "on" if guarding() else "OFF"))
 

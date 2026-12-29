@@ -15,3 +15,7 @@ same environment, so the same key reaches AI4's account from there, and their ow
 
 **Exams.** The desk sends the questions, one exam at a time. They and the answers are not in this project. When all eight are marked and passed, the marker
 raises `open_lesson` in `ai4/allowed.json` by one, pushes it, and tells AI4 to pull. Until then the lock keeps the next lesson and its picture shut.
+
+**The size.** One share for the first 20 closed trades, then about $50 at the stop. A fault of the machinery (an order refused, a stop missing or not
+moved, something left behind, broker and record apart) puts it back to one share. The desk finds the cause, repairs it, and only then raises
+`fixed_up_to` in `ai4/allowed.json` to the number of that trade. Never to get the size back without a repair.

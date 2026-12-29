@@ -44,7 +44,8 @@ DRIVE = "mcp__Google_Drive__read_file_content"
 
 
 def listed(name):
-    """ids: the two "windows" from the account table; the "desk" and the "lessons" AI4 may read from ai4/allowed.json."""
+    """ids: the two "windows" from the account table; the "desk", the "lessons" AI4 may read in Drive, and
+    "open_lesson", the last one that is open, from ai4/allowed.json. Only the marker changes that number, after a passed exam."""
     if name == "windows":
         import save
         return save.windows()
@@ -100,6 +101,9 @@ def refuse(call, now=None, used=None, who="ai4"):
                     return None
                 return no % "The manager reads the programs and AI4's saved record, and writes only its own notes (.md)."
             if tool == "Read":
+                lesson = re.match(r"lesson_?(\d+)\.", os.path.basename(path))
+                if lesson and os.path.dirname(path) == HERE and int(lesson[1]) > listed("open_lesson"):
+                    return no % ("Lesson %s opens when the exam before it is passed. The marker opens it, then I pull." % lesson[1])
                 if inside(NOTES, IDEAS, PICTURES) or os.path.dirname(path) == HERE:
                     return None
                 if not ((inside(*RULES_OF_OTHERS) and path.endswith(".json") and not re.search("learner|major|opt-walls|shorts-jm|stock-", os.path.basename(path))) or path in RUNNERS):

@@ -12,3 +12,6 @@ For the desk. Both windows stay closed until the owner says yes.
 
 No trade opens before the owner types "start" in AI4's window. Before that word, both old window 4s must be archived: they sit in the
 same environment, so the same key reaches AI4's account from there, and their own copy of the lock is an old one.
+
+**Exams.** The desk sends the questions, one exam at a time. They and the answers are not in this project. When all eight are marked and passed, the marker
+raises `open_lesson` in `ai4/allowed.json` by one, pushes it, and tells AI4 to pull. Until then the lock keeps the next lesson and its picture shut.

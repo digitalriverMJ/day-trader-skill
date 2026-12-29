@@ -80,7 +80,7 @@ class Lock(unittest.TestCase):
 
 class Desk(unittest.TestCase):
     """What a desk window may do is named exactly; everything else is refused (Jose, 29 Dec 2026)."""
-    DESK = "cse_0186L4fQRNCDMwiKnDbBJGnL"
+    DESK = "cse_0186L4fSVH9BA9tfqTXG6A9J"
 
     def setUp(self):
         self.box = os.path.realpath(tempfile.mkdtemp())

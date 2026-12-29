@@ -36,7 +36,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "case \"$CLAUDE_CODE_REMOTE_SESSION_ID\" in *0186L4fPuBkCeaJ7GiFTUTxR|*0186L4fPvZ69oyd1PB5PkzMN|*0186L4fQRNCDMwiKnDbBJGnL) timeout 5 python3 \"$CLAUDE_PROJECT_DIR\"/trader-desk/account_lock.py --desk-tool || { echo \"DESK LOCK: not allowed, or the lock is broken. Tell Jose.\" >&2; exit 2; };; esac",
+            "command": "case \"$CLAUDE_CODE_REMOTE_SESSION_ID\" in *0186L4fPuBkCeaJ7GiFTUTxR|*0186L4fPvZ69oyd1PB5PkzMN|*0186L4fQRNCDMwiKnDbBJGnL|*0186L4fSVH9BA9tfqTXG6A9J) timeout 5 python3 \"$CLAUDE_PROJECT_DIR\"/trader-desk/account_lock.py --desk-tool || { echo \"DESK LOCK: not allowed, or the lock is broken. Tell Jose.\" >&2; exit 2; };; esac",
             "timeout": 15
           }
         ]

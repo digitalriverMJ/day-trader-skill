@@ -32,7 +32,8 @@ DESK = "0186L4fPuBkCeaJ7GiFTUTxR"                       # talks and studies; sha
 # that listed itself in WINDOWS as window 1 could order. So: one new desk at a time, on Jose's word, dated here.
 DESKS = {DESK,                                           # the original desk
          "0186L4fPvZ69oyd1PB5PkzMN",                     # 29 Dec 2026, failed, to be erased by Jose
-         "0186L4fQRNCDMwiKnDbBJGnL"}                     # 29 Dec 2026, desk version three
+         "0186L4fQRNCDMwiKnDbBJGnL",                     # 29 Dec 2026, version three, used to build the lock, resting
+         "0186L4fSVH9BA9tfqTXG6A9J"}                     # 29 Dec 2026, THE DESK, opened fresh on Jose's word
 WINDOWS = {
     "0186L4fUBnjgMngiytDHwyrV": ("W1 QQQ TREND WATCHER", "PA3Z6NPEH"),
     "0186L4fU75iLVbnSYzxxWzpf": ("W2 QQQ TREND NO Watcher", "PA3U28DVH"),
@@ -43,6 +44,7 @@ WINDOWS = {
     DESK: ("Desk", "PA3Z6NPEH"),
     "0186L4fPvZ69oyd1PB5PkzMN": ("Desk", "PA3Z6NPEH"),
     "0186L4fQRNCDMwiKnDbBJGnL": ("Desk", "PA3Z6NPEH"),
+    "0186L4fSVH9BA9tfqTXG6A9J": ("Desk", "PA3Z6NPEH"),
 }
 KEEP_S = 10                                              # reads: a good answer is trusted this long
 _ok_at = 0.0

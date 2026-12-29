@@ -1,6 +1,6 @@
 # Read this first (every session on this repo)
 
-**Trading desk only** (the session whose id ends in `QRNCDMwiKnDbBJGnL`): your page is `trader-desk/DESK_JOB_V3.md`.
+**Trading desk only** (the session whose id ends in `SVH9BA9tfqTXG6A9J`): your page is `trader-desk/DESK_JOB_V3.md`.
 Read that one page and nothing else. The list below is not for you. Every other window: carry on below.
 
 Before any trading, research or rule change, read these files in full. They hold the lessons from past

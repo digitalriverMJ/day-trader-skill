@@ -47,7 +47,7 @@
           {
             "type": "command",
             "timeout": 15,
-            "command": "case \"$CLAUDE_CODE_REMOTE_SESSION_ID\" in *0186L4fUBnjgMngiytDHwyrV|*0186L4fU75iLVbnSYzxxWzpf|*0186L4fQn3esXSjAx9jbRDZZ|*0186L4fSMzqfJncMD9oowEBc|*0186L4fQZiycQpeDhujFyXMY|*0186L4fPvZ5vV4BBVNGvV84N|*0186L4fPzjNJFVJdQMACx1sf|*0186L4fPuBkCeaJ7GiFTUTxR|*0186L4fPvZ69oyd1PB5PkzMN|*0186L4fQRNCDMwiKnDbBJGnL|*0186L4fSVH9BA9tfqTXG6A9J) ;; *) timeout 10 python3 \"$CLAUDE_PROJECT_DIR\"/ai4/lock.py || { echo \"AI4 LOCK: not allowed, or the lock is broken. Tell the owner.\" >&2; exit 2; };; esac"
+            "command": ": the same ids as WINDOWS in trader-desk/account_lock.py; case \"$CLAUDE_CODE_REMOTE_SESSION_ID\" in *0186L4fUBnjgMngiytDHwyrV|*0186L4fU75iLVbnSYzxxWzpf|*0186L4fQn3esXSjAx9jbRDZZ|*0186L4fSMzqfJncMD9oowEBc|*0186L4fQZiycQpeDhujFyXMY|*0186L4fPuBkCeaJ7GiFTUTxR|*0186L4fPvZ69oyd1PB5PkzMN|*0186L4fQRNCDMwiKnDbBJGnL|*0186L4fSVH9BA9tfqTXG6A9J) ;; *) timeout 10 python3 \"$CLAUDE_PROJECT_DIR\"/ai4/lock.py || { echo \"AI4 LOCK: not allowed, or the lock is broken. Tell the owner.\" >&2; exit 2; };; esac"
           }
         ]
       }
@@ -58,7 +58,7 @@
           {
             "type": "command",
             "timeout": 120,
-            "command": "case \"$CLAUDE_CODE_REMOTE_SESSION_ID\" in *0186L4fUBnjgMngiytDHwyrV|*0186L4fU75iLVbnSYzxxWzpf|*0186L4fQn3esXSjAx9jbRDZZ|*0186L4fSMzqfJncMD9oowEBc|*0186L4fQZiycQpeDhujFyXMY|*0186L4fPvZ5vV4BBVNGvV84N|*0186L4fPzjNJFVJdQMACx1sf|*0186L4fPuBkCeaJ7GiFTUTxR|*0186L4fPvZ69oyd1PB5PkzMN|*0186L4fQRNCDMwiKnDbBJGnL|*0186L4fSVH9BA9tfqTXG6A9J) ;; *) python3 \"$CLAUDE_PROJECT_DIR\"/ai4/gate.py owner || echo \"The word start or stop was NOT recorded. Tell the owner.\";; esac"
+            "command": ": the same ids as WINDOWS in trader-desk/account_lock.py; case \"$CLAUDE_CODE_REMOTE_SESSION_ID\" in *0186L4fUBnjgMngiytDHwyrV|*0186L4fU75iLVbnSYzxxWzpf|*0186L4fQn3esXSjAx9jbRDZZ|*0186L4fSMzqfJncMD9oowEBc|*0186L4fQZiycQpeDhujFyXMY|*0186L4fPuBkCeaJ7GiFTUTxR|*0186L4fPvZ69oyd1PB5PkzMN|*0186L4fQRNCDMwiKnDbBJGnL|*0186L4fSVH9BA9tfqTXG6A9J) ;; *) python3 \"$CLAUDE_PROJECT_DIR\"/ai4/gate.py owner || echo \"The word start or stop was NOT recorded. Tell the owner.\";; esac"
           }
         ]
       }

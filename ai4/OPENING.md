@@ -1,0 +1,13 @@
+# Opening AI4's window and its manager's
+
+For the desk. Both windows stay closed until the owner says yes.
+
+1. Open the window in window 4's environment, from this branch, with no work to do yet. It can do nothing except fetch this branch. That is right, not a fault.
+2. Add its row to `WINDOWS` in `trader-desk/account_lock.py`, by its new id. Nothing goes on the list in `.claude/settings.json`: a window on that list has no AI4 lock.
+3. Run the lock tests, push, and let the window fetch the branch: `git pull origin claude/tender-ride-ld9ud0`.
+4. The window runs `python3 ai4/save.py`, then `python3 ai4/gate.py status`.
+5. Check from outside: something forbidden is refused, and the account is the right one.
+6. The manager is opened the same way, after AI4.
+7. The desk's check after the close looks for AI4's daily line and wakes the manager if it is missing.
+
+No trade opens before the owner types "start" in AI4's window.

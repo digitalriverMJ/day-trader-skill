@@ -1,5 +1,6 @@
 """The lock on AI4 and on its manager. Everything they may do is named here; all else is refused, and it refuses when it breaks.
 A window that is not in the table of account_lock.py is refused too: it may only fetch the branch that adds it.
+The network adds the broker key to anything this window sends, so this file is the only thing between AI4 and the broker.
 .claude/settings.json runs it before every tool the two windows use: exit 2 = refused. A new line here needs the owner's yes.
 
 The manager reads AI4's saved record and writes only its own notes. AI4 writes only its notes and its ideas. It cannot touch its programs or its record by hand, and has no free shell.
@@ -16,12 +17,18 @@ sys.path.insert(0, HERE)
 PROJECT = os.path.dirname(HERE)
 MINE = os.path.join(os.path.dirname(PROJECT), "day-trader-desk-files", "ai4")
 NOTES, IDEAS, PICTURES = (os.path.join(MINE, x) for x in ("notes", "ideas", os.path.join("record", "pictures")))
-FREE = ("ToolSearch", "ReadNotifications", "AskUserQuestion", "WrapUp", "TaskStop")
+FREE = ("ToolSearch", "ReadNotifications", "AskUserQuestion", "WrapUp")                # not TaskStop: it could stop the guard
 ALWAYS = {("gate.py", x) for x in ("out", "flat", "status", "daily", "notrade", "guard")} | {
-    ("calls.py", "score"), ("calls.py", "show"), ("tests.py", "show"), ("tests.py", "drop"), ("record.py", ""), ("cost.py", ""), ("save.py", "")}
+    ("calls.py", "show"), ("tests.py", "show"), ("cost.py", ""), ("save.py", "")}
 LOOKS = {("chart.py", ""), ("chart.py", "QQQ"), ("chart.py", "TQQQ"), ("calls.py", "call"), ("gate.py", "in")}
-WORK = {("tests.py", x) for x in ("idea", "run", "final")}
-CHECKS = {("check.py", "get"), ("check.py", "test")}
+WORK = {("tests.py", x) for x in ("idea", "run", "final", "drop")} | {("calls.py", "score"), ("record.py", ""), ("lesson.py", "learned"), ("lesson.py", "used")}
+CHECKS = {("check.py", "get"), ("check.py", "test"), ("check.py", "show")}
+NUM, WORDS, SYM, SIDE = r"\d{1,4}", r"[^-/\s][^\0]{0,1500}", r"QQQ|TQQQ", r"up|down"
+PCT, RULES = r"\d{0,2}\.?\d{1,4}", r"[\w./-]{1,200}\.py"
+FORMS = {("gate.py", "in"): (SYM, SIDE, PCT, PCT, WORDS), ("gate.py", "out"): (NUM, WORDS), ("gate.py", "notrade"): (WORDS,),
+         ("calls.py", "call"): (SYM, SIDE, PCT, WORDS, WORDS), ("tests.py", "idea"): (RULES, WORDS, WORDS), ("tests.py", "run"): (NUM,),
+         ("tests.py", "final"): (NUM,), ("tests.py", "drop"): (NUM, WORDS), ("check.py", "test"): (NUM,), ("check.py", "show"): (NUM,),
+         ("lesson.py", "learned"): (WORDS,), ("lesson.py", "used"): (NUM, SYM, WORDS)}     # what may follow; else nothing may
 CHECKED = {("save.py", ""), ("cost.py", "")}
 COPY, VIEWS = os.path.join(os.path.dirname(PROJECT), "ai4-copy"), os.path.join(os.path.dirname(MINE), "manager")
 MANAGER = 1.5                                              # the manager's share of the $10
@@ -46,7 +53,13 @@ def command(text):
     w = shlex.split(text)
     if len(w) < 2 or w[0] != "python3" or not re.fullmatch(r"ai4/[a-z]+\.py", w[1]):
         return None
-    return w[1][4:], w[2] if len(w) > 2 else ""
+    want, rest = (w[1][4:], w[2] if len(w) > 2 else ""), w[3:]
+    form = FORMS.get(want, ())
+    if len(rest) != len(form) or not all(re.fullmatch(f, x) for f, x in zip(form, rest)):
+        return None
+    if want == ("tests.py", "idea") and not os.path.realpath(os.path.join(PROJECT, rest[0])).startswith(IDEAS + os.sep):
+        return None
+    return want
 
 
 def refuse(call, now=None, used=None, who="ai4"):
@@ -63,7 +76,7 @@ def refuse(call, now=None, used=None, who="ai4"):
                 return None
             want = command(args["command"])
             if not want or os.path.realpath(call["cwd"]) != PROJECT:
-                return no % "One plain command at a time, from the project folder: python3 ai4/<program>.py"
+                return no % "One plain command at a time, from the project folder, with the words its own help shows: python3 ai4/<program>.py"
             if want in (CHECKED if boss else ALWAYS):
                 return None
             what = "work" if want in (CHECKS if boss else WORK) else "look" if want in LOOKS and not boss else None

@@ -1,4 +1,5 @@
 """What this window has used today, in dollars at list price, counted from its own session files. An estimate, not a bill.
+Each window has its own machine, so every session file here is this window's.
   python3 ai4/cost.py"""
 import datetime as D
 import glob
@@ -17,8 +18,10 @@ WORK, TRADE = 7.0, 8.5                                      # AI4's share of the
 def spent(files=None, now=None):
     today = (now or D.datetime.now(NY)).astimezone(NY).date()
     start = D.datetime(today.year, today.month, today.day, tzinfo=NY)
-    seen = {}
-    for path in glob.glob(files or FILES, recursive=True):
+    seen, paths = {}, glob.glob(files or FILES, recursive=True)
+    if not paths:                                          # nothing to count is not the same as nothing used
+        raise RuntimeError("the cost can't be counted: no session files found")
+    for path in paths:
         if os.path.getmtime(path) < start.timestamp():
             continue
         for line in open(path, errors="replace"):

@@ -41,8 +41,9 @@ def run(name, source, days, ideas=1, hidden=False):
     T.days = lambda years: days
     a = time.time()
     r = T.judge(*T.play(source, None), ideas, hidden)
+    if hidden: assert set(r) == {"passed", "means"}, r
     print("%-52s %-6s %s (%.0f s)" % (name, "PASS" if r["passed"] else "fail", {k: v for k, v in r.items() if k in (
-        "days", "per_dollar", "luck", "luck_against_them", "bar", "percent", "open_to_flat_percent", "means")}, time.time() - a), flush=True)
+        "days", "per_dollar", "luck", "luck_against_them", "bar", "percent_a_day_summed", "open_to_flat_percent", "means")}, time.time() - a), flush=True)
 
 
 W = sys.argv[1:]
@@ -63,5 +64,7 @@ if "c" in W:
                      ("the same 100 on 100 days", [L(k[2 * i], x) for i, x in enumerate(g)]), ("100 days, all gains from three days", [L(k[2 * i], 40 if i < 3 else -.5) for i in range(100)])):
         r = T.judge(tr, tab)
         print("%-52s %-6s days %d, luck %s" % (name, "PASS" if r["passed"] else "fail", r["days"], r["luck"]))
+    tab2 = [L(k[2 * i], x) for i, x in enumerate([-1.0] * 90 + [11.0] * 10)]
+    r = T.judge(tab2, tab); print("%-52s %-6s fall %s, gain %s" % ("90 losses, then 10 big wins", "PASS" if r["passed"] else "fail", r["worst_fall_r"], r["total_r"]))
     run("hidden half year: a losing rule", TIGHT, market(107, up=-.3), hidden=True)
     run("hidden half year: a rule with 0 trades", "def decide(b,p,y):\n    return None\n", market(107), hidden=True)

@@ -87,6 +87,9 @@ def score():
         if r["n"] in done or now - when(r) < D.timedelta(minutes=HOUR + 18):
             continue
         bars = after(r["symbol"], when(r))
+        if len(bars) < HOUR - 5 and now - when(r) < D.timedelta(days=3):
+            print("call %d: only %d candles came. Not scored, asked again next time" % (r["n"], len(bars)))
+            continue
         res = judge(bars, r["side"], r["pct"]) if len(bars) >= HOUR - 5 else "no candles"
 
         def once(rows, n=r["n"]):

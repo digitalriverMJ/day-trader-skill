@@ -3,7 +3,7 @@
   python3 ai4/tests.py idea FILE.py "name" "my guess, before the test"    saves the rules; every version is a new idea
   python3 ai4/tests.py run N          practice: 2016-2018 and 2021 to June 2026
   python3 ai4/tests.py final N        the hidden half year (from July 2026): one look, only after practice passed.
-                                      It can only catch a disaster. It proves nothing
+                                      It answers yes or no. It can only catch a disaster. It proves nothing
   python3 ai4/tests.py drop N "why"   a dropped idea still counts
   python3 ai4/tests.py show
 
@@ -17,7 +17,8 @@ minute's first price. The stop is assumed to come before the take in the same mi
 
 What a practice pass needs, all of it:
   trades on 100 different days; $1.20 won for each $1 lost; still a gain without its five best days
-  more than buying each of those days at the open and holding to 15:54
+  more than buying each of those days at the open and holding to 15:54 (a day with two trades counts their average)
+  a total gain larger than its worst fall
   more than the same tickets on other days: every trade is repeated at the same minute, side, stop and take on 20 other
   days nearby. A rule that only rides a rising market, or one that always does the same thing, beats nothing here
   and a chance of luck under 5 percent divided by the number of ideas so far. The chance is counted by redrawing whole
@@ -160,6 +161,9 @@ def judge(trades, table, ideas=1, hidden=False):
         by[t["day"]] = by.get(t["day"], 0) + t["r"]
         more[t["day"]] = more.get(t["day"], 0) + t["r"] - same
     hold = sum((table[d][FLAT, 0] / table[d][0, 0] - 1) * 100 - 2 * COST for d in by)
+    each = {}
+    for t in trades:
+        each.setdefault(t["day"], []).append(t["pct"])
     top = low = x = 0
     for g in r:
         x += g
@@ -167,15 +171,15 @@ def judge(trades, table, ideas=1, hidden=False):
         low = max(low, top - x)
     out = dict(trades=len(r), days=len(by), per_dollar=round(won / lost, 3) if lost else None, total_r=round(won - lost, 1),
                worst_fall_r=round(low, 1), without_best_days_r=round(sum(sorted(by.values())[:-BEST]), 1),
-               percent=round(sum(t["pct"] for t in trades), 2), open_to_flat_percent=round(float(hold), 2))
+               percent_a_day_summed=round(float(sum(np.mean(v) for v in each.values())), 2), open_to_flat_percent=round(float(hold), 2))
     ratio = won / lost if lost else 99 if won else 0
     if hidden:                                             # too few trades to say more than this
-        out["passed"] = bool(len(r) >= FEW and ratio >= 1)
-        out["means"] = "no disaster seen, and nothing proven" if out["passed"] else "too few trades" if len(r) < FEW else "a disaster: it lost"
-        return out
+        ok = bool(len(r) >= FEW and ratio >= 1)            # no numbers: they would tell AI4 about the hidden prices
+        return dict(passed=ok, means="no disaster seen, and nothing proven" if ok else "it lost, or traded too little to say")
     out.update(luck=round(luck(by), 5), more_than_same_tickets_r=round(float(sum(more.values())), 1), luck_against_them=round(luck(more), 5),
                ideas=ideas, bar=round(LUCK / ideas, 5))
-    out["passed"] = bool(len(by) >= DAYS and ratio >= PER_DOLLAR and out["without_best_days_r"] > 0 and out["percent"] > out["open_to_flat_percent"]
+    out["passed"] = bool(len(by) >= DAYS and ratio >= PER_DOLLAR and out["without_best_days_r"] > 0 and out["percent_a_day_summed"] > out["open_to_flat_percent"]
+                         and out["total_r"] > out["worst_fall_r"]
                          and max(out["luck"], out["luck_against_them"]) <= out["bar"])
     return out
 
@@ -215,8 +219,8 @@ def go(n, hidden):
     record.add("started", idea=n, kind=kind)               # a test that dies leaves this line without a result
     try:
         r = judge(*play(ideas[n - 1]["source"], HIDDEN if hidden else PRACTICE), len(ideas), hidden)
-    except RuntimeError as e:
-        r = dict(passed=False, error="the strategy stopped" if hidden else str(e)[:600])   # no hidden prices in an error
+    except (Exception, SystemExit) as e:                   # whatever went wrong, the result is written
+        r = dict(passed=False, error="the test stopped" if hidden else repr(e)[:600])      # no hidden prices in an error
     record.add("results", idea=n, kind=kind, **r)
     print("idea %d, %s: %s" % (n, kind, json.dumps(r)))
 

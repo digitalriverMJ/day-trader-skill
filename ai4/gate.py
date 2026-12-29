@@ -25,6 +25,7 @@ sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "trader-desk")]
 import account_lock  # noqa: E402
 import cost  # noqa: E402
 import record  # noqa: E402
+import save  # noqa: E402
 from calls import when  # noqa: E402
 from chart import NY, SYMBOLS  # noqa: E402
 
@@ -60,11 +61,40 @@ def running():
     for r in record.read("trades"):
         if r["what"] in ("out", "failed"):
             t.pop(r["trade"], None)
+        elif r["what"] == "filled" and r["trade"] in t:    # what the broker really gave, not what was asked
+            t[r["trade"]] = dict(t[r["trade"]], **{k: r[k] for k in ("fill", "stop", "take", "risk")})
     return t
 
 
 def order(n):
     return api("GET", "/orders:by_client_order_id?client_order_id=ai4-%d&nested=true" % n)
+
+
+def legs(n, o):
+    """The stop and the take of trade n, also the ones that replaced the first two."""
+    out = list((o or {}).get("legs") or [])
+    for r in record.read("trades"):
+        for i in r.get("legs") or [] if r.get("trade") == n else []:
+            if i not in [x["id"] for x in out]:
+                x = api("GET", "/orders/" + i)
+                if x:
+                    out.append(x)
+    return out
+
+
+def never(n, sym):
+    """True only when the broker, asked five times over a minute, has no such order alive and holds no share for it."""
+    for i in range(5):
+        o = order(n)
+        if o and o["status"] not in ("rejected", "canceled", "expired"):
+            return False
+        if i < 4:
+            time.sleep(15)
+    held = sum(float(p["qty"]) for p in api("GET", "/positions") if p["symbol"] == sym)
+    if held != sum(1 if r["side"] == "up" else -1 for k, r in running().items() if r["symbol"] == sym and k != n):
+        print("trade %d: the broker does not show the order but holds the share. It stays watched. TELL THE OWNER." % n, flush=True)
+        return False
+    return True
 
 
 def closed(n, price, oid, why):
@@ -81,12 +111,12 @@ def closed(n, price, oid, why):
 def settle():
     """Note every trade that the broker has closed at its stop or take."""
     asked = {r["trade"]: r["why"] for r in record.read("trades") if r["what"] == "leaving"}
-    for n in running():
+    for n, t in running().items():
         o = order(n)
-        for leg in (o or {}).get("legs") or []:
+        for leg in legs(n, o):
             if leg["status"] == "filled":
                 closed(n, leg["filled_avg_price"], leg["id"], asked.get(n) or ("take" if leg["type"] == "limit" else "stop"))
-        if o is None or o["status"] in ("rejected", "canceled", "expired"):
+        if (o is None or o["status"] in ("rejected", "canceled", "expired")) and n in running() and never(n, t["symbol"]):
             record.add("trades", what="failed", trade=n, why="no fill: %s" % (o["status"] if o else "the order never arrived"))
 
 
@@ -141,10 +171,36 @@ def enter(sym, side, stop, take, why):
                                     client_order_id="ai4-%d" % n["n"], order_class="bracket",
                                     stop_loss=dict(stop_price="%.2f" % n["stop"]), take_profit=dict(limit_price="%.2f" % n["take"])))
     except (RuntimeError, OSError) as e:
-        if order(n["n"]) is None:                          # an answer that got lost is not an order that got lost
+        if never(n["n"], sym):                             # an answer that got lost is not an order that got lost
             record.add("trades", what="failed", trade=n["n"], why=str(e)[:300])
             raise SystemExit("NOT SENT: %s" % e)
-    print("trade %d: %s %s, stop %.2f, take %.2f, risk about $%.2f" % (n["n"], sym, side, n["stop"], n["take"], risk))
+    r = anchor(n["n"], stop, take)
+    print("trade %d: %s %s, stop %.2f, take %.2f, risk about $%.2f" % (n["n"], sym, side, r["stop"], r["take"], r["risk"]))
+
+
+def anchor(n, stop, take):
+    """The picture's last price is one exchange's, the fill is the whole market's. So the stop and the take are moved to
+    their distance from the fill, and the real risk goes in the record. The first stop holds until the new one is there."""
+    t = running()[n]
+    s, o = 1 if t["side"] == "up" else -1, order(n)
+    if not o or not filled(o["id"]):
+        print("trade %d: no fill seen yet. The first stop holds" % n)
+        return t
+    o = order(n)
+    fill, now_ = float(o["filled_avg_price"]), dict(stop=t["stop"], take=t["take"])
+    want, ids = dict(stop=round(fill * (1 - s * stop / 100), 2), take=round(fill * (1 + s * take / 100), 2)), []
+    for x in o.get("legs") or []:
+        k = "take" if x["type"] == "limit" else "stop"
+        if want[k] == now_[k]:
+            continue
+        try:
+            y = api("PATCH", "/orders/" + x["id"], {"limit_price" if k == "take" else "stop_price": "%.2f" % want[k]})
+            now_[k] = want[k]
+            ids.append(y["id"])
+        except (RuntimeError, OSError, TypeError, KeyError) as e:
+            print("trade %d: the %s stays where it was (%s)" % (n, k, repr(e)[:120]))
+    record.add("trades", what="filled", trade=n, fill=fill, risk=round(s * (fill - now_["stop"]), 2), legs=ids, **now_)
+    return running().get(n) or dict(t, **now_)
 
 
 def filled(oid):
@@ -167,20 +223,21 @@ def leave(n, why):
         return
     n, up, o = t["n"], t["side"] == "up", order(t["n"])
     record.add("trades", what="leaving", trade=n, why=why)
-    take = next((x for x in o.get("legs") or [] if x["type"] == "limit" and x["status"] in ("new", "accepted", "held")), None)
+    take = next((x for x in legs(n, o) if x["type"] == "limit" and x["status"] in ("new", "accepted", "held")), None)
     if o["status"] == "filled" and take:
         try:
             p = float(next(x for x in api("GET", "/positions") if x["symbol"] == t["symbol"])["current_price"])
             c = api("PATCH", "/orders/" + take["id"], dict(limit_price="%.2f" % (p * (.99 if up else 1.01))))
+            record.add("trades", what="moved", trade=n, legs=[c["id"]])
             c = filled(c["id"])
             if c:
                 closed(n, c["filled_avg_price"], c["id"], why)
                 print("trade %d closed at %s" % (n, c["filled_avg_price"]))
                 return
-        except (RuntimeError, StopIteration, TypeError, KeyError) as e:
+        except (RuntimeError, OSError, StopIteration, TypeError, KeyError) as e:
             print("trade %d: moving the take failed (%s), closing at market" % (n, repr(e)[:120]))
     done = ("filled", "canceled", "expired", "rejected", "replaced")
-    for x in [o] + (o.get("legs") or []):
+    for x in [o] + legs(n, o):
         if x["status"] not in done:
             try:
                 api("DELETE", "/orders/" + x["id"])
@@ -188,7 +245,7 @@ def leave(n, why):
                 pass                                       # it filled or was cancelled meanwhile: settle() reads which
     for _ in range(20):
         o = order(n)
-        if all(x["status"] in done for x in [o] + (o.get("legs") or [])):
+        if all(x["status"] in done for x in [o] + legs(n, o)):
             break
         time.sleep(.5)
     settle()
@@ -210,21 +267,27 @@ def leave(n, why):
 
 
 def flat(why="flat"):
-    bad = account_lock.refuse()
+    """Closes everything. An account that can't be read, or a broken record, does not stop it. Only a wrong account does."""
+    bad = "only AI4's window closes AI4's account" if save.role() != "ai4" else account_lock.refuse(write=False)
     if bad:
         raise RuntimeError(bad)
-    for n in list(running()):
-        try:
-            leave(n, why)
-        except (RuntimeError, OSError) as e:
-            print("trade %d: %s" % (n, e))
+    try:
+        for n in list(running()):
+            try:
+                leave(n, why)
+            except (RuntimeError, OSError, TypeError, KeyError) as e:
+                print("trade %d: %s" % (n, repr(e)[:200]))
+    except SystemExit as e:
+        print("%s Closing at the broker without it." % e)
     if api("GET", "/positions"):                           # anything left on AI4's own account goes too
         api("DELETE", "/positions?cancel_orders=true")
         time.sleep(3)
     rest = api("GET", "/positions")
-    if not rest:
-        for n in running():
+    try:
+        for n in running() if not rest else ():
             closed(n, None, None, "closed with the whole account")
+    except SystemExit:
+        pass                                               # the record is broken: said above
     print("FLAT" if not rest else "NOT FLAT, TELL THE OWNER: %s" % [(p["symbol"], p["qty"]) for p in rest])
     return not rest
 
@@ -255,6 +318,7 @@ def guard():
     if not f:
         raise SystemExit("the guard is already running")
     print("guard on", flush=True)
+    naked = {}
     while True:
         try:
             left = minutes_left()
@@ -264,21 +328,41 @@ def guard():
                         print("NOT FLAT AFTER THE CLOSE. TELL THE OWNER NOW.", flush=True)
                     print("market shut, guard off", flush=True)
                     return
-            elif running() and stopped():
-                flat("the owner typed stop")
-            elif left <= FLAT:
+            elif left <= FLAT:                             # first, because it needs nothing from the record
                 if flat("close"):
                     return
+            elif running() and stopped():
+                flat("the owner typed stop")
+            elif any(when(r).astimezone(NY).date() < now().astimezone(NY).date() for r in running().values()):
+                flat("left open from an earlier day")
             else:
                 settle()
                 for n in running():
                     o = order(n)
-                    if o and o["status"] == "filled" and not any(x["type"].startswith("stop") and x["status"] in ("new", "held", "accepted", "filled") for x in o.get("legs") or []):
+                    safe = not o or o["status"] != "filled" or any(x["type"].startswith("stop") and x["status"] in (
+                        "new", "held", "accepted", "filled", "pending_new", "pending_replace") for x in legs(n, o))
+                    naked[n] = 0 if safe else naked.get(n, 0) + 1
+                    if naked[n] >= 2:                      # twice in a row: the stop may be on its way to a new price
                         print("trade %d has no stop: closing it" % n, flush=True)
                         leave(n, "no stop at the broker")
         except (Exception, SystemExit) as e:               # the guard must outlive every error
             print("guard: %s" % repr(e)[:200], flush=True)
+            if "15:54" <= now().astimezone(NY).strftime("%H:%M") < "16:00":
+                try:                                       # the broker's clock or the record failed: close anyway
+                    flat("close")
+                except (Exception, SystemExit) as e2:
+                    print("guard: NOT CLOSED, trying again: %s" % repr(e2)[:200], flush=True)
         time.sleep(15)
+
+
+def fills_of(today):
+    out, more = [], ""
+    while True:                                            # the broker gives at most 100 at a time
+        page = api("GET", "/account/activities/FILL?date=%s&page_size=100%s" % (today, more)) or []
+        out += page
+        if len(page) < 100:
+            return out
+        more = "&page_token=" + page[-1]["id"]
 
 
 def mismatch():
@@ -286,8 +370,8 @@ def mismatch():
     today = now().astimezone(NY).date().isoformat()
     ours = lambda rows: [r for r in rows if when(r).astimezone(NY).date().isoformat() == today]
     T = record.read("trades")
-    fills = api("GET", "/account/activities/FILL?date=%s&page_size=100" % today) or []
-    asked = {o["id"]: o for o in api("GET", "/orders?status=all&nested=false&limit=500&after=%sT05:00:00Z" % today) or []}
+    fills = fills_of(today)
+    asked = {i: api("GET", "/orders/" + i) for i in {f["order_id"] for f in fills}}
     at_broker = {f["order_id"] for f in fills}
     known, wrong = {r["order"] for r in T if r["what"] == "out"}, []
     ins = {"ai4-%d" % r["n"]: r["n"] for r in T if r["what"] == "in"}
@@ -309,7 +393,7 @@ def daily():
     settle()
     today, wrong = now().astimezone(NY).date().isoformat(), mismatch()
     ours = lambda rows: [r for r in rows if when(r).astimezone(NY).date().isoformat() == today]
-    T, fills = record.read("trades"), api("GET", "/account/activities/FILL?date=%s&page_size=100" % today) or []
+    T, fills = record.read("trades"), fills_of(today)
     if running() or api("GET", "/positions"):
         wrong.append("something is still open")
     gain = sum((1 if f["side"] == "buy" else -1) * -float(f["qty"]) * float(f["price"]) for f in fills)
@@ -324,7 +408,12 @@ def daily():
         idle += 1
     if not n and idle >= 2:
         wrong.append("%d market days in a row without a trade" % (idle + 1))
-    r = record.add("daily", day=today, trades=n, dollars=round(gain, 2), calls=len(ours(record.read("calls"))), cost=round(cost.spent(), 2), wrong=wrong)
+    try:
+        used = round(cost.spent(), 2)
+    except RuntimeError as e:
+        used = 0
+        wrong.append(str(e))
+    r = record.add("daily", day=today, trades=n, dollars=round(gain, 2), calls=len(ours(record.read("calls"))), cost=used, wrong=wrong)
     print("%s: %d trades, %d calls, used about $%.2f" % (today, n, r["calls"], r["cost"]))
     print("One share a trade: the dollars (%.2f) only check the books. They never show that AI4 makes or loses money." % r["dollars"])
     print("WAKE THE MANAGER: " + "; ".join(wrong) if wrong else "broker and record agree")
@@ -332,12 +421,17 @@ def daily():
 
 def owner():
     """Runs on every message typed in this window. Only the bare word counts, never a sentence or another window's message."""
-    import save
     if save.role() != "ai4":
         return
     word = str(json.load(sys.stdin).get("prompt", "")).strip().strip(".!\"'").lower()
     if word in ("start", "stop"):
-        record.add("owner", word=word)
+        try:
+            record.add("owner", word=word)
+        except SystemExit as e:
+            print(e)
+            if word == "stop":                             # a broken record must not stand in the way of "stop"
+                flat("the owner typed stop")
+            return
         print("The owner typed %s: noted. %s" % (word, "Trades may open, one share." if word == "start" else "No new trades. The guard is closing everything now."))
         if word == "stop" and not guarding():
             flat("the owner typed stop")

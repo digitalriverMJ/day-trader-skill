@@ -34,6 +34,8 @@ DESKS = {DESK,                                           # the original desk
          "0186L4fPvZ69oyd1PB5PkzMN",                     # 29 Dec 2026, failed, to be erased by Jose
          "0186L4fQRNCDMwiKnDbBJGnL",                     # 29 Dec 2026, version three, used to build the lock, resting
          "0186L4fSVH9BA9tfqTXG6A9J"}                     # 29 Dec 2026, THE DESK, opened fresh on Jose's word
+# The same ids stand a second time in .claude/settings.json: those windows skip the AI4 lock. AI4 and its manager must never
+# be on that list, and nobody may be on it who is not in this table. tests/test_account_lock.py checks both.
 WINDOWS = {
     "0186L4fUBnjgMngiytDHwyrV": ("W1 QQQ TREND WATCHER", "PA3Z6NPEH"),
     "0186L4fU75iLVbnSYzxxWzpf": ("W2 QQQ TREND NO Watcher", "PA3U28DVH"),

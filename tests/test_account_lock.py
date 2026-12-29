@@ -191,6 +191,12 @@ class Desk(unittest.TestCase):
         for t in ("get_orders", "get_order_by_id", "get_all_positions", "get_open_position"):
             self.assertIsNone(re.fullmatch(m, "mcp__82fba18d-a775-49a3-aa97-129997f359f7__" + t), t)
 
+    def test_windows_without_the_ai4_lock_are_all_in_the_table(self):
+        hooks = json.load(open(os.path.join(ROOT, ".claude", "settings.json")))["hooks"]
+        for h in (hooks["PreToolUse"][-1], hooks["UserPromptSubmit"][0]):
+            ids = set(re.findall(r"\*(0186\w+)", h["hooks"][0]["command"]))
+            self.assertEqual(ids, {k for k, v in al.WINDOWS.items() if v[0] not in (al.AI4, al.MANAGER)})
+
     def test_unknown_window_neither_reads_nor_orders(self):
         with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_nobody"}), \
                 mock.patch.object(al, "read_account", lambda: W1):

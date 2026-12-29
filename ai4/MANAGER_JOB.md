@@ -18,6 +18,7 @@ This page is all I read when I start.
 ## What I use
 
 - `python3 ai4/check.py get` fetches AI4's record, and looks for anything erased or changed and any trade the broker doesn't match.
+- `python3 ai4/check.py show N` puts idea N in front of me in the order of point 3.
 - `python3 ai4/check.py test N` runs the practice test of idea N again.
 - `python3 ai4/save.py` saves my notes, which go in `day-trader-desk-files/manager/`, beside this project.
 - `python3 ai4/cost.py` shows what I have used today.

@@ -39,7 +39,7 @@ class Box:
         for name, text in (("strategy.py", source), ("child.py", CHILD), ("null", "")):
             open(os.path.join(self.dir, name), "w").write(text)
         os.chmod(os.path.join(self.dir, "null"), 0o666)
-        binds = " && ".join("mount --bind %s %s%s && mount -o remount,ro,bind %s%s" % (p, self.dir, p, self.dir, p)
+        binds = " && ".join("mount --bind %s %s%s && mount -o remount,ro,bind,nosuid,nodev %s%s" % (p, self.dir, p, self.dir, p)
                             for p in SHOW if os.path.isdir(p) and not os.path.islink(p))
         sh = ("mount --make-rprivate / && %s && mount --bind /dev/null %s/null && exec chroot --userspec=65534:65534 %s "
               "/usr/bin/env -i PATH=/usr/bin %s -I -S /child.py" % (binds, self.dir, self.dir, self.python()))

@@ -32,7 +32,7 @@ import urllib.request
 PAPER = "https://paper-api.alpaca.markets/v2"
 HDR = {"APCA-API-KEY-ID": "placeholder", "APCA-API-SECRET-KEY": "placeholder", "Accept": "application/json"}
 DESK = "0186L4fPuBkCeaJ7GiFTUTxR"                       # talks and studies; shares window 1's key; never orders
-DESKS = {DESK, "0186L4fPvZ69oyd1PB5PkzMN"}               # every desk window; a new desk adds its own session id here
+DESKS = {DESK, "0186L4fPvZ69oyd1PB5PkzMN", "0186L4fQRNCDMwiKnDbBJGnL"}               # every desk window; a new desk adds its own session id here
 WINDOWS = {
     "0186L4fUBnjgMngiytDHwyrV": ("W1 QQQ TREND WATCHER", "PA3Z6NPEH"),
     "0186L4fU75iLVbnSYzxxWzpf": ("W2 QQQ TREND NO Watcher", "PA3U28DVH"),
@@ -42,6 +42,7 @@ WINDOWS = {
     "0186L4fQZiycQpeDhujFyXMY": ("W6 EMAS", "PA3WILC1Z"),
     DESK: ("Desk", "PA3Z6NPEH"),
     "0186L4fPvZ69oyd1PB5PkzMN": ("Desk", "PA3Z6NPEH"),
+    "0186L4fQRNCDMwiKnDbBJGnL": ("Desk", "PA3Z6NPEH"),
 }
 KEEP_S = 10                                              # reads: a good answer is trusted this long
 _ok_at = 0.0

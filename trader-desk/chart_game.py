@@ -10,6 +10,15 @@ ROUND 2 adds --hard (two more kinds, swing and unclear) and --frames (the same m
   python3 chart_game.py examples DIR --hard | --frames
   python3 chart_game.py new OUT.png --hard          then answer up|down|box|choppy|swing|unclear --hi --lo --last --why
   python3 chart_game.py new OUT.png --frames        then answer K1,K3,K5 --means together|pullback|pause|nothing --why
+LEVEL 3, --change: did the trend or box hold? The shaded part is an up trend, a down trend or a box; the hour and a half after
+it is shown too. The line is the last confirmed swing (up: the last low that was followed by a new high), or a box edge.
+  new OUT.png --change     then answer KIND,holds|wick|broke|failed --line P --at H:MM --why
+  holds never past the line    wick past it, no close past    broke closed past and still past at the end
+  failed closed past, back inside at the end    --at is the first candle to CLOSE past (broke and failed only)
+LEVEL 4, --day: today against yesterday (9:30 to 16:00), the hours before the open, and how much of a normal day is used.
+  new OUT.png --day        then answer GAP,YESTERDAY,BEFORE --used PERCENT --hi P --lo P --why
+  GAP up|down|flat: today's open against yesterday's close, flat is less than 3 usual candles. YESTERDAY and BEFORE:
+  the last price is above|inside|below that range. --hi and --lo are yesterday's. --used within 15 points.
   python3 chart_game.py progress                    am I getting better? first-time charts in tens, and old misses
 A missed chart comes back by itself, 8 or more charts later and about one time in four: same day, turned upside down,
 other prices, so the answer can't be remembered. You are told only after answering. It is due until it is named right.
@@ -58,6 +67,9 @@ NY = ZoneInfo("America/New_York")
 KINDS = ("up", "down", "box", "choppy")
 HARD = KINDS + ("swing", "unclear")
 WAYS = ("up", "down", "sideways")
+WHAT = ("holds", "wick", "broke", "failed")
+PLACE = ("above", "inside", "below")
+AFTER = 18                                              # candles shown after the shaded part in --change
 MEANS = ("together", "pullback", "pause", "nothing")
 N = 30                                                  # shaded candles
 TURN = 2.5                                              # usual candles that make a swing
@@ -314,6 +326,182 @@ def why_frames(bars, kinds):
     return "MEANS %s\n" % m.upper() + "\n".join(out)
 
 
+def lines_of(kind, bars):
+    """[(price, side)]: a close past the price on that side (1 above, -1 below) ends this trend or box."""
+    if kind == "box":
+        return [(max(b[1] for b in bars), 1), (min(b[2] for b in bars), -1)]
+    up, sw = kind == "up", label(bars)[1]["swings"]
+    if not up:
+        sw = [(i, -p, "L" if s == "H" else "H") for i, p, s in sw]
+    line = None
+    for a, b, c in zip(sw, sw[1:], sw[2:]):
+        if a[2] == "H" and c[1] > a[1]:
+            line = b[1]                                 # a low with a new high after it
+    if line is None and len(sw) > 1 and sw[0][2] == "L":
+        line = sw[0][1]
+    return [] if line is None else [(line if up else -line, -1 if up else 1)]
+
+
+def after_it(kind, bars, later):
+    """(what, line, candle that closed past or None), or None for a border case."""
+    use = S.median(b[1] - b[2] for b in bars)
+    found = []
+    for line, side in lines_of(kind, bars):
+        far = [((b[1] if side > 0 else b[2]) - line) * side / use for b in later]
+        shut = [(b[3] - line) * side / use for b in later]
+        first = next((i for i, x in enumerate(shut) if x > 0), None)
+        if first is None:
+            if -.15 < max(far) < .15 or max(shut) > -.05:
+                return None
+            found.append(("wick" if max(far) > 0 else "holds", line, None, max(far)))
+        elif shut[first] < .15 or abs(shut[-1]) < .25:
+            return None
+        else:
+            found.append(("broke" if shut[-1] > 0 else "failed", line, first, max(far)))
+    past = [f for f in found if f[0] != "holds"]
+    if not found or len(past) > 1:
+        return None
+    best = past[0] if past else max(found, key=lambda f: f[3])
+    return best[:3] if best[3] > -2.5 else None         # nowhere near the line is too easy
+
+
+def find_change(want, rng, used):
+    box = rng.random() < .4                             # boxes are easy to find near an edge, so trends go first
+    months = [(y, m) for y in range(2016, 2021) for m in range(1, 13)]
+    rng.shuffle(months)
+    for i, ym in enumerate(months * 2):
+        days, spots = month(*ym), []
+        if i == len(months):
+            box = not box
+        for d, v in days.items():
+            for e in range(N, 78 - AFTER) if allowed(d) and d not in used else ():
+                kind = label(v[e - N:e])[0]
+                if kind in ("up", "down", "box"):
+                    x = after_it(kind, v[e - N:e], v[e:e + AFTER])
+                    if x and x[0] == want:
+                        spots.append((d, e, kind, x))
+        if spots:
+            wish = [x for x in spots if (x[2] == "box") == box]
+            if not wish:
+                continue
+            d, e, kind, x = rng.choice(wish)
+            return dict(mode="change", day=d, kind=kind, what=x[0], line=x[1], bars=days[d][:e + AFTER],
+                        at=None if x[2] is None else e + x[2])
+    die("no such chart found: run it again")
+
+
+def clock(i):
+    return "%d:%02d" % divmod(570 + 5 * i, 60)
+
+
+def why_change(d):
+    n = len(d["bars"]) - AFTER
+    return "%s,%s. The line was %.2f%s\n  shaded part %s to %s, then an hour and a half" % (
+        d["kind"].upper(), d["what"].upper(), d["line"] * d["k"],
+        "" if d["at"] is None else ", first close past it on the %s candle" % clock(d["at"]), clock(n - N), clock(n))
+
+
+def two_days(day):
+    """(yesterday's 78 candles, today's candles before 9:30), or None if yesterday was short or data is missing."""
+    d0 = D.date.fromisoformat(day)
+    q = dict(timeframe="5Min", limit=10000, feed="sip", adjustment="raw",
+             start=(d0 - D.timedelta(days=5)).isoformat() + "T00:00:00Z", end=day + "T14:35:00Z")
+    h = {"APCA-API-KEY-ID": os.environ.get("APCA_API_KEY_ID", "placeholder"),
+         "APCA-API-SECRET-KEY": os.environ.get("APCA_API_SECRET_KEY", "placeholder")}
+    r = U.Request("https://data.alpaca.markets/v2/stocks/QQQ/bars?" + P.urlencode(q), headers=h)
+    reg, pre = {}, []
+    for b in json.load(U.urlopen(r, timeout=25)).get("bars") or []:
+        t = D.datetime.fromisoformat(b["t"].replace("Z", "+00:00")).astimezone(NY)
+        m, x = t.hour * 60 + t.minute, [b["o"], b["h"], b["l"], b["c"], b["v"]]
+        if t.date() == d0 and 240 <= m < 570:
+            pre.append(x)
+        elif t.date() < d0 and 570 <= m < 960:
+            reg.setdefault(t.date(), []).append(x)
+    old = reg[max(reg)] if reg and allowed(max(reg).isoformat()) else []     # exam days stay unseen here too
+    return (old, pre) if len(old) == 78 and len(pre) >= 20 else None
+
+
+def against(old, pre, now, normal):
+    """The four facts of a day so far, or None for a border case."""
+    use, last = S.median(b[1] - b[2] for b in now), now[-1][3]
+    gap = (now[0][0] - old[-1][3]) / use
+    if 2 < abs(gap) < 4:
+        return None
+    f = dict(gap="flat" if abs(gap) <= 2 else "up" if gap > 0 else "down", use=use)
+    for name, q in (("old", old), ("pre", pre)):
+        hi, lo = max(b[1] for b in q), min(b[2] for b in q)
+        if min(abs(last - hi), abs(last - lo)) < .5 * use or hi - max(max(b[0], b[3]) for b in q) > 3 * use \
+                or min(min(b[0], b[3]) for b in q) - lo > 3 * use:
+            return None                                 # on the line, or a lone odd print made it
+        f[name], f[name + "_hi"], f[name + "_lo"] = "above" if last > hi else "below" if last < lo else "inside", hi, lo
+    f["used"] = 100 * (max(b[1] for b in now) - min(b[2] for b in now)) / normal
+    return f
+
+
+def find_day(want, rng, used):
+    for _ in range(40):
+        y, m = rng.randrange(2016, 2021), rng.randrange(1, 13)
+        days = month(y, m)
+        full = sorted({**(month(y, m - 1) if m > 1 else month(y - 1, 12) if y > 2016 else {}), **days}.items())
+        ok = [d for d in days if allowed(d) and d not in used]
+        rng.shuffle(ok)
+        for d in ok[:5]:
+            before = [v for x, v in full if x < d][-20:]
+            got = two_days(d) if len(before) >= 10 else None
+            if not got:
+                continue
+            normal = S.mean(max(b[1] for b in v) - min(b[2] for b in v) for v in before)
+            ends = list(range(8, 74))
+            rng.shuffle(ends)
+            for e in ends[:25]:
+                f = against(got[0], got[1], days[d][:e], normal)
+                if f and f["old"] == want:
+                    return dict(mode="day", day=d, old=got[0], pre=got[1], bars=days[d][:e], normal=normal, facts=f)
+    die("no such chart found: run it again")
+
+
+def draw_day(out, d, title, lines=False):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    k, parts = d["k"], (d["old"], d["pre"], d["bars"])
+    fig, (a, v) = plt.subplots(2, 1, figsize=(17, 9), gridspec_kw={"height_ratios": [4, 1]}, sharex=True)
+    bars = [b for q in parts for b in scaled(q, k)]
+    for i, b in enumerate(bars):
+        c = "#1a9850" if b[3] >= b[0] else "#d73027"
+        a.plot([i, i], [b[2], b[1]], color=c, lw=.9)
+        a.bar(i, max(abs(b[3] - b[0]), d["normal"] * k * .002), bottom=min(b[0], b[3]), color=c, width=.7)
+        v.bar(i, b[4], color=c, width=.7)
+    n1, n2 = len(d["old"]), len(d["old"]) + len(d["pre"])
+    for x in (a, v):
+        x.axvspan(n1 - .5, n2 - .5, color="#888888", alpha=.15)
+        x.grid(alpha=.3)
+    for x, name in ((n1 / 2, "YESTERDAY"), ((n1 + n2) / 2, "BEFORE THE OPEN"), ((n2 + len(bars)) / 2, "TODAY")):
+        a.text(x, .97, name, transform=a.get_xaxis_transform(), ha="center", va="top", fontweight="bold")
+    t = [(i, clock(i)) for i in range(0, 78, 12)] + [(n2 + i, clock(i)) for i in range(0, len(d["bars"]), 12)]
+    v.set_xticks([x[0] for x in t], [x[1] for x in t])
+    v.set_yticks([])
+    a.set_xlim(-1, len(bars) + 1)
+    a.yaxis.tick_right()
+    a.locator_params(axis="y", nbins=20)
+    for name, c in (("old", "navy"), ("pre", "#777777")) if lines else ():
+        for end in ("_hi", "_lo"):
+            a.axhline(d["facts"][name + end] * k, color=c, lw=1, ls="--")
+    a.set_title("%s   now %s, last price %.2f, a normal day is %.2f from top to bottom" % (
+        title, clock(len(d["bars"])), bars[-1][3], d["normal"] * k))
+    fig.tight_layout()
+    fig.savefig(out, dpi=90)
+    plt.close(fig)
+
+
+def why_day(d):
+    f, k = d["facts"], d["k"]
+    return ("gap %s, %s yesterday's range, %s the range before the open, %.0f%% of a normal day used\n"
+            "  yesterday %.2f to %.2f, before the open %.2f to %.2f") % (
+        f["gap"].upper(), f["old"].upper(), f["pre"].upper(), f["used"], f["old_lo"] * k, f["old_hi"] * k,
+        f["pre_lo"] * k, f["pre_hi"] * k)
+
+
 def shuffled(bars, rng):
     """The same candles in another order: each keeps its step from the last close, so only the order is fake."""
     prev, steps = bars[0][0], []
@@ -328,7 +516,7 @@ def shuffled(bars, rng):
     return out
 
 
-def draw(out, panels, title, shade=True, marks=None):
+def draw(out, panels, title, shade=True, marks=None, after=0, lines=()):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -351,7 +539,7 @@ def draw(out, panels, title, shade=True, marks=None):
         a.set_title(title if vol else "Chart %d" % (n + 1))
         if shade:
             for x in ax:
-                x.axvspan(len(bars) - N - .5, len(bars) - .5, color="#4575b4", alpha=.08)
+                x.axvspan(len(bars) - after - N - .5, len(bars) - after - .5, color="#4575b4", alpha=.08)
             t = list(range(0, len(bars), 6))
             a.set_xticks(t, [])
             ax[-1].set_xlim(-1, len(bars) + 1)
@@ -359,6 +547,8 @@ def draw(out, panels, title, shade=True, marks=None):
             ax[-1].set_yticks([])
         else:
             a.set_xticks([])
+        for p in lines:
+            a.axhline(p, color="navy", lw=1, ls="--")
         for i, p, s in marks or []:
             a.annotate("%s %.2f" % (s, p), (i, p), xytext=(0, 9 if s == "H" else -16), textcoords="offset points",
                        ha="center", fontsize=9, fontweight="bold", color="navy")
@@ -403,6 +593,27 @@ def examples_frames(folder, rng=random):
     with open(os.path.join(folder, "why.txt"), "w") as f:
         f.write("\n\n".join(text) + "\n")
     print("8 examples and why.txt are in %s" % folder)
+
+
+def examples_more(folder, mode, rng=random):
+    os.makedirs(folder, exist_ok=True)
+    text, used = [], used_days()
+    for want in WHAT if mode == "change" else PLACE:
+        for n in (1, 2):
+            d = (find_change if mode == "change" else find_day)(want, rng, used)
+            used.add(d["day"])
+            d["k"] = rng.uniform(100, 400) / d["bars"][0][0]
+            name = os.path.join(folder, "%s_%d.png" % (want, n))
+            if mode == "change":
+                draw(name, [scaled(d["bars"], d["k"])], "%s, %s" % (d["kind"].upper(), want.upper()), after=AFTER,
+                     lines=[d["line"] * d["k"]])
+            else:
+                draw_day(name, d, want.upper(), lines=True)
+            text.append("%s_%d.png\n%s" % (want, n, (why_change if mode == "change" else why_day)(d)))
+            add("examples.jsonl", {"day": d["day"], "kind": want})
+    with open(os.path.join(folder, "why.txt"), "w") as f:
+        f.write("\n\n".join(text) + "\n")
+    print("%d examples and why.txt are in %s" % (len(text), folder))
 
 
 def examples(folder, rng=random, hard=False):
@@ -469,7 +680,7 @@ def bring_back(log, mode, hard, rng):
     return dict(mode=mode, day=day, kind=turned, bars=flipped(v[:rng.choice(ends)]), hard=hard, again=True, was=was)
 
 
-def new(out, fake=False, rng=random, hard=False, frames=False):
+def new(out, fake=False, rng=random, hard=False, frames=False, more=None):
     if os.path.exists(path("sealed.bin")):
         die("a chart is still open: `answer` it first")
     log = rows()
@@ -491,6 +702,18 @@ def new(out, fake=False, rng=random, hard=False, frames=False):
         d = dict(mode="fake", day=day, right=right)
         draw(out, pair, "", shade=False)
         ask = "One is a real QQQ day, one is the same candles shuffled. Which is REAL? answer 1|2 --why"
+    elif more:
+        change = more == "change"
+        keys = WHAT if change else PLACE
+        w = weights([dict(r, kind=r["what"] if change else r["old"]) for r in log if r["mode"] == more], keys)
+        d = (find_change if change else find_day)(rng.choices(keys, w)[0], rng, used_days())
+        k = d["k"] = rng.uniform(100, 400) / d["bars"][0][0]
+        if change:
+            draw(out, [scaled(d["bars"], k)], "Shaded: up, down or box? Then: did it hold after that?", after=AFTER)
+            ask = "LOOK at %s, then: answer KIND,holds|wick|broke|failed --line P --at H:MM --why \"..\"" % out
+        else:
+            draw_day(out, d, "")
+            ask = "LOOK at %s, then: answer GAP,YESTERDAY,BEFORE --used PERCENT --hi P --lo P --why \"..\"" % out
     elif frames:
         d = bring_back(log, "frames", hard, rng)
         if not d:
@@ -516,7 +739,7 @@ def new(out, fake=False, rng=random, hard=False, frames=False):
     print("chart %d is open. %s" % (len(log) + 1, ask))
 
 
-def answer(said, reason, hi=None, lo=None, last=None, out=None, meaning=None):
+def answer(said, reason, hi=None, lo=None, last=None, out=None, meaning=None, line=None, at=None, used=None):
     if not os.path.exists(path("sealed.bin")):
         die("no chart open: run `new`")
     if not (reason or "").strip():
@@ -529,6 +752,38 @@ def answer(said, reason, hi=None, lo=None, last=None, out=None, meaning=None):
         right = int(said) == d["right"]
         print("%s. Chart %d was real (%s)." % ("RIGHT" if right else "WRONG", d["right"], d["day"]))
         row = dict(mode="fake", day=d["day"], said=said, right=right, why=reason)
+    elif d["mode"] == "change":
+        got = said.split(",")
+        if len(got) != 2 or got[0] not in ("up", "down", "box") or got[1] not in WHAT or line is None:
+            die("answer like up,broke --line P --at H:MM")
+        if got[1] in ("broke", "failed") and not at:
+            die("say which candle first closed past the line: --at H:MM")
+        use = S.median(b[1] - b[2] for b in d["bars"][-N - AFTER:-AFTER]) * d["k"]
+        ends = [p for p, _ in lines_of(d["kind"], d["bars"][-N - AFTER:-AFTER])] if d["what"] == "holds" else [d["line"]]
+        hit = dict(kind=got[0] == d["kind"], what=got[1] == d["what"],
+                   line=min(abs(line - p * d["k"]) for p in ends) <= .5 * use,
+                   at=d["at"] is None or at == clock(d["at"]))
+        right = all(hit.values())
+        print("%s. It was %s\n  day %s" % ("RIGHT" if right else "WRONG on " + ", ".join(
+            x for x in hit if not hit[x]), why_change(d), d["day"]))
+        if out:
+            draw(out, [scaled(d["bars"], d["k"])], "%s, %s" % (d["kind"].upper(), d["what"].upper()), after=AFTER,
+                 lines=[d["line"] * d["k"]])
+        row = dict(mode="change", day=d["day"], kind=d["kind"], what=d["what"], said=said, hit=hit, right=right, why=reason)
+    elif d["mode"] == "day":
+        got, f, k = said.split(","), d["facts"], d["k"]
+        if len(got) != 3 or got[0] not in ("up", "down", "flat") or got[1] not in PLACE or got[2] not in PLACE \
+                or None in (used, hi, lo):
+            die("answer like up,inside,above --used 60 --hi P --lo P")
+        hit = dict(gap=got[0] == f["gap"], yesterday=got[1] == f["old"], before=got[2] == f["pre"],
+                   used=abs(used - f["used"]) <= 15,
+                   prices=max(abs(hi - f["old_hi"] * k), abs(lo - f["old_lo"] * k)) <= f["use"] * k)
+        right = all(hit.values())
+        print("%s. It was %s\n  day %s" % ("RIGHT" if right else "WRONG on " + ", ".join(
+            x for x in hit if not hit[x]), why_day(d), d["day"]))
+        if out:
+            draw_day(out, d, "", lines=True)
+        row = dict(mode="day", day=d["day"], old=f["old"], said=said, hit=hit, right=right, why=reason)
     elif d["mode"] == "frames":
         got = said.split(",")
         if len(got) != 3 or any(x not in WAYS for x in got) or meaning not in MEANS:
@@ -574,7 +829,9 @@ def progress():
     first = [r for r in log if not r.get("again")]
     for title, q in (("four kinds", [r for r in first if r["mode"] == "name" and not r.get("hard")]),
                      ("six kinds", [r for r in first if r["mode"] == "name" and r.get("hard")]),
-                     ("1, 3 and 5 minutes", [r for r in first if r["mode"] == "frames"])):
+                     ("1, 3 and 5 minutes", [r for r in first if r["mode"] == "frames"]),
+                     ("did it hold", [r for r in first if r["mode"] == "change"]),
+                     ("against yesterday", [r for r in first if r["mode"] == "day"])):
         if q:
             tens = [q[i:i + 10] for i in range(0, len(q), 10)]
             print("%s, new charts, in tens: %s" % (
@@ -585,7 +842,7 @@ def progress():
         len(back), sum(r["right"] for r in back), wait))
     mix = {}
     for r in log:
-        if r["mode"] != "fake" and not r["right"]:
+        if r["mode"] in ("name", "frames") and not r["right"]:
             k = "%s called %s" % (r.get("kind") or r["means"], r["said"])
             mix[k] = mix.get(k, 0) + 1
     print("mix-ups: %s" % (", ".join("%s x%d" % x for x in sorted(mix.items(), key=lambda x: -x[1])) or "none"))
@@ -610,6 +867,11 @@ def score():
         for m in MEANS:
             q = [r for r in fr if r["means"] == m]
             print("  %-8s %d of %d" % (m, sum(r["right"] for r in q), len(q)))
+    for mode, title in (("change", "did it hold"), ("day", "against yesterday")):
+        q = [r for r in log if r["mode"] == mode]
+        if q:
+            print("%s, %d charts: %d all right; %s" % (title, len(q), sum(r["right"] for r in q), ", ".join(
+                "%s %d" % (x, sum(r["hit"][x] for r in q)) for x in q[0]["hit"])))
     if fake:
         print("real or shuffled: %d of %d (guessing gives half)" % (sum(r["right"] for r in fake), len(fake)))
 
@@ -621,11 +883,15 @@ def main(argv=None):
     a.add_argument("folder")
     a.add_argument("--hard", action="store_true")
     a.add_argument("--frames", action="store_true")
+    a.add_argument("--change", action="store_true")
+    a.add_argument("--day", action="store_true")
     a = s.add_parser("new")
     a.add_argument("out")
     a.add_argument("--fake", action="store_true")
     a.add_argument("--hard", action="store_true")
     a.add_argument("--frames", action="store_true")
+    a.add_argument("--change", action="store_true")
+    a.add_argument("--day", action="store_true")
     a = s.add_parser("answer")
     a.add_argument("said")
     a.add_argument("--why", required=True)
@@ -633,15 +899,21 @@ def main(argv=None):
         a.add_argument(x, type=float)
     a.add_argument("--out")
     a.add_argument("--means")
+    a.add_argument("--line", type=float)
+    a.add_argument("--at")
+    a.add_argument("--used", type=float)
     s.add_parser("score")
     s.add_parser("progress")
     a = p.parse_args(argv)
-    if a.cmd == "examples":
+    more = "change" if getattr(a, "change", 0) else "day" if getattr(a, "day", 0) else None
+    if a.cmd == "examples" and more:
+        examples_more(a.folder, more)
+    elif a.cmd == "examples":
         examples_frames(a.folder) if a.frames else examples(a.folder, hard=a.hard)
     elif a.cmd == "new":
-        new(a.out, a.fake, hard=a.hard, frames=a.frames)
+        new(a.out, a.fake, hard=a.hard, frames=a.frames, more=more)
     elif a.cmd == "answer":
-        answer(a.said, a.why, a.hi, a.lo, a.last, a.out, a.means)
+        answer(a.said, a.why, a.hi, a.lo, a.last, a.out, a.means, a.line, a.at, a.used)
     elif a.cmd == "progress":
         progress()
     else:

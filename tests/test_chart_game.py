@@ -145,3 +145,48 @@ def test_a_missed_chart_comes_back_upside_down_until_fixed(monkeypatch, capsys):
     assert "named 9 charts" in capsys.readouterr().out   # the one that came back is not counted
     g.progress()
     assert "came back: 1, 1 fixed; still to fix: 0" in capsys.readouterr().out
+
+
+def c(o, h, l, close):
+    return [o, h, l, close, 5]
+
+
+def test_what_happened_to_the_line():
+    (top, _), (low, _) = g.lines_of("box", BOX)
+    mid = c((top + low) / 2, (top + low) / 2 + .5, (top + low) / 2 - .5, (top + low) / 2)
+    near, wick = c(top - 1, top - .5, top - 2, top - 1), c(top - 1, top + 1, top - 2, top - 1)
+    out = c(top - 1, top + 2, top - 1, top + 1.5)
+    assert g.after_it("box", BOX, [mid, near])[0] == "holds"
+    assert g.after_it("box", BOX, [near, wick, mid])[0] == "wick"
+    assert g.after_it("box", BOX, [near, out, out]) == ("broke", top, 1)
+    assert g.after_it("box", BOX, [out, mid]) == ("failed", top, 0)
+
+
+def test_the_trend_line_is_the_last_confirmed_swing():
+    (line, side), = g.lines_of("up", UP)
+    lows = [p for _, p, s in g.label(UP)[1]["swings"] if s == "L"]
+    assert side == -1 and line in lows
+
+
+def test_today_against_yesterday():
+    old = [c(100, 110, 99.5, 109.8), c(109.8, 109.9, 99.6, 105)]
+    pre = [c(108, 112, 107.8, 111.9)]
+    now = [c(112, 113, 111, 112), c(112, 114.5, 113.5, 114.5)]
+    f = g.against(old, pre, now, 7)
+    assert (f["gap"], f["old"], f["pre"], round(f["used"])) == ("up", "above", "above", 50)
+
+
+def test_change_answer_checks_line_and_time(monkeypatch, capsys):
+    bars = BOX[-30:] + [c(1, 1, 1, 1)] * g.AFTER
+    line = g.lines_of("box", BOX)[0][0]
+    d = dict(mode="change", day="2017-03-03", kind="box", what="broke", line=line, at=32, bars=bars)
+    monkeypatch.setattr(g, "find_change", lambda *a: dict(d))
+    monkeypatch.setattr(g, "draw", lambda *a, **k: None)
+    monkeypatch.setattr(random, "uniform", lambda a, b: bars[0][0])
+    for at, right in (("12:10", True), ("12:20", False)):
+        g.new("x.png", rng=random, more="change")
+        g.answer("box,broke", "x", line=line, at=at)
+        assert g.rows()[-1]["right"] is right
+    g.score()
+    g.progress()
+    assert "did it hold, 2 charts: 1 all right" in capsys.readouterr().out

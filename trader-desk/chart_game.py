@@ -217,7 +217,7 @@ def close_call(f):
 def sure(bars):
     """The kind if a stricter and a looser turn agree on it, and a usual candle read 6% too small or too big gives the
     same; 'unclear' if none ever fits, None for a border case."""
-    k = {label(bars, t)[0] for t in (2, TURN, 3)} | {label(bars, TURN, x)[0] for x in (.94, 1.06)}
+    k = {label(bars, t, x)[0] for t in (2, TURN, 3) for x in (.94, 1, 1.06)}   # every pair: a hair can need both
     if len(k) > 1:
         return None
     kind, f = label(bars)

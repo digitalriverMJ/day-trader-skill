@@ -123,3 +123,25 @@ def test_three_charts_are_marked_and_kept_hidden(monkeypatch, capsys):
     assert row["right"] and row["hit"] == [True, False, True]
     g.score()
     assert "meaning 1 right" in capsys.readouterr().out
+
+
+def test_a_missed_chart_comes_back_upside_down_until_fixed(monkeypatch, capsys):
+    day = "2017-03-03"
+    monkeypatch.setattr(g, "month", lambda y, m: {day: UP + [UP[-1]] * 48})
+    monkeypatch.setattr(g, "draw", lambda *a, **k: None)
+    miss = dict(mode="name", day=day, kind="up", said="box", right=False, miss=0)
+    g.add("log.jsonl", miss)
+    assert g.due(g.rows(), "name") == []                 # too soon
+    for i in range(8):
+        g.add("log.jsonl", dict(mode="name", day="2018-01-%02d" % (i + 2), kind="box", said="box", right=True, miss=0))
+    rng = random.Random(1)
+    monkeypatch.setattr(rng, "random", lambda: 0)
+    g.new("x.png", rng=rng)
+    assert "MISSED" not in capsys.readouterr().out       # not told before answering
+    g.answer("down", "falls", 1, 1, 1)
+    assert "fixed" in capsys.readouterr().out
+    assert g.due(g.rows() * 1 + [{"mode": ""}] * 8, "name") == []
+    g.score()
+    assert "named 9 charts" in capsys.readouterr().out   # the one that came back is not counted
+    g.progress()
+    assert "came back: 1, 1 fixed; still to fix: 0" in capsys.readouterr().out

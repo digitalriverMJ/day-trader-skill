@@ -10,6 +10,9 @@ ROUND 2 adds --hard (two more kinds, swing and unclear) and --frames (the same m
   python3 chart_game.py examples DIR --hard | --frames
   python3 chart_game.py new OUT.png --hard          then answer up|down|box|choppy|swing|unclear --hi --lo --last --why
   python3 chart_game.py new OUT.png --frames        then answer K1,K3,K5 --means together|pullback|pause|nothing --why
+  python3 chart_game.py progress                    am I getting better? first-time charts in tens, and old misses
+A missed chart comes back by itself, 8 or more charts later and about one time in four: same day, turned upside down,
+other prices, so the answer can't be remembered. You are told only after answering. It is due until it is named right.
   python3 chart_game.py score                       every kind, what you mix up, and how well you read prices
 
 The shaded part is the last 30 five-minute candles. The labels use those candles only, nothing that came later:
@@ -421,6 +424,51 @@ def examples(folder, rng=random, hard=False):
     print("%d examples and why.txt are in %s" % (len(text), folder))
 
 
+def flipped(bars):
+    """The same candles upside down."""
+    m = max(b[1] for b in bars) + min(b[2] for b in bars)
+    return [[m - b[0], m - b[2], m - b[1], m - b[3], b[4]] for b in bars]
+
+
+def due(log, mode, hard=False):
+    """Misses of this mode, 8 or more charts old, not named right since: [(day, kind or meaning)]."""
+    key, out = "means" if mode == "frames" else "kind", {}
+    for i, r in enumerate(log):
+        if r["mode"] != mode:
+            continue
+        if r.get("again") and r["right"]:
+            out.pop(r["day"], None)
+        elif not r["right"] and (hard or r.get(key) in KINDS + MEANS):
+            out[r["day"]] = (i, r.get("was", r[key]))
+    return [(d, k) for d, (i, k) in out.items() if len(log) - i >= 8]
+
+
+def bring_back(log, mode, hard, rng):
+    """A missed chart again, upside down: the sealed answer, or None if none is due."""
+    pool = due(log, mode, hard)
+    if not pool or rng.random() > .25:
+        return None
+    day, was = rng.choice(pool)
+    v = month(int(day[:4]), int(day[5:7])).get(day)
+    if not v:
+        return None
+    if mode == "frames":
+        one, ends = minutes(day), list(range(N, 73, 3))
+        rng.shuffle(ends)
+        for e in ends if one else []:
+            kinds = [way(join(one[:e * 5], n)[-N:])[0] for n in (1, 3, 5)]
+            if None not in kinds and means(kinds[0], kinds[2]) == was:
+                b = flipped(one[:e * 5])
+                kinds = [way(join(b, n)[-N:])[0] for n in (1, 3, 5)]
+                return dict(mode=mode, day=day, kinds=kinds, bars=b, again=True, was=was)
+        return None
+    name, turned = sure if hard else lambda b: label(b)[0], {"up": "down", "down": "up"}.get(was, was)
+    ends = [e for e in range(N, 73) if name(v[e - N:e]) == was and name(flipped(v[e - N:e])) == turned]
+    if not ends:
+        return None
+    return dict(mode=mode, day=day, kind=turned, bars=flipped(v[:rng.choice(ends)]), hard=hard, again=True, was=was)
+
+
 def new(out, fake=False, rng=random, hard=False, frames=False):
     if os.path.exists(path("sealed.bin")):
         die("a chart is still open: `answer` it first")
@@ -444,17 +492,23 @@ def new(out, fake=False, rng=random, hard=False, frames=False):
         draw(out, pair, "", shade=False)
         ask = "One is a real QQQ day, one is the same candles shuffled. Which is REAL? answer 1|2 --why"
     elif frames:
-        day, bars, kinds = find_frames(rng.choice(MEANS), rng, used_days())
-        k = rng.uniform(100, 400) / bars[0][0]
-        d = dict(mode="frames", day=day, kinds=kinds, k=k, bars=bars)
+        d = bring_back(log, "frames", hard, rng)
+        if not d:
+            day, bars, kinds = find_frames(rng.choice(MEANS), rng, used_days())
+            d = dict(mode="frames", day=day, kinds=kinds, bars=bars)
+        bars = d["bars"]
+        k = d["k"] = rng.uniform(100, 400) / bars[0][0]
         draw_frames(out, scaled(bars, k), "Name the shaded part of each chart, then what the 1 minute means")
         ask = "LOOK at %s, then: answer K1,K3,K5 --means together|pullback|pause|nothing --why \"..\"" % out
     else:
-        w = (HARD, weights(log, HARD, ("box", "swing"))) if hard else (KINDS, weights(log))
-        kind = rng.choices(*w)[0]
-        day, e, bars = find(kind, rng, used_days(), **({"name": sure} if hard else {}))
-        k = rng.uniform(100, 400) / bars[0][0]
-        d = dict(mode="name", day=day, kind=kind, k=k, bars=bars, hard=hard)
+        d = bring_back(log, "name", hard, rng)
+        if not d:
+            w = (HARD, weights(log, HARD, ("box", "swing"))) if hard else (KINDS, weights(log))
+            kind = rng.choices(*w)[0]
+            day, e, bars = find(kind, rng, used_days(), **({"name": sure} if hard else {}))
+            d = dict(mode="name", day=day, kind=kind, bars=bars, hard=hard)
+        bars = d["bars"]
+        k = d["k"] = rng.uniform(100, 400) / bars[0][0]
         draw(out, [scaled(bars, k)], "Name the shaded part: " + ", ".join(HARD if hard else KINDS))
         ask = "LOOK at %s, then: answer %s --hi P --lo P --last P --why \"..\"" % (
             out, "|".join(HARD if hard else KINDS))
@@ -508,12 +562,37 @@ def answer(said, reason, hi=None, lo=None, last=None, out=None, meaning=None):
                  marks=marks_of(f, k, len(d["bars"]) - N))
         row = dict(mode="name", hard=bool(d.get("hard")), day=d["day"], kind=kind, said=said, right=right,
                    miss=max(miss.values()), why=reason)
+    if d.get("again"):
+        row.update(again=True, was=d["was"])
+        print("  this was one you MISSED before, turned upside down: %s" % ("fixed" if row["right"] else "missed again"))
     add("log.jsonl", row)
     os.remove(path("sealed.bin"))
 
 
-def score():
+def progress():
     log = rows()
+    first = [r for r in log if not r.get("again")]
+    for title, q in (("four kinds", [r for r in first if r["mode"] == "name" and not r.get("hard")]),
+                     ("six kinds", [r for r in first if r["mode"] == "name" and r.get("hard")]),
+                     ("1, 3 and 5 minutes", [r for r in first if r["mode"] == "frames"])):
+        if q:
+            tens = [q[i:i + 10] for i in range(0, len(q), 10)]
+            print("%s, new charts, in tens: %s" % (
+                title, "  ".join("%d/%d" % (sum(r["right"] for r in t), len(t)) for t in tens)))
+    back = [r for r in log if r.get("again")]
+    wait = len(due(log + [{"mode": ""}] * 8, "name", True)) + len(due(log + [{"mode": ""}] * 8, "frames"))
+    print("old misses that came back: %d, %d fixed; still to fix: %d" % (
+        len(back), sum(r["right"] for r in back), wait))
+    mix = {}
+    for r in log:
+        if r["mode"] != "fake" and not r["right"]:
+            k = "%s called %s" % (r.get("kind") or r["means"], r["said"])
+            mix[k] = mix.get(k, 0) + 1
+    print("mix-ups: %s" % (", ".join("%s x%d" % x for x in sorted(mix.items(), key=lambda x: -x[1])) or "none"))
+
+
+def score():
+    log = [r for r in rows() if not r.get("again")]     # new charts only
     name, fake = [r for r in log if r["mode"] == "name"], [r for r in log if r["mode"] == "fake"]
     print("named %d charts, %d right" % (len(name), sum(r["right"] for r in name)))
     for kind in HARD if any(r.get("hard") for r in name) else KINDS:
@@ -555,6 +634,7 @@ def main(argv=None):
     a.add_argument("--out")
     a.add_argument("--means")
     s.add_parser("score")
+    s.add_parser("progress")
     a = p.parse_args(argv)
     if a.cmd == "examples":
         examples_frames(a.folder) if a.frames else examples(a.folder, hard=a.hard)
@@ -562,6 +642,8 @@ def main(argv=None):
         new(a.out, a.fake, hard=a.hard, frames=a.frames)
     elif a.cmd == "answer":
         answer(a.said, a.why, a.hi, a.lo, a.last, a.out, a.means)
+    elif a.cmd == "progress":
+        progress()
     else:
         score()
 

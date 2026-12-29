@@ -4,6 +4,7 @@ price and order here is SYNTHETIC."""
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -15,6 +16,7 @@ os.environ["TRAIL_DESK"] = tempfile.mkdtemp()                    # never the rea
 sys.path.insert(0, os.path.join(ROOT, "trader-desk"))
 sys.path.insert(0, os.path.join(ROOT, "research"))
 import account_lock as al  # noqa: E402
+import desk_save as ds  # noqa: E402
 import trail_watch as tw  # noqa: E402
 import jb1_bb as jb  # noqa: E402
 
@@ -77,71 +79,117 @@ class Lock(unittest.TestCase):
 
 
 class Desk(unittest.TestCase):
-    """What a desk window may do. Everything not listed is refused (Jose, 29 Dec 2026)."""
-    DESK, REC = "cse_0186L4fQRNCDMwiKnDbBJGnL", al.RECORD
+    """What a desk window may do is named exactly; everything else is refused (Jose, 29 Dec 2026)."""
+    DESK = "cse_0186L4fQRNCDMwiKnDbBJGnL"
 
-    def no(self, tool, **args):
-        return al.desk_tool_refuse({"tool_name": tool, "tool_input": args, "cwd": al.PROJECT})
+    def setUp(self):
+        self.box = os.path.realpath(tempfile.mkdtemp())
+        os.makedirs(os.path.join(self.box, "desk"))
+        os.makedirs(os.path.join(self.box, ".git"))
+        for k, v in (("PRIVATE", self.box), ("RECORD", os.path.join(self.box, "desk"))):
+            p = mock.patch.object(al, k, v)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def no(self, tool, cwd=None, **args):
+        return al.desk_tool_refuse({"tool_name": tool, "tool_input": args, "cwd": cwd or al.PROJECT})
 
     def test_may(self):
-        for c in ("ls trader-desk | head -5", "cat trader-desk/DESK_JOB_V3.md", "git status && git log --oneline -3",
-                  "git pull origin claude/tender-ride-ld9ud0 2>&1 | tail -3", "python3 trader-desk/desk_check.py",
-                  "python3 trader-desk/account_lock.py", "gh api repos/a/b/commits/x --jq .sha",
-                  "curl -s -H 'A: b' https://paper-api.alpaca.markets/v2/positions",
-                  "mkdir -p %s" % self.REC, "cat >> %s/2026-12-29.md <<'END'\nwindow 2 $(is) flat; it's > ok\nEND" % self.REC,
-                  "git -C %s add desk/a.md" % al.PRIVATE, "git -C %s commit -m 'record'" % al.PRIVATE,
-                  "cd %s && git add desk/a.md &&\ngit commit -m 'day' && git push -u origin desk-record" % al.PRIVATE):
+        for c in al.COMMANDS:
             self.assertIsNone(self.no("Bash", command=c), c)
-        self.assertIsNone(self.no("Write", file_path=self.REC + "/day.md", content="x"))
-        for to in ("session_0186L4fU75iLVbnSYzxxWzpf", "session_" + al.DESK, "@parent"):
-            self.assertIsNone(self.no("mcp__claude-code-remote__send_message", session_id=to, message="x"), to)
-
-    def test_may_not(self):
-        for c in ("python3 trader-desk/desk.py backtest", "python3 trader-desk/flat_check.py", "python3 -c 'print(1)'",
-                  "python3 - <<'E'\nprint(1)\nE", "bash -c ls", "sh x.sh", "node x.js", "sed -i s/a/b/ CLAUDE.md", "awk 1 x",
-                  "env python3 x.py", "xargs rm", "echo x > trader-desk/DESK_JOB_V3.md", "echo x > CLAUDE.md",
-                  "echo x > trader/desk/idea.md", "echo x > %s/test.py" % self.REC, "echo x > %s/../data/a.md" % self.REC,
-                  "echo x > /tmp/a.md", "cp %s/a.md trader-desk/a.md" % self.REC, "cp x.py %s" % self.REC,
-                  "rm trader-desk/DESK_JOB_V3.md", "rm -rf %s" % self.REC, "find . -name x -delete", "find . -exec rm {} +",
-                  "git push origin main", "git push --force origin desk-record", "git commit -am x", "git reset --hard",
-                  "git checkout main", "git add trader-desk/a.md", "git -C %s add ." % al.PRIVATE, "git config a b",
-                  "git remote add x y", "git pull", "git pull origin main", "git fetch origin main:main", "git pull https://a.b/c main",
-                  "git diff --outpu=x", "git -C %s pull origin claude/window4-course" % al.PRIVATE, "date -s 2020-01-01",
-                  "curl --reques POST https://a.b", "curl -H @x https://a.b", "find . -{delete,name}", "sort --outpu=x y",
-                  "rm ';' cat CLAUDE.md", "rm \\; cat CLAUDE.md", "echo '<<E'\npython3 x.py\nE", "cat <<'E F'\nE F\npython3 x.py",
-                  "echo a\\\\\npython3 x.py", "echo \"a\n# \"; python3 x.py; echo \"\n\"", "ls # '\npython3 x.py\n'", "python3 x.py # <", "python3 x.py <", "ls\rpython3 x.py", "git -C %s push origin desk-record:main" % al.PRIVATE, "git -C %s commit --amend" % al.PRIVATE,
-                  "git -c core.pager=x log", "git diff --output=CLAUDE.md", "gh api -X PUT repos/a/b/contents/x",
-                  "gh api repos/a/b/issues -f title=x", "gh api repos/a/b --input x", "gh pr create", "gh api -XDELETE repos/a/b",
-                  "curl -X POST https://paper-api.alpaca.markets/v2/orders", "curl -sXDELETE https://paper-api.alpaca.markets/v2/x",
-                  "curl -d x https://a.b", "curl https://api.alpaca.markets/v2/account", "curl -o trader-desk/a.py https://a.b",
-                  "curl -O https://a.b/x.py", "wget https://a.b", "echo $(python3 x.py)", "echo `rm x`", "cat <(python3 x.py)",
-                  "cat <<E\n$(rm x)\nE", "rm '<' CLAUDE.md", "ls & python3 x.py", "ls; python3 x.py", "ls\npython3 x.py",
-                  "ls | python3 x.py", "$X", "x() { python3 x.py; }", "ls 'unclosed", "sort -o CLAUDE.md x", "pip install x",
-                  "PATH=. ls", "( python3 x.py )", "ls ||python3 x.py", "cd /tmp && echo x > a.md"):
-            self.assertIn("refused", self.no("Bash", command=c) or "", c)
-        for f in ("CLAUDE.md", ".claude/settings.json", "trader-desk/DESK_JOB.md", "trader-desk/DESK_JOB_V3.md",
-                  "trader-desk/DESK_JOB_V9.md", "trader-desk/account_lock.py", "trader-desk/new_test.py",
-                  "research/idea.py", "trader/desk/strategy.md"):
-            for t in ("Write", "Edit"):
-                self.assertIn("refused", self.no(t, file_path=os.path.join(al.PROJECT, f)) or "", f)
-        for t in ("mcp__claude-code-remote__create_trigger", "mcp__x__send_later", "mcp__x__create_session",
-                  "mcp__x__archive_session", "mcp__x__update_environment", "CronCreate", "ScheduleWakeup", "Monitor", "Agent",
-                  "Workflow", "SendMessage", "RemoteTrigger", "EnterWorktree", "Skill", "mcp__Google_Drive__create_file",
-                  "mcp__x__add_repo", "mcp__x__request_credential", "mcp__x__place_stock_order", "a_tool_nobody_knows"):
-            self.assertIn("refused", self.no(t) or "", t)
-        for to in ("session_0186L4fPvZ5vV4BBVNGvV84N", "session_0186L4fPzjNJFVJdQMACx1sf", "", "Learner"):
-            self.assertIn("refused", self.no("mcp__claude-code-remote__send_message", session_id=to) or "", to)
-        self.assertIn("refused", al.desk_tool_refuse(None))
-
-    def test_hooks_wake_for_every_name(self):
-        h = [x["matcher"] for x in json.load(open(os.path.join(ROOT, ".claude", "settings.json")))["hooks"]["PreToolUse"]]
-        for t in ("place_stock_order", "cancel_order_by_id", "close_all_positions", "update_account_config"):
-            self.assertTrue(re.fullmatch(h[0], "mcp__82fba18d-a775-49a3-aa97-129997f359f7__" + t), t)
-        for t in ("get_orders", "get_order_by_id", "get_all_positions", "get_open_position"):
-            self.assertIsNone(re.fullmatch(h[0], "mcp__82fba18d-a775-49a3-aa97-129997f359f7__" + t), t)
-        self.assertEqual(h[1], "*")                          # the desk's list sees every tool
-        for t in ("Read", "Grep", "ReadNotifications", "WrapUp", "mcp__a__get_orders", "mcp__a__list_events"):
+        self.assertEqual(len(al.COMMANDS), 3)
+        for t in ("Read", "Write", "Edit"):
+            self.assertIsNone(self.no(t, file_path=self.box + "/desk/2026-12-29.md"), t)
+        self.assertIsNone(self.no("Read", file_path=al.PAGE))
+        for t in ("ToolSearch", "ReadNotifications", "AskUserQuestion", "WrapUp"):
             self.assertIsNone(self.no(t), t)
+        for w in ("W1", "W2", "W3", "W5", "W6", "Desk"):
+            for t in ("list_events", "send_message"):
+                self.assertIsNone(self.no(al.REMOTE + t, session_id=SID[w].replace("cse_", "session_")), w)
+
+    def test_may_not_run(self):
+        for c in al.COMMANDS:
+            for x in (c + " ", " " + c, c + "; ls", c + "\nls", c + " && ls", c + " | sh", c + " # x", c.upper(), "X=1 " + c,
+                      "(" + c + ")", c + " > x", c + "\r", c + " --x"):
+                self.assertIsNotNone(self.no("Bash", command=x), x)
+            self.assertIsNotNone(self.no("Bash", cwd="/tmp", command=c))
+        for c in ("", "ls", "cat CLAUDE.md", "curl https://a.b", "gh api user", "git push origin desk-record", "git pull",
+                  "git pull origin main", "python3 trader-desk/desk.py backtest", "python3 trader-desk/flat_check.py"):
+            self.assertIsNotNone(self.no("Bash", command=c), c)
+
+    def test_may_not_touch(self):
+        os.symlink(os.path.join(ROOT, "CLAUDE.md"), self.box + "/desk/link.md")
+        for f in ("CLAUDE.md", ".claude/settings.json", "trader-desk/DESK_JOB_V3.md", "trader-desk/account_lock.py",
+                  "trader-desk/desk_save.py", "trader/desk/idea.md", self.box + "/desk/a.py", self.box + "/a.md",
+                  self.box + "/desk/../a.md", self.box + "/desk/link.md", self.box + "/.git/config", "/tmp/a.md", ""):
+            for t in ("Read", "Write", "Edit"):
+                if t != "Read" or not f.endswith("DESK_JOB_V3.md"):
+                    self.assertIsNotNone(self.no(t, file_path=f), (t, f))
+        os.rmdir(self.box + "/.git")
+        self.assertIsNotNone(self.no("Write", file_path=self.box + "/desk/a.md"))
+
+    def test_no_other_tool(self):
+        for t in ("get_and_send_order", "get_orders", "list_x", "read_x", "search_x", "send_message", "list_events",
+                  "create_trigger", "send_later", "create_session", "archive_session", "add_repo", "request_credential",
+                  "place_stock_order", "cancel_order_by_id", "close_all_positions", "exercise_options_position"):
+            self.assertIsNotNone(self.no("mcp__x__" + t, session_id="session_" + al.DESK), t)
+        for t in ("create_trigger", "send_later", "create_session", "archive_session", "add_repo", "get_session"):
+            self.assertIsNotNone(self.no(al.REMOTE + t, session_id="session_" + al.DESK), t)
+        for t in ("Monitor", "Agent", "Workflow", "SendMessage", "CronCreate", "ScheduleWakeup", "RemoteTrigger", "Skill",
+                  "TaskCreate", "TaskUpdate", "TaskGet", "TaskList", "TaskOutput", "Glob", "Grep", "NotebookEdit",
+                  "WebFetch", "WebSearch", "Artifact", "EnterWorktree", "bash", "Bash ", "", "a_tool_nobody_knows"):
+            self.assertIsNotNone(self.no(t), t)
+        for to in ("session_0186L4fPvZ5vV4BBVNGvV84N", "session_0186L4fPzjNJFVJdQMACx1sf", "", "Learner", "@parent",
+                   "0186L4fUBnjgMngiytDHwyrV", "session_x"):
+            for t in ("list_events", "send_message"):
+                self.assertIsNotNone(self.no(al.REMOTE + t, session_id=to), to)
+        self.assertIsNotNone(self.no(al.REMOTE + "send_message", session_id="session_" + al.DESK, to="thread"))
+        for bad in (None, {}, [], {"tool_name": "Bash"}, {"tool_name": "Bash", "tool_input": None, "cwd": "/"}):
+            self.assertIsNotNone(al.desk_tool_refuse(bad))
+
+    def hook(self, sid, lock, call='{"tool_name":"WrapUp","tool_input":{},"cwd":"/"}'):
+        """Runs the real hook line from settings.json with this lock file. Returns the exit code: 0 passes, 2 blocks."""
+        h = json.load(open(os.path.join(ROOT, ".claude", "settings.json")))["hooks"]["PreToolUse"][1]
+        self.assertEqual(h["matcher"], "*")
+        self.assertLess(5, h["hooks"][0]["timeout"])
+        d = tempfile.mkdtemp()
+        os.makedirs(d + "/trader-desk")
+        if lock is not None:
+            with open(d + "/trader-desk/account_lock.py", "w") as f:
+                f.write(lock)
+        env = dict(os.environ, CLAUDE_PROJECT_DIR=d, CLAUDE_CODE_REMOTE_SESSION_ID=sid)
+        return subprocess.run(["sh", "-c", h["hooks"][0]["command"]], input=call, text=True, env=env,
+                              capture_output=True).returncode
+
+    def test_a_broken_lock_stops_the_desk_and_nobody_else(self):
+        good = open(os.path.join(ROOT, "trader-desk", "account_lock.py")).read()
+        self.assertEqual(self.hook(self.DESK, good), 0)
+        self.assertEqual(self.hook(self.DESK, good, '{"tool_name":"Monitor","tool_input":{},"cwd":"/"}'), 2)
+        for lock in (None, "this is not python", "import sys; sys.exit(1)", good.replace('"python3 trader-desk/desk_check', "("),
+                     "import time; time.sleep(9)"):
+            self.assertEqual(self.hook(self.DESK, lock), 2, (lock or "missing")[:40])
+        self.assertEqual(self.hook(self.DESK, good, "not json"), 2)
+        for w in ("W1", "W2", "W3", "W5", "W6"):
+            self.assertEqual(self.hook(SID[w], "this is not python"), 0, w)
+        self.assertEqual(self.hook("", None), 0)
+
+    def test_every_desk_is_in_the_hook(self):
+        c = json.load(open(os.path.join(ROOT, ".claude", "settings.json")))["hooks"]["PreToolUse"][1]["hooks"][0]["command"]
+        self.assertEqual(set(re.findall(r"\*(\w+)", c)), al.DESKS)
+
+    def test_the_page_names_the_right_windows(self):
+        page = open(al.PAGE).read()
+        self.assertEqual(set(re.findall(r"session_(\w+)", page)),
+                         {k for k, v in al.WINDOWS.items() if v[0][:2] in ("W1", "W2", "W3", "W5", "W6")})
+        for c in al.COMMANDS:
+            self.assertIn(c, page)
+
+    def test_orders_check_wakes_for_every_connector_name(self):
+        m = json.load(open(os.path.join(ROOT, ".claude", "settings.json")))["hooks"]["PreToolUse"][0]["matcher"]
+        for t in ("place_stock_order", "cancel_order_by_id", "close_all_positions", "update_account_config"):
+            self.assertTrue(re.fullmatch(m, "mcp__82fba18d-a775-49a3-aa97-129997f359f7__" + t), t)
+        for t in ("get_orders", "get_order_by_id", "get_all_positions", "get_open_position"):
+            self.assertIsNone(re.fullmatch(m, "mcp__82fba18d-a775-49a3-aa97-129997f359f7__" + t), t)
 
     def test_unknown_window_reads_but_never_orders(self):
         with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_nobody"}), \
@@ -153,6 +201,74 @@ class Desk(unittest.TestCase):
     def test_desk_check_only_reads(self):
         text = open(os.path.join(ROOT, "trader-desk", "desk_check.py")).read()
         self.assertIsNone(re.search(r"method|POST|DELETE|PATCH|PUT|data=|subprocess|open\(", text.replace("urlopen(", "")))
+
+
+class Save(unittest.TestCase):
+    """desk_save.py against a throwaway repository on this disk. Nothing leaves the machine."""
+
+    def setUp(self):
+        d = os.path.realpath(tempfile.mkdtemp())
+        self.far, self.near = d + "/far.git", d + "/near"
+        self.run_git("init", "-q", "--bare", self.far)
+        self.run_git("init", "-q", "-b", "desk-record", d + "/seed")
+        os.makedirs(d + "/seed/desk")
+        self.note("first.md", d + "/seed")
+        self.run_git("-C", d + "/seed", "add", ".")
+        self.run_git("-C", d + "/seed", "commit", "-qm", "x")
+        self.run_git("-C", d + "/seed", "push", "-q", self.far, "desk-record")
+        who = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+        for p in (mock.patch.object(al, "PRIVATE", self.near), mock.patch.object(ds, "URL", self.far[:-4]),
+                  mock.patch.dict(os.environ, who)):
+            p.start()
+            self.addCleanup(p.stop)
+        self.run_git("clone", "-q", "-b", "desk-record", self.far, self.near)
+
+    def run_git(self, *a):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t"] + list(a), check=True,
+                              capture_output=True, text=True).stdout
+
+    def note(self, name, where=None):
+        with open(os.path.join(where or self.near, "desk", name), "w") as f:
+            f.write("synthetic\n")
+
+    def head(self):
+        return self.run_git("-C", self.far, "rev-parse", "desk-record")
+
+    def test_saves_a_note(self):
+        was = self.head()
+        self.note("day.md")
+        self.assertIn("SAVED 1", ds.save())
+        self.assertNotEqual(self.head(), was)
+        self.assertIn("SAVED 0", ds.save())
+
+    def test_stops(self):
+        def wrong_push():
+            self.run_git("-C", self.near, "remote", "set-url", "--push", "origin", "/tmp/elsewhere")
+
+        def second_push():
+            self.run_git("-C", self.near, "remote", "set-url", "--add", "--push", "origin", self.far)
+            self.run_git("-C", self.near, "remote", "set-url", "--add", "--push", "origin", "/tmp/elsewhere")
+
+        def rewritten():
+            self.run_git("-C", self.near, "config", "url./tmp/elsewhere.insteadOf", self.far)
+
+        def link():
+            os.symlink("/etc/hostname", self.near + "/desk/link.md")
+
+        for name, spoil in (("wrong address", lambda: self.run_git("-C", self.near, "remote", "set-url", "origin", "/tmp/x")),
+                            ("wrong push address", wrong_push), ("second push address", second_push),
+                            ("rewritten address", rewritten),
+                            ("other branch", lambda: self.run_git("-C", self.near, "checkout", "-qb", "main")),
+                            ("program", lambda: self.note("x.py")), ("link", link),
+                            ("outside", lambda: open(self.near + "/outside.md", "w").close()),
+                            ("removed", lambda: os.remove(self.near + "/desk/first.md"))):
+            with self.subTest(name):
+                self.setUp()
+                was = self.head()
+                self.note("day.md")
+                spoil()
+                self.assertRaises(ds.Stop, ds.save)
+                self.assertEqual(self.head(), was)
 
 
 class Monday(unittest.TestCase):

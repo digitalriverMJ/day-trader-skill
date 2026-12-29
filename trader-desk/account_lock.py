@@ -20,8 +20,6 @@ its order tools are blocked in every cloud window but window 1 (.claude/settings
 """
 import json
 import os
-import re
-import shlex
 import sys
 import time
 import urllib.error
@@ -30,7 +28,11 @@ import urllib.request
 PAPER = "https://paper-api.alpaca.markets/v2"
 HDR = {"APCA-API-KEY-ID": "placeholder", "APCA-API-SECRET-KEY": "placeholder", "Accept": "application/json"}
 DESK = "0186L4fPuBkCeaJ7GiFTUTxR"                       # talks and studies; shares window 1's key; never orders
-DESKS = {DESK, "0186L4fPvZ69oyd1PB5PkzMN", "0186L4fQRNCDMwiKnDbBJGnL"}               # every desk window; a new desk adds its own session id here
+# Every desk window. The known cost: a window that can push this branch could add a line to these two tables, and one
+# that listed itself in WINDOWS as window 1 could order. So: one new desk at a time, on Jose's word, dated here.
+DESKS = {DESK,                                           # the original desk
+         "0186L4fPvZ69oyd1PB5PkzMN",                     # 29 Dec 2026, failed, to be erased by Jose
+         "0186L4fQRNCDMwiKnDbBJGnL"}                     # 29 Dec 2026, desk version three
 WINDOWS = {
     "0186L4fUBnjgMngiytDHwyrV": ("W1 QQQ TREND WATCHER", "PA3Z6NPEH"),
     "0186L4fU75iLVbnSYzxxWzpf": ("W2 QQQ TREND NO Watcher", "PA3U28DVH"),
@@ -99,229 +101,49 @@ def connector_refuse():
 
 
 # ---------------------------------------------------------------- the desk's rules (Jose, 29 Dec 2026)
-# A short list of what a desk window MAY do. Everything else is refused, so a new tool or name cannot slip past.
-# It writes only in its record folder in the private repository, writes no program, runs only the programs named here,
-# sends nothing to a broker, plans no job for itself, and never talks to window 4 (that is the AI4 manager's work).
-# It is a door check: it sees the call, not a mind. Adding a program to MAY_RUN needs Jose's yes and a read of its code.
+# Everything a desk window may do is named here, exactly. All else is refused: no name patterns and no shell.
+# It is a door check: it sees the call, not a mind. A new line here needs Jose's yes.
+# .claude/settings.json asks this for every tool a desk window uses, and refuses when this file breaks or is slow.
 PROJECT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 PRIVATE = os.path.join(os.path.dirname(PROJECT), "day-trader-desk-files")
-RECORD = os.path.join(PRIVATE, "desk")
-RECORD_BRANCH = "desk-record"
-NOTES = (".md", ".txt", ".json", ".jsonl", ".csv", ".png")
-MAY_RUN = ("trader-desk/account_lock.py", "trader-desk/desk_check.py")
-MAY_USE = ("cat", "head", "tail", "ls", "grep", "rg", "find", "jq", "wc", "sort", "uniq", "cut", "tr", "diff", "date",
-           "echo", "printf", "pwd", "true", "test", "[", "sleep", "stat", "basename", "dirname", "realpath")
-GIT_READS = ("status", "log", "diff", "show", "ls-files", "ls-tree", "rev-parse")
-PULL_FROM = "claude/tender-ride-ld9ud0"
-TOOLS = r"Read|Glob|Grep|LS|ToolSearch|ReadNotifications|WrapUp|AskUserQuestion|MarkChapter|SendUserFile|BashOutput|" \
-        r"Task(Create|Update|Get|List|Output)|List(Agents|McpResourcesTool)|mcp__.+__(get|list|read|search)_\w+"
-
-
-class Refused(Exception):
-    pass
-
-
-def _no(why):
-    raise Refused("DESK LOCK: refused. " + why + " Tell Jose; do not look for another way.")
-
-
-def _inside(path, folder):
-    return path == folder or path.startswith(folder + os.sep)
-
-
-def check_write(path, cwd, folder=False):
-    """Refused unless the path is a note in the desk's record folder."""
-    if path in ("/dev/null", "/dev/stdout", "/dev/stderr"):
-        return
-    if not path or cwd is None or re.search(r"[$`*?\[{]", path):
-        _no("The lock cannot tell where '%s' is." % path)
-    real = os.path.realpath(os.path.join(cwd, os.path.expanduser(path)))
-    if not _inside(real, RECORD):
-        _no("%s is not in the desk's record folder (%s). The desk writes nowhere else." % (real, RECORD))
-    if not folder and not real.endswith(NOTES):
-        _no("The desk writes notes (%s), never a program." % " ".join(NOTES))
-
-
-def check_git(args, cwd):
-    where = cwd
-    if args[:1] == ["-C"] and len(args) > 1:
-        where, args = os.path.realpath(os.path.join(cwd or PROJECT, args[1])), args[2:]
-    cmd, rest = (args + [""])[0], args[1:]
-    if any(re.match(r"--(ou|ex)", x) for x in rest):
-        _no("git %s with that option can write or run something." % cmd)
-    if cmd in GIT_READS or (cmd == "branch" and all(x in ("-a", "-r", "-v", "-vv", "--show-current") for x in rest)) or (
-            cmd == "remote" and rest in ([], ["-v"])):
-        return
-    if cmd in ("pull", "fetch"):
-        mine = {PROJECT: PULL_FROM, PRIVATE: RECORD_BRANCH}.get(where)
-        if not mine or [x for x in rest if x != "--ff-only"] != ["origin", mine]:
-            _no("The desk updates only with 'git %s origin %s', in this project." % (cmd, PULL_FROM))
-        return
-    if cmd not in ("add", "commit", "push"):
-        _no("git %s is not something the desk does." % (cmd or "?"))
-    if where is None or not _inside(where, PRIVATE):
-        _no("The desk saves only its own record, in the private repository. This one is not it.")
-    if cmd == "add":
-        for x in rest:
-            if re.search(r"^-|[$*?\[{]", x) or not _inside(os.path.realpath(os.path.join(where, x)), RECORD):
-                _no("The desk adds only files in its record folder, by name.")
-    if cmd == "commit" and not (len(rest) == 2 and rest[0] in ("-m", "-qm")):
-        _no("The desk commits with 'git commit -m TEXT' and nothing else.")
-    if cmd == "push" and [x for x in rest if x != "-u"] != ["origin", RECORD_BRANCH]:
-        _no("The desk pushes with 'git push -u origin %s' and nothing else." % RECORD_BRANCH)
-
-
-def check_web(cmd, args, cwd):
-    """curl and gh api: reading only. Every option is on this list or refused."""
-    if re.search(r"(?<![\w-])api\.alpaca\.markets", " ".join(args), re.I):
-        _no("That is the live Alpaca address. Paper only.")
-    if cmd == "gh":
-        if args[:1] != ["api"]:
-            _no("The desk only reads GitHub, with 'gh api'.")
-        args = args[1:]
-    plain, value = ("-i", "--paginate"), ("--jq", "-q", "-H")
-    if cmd == "curl":
-        plain, value = r"-[sSfLiI]+", ("-H", "-m", "--max-time", "-o")
-    i = 0
-    while i < len(args):
-        x = args[i]
-        i += 1
-        if x in value and i < len(args):
-            if x == "-o":
-                check_write(args[i], cwd)
-            if x == "-H" and args[i].startswith("@"):
-                _no("A header is typed, not read from a file.")
-            i += 1
-        elif x.startswith("-") and not (re.fullmatch(plain, x) if cmd == "curl" else x in plain):
-            _no("%s with '%s' is not on the desk's list. The desk reads and never sends." % (cmd, x))
-
-
-def check_one(words, cwd):
-    """One simple command, already split in words. Returns the folder the next command runs in."""
-    if not words:
-        return cwd
-    cmd, args = words[0], words[1:]
-    if any(x.startswith("#") for x in words):
-        _no("No comments in a command.")
-    if cmd not in ("jq", "grep", "echo", "printf") and any(re.match(r"-.*[{$*?\[]|[{$]", x) for x in args):
-        _no("The lock cannot tell what that would become. Write it out in full.")
-    if cmd == "date" and any(re.match(r"-[a-zA-Z]*s|--s", x) for x in args):
-        _no("date may only show the time.")
-    if cmd == "cd":
-        to = args[0] if args else "~"
-        return None if "$" in to or to.startswith("-") or cwd is None else os.path.realpath(
-            os.path.join(cwd, os.path.expanduser(to)))
-    if cmd == "git":
-        check_git(args, cwd)
-    elif cmd in ("curl", "gh"):
-        check_web(cmd, args, cwd)
-    elif cmd in ("mkdir", "touch", "tee", "rm", "cp", "mv"):
-        plain = [x for x in args if not x.startswith("-")]
-        if any(x not in ("-p", "-a", "-f", "-n", "-v") for x in args if x.startswith("-")):
-            _no("%s with that option is not for the desk." % cmd)
-        for x in plain[1:] if cmd == "cp" else plain:
-            check_write(x, cwd, folder=cmd in ("mkdir", "cp", "mv"))
-        if cmd in ("cp", "mv") and any(not x.endswith(NOTES) for x in plain[:-1]):
-            _no("The desk copies and moves notes, never a program.")
-    elif cmd in ("python3", "python"):
-        script = os.path.realpath(os.path.join(cwd or PROJECT, args[0])) if args else ""
-        if script not in [os.path.join(PROJECT, x) for x in MAY_RUN]:
-            _no("The desk runs only these programs: %s." % ", ".join(MAY_RUN))
-    elif cmd not in MAY_USE:
-        _no("'%s' is not on the desk's list." % cmd)
-    if cmd == "find" and any(re.match(r"-(exec|ok|delete|fprint|fls)", x) for x in args):
-        _no("find may only look.")
-    if cmd == "sort" and any(re.match(r"-[a-zA-Z]*o|--(o|c)", x) for x in args):
-        _no("sort may only print.")
-    if cmd == "rg" and any(re.match(r"--(pre|hostname-bin)", x) for x in args):
-        _no("rg may only look.")
-    if cmd == "uniq" and len([x for x in args if not x.startswith("-")]) > 1:
-        _no("uniq may only print.")
-    return cwd
-
-
-def check_shell(command, cwd):
-    if "\\\n" in command or re.search(r"[\x00-\x08\x0b-\x1f\x7f]", command):
-        _no("Keep each command on one line, in plain characters.")
-    out, wait, quoted = [], None, True
-    for line in command.split("\n"):                       # here-documents are text, unless the shell would run inside
-        if wait is not None:
-            if line == wait:
-                wait = None
-            elif not quoted and re.search(r"[$`\\]", line):
-                _no("Quote the end word of that text (<<'END'), so nothing in it can run.")
-            continue
-        out.append(line)
-        if re.search(r"(?<!<)<<(?!<)", line):
-            before = "\n".join(out)
-            m = re.fullmatch(r"([^'\"\\#]*?)<<[ \t]*('?)(\w+)\2[ \t]*(\|[^<]*|&&[^<]*)?", before)
-            if not m or "<<" in m[1]:
-                _no("The lock reads one piece of text per command, like: cat >> FILE <<'END'. Put it first.")
-            quoted, wait = bool(m[2]), m[3]
-    if wait is not None:
-        _no("That text has no end line.")
-    text = "\n".join(out)
-    if re.search(r"""\$\(|`|[<>]\(|\$\{|\$['"\[]|['"]\s*[();<>|&]+\s*['"]|['"]\s*\n\s*['"]|\\[();<>|&\s]""", text):
-        _no("No command inside another command, and no quoted ; | & < >. Run them one by one.")
-    lex = shlex.shlex(text, posix=True, punctuation_chars="();<>|&\n")
-    lex.whitespace, lex.whitespace_split, lex.commenters = " \t", True, ""
-    try:
-        words = list(lex) + [";"]
-    except ValueError as e:
-        _no("The lock could not read that command (%s)." % e)
-    one, i = [], 0
-    while i < len(words):
-        w = words[i]
-        i += 1
-        if "\n" in w and not w.strip("();<>|&\n"):
-            w = w.replace("\n", "") or ";"
-        if not w or w.strip("();<>|&\n"):
-            one.append(w)
-        elif re.fullmatch(r"&?>>?&?|>\||<|<<-?|<<<", w):       # a redirect: the next word is its target
-            to = words[i] if i < len(words) else ""
-            i += 1
-            if not to.strip("();<>|&\n"):
-                _no("'%s' points at nothing." % w)
-            if ">" in w:
-                if one and one[-1].isdigit():
-                    one.pop()
-                if not (w == ">&" and re.fullmatch(r"\d+|-", to)):
-                    check_write(to, cwd)
-        elif re.fullmatch(r";+|\||&&|\|\|", w):
-            cwd = check_one(one, cwd)
-            one = []
-        else:
-            _no("The lock does not know '%s'. Keep the command simple." % w.strip())
-    if one:
-        check_one(one, cwd)
-
-
-def check_message(args):
-    """The desk talks to the trading windows and the first desk. Not to window 4, not to a window nobody listed."""
-    to = str(args.get("session_id") or args.get("to") or "")
-    name = WINDOWS.get(to.split("_")[-1], ("",))[0]
-    if to not in ("@parent", "parent") and (not name or name.startswith("W4")):
-        _no("The desk does not write to that window. Window 4 is reached through its manager.")
+RECORD = os.path.join(PRIVATE, "desk")                    # the only folder it writes in; desk_save.py saves it
+PAGE = os.path.join(PROJECT, "trader-desk", "DESK_JOB_V3.md")
+NOTES = (".md", ".txt", ".csv", ".jsonl")
+COMMANDS = ("python3 trader-desk/desk_check.py", "python3 trader-desk/desk_save.py",
+            "git pull origin claude/tender-ride-ld9ud0")
+TOOLS = ("ToolSearch", "ReadNotifications", "AskUserQuestion", "WrapUp")
+REMOTE = "mcp__claude-code-remote__"
 
 
 def desk_tool_refuse(call):
     """None when a desk window may make this tool call, else the reason. call: the hook's own JSON."""
+    no = "DESK LOCK: refused. %s Tell Jose; do not look for another way."
     try:
         tool, args = call["tool_name"], call["tool_input"]
-        cwd = os.path.realpath(call.get("cwd") or os.getcwd())
+        if tool in TOOLS:
+            return None
         if tool == "Bash":
-            check_shell(args["command"], cwd)
-        elif tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
-            check_write(args.get("file_path") or args["notebook_path"], cwd)
-        elif re.fullmatch(r"mcp__.+__send_message", tool):
-            check_message(args)
-        elif not re.fullmatch(TOOLS, tool):
-            _no("%s is not on the desk's list of tools." % tool)
-    except Refused as e:
-        return str(e)
+            if args["command"] in COMMANDS and os.path.realpath(call["cwd"]) == PROJECT:
+                return None
+            return no % ("The desk runs only these, in the project folder: %s." % "; ".join(COMMANDS))
+        if tool in ("Read", "Write", "Edit"):
+            path = os.path.realpath(os.path.join(call["cwd"], args["file_path"]))
+            if tool == "Read" and path == PAGE:
+                return None
+            if not path.startswith(RECORD + os.sep) or not path.endswith(NOTES):
+                return no % "The desk reads its page and its record, and writes notes in its record (%s)." % RECORD
+            if tool != "Read" and not os.path.isdir(os.path.join(PRIVATE, ".git")):
+                return no % "The record folder is not connected yet. Run desk_save.py first."
+            return None
+        if tool in (REMOTE + "list_events", REMOTE + "send_message"):
+            to = str(args.get("session_id") or "")
+            name = WINDOWS.get(to[len("session_"):], ("W4",))[0] if to.startswith("session_") else "W4"
+            if not name.startswith("W4") and not args.get("to") and not args.get("attachments"):
+                return None
+            return no % "The desk reads and writes only to the windows on its page. Window 4 goes through its manager."
+        return no % ("%s is not on the desk's list." % tool)
     except Exception as e:                               # the desk's lock fails closed
-        return "DESK LOCK: refused. The lock could not read this call (%s: %s). Tell Jose." % (type(e).__name__, e)
-    return None
+        return no % ("The lock could not read this call (%s)." % type(e).__name__)
 
 
 def main():

@@ -28,6 +28,7 @@ import record  # noqa: E402
 from calls import when  # noqa: E402
 from chart import NY, SYMBOLS  # noqa: E402
 
+# At one share the $100 cannot bind: the widest stop allowed, 3%, is about $20. The $300 day, three one way and the clock do the work.
 RISK, DAY, SAME, LAST, FLAT = 100, 300, 3, 30, 6           # dollars, dollars, trades one way, minutes before the close
 
 
@@ -66,14 +67,25 @@ def order(n):
     return api("GET", "/orders:by_client_order_id?client_order_id=ai4-%d&nested=true" % n)
 
 
+def closed(n, price, oid, why):
+    """One line for one closed trade, also when the guard and the window see it at the same moment."""
+    def once(rows):
+        if any(r["what"] in ("out", "failed") and r["trade"] == n for r in rows):
+            raise LookupError
+    try:
+        record.add("trades", once, what="out", trade=n, price=price and float(price), order=oid, why=why)
+    except LookupError:
+        pass
+
+
 def settle():
     """Note every trade that the broker has closed at its stop or take."""
+    asked = {r["trade"]: r["why"] for r in record.read("trades") if r["what"] == "leaving"}
     for n in running():
         o = order(n)
         for leg in (o or {}).get("legs") or []:
             if leg["status"] == "filled":
-                record.add("trades", what="out", trade=n, price=float(leg["filled_avg_price"]), order=leg["id"],
-                           why="take" if leg["type"] == "limit" else "stop")
+                closed(n, leg["filled_avg_price"], leg["id"], asked.get(n) or ("take" if leg["type"] == "limit" else "stop"))
         if o is None or o["status"] in ("rejected", "canceled", "expired"):
             record.add("trades", what="failed", trade=n, why="no fill: %s" % (o["status"] if o else "the order never arrived"))
 
@@ -135,44 +147,72 @@ def enter(sym, side, stop, take, why):
     print("trade %d: %s %s, stop %.2f, take %.2f, risk about $%.2f" % (n["n"], sym, side, n["stop"], n["take"], risk))
 
 
+def filled(oid):
+    for _ in range(20):
+        c = api("GET", "/orders/" + oid)
+        if c["status"] == "filled":
+            return c
+        if c["status"] in ("canceled", "expired", "rejected"):
+            break
+        time.sleep(.5)
+
+
 def leave(n, why):
+    """Close one trade. The broker keeps the stop until the trade is closed: the take is moved to where it fills at once,
+    and the broker then drops the stop by itself. Only if that fails are both cancelled and the trade closed at market."""
     settle()
     t = running().get(int(n))
     if not t:
         print("trade %s is not open" % n)
         return
-    o = order(t["n"])
+    n, up, o = t["n"], t["side"] == "up", order(t["n"])
+    record.add("trades", what="leaving", trade=n, why=why)
+    take = next((x for x in o.get("legs") or [] if x["type"] == "limit" and x["status"] in ("new", "accepted", "held")), None)
+    if o["status"] == "filled" and take:
+        try:
+            p = float(next(x for x in api("GET", "/positions") if x["symbol"] == t["symbol"])["current_price"])
+            c = api("PATCH", "/orders/" + take["id"], dict(limit_price="%.2f" % (p * (.99 if up else 1.01))))
+            c = filled(c["id"])
+            if c:
+                closed(n, c["filled_avg_price"], c["id"], why)
+                print("trade %d closed at %s" % (n, c["filled_avg_price"]))
+                return
+        except (RuntimeError, StopIteration, TypeError, KeyError) as e:
+            print("trade %d: moving the take failed (%s), closing at market" % (n, repr(e)[:120]))
+    done = ("filled", "canceled", "expired", "rejected", "replaced")
     for x in [o] + (o.get("legs") or []):
-        if x["status"] not in ("filled", "canceled", "expired", "rejected"):
+        if x["status"] not in done:
             try:
                 api("DELETE", "/orders/" + x["id"])
             except RuntimeError:
                 pass                                       # it filled or was cancelled meanwhile: settle() reads which
     for _ in range(20):
-        o = order(t["n"])
-        if all(x["status"] in ("filled", "canceled", "expired", "rejected") for x in [o] + (o.get("legs") or [])):
+        o = order(n)
+        if all(x["status"] in done for x in [o] + (o.get("legs") or [])):
             break
         time.sleep(.5)
     settle()
-    if t["n"] not in running():
-        print("trade %d was already closed by the broker" % t["n"])
+    if n not in running():
+        print("trade %d was already closed by the broker" % n)
         return
-    c = api("POST", "/orders", dict(symbol=t["symbol"], qty="1", side="sell" if t["side"] == "up" else "buy", type="market",
-                                    time_in_force="day", client_order_id="ai4-%d-out-%d" % (t["n"], int(time.time()))))
-    for _ in range(20):
-        c = api("GET", "/orders/" + c["id"])
-        if c["status"] == "filled":
-            record.add("trades", what="out", trade=t["n"], price=float(c["filled_avg_price"]), order=c["id"], why=why)
-            print("trade %d closed at %s" % (t["n"], c["filled_avg_price"]))
-            return
-        time.sleep(.5)
-    raise RuntimeError("trade %d: the closing order has not filled yet" % t["n"])
+    held = sum(float(x["qty"]) for x in api("GET", "/positions") if x["symbol"] == t["symbol"])
+    if held * (1 if up else -1) <= 0:                      # closing what is no longer there would open the other way
+        closed(n, None, None, "already gone at the broker")
+        print("trade %d: the broker no longer holds it. Price unknown, the manager must look" % n)
+        return
+    c = api("POST", "/orders", dict(symbol=t["symbol"], qty="1", side="sell" if up else "buy", type="market",
+                                    time_in_force="day", client_order_id="ai4-%d-out-%d" % (n, int(time.time()))))
+    c = filled(c["id"])
+    if not c:
+        raise RuntimeError("trade %d: the closing order has not filled yet" % n)
+    closed(n, c["filled_avg_price"], c["id"], why)
+    print("trade %d closed at %s" % (n, c["filled_avg_price"]))
 
 
 def flat(why="flat"):
     bad = account_lock.refuse()
     if bad:
-        raise SystemExit(bad)
+        raise RuntimeError(bad)
     for n in list(running()):
         try:
             leave(n, why)
@@ -182,6 +222,9 @@ def flat(why="flat"):
         api("DELETE", "/positions?cancel_orders=true")
         time.sleep(3)
     rest = api("GET", "/positions")
+    if not rest:
+        for n in running():
+            closed(n, None, None, "closed with the whole account")
     print("FLAT" if not rest else "NOT FLAT, TELL THE OWNER: %s" % [(p["symbol"], p["qty"]) for p in rest])
     return not rest
 
@@ -217,6 +260,8 @@ def guard():
             left = minutes_left()
             if left is None:
                 if now().astimezone(NY).strftime("%H:%M") > "09:35":
+                    if api("GET", "/positions"):
+                        print("NOT FLAT AFTER THE CLOSE. TELL THE OWNER NOW.", flush=True)
                     print("market shut, guard off", flush=True)
                     return
             elif running() and stopped():
@@ -231,7 +276,7 @@ def guard():
                     if o and o["status"] == "filled" and not any(x["type"].startswith("stop") and x["status"] in ("new", "held", "accepted", "filled") for x in o.get("legs") or []):
                         print("trade %d has no stop: closing it" % n, flush=True)
                         leave(n, "no stop at the broker")
-        except Exception as e:                             # the guard must outlive every error
+        except (Exception, SystemExit) as e:               # the guard must outlive every error
             print("guard: %s" % repr(e)[:200], flush=True)
         time.sleep(15)
 
@@ -287,6 +332,9 @@ def daily():
 
 def owner():
     """Runs on every message typed in this window. Only the bare word counts, never a sentence or another window's message."""
+    import save
+    if save.role() != "ai4":
+        return
     word = str(json.load(sys.stdin).get("prompt", "")).strip().strip(".!\"'").lower()
     if word in ("start", "stop"):
         record.add("owner", word=word)

@@ -2,13 +2,15 @@
 touches another branch, and stops when a saved line or note was removed.
   python3 ai4/save.py        run it once before anything else, and after each piece of work"""
 import datetime as D
-import json
 import os
 import re
 import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.realpath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "trader-desk"))
+import account_lock  # noqa: E402
+
 PRIVATE = os.path.join(os.path.dirname(os.path.dirname(HERE)), "day-trader-desk-files")
 URL = "https://github.com/digitalriverMJ/day-trader-desk-files"
 OWN = {"ai4": ("ai4-record", "ai4"), "manager": ("ai4-manager", "manager")}     # who: (branch, folder)
@@ -21,9 +23,13 @@ class Stop(Exception):
 
 def role():
     """"ai4", "manager" or None: which of the two this window is, by the id the platform gave it."""
-    sid = (os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or "").split("_")[-1]
-    ids = json.load(open(os.path.join(HERE, "allowed.json")))["windows"]
-    return next((k for k, v in ids.items() if sid and v == "session_" + sid), None)
+    return {account_lock.AI4: "ai4", account_lock.MANAGER: "manager"}.get(account_lock.window()[1])
+
+
+def windows():
+    """{"ai4": session id, "manager": session id}, from the one table in account_lock.py."""
+    names = {account_lock.AI4: "ai4", account_lock.MANAGER: "manager"}
+    return {names[name]: "session_" + sid for sid, (name, _) in account_lock.WINDOWS.items() if name in names}
 
 
 def git(where, *args):

@@ -19,7 +19,7 @@ def q(f,*a):
     with contextlib.redirect_stdout(io.StringIO()): return f(*a)
 print("first save",s()); R.FOLDER=mine
 import hashlib; os.makedirs(mine+"/pictures"); open(mine+"/pictures/a.png","wb").write(b"\x00pic"); 
-R.add("looks",symbol="QQQ",price=1,picture="pictures/a.png",fingerprint=hashlib.sha256(b"\x00pic").hexdigest()); R.add("ideas",name="a",source="def decide(bars,p,b):\n    return {'side':1,'stop':.5} if len(bars)==30 and not p else None\n",code="x",guess="g")
+R.add("looks",symbol="QQQ",price=1,picture="a.png",fingerprint=hashlib.sha256(b"\x00pic").hexdigest()); R.add("ideas",name="a",source="def decide(bars,p,b):\n    return {'side':1,'stop':.5} if len(bars)==30 and not p else None\n",code="x",guess="g")
 print("save",s(),"| manager:",q(g))
 R.add("ideas",name="b",source="",code="y",guess="g"); print("grow",s(),"| manager:",q(g))
 f=mine+"/ideas.jsonl"; o=open(f).read(); open(f,"w").write(o.replace('"a"','"z"')); print("changed line:",s()); open(f,"w").write(o)

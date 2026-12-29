@@ -38,8 +38,8 @@ class Lock(unittest.TestCase):
 
     def test_accounts_are_all_different(self):
         accts = [v[1] for k, v in al.WINDOWS.items() if k not in al.DESKS]
-        self.assertEqual(len(accts), 6)
-        self.assertEqual(len(set(accts)), 6)
+        self.assertEqual(len(accts), 5)
+        self.assertEqual(len(set(accts)), 5)
 
     def test_each_window_only_on_its_own_account(self):
         own = {v[0].split()[0]: v[1] for k, v in al.WINDOWS.items() if k not in al.DESKS}
@@ -191,12 +191,13 @@ class Desk(unittest.TestCase):
         for t in ("get_orders", "get_order_by_id", "get_all_positions", "get_open_position"):
             self.assertIsNone(re.fullmatch(m, "mcp__82fba18d-a775-49a3-aa97-129997f359f7__" + t), t)
 
-    def test_unknown_window_reads_but_never_orders(self):
+    def test_unknown_window_neither_reads_nor_orders(self):
         with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_nobody"}), \
                 mock.patch.object(al, "read_account", lambda: W1):
             self.assertIsNotNone(al.connector_refuse())
             self.assertIsNotNone(al.refuse(True))
-            self.assertIsNone(al.refuse(False))
+            self.assertIsNotNone(al.refuse(False))
+            self.assertIsNone(al.window()[2])
 
     def test_desk_check_only_reads(self):
         text = open(os.path.join(ROOT, "trader-desk", "desk_check.py")).read()

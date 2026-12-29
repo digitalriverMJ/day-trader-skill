@@ -14,7 +14,7 @@ import record  # noqa: E402
 import save  # noqa: E402
 import tests  # noqa: E402
 
-FILES = ("looks", "calls", "scores", "ideas", "results", "opened", "trades", "notrade", "daily", "owner")
+FILES = ("looks", "calls", "scores", "ideas", "started", "results", "opened", "trades", "notrade", "daily", "owner")
 
 
 def get(broker=True):
@@ -41,10 +41,13 @@ def get(broker=True):
             continue
         if name == "looks":
             for r in rows:
-                p = os.path.join(record.FOLDER, r["picture"])
+                p = os.path.join(record.FOLDER, "pictures", r["picture"])
                 if not os.path.exists(p) or hashlib.sha256(open(p, "rb").read()).hexdigest() != r["fingerprint"]:
                     bad.append("the picture of look %d is missing or changed" % r["n"])
         print("%s: %d lines" % (name, len(rows)))
+    if not bad:
+        done = {(r["idea"], r["kind"]) for r in record.read("results")}
+        bad += ["idea %d: its %s test was started and has no result" % (r["idea"], r["kind"]) for r in record.read("started") if (r["idea"], r["kind"]) not in done]
     if broker and not bad:
         bad += gate.mismatch()
     return bad
@@ -56,7 +59,7 @@ def again(n):
     if not 1 <= n <= len(ideas) or not said:
         return ["idea %d has no practice test in the record" % n]
     try:
-        r = tests.judge(tests.play(ideas[n - 1]["source"], tests.PRACTICE))
+        r = tests.judge(*tests.play(ideas[n - 1]["source"], tests.PRACTICE), said[0].get("ideas") or len(ideas))
     except RuntimeError as e:
         r = dict(passed=False, error=str(e)[:600])
     print("the record: %s\nrun again:  %s" % ({k: said[0].get(k) for k in r}, r))

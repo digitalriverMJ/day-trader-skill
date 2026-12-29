@@ -1,4 +1,5 @@
 """The lock on AI4 and on its manager. Everything they may do is named here; all else is refused, and it refuses when it breaks.
+A window that is not in the table of account_lock.py is refused too: it may only fetch the branch that adds it.
 .claude/settings.json runs it before every tool the two windows use: exit 2 = refused. A new line here needs the owner's yes.
 
 The manager reads AI4's saved record and writes only its own notes. AI4 writes only its notes and its ideas. It cannot touch its programs or its record by hand, and has no free shell.
@@ -25,12 +26,16 @@ CHECKED = {("save.py", ""), ("cost.py", "")}
 COPY, VIEWS = os.path.join(os.path.dirname(PROJECT), "ai4-copy"), os.path.join(os.path.dirname(MINE), "manager")
 MANAGER = 1.5                                              # the manager's share of the $10
 EVENTS = "mcp__claude-code-remote__list_events"
+PULL = "git pull origin claude/tender-ride-ld9ud0"
 SEND = "mcp__claude-code-remote__send_message"
 DRIVE = "mcp__Google_Drive__read_file_content"
 
 
 def listed(name):
-    """ids the desk has written in ai4/allowed.json: the two "windows", the "desk", and the "lessons" AI4 may read."""
+    """ids: the two "windows" from the account table; the "desk" and the "lessons" AI4 may read from ai4/allowed.json."""
+    if name == "windows":
+        import save
+        return save.windows()
     return json.load(open(os.path.join(HERE, "allowed.json")))[name]
 
 
@@ -54,6 +59,8 @@ def refuse(call, now=None, used=None, who="ai4"):
             return None
         what, want = "work", None                          # lessons, notes and ideas count as work
         if tool == "Bash":
+            if args["command"] == PULL and os.path.realpath(call["cwd"]) == PROJECT:
+                return None
             want = command(args["command"])
             if not want or os.path.realpath(call["cwd"]) != PROJECT:
                 return no % "One plain command at a time, from the project folder: python3 ai4/<program>.py"
@@ -103,11 +110,16 @@ def refuse(call, now=None, used=None, who="ai4"):
 if __name__ == "__main__":
     try:
         CALL = json.load(sys.stdin)
-    except ValueError:
-        CALL = None
-    import save
-    WHO = save.role()
-    NO = refuse(CALL, who=WHO) if WHO else None            # every other window: not our business
+        import save
+        WHO = save.role()
+        if WHO:
+            NO = refuse(CALL, who=WHO)
+        elif CALL["tool_name"] == "ToolSearch" or CALL["tool_name"] == "Bash" and CALL["tool_input"]["command"] == PULL:
+            NO = None
+        else:
+            NO = "AI4 LOCK: refused. This window is not in the account table. It may only run: " + PULL
+    except BaseException as e:
+        NO = "AI4 LOCK: refused. The lock is broken (%s). Tell the owner." % type(e).__name__
     if NO:
         print(NO, file=sys.stderr)
     sys.exit(2 if NO else 0)

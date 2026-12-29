@@ -2,7 +2,8 @@
 
   python3 ai4/tests.py idea FILE.py "name" "my guess, before the test"    saves the rules; every version is a new idea
   python3 ai4/tests.py run N          practice: 2016-2018 and 2021 to June 2026
-  python3 ai4/tests.py final N        the hidden half year (from July 2026): one look, only after practice passed
+  python3 ai4/tests.py final N        the hidden half year (from July 2026): one look, only after practice passed.
+                                      It can only catch a disaster. It proves nothing
   python3 ai4/tests.py drop N "why"   a dropped idea still counts
   python3 ai4/tests.py show
 
@@ -14,14 +15,23 @@ Prices are scaled so that yesterday's close is 100, and no date is given: a test
 It answers None, "exit", or {"side": 1 or -1, "stop": percent, "take": percent or None}. The order is filled at the next
 minute's first price. The stop is assumed to come before the take in the same minute. No entry after 15:30, flat 15:54.
 
+What a practice pass needs, all of it:
+  trades on 100 different days; $1.20 won for each $1 lost; still a gain without its five best days
+  more than buying each of those days at the open and holding to 15:54
+  more than the same tickets on other days: every trade is repeated at the same minute, side, stop and take on 20 other
+  days nearby. A rule that only rides a rising market, or one that always does the same thing, beats nothing here
+  and a chance of luck under 5 percent divided by the number of ideas so far. The chance is counted by redrawing whole
+  days from the idea's own trades 20,000 times, not from a formula.
+A rule built on round prices can fail here for the wrong reason, because the prices are scaled.
 A pass is a filter, not proof. Only live paper trades decide."""
 import datetime as D
 import hashlib
 import json
 import os
-import random
 import sys
 from zoneinfo import ZoneInfo
+
+import numpy as np
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)
@@ -34,8 +44,9 @@ PRACTICE = [(y, None, BLIND) for y in (2016, 2017, 2018, 2021, 2022, 2023, 2024,
 HIDDEN = [(2026, BLIND, None)]
 COST = .01                                                 # percent, each way: about 7 cents a share at 675
 LAST_IN, FLAT = 360, 384                                   # 15:30 and 15:54
-TRADES, PER_DOLLAR, LUCK = 100, 1.20, .05                  # what a practice pass needs
-FEW = 30                                                   # trades in the hidden half year: it is only about 125 days
+DAYS, PER_DOLLAR, LUCK, BEST = 100, 1.20, .05, 5           # what a practice pass needs
+FEW = 30                                                   # trades in the hidden half year: enough to see a disaster only
+COPIES, NEAR, DRAWS = 20, 120, 20000                       # the same tickets on other days; days either side; redraws
 MONTH = 8                                                  # new ideas a month
 
 
@@ -63,22 +74,23 @@ def days(years):
 
 
 def play(source, years):
-    """Every trade as (day, gain in risks after cost)."""
-    box, trades = Box(source), []
+    """Every trade: day, gain in risks and in percent, and its ticket. With them, every day's prices for the comparison."""
+    box, trades, table = Box(source), [], {}
     try:
         for d, bars, y in days(years):
             k = 100 / y[-1][3]
             bars = [[round(v * k, 4) for v in b[:4]] + [b[4]] for b in bars]
+            table[d] = np.array([b[:4] for b in bars])
             before = dict(open=y[0][0] * k, high=max(b[1] for b in y) * k, low=min(b[2] for b in y) * k, close=100., weekday=d.weekday())
             box.ask(["day", before])
             pos, want = None, None
             for m, (o, h, lo, c, v) in enumerate(bars[:FLAT + 1]):
                 if pos and (want == "exit" or m == FLAT):
-                    trades.append((d, gain(pos, o)))
+                    trades.append(line(d, pos, o, m - pos["at"] if want == "exit" else None))
                     pos = None
                 elif not pos and isinstance(want, dict) and m <= LAST_IN:
                     s, risk = want["side"], o * want["stop"] / 100
-                    pos = dict(side=s, entry=o, at=m, risk=risk, stop=o - s * risk, take=o + s * o * want["take"] / 100 if want.get("take") else None)
+                    pos = dict(side=s, entry=o, at=m, risk=risk, pct=(want["stop"], want.get("take")), stop=o - s * risk, take=o + s * o * want["take"] / 100 if want.get("take") else None)
                 if pos:
                     s = pos["side"]
                     out = None
@@ -87,7 +99,7 @@ def play(source, years):
                     elif pos["take"] and s * ((h if s > 0 else lo) - pos["take"]) >= 0:
                         out = pos["take"]
                     if out is not None:
-                        trades.append((d, gain(pos, out)))
+                        trades.append(line(d, pos, out, None))
                         pos = None
                 if m == FLAT:
                     break
@@ -99,29 +111,73 @@ def play(source, years):
                         raise RuntimeError("answer not understood: %s" % str(want)[:200])
     finally:
         box.close()
-    return trades
+    return trades, table
 
 
 def gain(pos, price):
     return (pos["side"] * (price - pos["entry"]) - (pos["entry"] + price) * COST / 100) / pos["risk"]
 
 
-def judge(trades, least=TRADES):
-    won, lost = sum(g for _, g in trades if g > 0), -sum(g for _, g in trades if g <= 0)
-    by = {}
-    for d, g in trades:
-        by[d] = by.get(d, 0) + g
-    v, rnd = list(by.values()), random.Random(1)
-    worse = sum(sum(rnd.choices(v, k=len(v))) <= 0 for _ in range(4000)) / 4000 if v else 1
+def line(d, pos, price, held):
+    return dict(day=d, r=gain(pos, price), pct=gain(pos, price) * pos["pct"][0], at=pos["at"], side=pos["side"], stop=pos["pct"][0],
+                take=pos["pct"][1], held=held)
+
+
+def ticket(p, t):
+    """The gain in risks of one ticket on another day's prices (p: open, high, low, close by minute), same rules."""
+    a, s, entry = t["at"], t["side"], p[t["at"], 0]
+    end = min(a + t["held"], FLAT) if t["held"] else FLAT
+    risk = entry * t["stop"] / 100
+    stop, take = entry - s * risk, entry + s * entry * t["take"] / 100 if t["take"] else None
+    o, bad, good = p[a:end, 0], p[a:end, 2 if s > 0 else 1], p[a:end, 1 if s > 0 else 2]
+    hit = np.flatnonzero(s * (bad - stop) <= 0)
+    won = np.flatnonzero(s * (good - take) >= 0) if take else hit[:0]
+    if len(hit) and (not len(won) or hit[0] <= won[0]):
+        out = min(o[hit[0]], stop) if s > 0 else max(o[hit[0]], stop)
+    else:
+        out = take if len(won) else p[end, 0]
+    return gain(dict(side=s, entry=entry, risk=risk), out)
+
+
+def luck(by):
+    """How often whole days, redrawn from these, add up to nothing or less."""
+    v, rnd = np.array(list(by.values())), np.random.default_rng(1)
+    if not len(v):
+        return 1.0
+    bad = sum(int((v[rnd.integers(0, len(v), (500, len(v)))].sum(1) <= 0).sum()) for _ in range(DRAWS // 500))
+    return (bad + 1) / (DRAWS + 1)                         # never zero: 20,000 draws cannot show "impossible"
+
+
+def judge(trades, table, ideas=1, hidden=False):
+    r = [t["r"] for t in trades]
+    won, lost = sum(x for x in r if x > 0), -sum(x for x in r if x <= 0)
+    all_days, by, more = sorted(table), {}, {}
+    where, rnd = {d: i for i, d in enumerate(all_days)}, np.random.default_rng(2)
+    for t in trades:
+        i = where[t["day"]]
+        near = [k for k in range(max(0, i - NEAR), min(len(all_days), i + NEAR + 1)) if k != i]
+        same = np.mean([ticket(table[all_days[k]], t) for k in rnd.choice(near, COPIES)]) if near else 0
+        by[t["day"]] = by.get(t["day"], 0) + t["r"]
+        more[t["day"]] = more.get(t["day"], 0) + t["r"] - same
+    hold = sum((table[d][FLAT, 0] / table[d][0, 0] - 1) * 100 - 2 * COST for d in by)
     top = low = x = 0
-    for _, g in trades:
+    for g in r:
         x += g
         top = max(top, x)
         low = max(low, top - x)
-    r = dict(trades=len(trades), per_dollar=round(won / lost, 3) if lost else None, total_r=round(won - lost, 1),
-             worst_fall_r=round(low, 1), luck=round(worse, 4))
-    r["passed"] = bool(len(trades) >= least and lost and won / lost >= PER_DOLLAR and worse <= LUCK)
-    return r
+    out = dict(trades=len(r), days=len(by), per_dollar=round(won / lost, 3) if lost else None, total_r=round(won - lost, 1),
+               worst_fall_r=round(low, 1), without_best_days_r=round(sum(sorted(by.values())[:-BEST]), 1),
+               percent=round(sum(t["pct"] for t in trades), 2), open_to_flat_percent=round(float(hold), 2))
+    ratio = won / lost if lost else 99 if won else 0
+    if hidden:                                             # too few trades to say more than this
+        out["passed"] = bool(len(r) >= FEW and ratio >= 1)
+        out["means"] = "no disaster seen, and nothing proven" if out["passed"] else "too few trades" if len(r) < FEW else "a disaster: it lost"
+        return out
+    out.update(luck=round(luck(by), 5), more_than_same_tickets_r=round(float(sum(more.values())), 1), luck_against_them=round(luck(more), 5),
+               ideas=ideas, bar=round(LUCK / ideas, 5))
+    out["passed"] = bool(len(by) >= DAYS and ratio >= PER_DOLLAR and out["without_best_days_r"] > 0 and out["percent"] > out["open_to_flat_percent"]
+                         and max(out["luck"], out["luck_against_them"]) <= out["bar"])
+    return out
 
 
 def idea(path, name, guess):
@@ -156,13 +212,13 @@ def go(n, hidden):
         raise SystemExit("REFUSED: the hidden half year opens only after practice is passed.")
     if hidden:                                             # the look is used up before it starts: a crash does not give it back
         record.add("opened", lambda rows: rows and any(r["idea"] == n for r in rows) and sys.exit("REFUSED: already opened."), idea=n)
+    record.add("started", idea=n, kind=kind)               # a test that dies leaves this line without a result
     try:
-        r = judge(play(ideas[n - 1]["source"], HIDDEN if hidden else PRACTICE), FEW if hidden else TRADES)
+        r = judge(*play(ideas[n - 1]["source"], HIDDEN if hidden else PRACTICE), len(ideas), hidden)
     except RuntimeError as e:
         r = dict(passed=False, error="the strategy stopped" if hidden else str(e)[:600])   # no hidden prices in an error
     record.add("results", idea=n, kind=kind, **r)
     print("idea %d, %s: %s" % (n, kind, json.dumps(r)))
-    print("Ideas so far: %d. By luck alone about %.1f of them would pass one test." % (len(ideas), LUCK * len(ideas)))
 
 
 def drop(n, why):

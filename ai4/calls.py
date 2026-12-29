@@ -6,9 +6,9 @@
 
 A call says up or down and a distance in percent. The start is the first price of the next full minute, set by the
 market and not by AI4. Right: price goes the distance that way before it goes the same distance the other way. If it does
-neither in 60 minutes, the side it ends on decides (short days too: the hour must fit before the broker's closing time). Both in the same minute, or no move at all: nobody can say, so it is
-kept and shown as "unclear" and does not count. One scored call at a time, on QQQ or TQQQ, from 09:50.
-The marks: 59 right of the first 100; else 118 of the first 200. They never move and nothing starts again."""
+neither in 60 minutes it is "unresolved": neither right nor wrong, and shown beside the others. If it does both in the
+same minute it is "unclear" and counts as not right. One call at a time, on QQQ or TQQQ, from 09:50; the hour must end
+before the broker's closing time. The marks: 59 right of the first 100; else 118 of the first 200. They never move and nothing starts again."""
 import datetime as D
 import hashlib
 import os
@@ -23,7 +23,7 @@ HOUR, LOW, HIGH = 60, .10, .60                             # minutes; smallest a
 
 
 def judge(bars, side, pct):
-    """bars: the 60 one-minute candles (open, high, low, close) after the call. "right", "wrong" or "unclear"."""
+    """bars: the 60 one-minute candles (open, high, low, close) after the call. "right", "wrong", "unclear" or "unresolved"."""
     start = bars[0][0]
     d = start * pct / 100
     for o, h, lo, c in bars:
@@ -32,8 +32,7 @@ def judge(bars, side, pct):
             return "unclear"
         if up or dn:
             return "right" if up == (side == "up") else "wrong"
-    move = bars[-1][3] - start
-    return "unclear" if not move else "right" if (move > 0) == (side == "up") else "wrong"
+    return "unresolved"
 
 
 def when(row):
@@ -88,7 +87,7 @@ def score():
         if r["n"] in done or now - when(r) < D.timedelta(minutes=HOUR + 18):
             continue
         bars = after(r["symbol"], when(r))
-        res = judge(bars, r["side"], r["pct"]) if len(bars) >= HOUR - 5 else "unclear"
+        res = judge(bars, r["side"], r["pct"]) if len(bars) >= HOUR - 5 else "no candles"
 
         def once(rows, n=r["n"]):
             if any(x["call"] == n for x in rows):
@@ -100,10 +99,11 @@ def score():
 
 def show():
     s = [r["result"] for r in sorted(record.read("scores"), key=lambda r: r["call"])]
-    real = [x for x in s if x != "unclear"]
-    print("%d calls, %d scored, %d right, %d unclear" % (len(record.read("calls")), len(real), real.count("right"), s.count("unclear")))
+    real = [x for x in s if x in ("right", "wrong", "unclear")]
+    print("%d calls: %d counted, %d right, %d of the rest unclear | not counted: %d unresolved, %d without candles" % (
+        len(record.read("calls")), len(real), real.count("right"), s.count("unclear"), s.count("unresolved"), s.count("no candles")))
     side = {r["n"]: r["side"] for r in record.read("calls")}
-    ups = [(side[r["call"]] == "up") == (r["result"] == "right") for r in record.read("scores") if r["result"] != "unclear"]
+    ups = [(side[r["call"]] == "up") == (r["result"] == "right") for r in record.read("scores") if r["result"] in ("right", "wrong")]
     if ups:                                                # a market that only rises makes "always up" look clever
         print("somebody who always says up: %d right; always down: %d right" % (sum(ups), len(ups) - sum(ups)))
     for n, need in ((100, 59), (200, 118)):

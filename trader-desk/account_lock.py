@@ -38,7 +38,6 @@ WINDOWS = {
     "0186L4fUBnjgMngiytDHwyrV": ("W1 QQQ TREND WATCHER", "PA3Z6NPEH"),
     "0186L4fU75iLVbnSYzxxWzpf": ("W2 QQQ TREND NO Watcher", "PA3U28DVH"),
     "0186L4fQn3esXSjAx9jbRDZZ": ("W3 QQQ ORIGINAL", "PA3I64VLC"),
-    "0186L4fPvZ5vV4BBVNGvV84N": ("W4 Learner", "PA31UCWGG"),
     "0186L4fSMzqfJncMD9oowEBc": ("W5 Mayor Strategies", "PA38KEE0K"),
     "0186L4fQZiycQpeDhujFyXMY": ("W6 EMAS", "PA3WILC1Z"),
     DESK: ("Desk", "PA3Z6NPEH"),
@@ -46,14 +45,19 @@ WINDOWS = {
     "0186L4fQRNCDMwiKnDbBJGnL": ("Desk", "PA3Z6NPEH"),
     "0186L4fSVH9BA9tfqTXG6A9J": ("Desk", "PA3Z6NPEH"),
 }
+# Window 4's paper account belongs to AI4 now; the two old learner windows lost it (29 Dec 2026). When AI4 and its manager
+# are opened, their two lines go in the table above, here and nowhere else:
+#   "<id>": (AI4, AI4_ACCOUNT)     "<id>": (MANAGER, AI4_ACCOUNT)
+AI4, MANAGER, AI4_ACCOUNT = "W4 AI4", "AI4's manager", "PA31UCWGG"
 KEEP_S = 10                                              # reads: a good answer is trusted this long
 _ok_at = 0.0
 
 
 def window():
-    """(session id, window name, its account); the name is None outside the cloud windows (then window 1's account)."""
+    """(session id, window name, its account); the name is None for a window that is not in the table. Outside the
+    cloud (no id) it is window 1's account; a cloud window that is not in the table has none."""
     sid = (os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or "").split("_")[-1]
-    name, acct = WINDOWS.get(sid, (None, "PA3Z6NPEH"))
+    name, acct = WINDOWS.get(sid, (None, None if sid else "PA3Z6NPEH"))
     return sid, name, acct
 
 
@@ -78,8 +82,10 @@ def refuse(write=True):
     sid, name, want = window()
     if write and sid in DESKS:
         return "ACCOUNT LOCK: the desk window never sends orders"
-    if write and sid and name is None:
-        return "ACCOUNT LOCK: this window is not in the table, so it sends nothing. Jose: add it first"
+    if write and name == MANAGER:
+        return "ACCOUNT LOCK: AI4's manager never sends orders"
+    if sid and name is None:
+        return "ACCOUNT LOCK: this window is not in the table, so it reads and sends nothing. Jose: add it first"
     if not write and time.time() - _ok_at < KEEP_S:
         return None
     seen = read_account()

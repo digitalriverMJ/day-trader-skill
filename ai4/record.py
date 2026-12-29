@@ -7,9 +7,17 @@ import hashlib
 import json
 import os
 import sys
+import tempfile
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 FOLDER = os.environ.get("AI4_RECORD") or os.path.join(os.path.dirname(PROJECT), "day-trader-desk-files", "ai4", "record")
+
+
+def hold(name):
+    """A file for taking turns, kept outside the record so that it is never saved with it."""
+    p = os.path.join(tempfile.gettempdir(), "ai4-hold-" + hashlib.sha256(FOLDER.encode()).hexdigest()[:12])
+    os.makedirs(p, exist_ok=True)
+    return open(os.path.join(p, name), "w")
 
 
 def seal(row):
@@ -37,9 +45,11 @@ def read(name):
 
 def add(name, check=None, /, **row):
     """Add one line. `check(rows)` runs while the file is held, so two calls at once cannot both pass it."""
+    if "AI4_RECORD" not in os.environ and not os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(FOLDER)), ".git")):
+        raise SystemExit("The private record is not connected yet. Run python3 ai4/save.py first.")
     os.makedirs(FOLDER, exist_ok=True)
-    with open(os.path.join(FOLDER, "." + name + ".lock"), "w") as hold:
-        fcntl.flock(hold, fcntl.LOCK_EX)
+    with hold(name) as turn:
+        fcntl.flock(turn, fcntl.LOCK_EX)
         rows = read(name)
         if check:
             check(rows)

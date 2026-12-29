@@ -125,6 +125,10 @@ def judge(trades, least=TRADES):
 
 
 def idea(path, name, guess):
+    ideas = os.path.join(os.path.dirname(os.path.realpath(record.FOLDER)), "ideas")
+    path = os.path.realpath(path)
+    if not path.startswith(ideas + os.sep) or not path.endswith(".py") or os.path.getsize(path) > 50000:
+        raise SystemExit("REFUSED: the rules must be a small .py file in the ideas folder.")   # not a price file or a key
     source = open(path).read()
     code = hashlib.sha256(source.encode()).hexdigest()
     if len(guess.split()) < 8:
@@ -155,7 +159,7 @@ def go(n, hidden):
     try:
         r = judge(play(ideas[n - 1]["source"], HIDDEN if hidden else PRACTICE), FEW if hidden else TRADES)
     except RuntimeError as e:
-        r = dict(passed=False, error=str(e)[:600])
+        r = dict(passed=False, error="the strategy stopped" if hidden else str(e)[:600])   # no hidden prices in an error
     record.add("results", idea=n, kind=kind, **r)
     print("idea %d, %s: %s" % (n, kind, json.dumps(r)))
     print("Ideas so far: %d. By luck alone about %.1f of them would pass one test." % (len(ideas), LUCK * len(ideas)))

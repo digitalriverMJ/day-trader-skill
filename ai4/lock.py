@@ -1,7 +1,7 @@
-"""AI4's lock. Everything AI4 may do is named here; all else is refused, and it refuses when it breaks.
-.claude/settings.json runs it before every tool AI4 uses: exit 2 = refused. A new line here needs the owner's yes.
+"""The lock on AI4 and on its manager. Everything they may do is named here; all else is refused, and it refuses when it breaks.
+.claude/settings.json runs it before every tool the two windows use: exit 2 = refused. A new line here needs the owner's yes.
 
-AI4 writes only its notes and its ideas. It cannot touch its programs or its record by hand, and has no free shell.
+The manager reads AI4's saved record and writes only its own notes. AI4 writes only its notes and its ideas. It cannot touch its programs or its record by hand, and has no free shell.
 After the cost limits it keeps only what closes, reports and saves."""
 import datetime as D
 import json
@@ -20,12 +20,17 @@ ALWAYS = {("gate.py", x) for x in ("out", "flat", "status", "daily", "notrade", 
     ("calls.py", "score"), ("calls.py", "show"), ("tests.py", "show"), ("tests.py", "drop"), ("record.py", ""), ("cost.py", ""), ("save.py", "")}
 LOOKS = {("chart.py", ""), ("chart.py", "QQQ"), ("chart.py", "TQQQ"), ("calls.py", "call"), ("gate.py", "in")}
 WORK = {("tests.py", x) for x in ("idea", "run", "final")}
+CHECKS = {("check.py", "get"), ("check.py", "test")}
+CHECKED = {("save.py", ""), ("cost.py", "")}
+COPY, VIEWS = os.path.join(os.path.dirname(PROJECT), "ai4-copy"), os.path.join(os.path.dirname(MINE), "manager")
+MANAGER = 1.5                                              # the manager's share of the $10
+EVENTS = "mcp__claude-code-remote__list_events"
 SEND = "mcp__claude-code-remote__send_message"
 DRIVE = "mcp__Google_Drive__read_file_content"
 
 
 def listed(name):
-    """ids the desk has written in ai4/allowed.json: "sessions" it may write to, "lessons" it may read."""
+    """ids the desk has written in ai4/allowed.json: the two "windows", the "desk", and the "lessons" AI4 may read."""
     return json.load(open(os.path.join(HERE, "allowed.json")))[name]
 
 
@@ -39,8 +44,9 @@ def command(text):
     return w[1][4:], w[2] if len(w) > 2 else ""
 
 
-def refuse(call, now=None, used=None):
-    no = "AI4 LOCK: refused. %s Do not look for another way; tell your manager."
+def refuse(call, now=None, used=None, who="ai4"):
+    boss = who == "manager"
+    no = "AI4 LOCK: refused. %s Do not look for another way; tell " + ("the desk." if boss else "your manager.")
     try:
         import cost
         tool, args = call["tool_name"], call["tool_input"]
@@ -51,14 +57,18 @@ def refuse(call, now=None, used=None):
             want = command(args["command"])
             if not want or os.path.realpath(call["cwd"]) != PROJECT:
                 return no % "One plain command at a time, from the project folder: python3 ai4/<program>.py"
-            if want in ALWAYS:
+            if want in (CHECKED if boss else ALWAYS):
                 return None
-            what = "look" if want in LOOKS else "work" if want in WORK else None
+            what = "work" if want in (CHECKS if boss else WORK) else "look" if want in LOOKS and not boss else None
             if not what:
                 return no % ("%s %s is not on the list." % want)
         elif tool in ("Read", "Write", "Edit"):
             path = os.path.realpath(os.path.join(call["cwd"], args["file_path"]))
             inside = lambda *f: any(path.startswith(x + os.sep) for x in f)
+            if boss:
+                if tool == "Read" and (inside(COPY, VIEWS) or os.path.dirname(path) == HERE) or inside(VIEWS) and path.endswith(".md"):
+                    return None
+                return no % "The manager reads the programs and AI4's saved record, and writes only its own notes (.md)."
             if tool == "Read":
                 if inside(NOTES, IDEAS, PICTURES) or os.path.dirname(path) == HERE:
                     return None
@@ -68,10 +78,13 @@ def refuse(call, now=None, used=None):
             if inside(NOTES):
                 return None                                # writing down what happened is never cut off
         elif tool == SEND:
-            if args.get("session_id") in listed("sessions") and not args.get("to") and not args.get("attachments"):
+            if args.get("session_id") in [listed("desk")] + [v for k, v in listed("windows").items() if v and k != who] and not args.get("to") and not args.get("attachments"):
                 return None
-            return no % "AI4 writes only to its manager and the desk."
-        elif tool == DRIVE:
+            return no % "It may write only to the desk, and AI4 and its manager to each other."
+        elif tool == EVENTS and boss:
+            if args.get("session_id") != listed("windows")["ai4"]:
+                return no % "The manager reads only AI4's window."
+        elif tool == DRIVE and not boss:
             if (args.get("fileId") or args.get("file_id")) not in listed("lessons"):
                 return no % "That file is not one of its lessons."
         else:
@@ -80,7 +93,7 @@ def refuse(call, now=None, used=None):
         if t.weekday() > 4 or not 9 <= t.hour < 19:
             return no % "It is outside 09:00 to 19:00 New York on a weekday."
         used = cost.spent() if used is None else used
-        if used >= (cost.TRADE if what == "look" else cost.WORK):
+        if used >= (MANAGER if boss else cost.TRADE if what == "look" else cost.WORK):
             return no % ("Today's cost limit is reached (about $%.2f used). Close, report and save still work." % used)
         return None
     except Exception as e:
@@ -92,7 +105,9 @@ if __name__ == "__main__":
         CALL = json.load(sys.stdin)
     except ValueError:
         CALL = None
-    NO = refuse(CALL)
+    import save
+    WHO = save.role()
+    NO = refuse(CALL, who=WHO) if WHO else None            # every other window: not our business
     if NO:
         print(NO, file=sys.stderr)
     sys.exit(2 if NO else 0)

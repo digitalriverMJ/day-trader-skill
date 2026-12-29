@@ -10,7 +10,7 @@ def fill(o,p):
     B.fills.append(dict(order_id=o["id"],side=o["side"],qty="1",price=str(p)))
 def api(m,path,body=None):
     if path=="/clock": return dict(is_open=B.left is not None,next_close=(G.now()+D.timedelta(minutes=B.left or 999)).isoformat())
-    if path=="/account": return dict(equity=B.eq,last_equity=100000)
+    if path=="/account": return dict(account_number="PA3Z6NPEH",equity=B.eq,last_equity=100000)
     if m=="GET" and path=="/positions": return [dict(symbol=k,qty=v) for k,v in B.pos.items()]
     if m=="DELETE" and path.startswith("/positions"): B.pos={}; return []
     if m=="POST":

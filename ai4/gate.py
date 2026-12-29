@@ -187,8 +187,7 @@ def flat(why="flat"):
 
 
 def hold():
-    os.makedirs(record.FOLDER, exist_ok=True)
-    f = open(os.path.join(record.FOLDER, ".guard"), "w")
+    f = record.hold("guard")
     try:
         fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
         return f
@@ -237,8 +236,8 @@ def guard():
         time.sleep(15)
 
 
-def daily():
-    settle()
+def mismatch():
+    """What the broker and the record do not agree on today. Reads only."""
     today = now().astimezone(NY).date().isoformat()
     ours = lambda rows: [r for r in rows if when(r).astimezone(NY).date().isoformat() == today]
     T = record.read("trades")
@@ -253,6 +252,19 @@ def daily():
     for r in ours(T):
         if r["what"] == "out" and r["order"] not in at_broker:
             wrong.append("trade %d is closed in the record, but the broker shows no fill" % r["trade"])
+    for sym, qty in {p["symbol"]: float(p["qty"]) for p in api("GET", "/positions") or []}.items():
+        if qty != sum((1 if r["side"] == "up" else -1) for r in running().values() if r["symbol"] == sym):
+            wrong.append("%s: the broker holds %g, the record says otherwise" % (sym, qty))
+    if api("GET", "/account")["account_number"] != account_lock.window()[2]:
+        wrong.append("this key reaches another account")
+    return wrong
+
+
+def daily():
+    settle()
+    today, wrong = now().astimezone(NY).date().isoformat(), mismatch()
+    ours = lambda rows: [r for r in rows if when(r).astimezone(NY).date().isoformat() == today]
+    T, fills = record.read("trades"), api("GET", "/account/activities/FILL?date=%s&page_size=100" % today) or []
     if running() or api("GET", "/positions"):
         wrong.append("something is still open")
     gain = sum((1 if f["side"] == "buy" else -1) * -float(f["qty"]) * float(f["price"]) for f in fills)

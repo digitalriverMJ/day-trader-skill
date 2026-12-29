@@ -32,7 +32,7 @@
         ]
       },
       {
-        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash|CronCreate|CronDelete|ScheduleWakeup|mcp__.+__(send_message|send_later|(create|update|delete|fire)_trigger|(create|archive|unarchive|interrupt)_session|(create|update|switch)_environment|set_session_(title|tags))",
+        "matcher": "*",
         "hooks": [
           {
             "type": "command",

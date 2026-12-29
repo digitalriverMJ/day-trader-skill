@@ -105,7 +105,11 @@ class Desk(unittest.TestCase):
                   "rm trader-desk/DESK_JOB_V3.md", "rm -rf %s" % self.REC, "find . -name x -delete", "find . -exec rm {} +",
                   "git push origin main", "git push --force origin desk-record", "git commit -am x", "git reset --hard",
                   "git checkout main", "git add trader-desk/a.md", "git -C %s add ." % al.PRIVATE, "git config a b",
-                  "git remote add x y", "git -C %s push origin desk-record:main" % al.PRIVATE, "git -C %s commit --amend" % al.PRIVATE,
+                  "git remote add x y", "git pull", "git pull origin main", "git fetch origin main:main", "git pull https://a.b/c main",
+                  "git diff --outpu=x", "git -C %s pull origin claude/window4-course" % al.PRIVATE, "date -s 2020-01-01",
+                  "curl --reques POST https://a.b", "curl -H @x https://a.b", "find . -{delete,name}", "sort --outpu=x y",
+                  "rm ';' cat CLAUDE.md", "rm \\; cat CLAUDE.md", "echo '<<E'\npython3 x.py\nE", "cat <<'E F'\nE F\npython3 x.py",
+                  "echo a\\\\\npython3 x.py", "echo \"a\n# \"; python3 x.py; echo \"\n\"", "ls # '\npython3 x.py\n'", "python3 x.py # <", "python3 x.py <", "ls\rpython3 x.py", "git -C %s push origin desk-record:main" % al.PRIVATE, "git -C %s commit --amend" % al.PRIVATE,
                   "git -c core.pager=x log", "git diff --output=CLAUDE.md", "gh api -X PUT repos/a/b/contents/x",
                   "gh api repos/a/b/issues -f title=x", "gh api repos/a/b --input x", "gh pr create", "gh api -XDELETE repos/a/b",
                   "curl -X POST https://paper-api.alpaca.markets/v2/orders", "curl -sXDELETE https://paper-api.alpaca.markets/v2/x",
@@ -121,7 +125,9 @@ class Desk(unittest.TestCase):
             for t in ("Write", "Edit"):
                 self.assertIn("refused", self.no(t, file_path=os.path.join(al.PROJECT, f)) or "", f)
         for t in ("mcp__claude-code-remote__create_trigger", "mcp__x__send_later", "mcp__x__create_session",
-                  "mcp__x__archive_session", "mcp__x__update_environment", "CronCreate", "ScheduleWakeup"):
+                  "mcp__x__archive_session", "mcp__x__update_environment", "CronCreate", "ScheduleWakeup", "Monitor", "Agent",
+                  "Workflow", "SendMessage", "RemoteTrigger", "EnterWorktree", "Skill", "mcp__Google_Drive__create_file",
+                  "mcp__x__add_repo", "mcp__x__request_credential", "mcp__x__place_stock_order", "a_tool_nobody_knows"):
             self.assertIn("refused", self.no(t) or "", t)
         for to in ("session_0186L4fPvZ5vV4BBVNGvV84N", "session_0186L4fPzjNJFVJdQMACx1sf", "", "Learner"):
             self.assertIn("refused", self.no("mcp__claude-code-remote__send_message", session_id=to) or "", to)
@@ -133,8 +139,9 @@ class Desk(unittest.TestCase):
             self.assertTrue(re.fullmatch(h[0], "mcp__82fba18d-a775-49a3-aa97-129997f359f7__" + t), t)
         for t in ("get_orders", "get_order_by_id", "get_all_positions", "get_open_position"):
             self.assertIsNone(re.fullmatch(h[0], "mcp__82fba18d-a775-49a3-aa97-129997f359f7__" + t), t)
-        for t in ("Bash", "Write", "CronCreate", "mcp__a__send_message", "mcp__a__create_trigger", "mcp__a__archive_session"):
-            self.assertTrue(re.fullmatch(h[1], t), t)
+        self.assertEqual(h[1], "*")                          # the desk's list sees every tool
+        for t in ("Read", "Grep", "ReadNotifications", "WrapUp", "mcp__a__get_orders", "mcp__a__list_events"):
+            self.assertIsNone(self.no(t), t)
 
     def test_unknown_window_reads_but_never_orders(self):
         with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_nobody"}), \

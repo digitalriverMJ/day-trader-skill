@@ -111,9 +111,10 @@ NOTES = (".md", ".txt", ".json", ".jsonl", ".csv", ".png")
 MAY_RUN = ("trader-desk/account_lock.py", "trader-desk/desk_check.py")
 MAY_USE = ("cat", "head", "tail", "ls", "grep", "rg", "find", "jq", "wc", "sort", "uniq", "cut", "tr", "diff", "date",
            "echo", "printf", "pwd", "true", "test", "[", "sleep", "stat", "basename", "dirname", "realpath")
-GIT_READS = ("status", "log", "diff", "show", "fetch", "pull", "ls-files", "ls-tree", "rev-parse")
-TOOLS = r"_(create|update|delete|fire)_trigger$|_send_later$|_(create|archive|unarchive|interrupt)_session$|" \
-        r"_(create|update|switch)_environment$|_set_session_(title|tags)$|^(Cron(Create|Delete)|ScheduleWakeup)$"
+GIT_READS = ("status", "log", "diff", "show", "ls-files", "ls-tree", "rev-parse")
+PULL_FROM = "claude/tender-ride-ld9ud0"
+TOOLS = r"Read|Glob|Grep|LS|ToolSearch|ReadNotifications|WrapUp|AskUserQuestion|MarkChapter|SendUserFile|BashOutput|" \
+        r"Task(Create|Update|Get|List|Output)|List(Agents|McpResourcesTool)|mcp__.+__(get|list|read|search)_\w+"
 
 
 class Refused(Exception):
@@ -146,10 +147,15 @@ def check_git(args, cwd):
     if args[:1] == ["-C"] and len(args) > 1:
         where, args = os.path.realpath(os.path.join(cwd or PROJECT, args[1])), args[2:]
     cmd, rest = (args + [""])[0], args[1:]
-    if any(re.match(r"--(output|upload-pack|receive-pack|exec)", x) or "ext::" in x for x in rest):
+    if any(re.match(r"--(ou|ex)", x) for x in rest):
         _no("git %s with that option can write or run something." % cmd)
     if cmd in GIT_READS or (cmd == "branch" and all(x in ("-a", "-r", "-v", "-vv", "--show-current") for x in rest)) or (
             cmd == "remote" and rest in ([], ["-v"])):
+        return
+    if cmd in ("pull", "fetch"):
+        mine = {PROJECT: PULL_FROM, PRIVATE: RECORD_BRANCH}.get(where)
+        if not mine or [x for x in rest if x != "--ff-only"] != ["origin", mine]:
+            _no("The desk updates only with 'git %s origin %s', in this project." % (cmd, PULL_FROM))
         return
     if cmd not in ("add", "commit", "push"):
         _no("git %s is not something the desk does." % (cmd or "?"))
@@ -157,33 +163,37 @@ def check_git(args, cwd):
         _no("The desk saves only its own record, in the private repository. This one is not it.")
     if cmd == "add":
         for x in rest:
-            if x.startswith("-") or not _inside(os.path.realpath(os.path.join(where, x)), RECORD):
+            if re.search(r"^-|[$*?\[{]", x) or not _inside(os.path.realpath(os.path.join(where, x)), RECORD):
                 _no("The desk adds only files in its record folder, by name.")
-    if cmd == "commit" and any(re.match(r"-[a-zA-Z]*[aoi]|--(all|amend|only|include|author|date)", x) for x in rest
-                               if x.startswith("-")):
-        _no("The desk commits only what it added, and never changes an old commit.")
+    if cmd == "commit" and not (len(rest) == 2 and rest[0] in ("-m", "-qm")):
+        _no("The desk commits with 'git commit -m TEXT' and nothing else.")
     if cmd == "push" and [x for x in rest if x != "-u"] != ["origin", RECORD_BRANCH]:
         _no("The desk pushes with 'git push -u origin %s' and nothing else." % RECORD_BRANCH)
 
 
 def check_web(cmd, args, cwd):
-    """curl and gh api: reading only."""
-    text = " ".join(args)
-    if re.search(r"(?<![\w-])api\.alpaca\.markets", text, re.I):
+    """curl and gh api: reading only. Every option is on this list or refused."""
+    if re.search(r"(?<![\w-])api\.alpaca\.markets", " ".join(args), re.I):
         _no("That is the live Alpaca address. Paper only.")
-    if cmd == "gh" and args[:1] != ["api"]:
-        _no("The desk only reads GitHub, with 'gh api'.")
-    how = re.findall(r"(?:^|\s)(?:-[a-zA-Z]*X|--request|--method)[\s=]*[\"']?(\w+)", text)
-    if any(x.upper() not in ("GET", "HEAD") for x in how):
-        _no("The desk reads and never sends.")
-    sends = r"-[a-zA-Z]*[fF]|--(field|raw-field|input)" if cmd == "gh" else r"-[a-zA-Z]*[dFTK]|--(data|json|form|upload|config)"
-    if any(re.match(sends, x) for x in args):
-        _no("The desk reads and never sends.")
-    for i, x in enumerate(args if cmd == "curl" else []):
-        if re.match(r"--(output|dump|cookie-jar|trace|stderr|remote-name|create-dirs|etag-save)|-[a-zA-Z]*[oOcDJ]", x):
-            if not (re.fullmatch(r"-[a-zA-Z]*o", x) and i + 1 < len(args)):
-                _no("curl may save only with '-o FILE' into the record folder.")
-            check_write(args[i + 1], cwd)
+    if cmd == "gh":
+        if args[:1] != ["api"]:
+            _no("The desk only reads GitHub, with 'gh api'.")
+        args = args[1:]
+    plain, value = ("-i", "--paginate"), ("--jq", "-q", "-H")
+    if cmd == "curl":
+        plain, value = r"-[sSfLiI]+", ("-H", "-m", "--max-time", "-o")
+    i = 0
+    while i < len(args):
+        x = args[i]
+        i += 1
+        if x in value and i < len(args):
+            if x == "-o":
+                check_write(args[i], cwd)
+            if x == "-H" and args[i].startswith("@"):
+                _no("A header is typed, not read from a file.")
+            i += 1
+        elif x.startswith("-") and not (re.fullmatch(plain, x) if cmd == "curl" else x in plain):
+            _no("%s with '%s' is not on the desk's list. The desk reads and never sends." % (cmd, x))
 
 
 def check_one(words, cwd):
@@ -191,6 +201,12 @@ def check_one(words, cwd):
     if not words:
         return cwd
     cmd, args = words[0], words[1:]
+    if any(x.startswith("#") for x in words):
+        _no("No comments in a command.")
+    if cmd not in ("jq", "grep", "echo", "printf") and any(re.match(r"-.*[{$*?\[]|[{$]", x) for x in args):
+        _no("The lock cannot tell what that would become. Write it out in full.")
+    if cmd == "date" and any(re.match(r"-[a-zA-Z]*s|--s", x) for x in args):
+        _no("date may only show the time.")
     if cmd == "cd":
         to = args[0] if args else "~"
         return None if "$" in to or to.startswith("-") or cwd is None else os.path.realpath(
@@ -215,7 +231,7 @@ def check_one(words, cwd):
         _no("'%s' is not on the desk's list." % cmd)
     if cmd == "find" and any(re.match(r"-(exec|ok|delete|fprint|fls)", x) for x in args):
         _no("find may only look.")
-    if cmd == "sort" and any(re.match(r"-[a-zA-Z]*o|--(output|compress)", x) for x in args):
+    if cmd == "sort" and any(re.match(r"-[a-zA-Z]*o|--(o|c)", x) for x in args):
         _no("sort may only print.")
     if cmd == "rg" and any(re.match(r"--(pre|hostname-bin)", x) for x in args):
         _no("rg may only look.")
@@ -225,25 +241,30 @@ def check_one(words, cwd):
 
 
 def check_shell(command, cwd):
+    if "\\\n" in command or re.search(r"[\x00-\x08\x0b-\x1f\x7f]", command):
+        _no("Keep each command on one line, in plain characters.")
     out, wait, quoted = [], None, True
-    for line in command.replace("\\\n", " ").split("\n"):    # here-documents are text, unless the shell would run inside
+    for line in command.split("\n"):                       # here-documents are text, unless the shell would run inside
         if wait is not None:
-            if line.strip() == wait:
+            if line == wait:
                 wait = None
-            elif not quoted and re.search(r"\$\(|`", line):
+            elif not quoted and re.search(r"[$`\\]", line):
                 _no("Quote the end word of that text (<<'END'), so nothing in it can run.")
             continue
         out.append(line)
-        m = re.findall(r"(?<!<)<<-?[ \t]*(['\"]?)([\w-]+)", line)
-        if len(m) > 1:
-            _no("One piece of text at a time.")
-        if m:
-            quoted, wait = bool(m[0][0]), m[0][1]
+        if re.search(r"(?<!<)<<(?!<)", line):
+            before = "\n".join(out)
+            m = re.fullmatch(r"([^'\"\\#]*?)<<[ \t]*('?)(\w+)\2[ \t]*(\|[^<]*|&&[^<]*)?", before)
+            if not m or "<<" in m[1]:
+                _no("The lock reads one piece of text per command, like: cat >> FILE <<'END'. Put it first.")
+            quoted, wait = bool(m[2]), m[3]
+    if wait is not None:
+        _no("That text has no end line.")
     text = "\n".join(out)
-    if re.search(r"""\$\(|`|[<>]\(|\$\{|\$'|['"]\s*[<>]+\s*['"]|\\[<>]""", text):
-        _no("No command inside another command. Run them one by one.")
-    lex = shlex.shlex(re.sub(r"^[ \t]*#[^\n]*", "", text, flags=re.M), posix=True, punctuation_chars="();<>|&\n")
-    lex.whitespace, lex.whitespace_split, lex.commenters = " \t\r", True, ""
+    if re.search(r"""\$\(|`|[<>]\(|\$\{|\$['"\[]|['"]\s*[();<>|&]+\s*['"]|['"]\s*\n\s*['"]|\\[();<>|&\s]""", text):
+        _no("No command inside another command, and no quoted ; | & < >. Run them one by one.")
+    lex = shlex.shlex(text, posix=True, punctuation_chars="();<>|&\n")
+    lex.whitespace, lex.whitespace_split, lex.commenters = " \t", True, ""
     try:
         words = list(lex) + [";"]
     except ValueError as e:
@@ -259,6 +280,8 @@ def check_shell(command, cwd):
         elif re.fullmatch(r"&?>>?&?|>\||<|<<-?|<<<", w):       # a redirect: the next word is its target
             to = words[i] if i < len(words) else ""
             i += 1
+            if not to.strip("();<>|&\n"):
+                _no("'%s' points at nothing." % w)
             if ">" in w:
                 if one and one[-1].isdigit():
                     one.pop()
@@ -269,6 +292,8 @@ def check_shell(command, cwd):
             one = []
         else:
             _no("The lock does not know '%s'. Keep the command simple." % w.strip())
+    if one:
+        check_one(one, cwd)
 
 
 def check_message(args):
@@ -288,10 +313,10 @@ def desk_tool_refuse(call):
             check_shell(args["command"], cwd)
         elif tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
             check_write(args.get("file_path") or args["notebook_path"], cwd)
-        elif re.search(TOOLS, tool):
-            _no("Jobs, windows and settings are Jose's. The desk does not change them.")
-        elif tool.endswith("__send_message"):
+        elif re.fullmatch(r"mcp__.+__send_message", tool):
             check_message(args)
+        elif not re.fullmatch(TOOLS, tool):
+            _no("%s is not on the desk's list of tools." % tool)
     except Refused as e:
         return str(e)
     except Exception as e:                               # the desk's lock fails closed

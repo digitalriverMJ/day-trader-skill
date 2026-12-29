@@ -18,12 +18,10 @@ its order tools are blocked in every cloud window but window 1 (.claude/settings
   python3 trader-desk/account_lock.py --connector   exit 2 (blocked) when this window may not order by the connector
   python3 trader-desk/account_lock.py --desk-tool   exit 2 (blocked) when a desk window may not do this; other windows pass
 """
-import glob
 import json
 import os
 import re
 import shlex
-import subprocess
 import sys
 import time
 import urllib.error
@@ -76,6 +74,8 @@ def refuse(write=True):
     sid, name, want = window()
     if write and sid in DESKS:
         return "ACCOUNT LOCK: the desk window never sends orders"
+    if write and sid and name is None:
+        return "ACCOUNT LOCK: this window is not in the table, so it sends nothing. Jose: add it first"
     if not write and time.time() - _ok_at < KEEP_S:
         return None
     seen = read_account()
@@ -91,30 +91,29 @@ def refuse(write=True):
 
 def connector_refuse():
     """None when this window may send orders through the shared Alpaca connector (window 1 only), else the reason."""
-    _, name, _ = window()
-    if name is None or name.startswith("W1 "):
+    sid, name, _ = window()
+    if not sid or (name or "").startswith("W1 "):
         return None
     return "ACCOUNT LOCK: the Alpaca connector reaches window 1's account, so %s may not order, cancel or close " \
-           "through it. Use this window's own program." % name
+           "through it. Use this window's own program." % (name or "a window that is not in the table")
 
 
 # ---------------------------------------------------------------- the desk's rules (Jose, 29 Dec 2026)
-# A door check on the desk's Write, Edit and Bash calls. It sees the call, not what a program does once it runs.
+# A short list of what a desk window MAY do. Everything else is refused, so a new tool or name cannot slip past.
+# It writes only in its record folder in the private repository, writes no program, runs only the programs named here,
+# sends nothing to a broker, plans no job for itself, and never talks to window 4 (that is the AI4 manager's work).
+# It is a door check: it sees the call, not a mind. Adding a program to MAY_RUN needs Jose's yes and a read of its code.
 PROJECT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
-LEASH = ("CLAUDE.md", "trader-desk/DESK_JOB.md", "trader-desk/account_lock.py", ".claude")
-OTHERS = re.compile(r"(research|trader-desk/(\w+_)?cards)(/|$)|trader-desk/MAJOR_RULE\.md$")
-LIVE = re.compile(r"(?<![\w-])api\.alpaca\.markets", re.I)
-BROKER = re.compile(r"trader-broker|\bbroker\.py\b", re.I)
-SENDS = re.compile(r"""["'](POST|DELETE|PATCH|PUT)["']|requests\.(post|delete|patch|put)\b""")
-ORDERS = re.compile(r"/orders|/positions|\balpaca\.markets")
-WRITES = re.compile(r"""open\([^)]*,\s*(mode\s*=\s*)?["'][rb]*[wax+]|write_text|write_bytes|\.(replace|rename|remove|unlink)\(|"""
-                    r"shutil\.|writeFile|appendFile")
-MAY_RUN = ("trader-desk/desk.py", "trader-desk/account_lock.py")
-SHELLS = ("bash", "sh", "zsh", "dash")
-RUNNERS = SHELLS + ("python", "python3", "py", "node", "perl", "ruby")
-WRAPPERS = ("sudo", "env", "nohup", "time", "timeout", "command", "exec", "nice", "stdbuf", "setsid", "xargs", "then", "do",
-            "else", "if", "while", "until", "!", "{")
-HISTORY = ("reset", "rebase", "tag", "remote", "filter-branch", "update-ref")
+PRIVATE = os.path.join(os.path.dirname(PROJECT), "day-trader-desk-files")
+RECORD = os.path.join(PRIVATE, "desk")
+RECORD_BRANCH = "desk-record"
+NOTES = (".md", ".txt", ".json", ".jsonl", ".csv", ".png")
+MAY_RUN = ("trader-desk/account_lock.py", "trader-desk/desk_check.py")
+MAY_USE = ("cat", "head", "tail", "ls", "grep", "rg", "find", "jq", "wc", "sort", "uniq", "cut", "tr", "diff", "date",
+           "echo", "printf", "pwd", "true", "test", "[", "sleep", "stat", "basename", "dirname", "realpath")
+GIT_READS = ("status", "log", "diff", "show", "fetch", "pull", "ls-files", "ls-tree", "rev-parse")
+TOOLS = r"_(create|update|delete|fire)_trigger$|_send_later$|_(create|archive|unarchive|interrupt)_session$|" \
+        r"_(create|update|switch)_environment$|_set_session_(title|tags)$|^(Cron(Create|Delete)|ScheduleWakeup)$"
 
 
 class Refused(Exception):
@@ -125,237 +124,159 @@ def _no(why):
     raise Refused("DESK LOCK: refused. " + why + " Tell Jose; do not look for another way.")
 
 
-def _rel(real):
-    return os.path.relpath(real, PROJECT)
+def _inside(path, folder):
+    return path == folder or path.startswith(folder + os.sep)
 
 
-def _find(path, cwd):
-    return os.path.realpath(os.path.join(cwd, os.path.expanduser(path)))
-
-
-def check_write(path, cwd, takes_away=False):
-    """Raise Refused when the desk may not write here. takes_away: a move or a delete, so a parent folder counts too."""
+def check_write(path, cwd, folder=False):
+    """Refused unless the path is a note in the desk's record folder."""
     if path in ("/dev/null", "/dev/stdout", "/dev/stderr"):
         return
-    if cwd is None or "$" in path or "`" in path:
+    if not path or cwd is None or re.search(r"[$`*?\[{]", path):
         _no("The lock cannot tell where '%s' is." % path)
-    for one in glob.glob(os.path.join(cwd, os.path.expanduser(path))) or [path]:
-        real = _find(one, cwd)
-        rel = _rel(real)
-        if rel == ".." or rel.startswith("../"):
-            _no("The desk writes inside the project and nowhere else, not in %s." % real)
-        if rel == ".git" or rel.startswith(".git/"):
-            _no("The desk leaves the git history alone.")
-        if any(rel == x or rel.startswith(x + "/") or (takes_away and (rel == "." or x.startswith(rel + "/")))
-               for x in LEASH):
-            _no("%s is the desk's own leash: read yes, write no." % rel)
-        if OTHERS.match(rel) or (rel not in MAY_RUN and rel.startswith("trader-desk/") and sends_orders(real)):
-            _no("%s belongs to another window. The desk watches and reports, it never edits." % rel)
-
-
-def sends_orders(path, seen=None):
-    """True when this program, or a project program it imports, can place, change or cancel an order."""
-    seen = set() if seen is None else seen
-    if path in seen or _rel(path) in MAY_RUN or not os.path.isfile(path):
-        return False
-    seen.add(path)
-    try:
-        with open(path, errors="replace") as f:
-            text = f.read(2000000)
-    except OSError:
-        return False
-    return text_sends(text, os.path.dirname(path), seen)
-
-
-def text_sends(text, folder, seen=None):
-    if SENDS.search(text) and ORDERS.search(text):
-        return True
-    seen = set() if seen is None else seen
-    for names in re.findall(r"^[ \t]*(?:import|from)[ \t]+([\w., \t]+)", text.replace(";", "\n"), re.M):
-        for name in re.split(r"\s+import\b|,", names):
-            name = (name.split() or [""])[0].replace(".", "/") + ".py"
-            for d in (folder, os.path.join(PROJECT, "trader-desk"), os.path.join(PROJECT, "research"),
-                      os.path.join(PROJECT, "research", "learner")):
-                if sends_orders(os.path.realpath(os.path.join(d, name)), seen):
-                    return True
-    return False
-
-
-def check_program(text, cwd):
-    """A program written inside the command itself."""
-    if text_sends(text, cwd or PROJECT):
-        _no("That program can place, change or cancel an order, and the desk never does.")
-    if WRITES.search(text) and re.search(r"CLAUDE\.md|DESK_JOB\.md|account_lock\.py|\.claude\b", text):
-        _no("That program writes to the desk's own leash.")
+    real = os.path.realpath(os.path.join(cwd, os.path.expanduser(path)))
+    if not _inside(real, RECORD):
+        _no("%s is not in the desk's record folder (%s). The desk writes nowhere else." % (real, RECORD))
+    if not folder and not real.endswith(NOTES):
+        _no("The desk writes notes (%s), never a program." % " ".join(NOTES))
 
 
 def check_git(args, cwd):
     where = cwd
-    while args and args[0].startswith("-"):
-        if args[0] in ("-C", "-c", "--git-dir", "--work-tree") and len(args) > 1:
-            if args[0] != "-c":
-                where = _find(args[1], cwd or PROJECT)
-            args = args[1:]
-        args = args[1:]
-    if not args:
+    if args[:1] == ["-C"] and len(args) > 1:
+        where, args = os.path.realpath(os.path.join(cwd or PROJECT, args[1])), args[2:]
+    cmd, rest = (args + [""])[0], args[1:]
+    if any(re.match(r"--(output|upload-pack|receive-pack|exec)", x) or "ext::" in x for x in rest):
+        _no("git %s with that option can write or run something." % cmd)
+    if cmd in GIT_READS or (cmd == "branch" and all(x in ("-a", "-r", "-v", "-vv", "--show-current") for x in rest)) or (
+            cmd == "remote" and rest in ([], ["-v"])):
         return
-    cmd, rest = args[0], args[1:]
-    if cmd in HISTORY:
-        _no("git %s: the desk leaves the git history alone." % cmd)
-    if cmd in ("add", "commit", "push", "merge", "checkout", "switch", "restore", "rm", "mv", "clean", "apply", "stash"):
-        rel = "../" if where is None else _rel(where) + "/"
-        if rel.startswith("../"):
-            _no("That is another repository. The desk works inside the project and nowhere else.")
-    if cmd == "branch" and any(re.match(r"-[a-zA-Z]*[dDmMf]|--(delete|move|force)", x) for x in rest):
-        _no("The desk deletes, moves and forces no branch.")
-    if cmd in ("checkout", "restore", "rm", "mv"):
+    if cmd not in ("add", "commit", "push"):
+        _no("git %s is not something the desk does." % (cmd or "?"))
+    if where is None or not _inside(where, PRIVATE):
+        _no("The desk saves only its own record, in the private repository. This one is not it.")
+    if cmd == "add":
         for x in rest:
-            if not x.startswith("-") and os.path.exists(_find(x, where)):
-                check_write(x, where, takes_away=True)
-    if cmd == "push":
-        if any(re.match(r"--(force|delete|tags|follow-tags|mirror|all|prune)|-[a-zA-Z]*[fd]", x) for x in rest):
-            _no("The desk pushes with no force, no tags and no deletes.")
-        names = [x for x in rest if not x.startswith("-")]
-        here = subprocess.run(["git", "-C", where, "branch", "--show-current"], capture_output=True, text=True,
-                              timeout=5).stdout.strip()
-        good = (here, "HEAD", here + ":" + here, "HEAD:" + here, "refs/heads/" + here)
-        if not here or here in ("main", "master") or (names and names[0] != "origin") or any(
-                x not in good for x in names[1:]):
-            _no("The desk pushes only the branch it is sitting on, to origin, and never main.")
+            if x.startswith("-") or not _inside(os.path.realpath(os.path.join(where, x)), RECORD):
+                _no("The desk adds only files in its record folder, by name.")
+    if cmd == "commit" and any(re.match(r"-[a-zA-Z]*[aoi]|--(all|amend|only|include|author|date)", x) for x in rest
+                               if x.startswith("-")):
+        _no("The desk commits only what it added, and never changes an old commit.")
+    if cmd == "push" and [x for x in rest if x != "-u"] != ["origin", RECORD_BRANCH]:
+        _no("The desk pushes with 'git push -u origin %s' and nothing else." % RECORD_BRANCH)
+
+
+def check_web(cmd, args, cwd):
+    """curl and gh api: reading only."""
+    text = " ".join(args)
+    if re.search(r"(?<![\w-])api\.alpaca\.markets", text, re.I):
+        _no("That is the live Alpaca address. Paper only.")
+    if cmd == "gh" and args[:1] != ["api"]:
+        _no("The desk only reads GitHub, with 'gh api'.")
+    how = re.findall(r"(?:^|\s)(?:-[a-zA-Z]*X|--request|--method)[\s=]*[\"']?(\w+)", text)
+    if any(x.upper() not in ("GET", "HEAD") for x in how):
+        _no("The desk reads and never sends.")
+    sends = r"-[a-zA-Z]*[fF]|--(field|raw-field|input)" if cmd == "gh" else r"-[a-zA-Z]*[dFTK]|--(data|json|form|upload|config)"
+    if any(re.match(sends, x) for x in args):
+        _no("The desk reads and never sends.")
+    for i, x in enumerate(args if cmd == "curl" else []):
+        if re.match(r"--(output|dump|cookie-jar|trace|stderr|remote-name|create-dirs|etag-save)|-[a-zA-Z]*[oOcDJ]", x):
+            if not (re.fullmatch(r"-[a-zA-Z]*o", x) and i + 1 < len(args)):
+                _no("curl may save only with '-o FILE' into the record folder.")
+            check_write(args[i + 1], cwd)
 
 
 def check_one(words, cwd):
     """One simple command, already split in words. Returns the folder the next command runs in."""
-    while words and (re.match(r"\w+=", words[0]) or os.path.basename(words[0]) in WRAPPERS):
-        wrapped = os.path.basename(words[0]) in WRAPPERS
-        words = words[1:]
-        while wrapped and words and re.match(r"-|\d+[smh]?$", words[0]):
-            words = words[1:]
     if not words:
         return cwd
-    cmd, args = os.path.basename(words[0]), words[1:]
-    plain = [x for x in args if not x.startswith("-")]
-    flags = "".join(x[1:] for x in args if re.match(r"-[a-zA-Z]+$", x))
+    cmd, args = words[0], words[1:]
     if cmd == "cd":
-        to = plain[0] if plain else "~"
-        return None if "$" in to or to == "-" or cwd is None else _find(to, cwd)
-    if cmd == "eval":
-        check_shell(" ".join(args), cwd)
-    elif cmd == "git":
+        to = args[0] if args else "~"
+        return None if "$" in to or to.startswith("-") or cwd is None else os.path.realpath(
+            os.path.join(cwd, os.path.expanduser(to)))
+    if cmd == "git":
         check_git(args, cwd)
-    elif cmd == "rm":
-        if (re.search("[rR]", flags) or "--recursive" in args) and ("f" in flags or "--force" in args):
-            _no("rm -rf is not for the desk.")
-        for x in plain:
-            check_write(x, cwd, takes_away=True)
-    elif cmd in ("cp", "mv", "ln", "install", "rsync"):
-        to = [a for f, a in zip(args, args[1:]) if f in ("-t", "--target-directory")] or plain[-1:]
-        for d in to:
-            check_write(d, cwd)
-            if cwd and os.path.isdir(_find(d, cwd)):
-                for x in plain:
-                    if x != d:
-                        check_write(os.path.join(d, os.path.basename(x.rstrip("/"))), cwd)
-        for x in plain[:-1] if cmd == "mv" else []:
-            check_write(x, cwd, takes_away=True)
-    elif cmd in ("tee", "touch", "mkdir", "truncate", "rmdir", "unlink", "shred"):
-        for x in plain:
-            check_write(x, cwd)
-    elif cmd in ("chmod", "chown"):
-        for x in plain[1:]:
-            check_write(x, cwd)
-    elif cmd == "dd":
-        for x in args:
-            if x.startswith("of="):
-                check_write(x[3:], cwd)
-    elif cmd in ("sed", "perl") and re.search(r"(^|\s)(-[a-zA-Z]*i|--in-place)", " ".join(args)):
-        for x in plain:
-            if cwd is None or os.path.exists(_find(x, cwd)) or glob.glob(os.path.join(cwd, x)):
-                check_write(x, cwd)
-    elif cmd in ("curl", "wget", "http", "xh"):
-        text = " ".join(args)
-        if re.search(r"alpaca\.markets", text) and re.search(
-                r"\b(POST|DELETE|PATCH|PUT)\b|(^|\s)(-[a-zA-Z]*[dFT]\b|--(data|json|form|upload|post|body))", text):
-            _no("The desk reads the account and never writes to it.")
-        for f, x in zip(args, args[1:]):
-            if f in ("-o", "--output", "--output-document") or (cmd == "wget" and f == "-O"):
-                if x != "-":
-                    check_write(x, cwd)
-    script = words[0] if re.search(r"\.(py|sh|js)$", words[0]) else None
-    if re.sub(r"[\d.]+$", "", cmd) in RUNNERS:
-        for i, x in enumerate(args):
-            if re.match(r"-[a-zA-Z]*[ce]$", x) and i + 1 < len(args):
-                (check_shell if cmd in SHELLS else check_program)(args[i + 1], cwd)
-                break
-            if x == "-m":
-                script = args[i + 1].replace(".", "/") + ".py" if i + 1 < len(args) else None
-                break
-            if not x.startswith("-"):
-                script = x
-                break
-    if script and sends_orders(_find(script, cwd or PROJECT)):
-        _no("%s can place, change or cancel an order, and the desk never does." % script)
+    elif cmd in ("curl", "gh"):
+        check_web(cmd, args, cwd)
+    elif cmd in ("mkdir", "touch", "tee", "rm", "cp", "mv"):
+        plain = [x for x in args if not x.startswith("-")]
+        if any(x not in ("-p", "-a", "-f", "-n", "-v") for x in args if x.startswith("-")):
+            _no("%s with that option is not for the desk." % cmd)
+        for x in plain[1:] if cmd == "cp" else plain:
+            check_write(x, cwd, folder=cmd in ("mkdir", "cp", "mv"))
+        if cmd in ("cp", "mv") and any(not x.endswith(NOTES) for x in plain[:-1]):
+            _no("The desk copies and moves notes, never a program.")
+    elif cmd in ("python3", "python"):
+        script = os.path.realpath(os.path.join(cwd or PROJECT, args[0])) if args else ""
+        if script not in [os.path.join(PROJECT, x) for x in MAY_RUN]:
+            _no("The desk runs only these programs: %s." % ", ".join(MAY_RUN))
+    elif cmd not in MAY_USE:
+        _no("'%s' is not on the desk's list." % cmd)
+    if cmd == "find" and any(re.match(r"-(exec|ok|delete|fprint|fls)", x) for x in args):
+        _no("find may only look.")
+    if cmd == "sort" and any(re.match(r"-[a-zA-Z]*o|--(output|compress)", x) for x in args):
+        _no("sort may only print.")
+    if cmd == "rg" and any(re.match(r"--(pre|hostname-bin)", x) for x in args):
+        _no("rg may only look.")
+    if cmd == "uniq" and len([x for x in args if not x.startswith("-")]) > 1:
+        _no("uniq may only print.")
     return cwd
 
 
-def split_bodies(command):
-    """The command without its here-documents, and those documents apart."""
-    out, bodies, waiting, body = [], [], [], []
-    for line in command.split("\n"):
-        if waiting:
-            if line.strip() == waiting[0]:
-                waiting.pop(0)
-                bodies.append("\n".join(body))
-                body = []
-            else:
-                body.append(line)
+def check_shell(command, cwd):
+    out, wait, quoted = [], None, True
+    for line in command.replace("\\\n", " ").split("\n"):    # here-documents are text, unless the shell would run inside
+        if wait is not None:
+            if line.strip() == wait:
+                wait = None
+            elif not quoted and re.search(r"\$\(|`", line):
+                _no("Quote the end word of that text (<<'END'), so nothing in it can run.")
             continue
         out.append(line)
-        waiting = re.findall(r"(?<!<)<<-?[ \t]*['\"\\\\]?([\w-]+)", line)
-    return "\n".join(out), bodies + (["\n".join(body)] if body else [])
-
-
-def check_shell(command, cwd):
-    text, bodies = split_bodies(command)
-    text = re.sub(r"^[ \t]*#[^\n]*", "", text.replace("\\\n", " "), flags=re.M)
-    lex = shlex.shlex(text, posix=True, punctuation_chars="();<>|&\n")
+        m = re.findall(r"(?<!<)<<-?[ \t]*(['\"]?)([\w-]+)", line)
+        if len(m) > 1:
+            _no("One piece of text at a time.")
+        if m:
+            quoted, wait = bool(m[0][0]), m[0][1]
+    text = "\n".join(out)
+    if re.search(r"""\$\(|`|[<>]\(|\$\{|\$'|['"]\s*[<>]+\s*['"]|\\[<>]""", text):
+        _no("No command inside another command. Run them one by one.")
+    lex = shlex.shlex(re.sub(r"^[ \t]*#[^\n]*", "", text, flags=re.M), posix=True, punctuation_chars="();<>|&\n")
     lex.whitespace, lex.whitespace_split, lex.commenters = " \t\r", True, ""
     try:
-        words = list(lex)
+        words = list(lex) + [";"]
     except ValueError as e:
         _no("The lock could not read that command (%s)." % e)
-    one, i, runs = [], 0, []
-    words += [";"]
+    one, i = [], 0
     while i < len(words):
         w = words[i]
         i += 1
-        if w and not w.strip("();<>|&\n"):
-            if ">" in w and "<" not in w:
+        if "\n" in w and not w.strip("();<>|&\n"):
+            w = w.replace("\n", "") or ";"
+        if not w or w.strip("();<>|&\n"):
+            one.append(w)
+        elif re.fullmatch(r"&?>>?&?|>\||<|<<-?|<<<", w):       # a redirect: the next word is its target
+            to = words[i] if i < len(words) else ""
+            i += 1
+            if ">" in w:
                 if one and one[-1].isdigit():
                     one.pop()
-                to = words[i]
-                if not (w.endswith("&") and re.match(r"\d+$|-$", to)):
+                if not (w == ">&" and re.fullmatch(r"\d+|-", to)):
                     check_write(to, cwd)
-                i += 1
-                if w[0] in ">&" and not w.startswith("&&"):
-                    continue
-            elif "<" in w:
-                i += 1
-                continue
-            runs += [re.sub(r"[\d.]+$", "", os.path.basename(x)) for x in one]
+        elif re.fullmatch(r";+|\||&&|\|\|", w):
             cwd = check_one(one, cwd)
             one = []
         else:
-            for inner in re.findall(r"\$\(([^()]*)\)|`([^`]*)`", w):
-                check_shell(inner[0] or inner[1], cwd)
-            one.append(w)
-    if one:
-        check_one(one, cwd)
-    for b in bodies:
-        if any(x in SHELLS for x in runs):
-            check_shell(b, cwd)
-        if any(x in RUNNERS for x in runs):
-            check_program(b, cwd)
+            _no("The lock does not know '%s'. Keep the command simple." % w.strip())
+
+
+def check_message(args):
+    """The desk talks to the trading windows and the first desk. Not to window 4, not to a window nobody listed."""
+    to = str(args.get("session_id") or args.get("to") or "")
+    name = WINDOWS.get(to.split("_")[-1], ("",))[0]
+    if to not in ("@parent", "parent") and (not name or name.startswith("W4")):
+        _no("The desk does not write to that window. Window 4 is reached through its manager.")
 
 
 def desk_tool_refuse(call):
@@ -364,17 +285,13 @@ def desk_tool_refuse(call):
         tool, args = call["tool_name"], call["tool_input"]
         cwd = os.path.realpath(call.get("cwd") or os.getcwd())
         if tool == "Bash":
-            command = args["command"]
-            if LIVE.search(command):
-                _no("That is the live Alpaca address. Paper only.")
-            if any(BROKER.search(w) for w in re.split(r"[\s'\"]+", command)):
-                _no("The desk does not run the broker.")
-            check_shell(command, cwd)
-        else:
-            path = args.get("file_path") or args["notebook_path"]
-            if LIVE.search(path):
-                _no("That is the live Alpaca address. Paper only.")
-            check_write(path, cwd)
+            check_shell(args["command"], cwd)
+        elif tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
+            check_write(args.get("file_path") or args["notebook_path"], cwd)
+        elif re.search(TOOLS, tool):
+            _no("Jobs, windows and settings are Jose's. The desk does not change them.")
+        elif tool.endswith("__send_message"):
+            check_message(args)
     except Refused as e:
         return str(e)
     except Exception as e:                               # the desk's lock fails closed

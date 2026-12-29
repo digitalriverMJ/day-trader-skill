@@ -22,7 +22,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "mcp__Alpaca_Paper__(place|replace|cancel|close|exercise|do_not_exercise|update_account)_.*|mcp__Alpaca_Paper__update_account_config",
+        "matcher": "mcp__.+__(place|replace|cancel|close|exercise|do_not_exercise)_.*(order|position).*|mcp__.+__update_account_config",
         "hooks": [
           {
             "type": "command",
@@ -32,7 +32,7 @@
         ]
       },
       {
-        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash",
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash|CronCreate|CronDelete|ScheduleWakeup|mcp__.+__(send_message|send_later|(create|update|delete|fire)_trigger|(create|archive|unarchive|interrupt)_session|(create|update|switch)_environment|set_session_(title|tags))",
         "hooks": [
           {
             "type": "command",

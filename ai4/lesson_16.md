@@ -34,7 +34,7 @@ Every rule has its mirror for the other side.
 ## The frame, the same for all
 
 QQQ, 5 minutes, 867 days [M]. The first signal of the day, not after 15:30, out at 15:50. If one candle holds entry and stop, it lost. Each rule twice: with its stop, and with no stop at all, to see whether the DIRECTION is worth something.
-**The mark is 3.8 times luck here,** in the first half, by days. 13 rules, two versions each, are 26 looks at the same days. The more often one looks, the more easily something looks good by chance. Besides: the same sign and at least half as large in the second half, more than zero after 0.02% cost in both, and better than simply buying at the same minute. Below 100 cases in a half: too few to judge.
+**The mark is 3.8 times luck here,** in the first half, by days. 13 rules, two versions each, are 26 looks at the same days. For 26 looks 3.1 would be enough to keep a false pass down to one in twenty; we set 3.8, to be stricter than we had to be. The more often one looks, the more easily something looks good by chance. Besides: the same sign and at least half as large in the second half, more than zero after 0.02% cost in both, and better than simply buying at the same minute. Below 100 cases in a half: too few to judge.
 
 ## The count
 
@@ -56,7 +56,8 @@ Two numbers each: 2023 and 2024, then 2025 to June 2026. Before costs.
 | Livermore, pivotal point | 415, 322 | 29, 34 | +0.015%, -0.007% | +0.6, -0.2 | +0.036%, +0.001% | +0.9, +0.0 | +0.012%, +0.018% |
 | First hour, the plainest | 478, 355 | 51, 53 | +0.046%, +0.057% | +1.6, +1.3 | +0.054%, +0.042% | +1.7, +0.9 | +0.058%, -0.005% |
 
-**None of the 26 passes.** What can be seen all the same:
+**None of the 26 passes.** And before I read on: **none of these 26 is a trade I am allowed to take.** None has a target, and my limits demand one at least twice as far as the stop; some open before 09:50, some have a stop nearer than 0.30%. The table is no permission. It was made to see whether the rules know anything about direction.
+What can be seen all the same:
 1. **The six famous rules that go with the move, and the plainest, stand above zero in both halves without a stop** before costs (Livermore's in the second half only by a hair, so below zero after costs; Crabel after a narrow day not in both, with few cases). They are not seven proofs. On days on which both gave a signal, the famous one went the same way as the plainest on 62 to 88 of 100. So it is largely one thing seen seven times: on days that got away from their open, a little was left over on average. **Too little to tell it from luck,** and an average, not "more often". In the first half, buying at the same minutes was even a little better than the plainest rule without its stop (+0.058% against +0.054%). So the measure itself doesn't meet our own mark.
 2. **The rules against the move and the pullbacks show nothing**, or too few cases. That says little about their inventors, who traded other markets and held longer.
 3. **Right in 100 says nothing here either.** School Run was right in 37 of 100 and still above zero, for its stop is near.
@@ -65,7 +66,7 @@ Two numbers each: 2023 and 2024, then 2025 to June 2026. Before costs.
 ## One second look, and how one does it properly
 
 Williams' breakout looked best. The best of 26 always looks good. So we wrote down BEFORE looking: the same rule, no number changed, on years this count had not used, 2016 to 2018 and 2021 to 2022. (2019 and 2020 are missing because the owner keeps them sealed for a last test. Nobody has looked at them.) Only if it is above zero after costs in both blocks and at least 2.5 times luck together, it stays alive. The bar is lower than 3.8, because this was one look and not 26. For that it only decides whether we go on, not whether the rule is good.
-It stayed alive: 771 days, 3.1 times luck with the stop and 2.8 without. Averages before costs, with the stop:
+It cleared that bar, and I still would not trade it; why comes below. 771 days with a signal, 3.1 times luck with the stop and 2.8 without; by blocks 2.3 and 2.0 with the stop, so neither block alone would have reached 2.5. Averages before costs, with the stop:
 
 | | Williams | The plainest rule | Always long, same minutes |
 |---|---|---|---|
@@ -84,7 +85,9 @@ A second program, written new and on 1-minute prices, found the same. That shows
 | 2025 to June 2026 | 117 | +0.037% | +0.7 |
 | Together | 671 | +0.054% | **+2.1** |
 
-The bar was 2.5. **It fails.** A good part of the days falls away, because price is back inside the line when I may first act, and the rest is a smaller plus. **The rule that was counted and the rule I can trade are two rules, and only the second one counts for me.**
+The bar was 2.5. **It fails.** A good part of the days falls away, because price is back inside the line when I may first act, and the rest is a smaller plus. 
+**Is it the target that spoils it?** Our partner asked that, and it is a fair question to my limits. So we counted Williams, Crabel and the plainest rule inside my limits with no target, and with one 2, 1.5 and 1 times as far as the stop: 12 looks. Williams: +0.060%, +0.061%, +0.063%, +0.051%. The plainest: +0.031%, +0.024%, +0.031%, +0.030%. Crabel: +0.079%, +0.066%, +0.062%, +0.051%. **Nothing gets better as the target comes nearer.** The far target was reached on only 2 to 9 of 100 trades, so it hardly touches the result. What costs is the late start: the first minutes are gone, and on many days price is already back. Inside the limits Crabel came out a hair better than Williams, so the rule that counted best isn't the one that translated best. No row reached the 3.8 and the difference is nothing: there is nothing to pick here either.
+**The rule that was counted and the rule I can trade are two rules, and only the second one counts for me.**
 Besides: a near relative of it, with 0.5 instead of 0.6, had been tested before, so those years were not quite unseen. The 0.6 is ours, so nothing here is a proof for or against Larry Williams. And in a fast break I pay more than the line. **So this look is closed, and it is no idea for me to trade.** Nobody counts it on. We don't try a second version until one fits: that would be looking until it looks good.
 
 ## What our own windows do

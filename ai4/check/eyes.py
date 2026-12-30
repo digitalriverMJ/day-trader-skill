@@ -146,6 +146,10 @@ def gap_(go, dead, side="up"):
     one = said(E.on, "QQQ"); t1 = clock[0]; return one, (t1 - t0).total_seconds(), said(E.on, "QQQ")
 END = base + D.timedelta(minutes=89); one, secs, two = gap_("100.40", "99.50"); ok("a go price passed before the eyes went on: woken at once", "reached its go price" in one and secs <= 15); ok("  but only once per look", "reached its go price" not in two)
 one, secs, _ = gap_("99.50", "100.40", "down"); ok("a plan that died before the eyes went on: woken at once", "is dead" in one and secs <= 15)
+keep_p = G.last_price; G.last_price = lambda s: 100.2      # the questions never meet the tip of the candle
+for x in ("shapes", "passes", "wakes", "looks"): os.path.exists(REC + "/%s.jsonl" % x) and os.remove(REC + "/%s.jsonl" % x)
+clock[0] = base + D.timedelta(minutes=59); look(); say("5", "QQQ", "up", "100.40", "99.50"); o = said(E.on, "QQQ"); G.last_price = keep_p
+ok("a go price touched between two questions: woken once the minute has ended", "reached its go price" in o and 60 <= k() <= 62)
 one, secs, _ = gap_("101.90", "99.50"); ok("nothing happened in between: no wake at once", secs > 15)
 HELD.clear(); M, clock[0], END = keep
 for x in ("shapes", "passes", "wakes", "looks"): os.path.exists(REC + "/%s.jsonl" % x) and os.remove(REC + "/%s.jsonl" % x)

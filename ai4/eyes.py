@@ -719,6 +719,7 @@ def on(sym, low=None, high=None):
     fresh = len(T.all) > last.get("turns", len(T.all))     # a turn between my look and now
     mine = {r["n"] for r in lines(sym, M)}
     S, blind, start = {s.r["n"]: s for s in states(sym, M)}, 0, gate.now()
+    seen_to = start.astimezone(chart.NY).minute
     slept = missed(sym, S, last)                           # what happened between my look and now
     late = today("wakes")[-SHORTS:]
     few = not (len(late) == SHORTS and all(r["why"] in ("short", "cross") for r in late))
@@ -752,6 +753,13 @@ def on(sym, low=None, high=None):
             S.setdefault(r["n"], State(r))
         now_ = gate.now().astimezone(chart.NY)
         fresh = bool(T.feed(now_.hour * 60 + now_.minute, p)) or fresh
+        if now_.minute != seen_to:                         # a minute has ended: its candle holds prices between two of my questions (the manager's find, 30 Dec 2026)
+            try:
+                slept.update({x.r["n"]: "dead" if x.now == "dead" else "go" for x in states(sym, [b for b in chart.day(sym)[0] if chart.local(b).hour * 60 + chart.local(b).minute < now_.hour * 60 + now_.minute])
+                              if x.r["n"] in S and (x.broke and not S[x.r["n"]].broke or x.now == "dead" != S[x.r["n"]].now)})
+                seen_to = now_.minute
+            except (SystemExit, RuntimeError, OSError, ValueError, KeyError, TypeError):
+                pass                                       # asked again a quarter of a minute later
         hit = [(n, s.feed(p) or slept.pop(n, None)) for n, s in S.items() if not answered(n)]
         for n, what in hit:
             if what == "go":

@@ -196,6 +196,20 @@ def missed(sym, S, look):
     return out
 
 
+def moment(sym, r, what):
+    """When it happened and where price is now. A late wake must not sound like a fresh one (our partner, 30 Dec 2026)."""
+    import chart
+    try:
+        M = chart.day(sym)[0]
+        s, start = State(r), minute(r)
+        for i, (m, p) in enumerate(path(M)):
+            if m > start and s.feed(p, i % 4 == 3) == what:
+                return "It happened at %s and I tell you late: price has moved since, so judge by the price now. " % clock(m)
+    except (SystemExit, RuntimeError, OSError, ValueError, KeyError, TypeError):
+        pass
+    return "It happened before I could see it, so judge by the price now. "
+
+
 def answered(n):
     return any(r.get("shape") == n for r in today("trades") if r["what"] == "in") or any(r["shape"] == n for r in today("passes"))
 
@@ -760,14 +774,17 @@ def on(sym, low=None, high=None):
                 seen_to = now_.minute
             except (SystemExit, RuntimeError, OSError, ValueError, KeyError, TypeError):
                 pass                                       # asked again a quarter of a minute later
-        hit = [(n, s.feed(p) or slept.pop(n, None)) for n, s in S.items() if not answered(n)]
+        hit = [(n, s.feed(p)) for n, s in S.items() if not answered(n)]
+        late_ = {n for n, what in hit if not what and n in slept}
+        hit = [(n, what or slept.pop(n, None)) for n, what in hit]
+        note = lambda n, what: (moment(sym, S[n].r, what) if n in late_ else "") + "Price now: %.2f." % p
         for n, what in hit:
             if what == "go":
                 other = any(r["symbol"] == sym and r["side"] != S[n].r["side"] for r in held.values())
-                return wake("go", sym, p, "number %d reached its go price. Trade it, or name the rule that forbids it.%s" % (n, TURN if other else ""))
+                return wake("go", sym, p, "number %d reached its go price. %s Trade it, or name the rule that forbids it.%s" % (n, note(n, what), TURN if other else ""))
         for n, what in hit:
             if what == "dead":
-                return wake("dead", sym, p, "number %d is dead. What is there now?" % n)
+                return wake("dead", sym, p, "number %d is dead. %s What is there now?" % (n, note(n, what)))
         if not low < p < high:
             return wake("price", sym, p, "%s is at %.2f, %s." % (sym, p, "above %.2f" % high if p >= high else "below %.2f" % low))
         if now_.minute % 5 == 1 and now_.second < 16:      # a 5 minute candle has just closed

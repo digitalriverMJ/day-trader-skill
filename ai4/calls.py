@@ -3,6 +3,9 @@
   python3 ai4/calls.py call QQQ up 0.25 70 3,7 12 "kind of market" "why, and what I see"
                                         70: how sure I am, 50 to 90 percent. 3,7: the facts of my last look that I use. 12: the fact
                                         on it that speaks most against me
+  python3 ai4/calls.py change QQQ up 0.25 70 3,7 12 "kind of market" "what changed since my call, and what I see"
+                                        the same words, at any time and as often as I need: I see it differently now. A trade may
+                                        follow it at once. It is scored apart and never counts in the marks; the call stays as it was
   python3 ai4/calls.py score            scores every call whose hour is over
   python3 ai4/calls.py show             the count so far against the two marks
 
@@ -41,7 +44,7 @@ def when(row):
     return D.datetime.fromisoformat(row["t"])
 
 
-def call(sym, side, pct, sure, uses, against, market, why):
+def call(sym, side, pct, sure, uses, against, market, why, book="calls"):
     now = D.datetime.now(D.timezone.utc)
     pct, times = float(pct), 3 if sym == "TQQQ" else 1
     if sym not in SYMBOLS or side not in ("up", "down"):
@@ -56,8 +59,9 @@ def call(sym, side, pct, sure, uses, against, market, why):
     ny = now.astimezone(NY)
     from gate import minutes_left                          # the broker's clock knows holidays and short days
     left = minutes_left()
-    if left is None or left < HOUR + 5 or ny.strftime("%H:%M") < "09:50":
-        raise SystemExit("REFUSED: calls run from 09:50 until %d minutes before today's close." % (HOUR + 5))
+    last = HOUR + 5 if book == "calls" else 31             # a change may still come as long as a trade may follow it
+    if left is None or left < last or ny.strftime("%H:%M") < "09:50":
+        raise SystemExit("REFUSED: %s run from 09:50 until %d minutes before today's close." % (book, last))
     seen = [r for r in record.read("looks") if r["symbol"] == sym]
     if not seen or now - when(seen[-1]) > D.timedelta(minutes=5):
         raise SystemExit("REFUSED: look first. The last picture of %s is missing or over 5 minutes old." % sym)
@@ -76,11 +80,11 @@ def call(sym, side, pct, sure, uses, against, market, why):
     said = facts.checked(market + ". " + why, "call")
 
     def one(rows):
-        if rows and now - when(rows[-1]) < D.timedelta(minutes=HOUR + 2):
-            raise SystemExit("REFUSED: call %d is still running. One call at a time." % rows[-1]["n"])
-    r = record.add("calls", one, symbol=sym, side=side, pct=pct, sure=sure, uses=uses, against=against, market=market, why=why, look=look["n"], hour=look.get("hour"), **said)
-    print("call %d saved: %s %s %.2f%% either way, %d%% sure, scored after %s" % (
-        r["n"], sym, side, pct, sure, (ny + D.timedelta(minutes=HOUR + 18)).strftime("%H:%M")))
+        if book == "calls" and rows and now - when(rows[-1]) < D.timedelta(minutes=HOUR + 2):
+            raise SystemExit("REFUSED: call %d is still running. If I see it differently now: calls.py change." % rows[-1]["n"])
+    r = record.add(book, one, kind=book[:-1], left=int(left), symbol=sym, side=side, pct=pct, sure=sure, uses=uses, against=against, market=market, why=why, look=look["n"], hour=look.get("hour"), **said)
+    print("%s %d saved: %s %s %.2f%% either way, %d%% sure, scored after %s" % (
+        book[:-1], r["n"], sym, side, pct, sure, (ny + D.timedelta(minutes=HOUR + 18)).strftime("%H:%M")))
 
 
 def after(sym, t):
@@ -111,6 +115,17 @@ def score():
     show()
 
 
+def changes():
+    """{number of the change: result}, counted fresh from the whole market's prices up to the close. Nothing here enters the marks."""
+    out = {}
+    for r in record.read("changes"):
+        if r["sure"] != 50 and D.datetime.now(D.timezone.utc) - when(r) >= D.timedelta(minutes=HOUR + 18):
+            n = min(HOUR, r["left"] - 1)
+            bars = after(r["symbol"], when(r))[:n]
+            out[r["n"]] = judge(bars, r["side"], r["pct"]) if len(bars) >= n - 5 else "no candles"
+    return out
+
+
 def counted():
     """The scores that count in the marks, in the order of the calls: all but the ones where it said "I don't know"."""
     unsure = {r["n"] for r in record.read("calls") if r.get("sure") == 50}
@@ -120,6 +135,9 @@ def counted():
 def show():
     s = [r["result"] for r in counted()]
     unsure = len(record.read("scores")) - len(s)
+    if record.read("changes"):
+        x = [v for v in changes().values() if v in ("right", "wrong", "unclear")]
+        print("changes of mind: %d, scored %d, right %d. Not in the marks" % (len(record.read("changes")), len(x), x.count("right")))
     real = [x for x in s if x in ("right", "wrong", "unclear")]
     print("%d calls: %d counted, %d right, %d of the rest unclear | not counted: %d unresolved, %d without candles" % (
         len(record.read("calls")), len(real), real.count("right"), s.count("unclear"), s.count("unresolved"), s.count("no candles")))
@@ -137,8 +155,8 @@ def show():
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if a[:1] == ["call"] and len(a) == 9:
-        call(*a[1:])
+    if a[:1] in (["call"], ["change"]) and len(a) == 9:
+        call(*a[1:], book=a[0] + "s")
     elif a in (["score"], ["show"]):
         {"score": score, "show": show}[a[0]]()
     else:

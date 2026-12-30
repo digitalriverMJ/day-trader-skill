@@ -6,7 +6,7 @@
   python3 ai4/gate.py notrade "why"      what stopped me from trading today; the manager is told
   python3 ai4/gate.py status
   python3 ai4/gate.py guard              runs all day by itself: closes everything 6 minutes before the close (15:54, or 12:54 on a short day)
-  python3 ai4/gate.py watch QQQ LOW HIGH  waits beside my work and wakes me when the price leaves these two prices. It only looks:
+  python3 ai4/gate.py watch QQQ LOW HIGH  waits beside my work and wakes me when the price leaves these two prices, or after 30 minutes. It only looks:
                                          it is no signal, and it places nothing. A new watch ends the old one
   python3 ai4/gate.py flat               closes everything now
   python3 ai4/gate.py daily              after the close: the broker's trades against the record
@@ -252,9 +252,9 @@ def enter(sym, side, stop, take, idea, why):
     look = [r for r in record.read("looks") if r["symbol"] == sym]
     if not look or now() - when(look[-1]) > D.timedelta(minutes=5):
         no("look first. The last picture of %s is missing or over 5 minutes old." % sym)
-    said = record.read("calls")
+    said = sorted(record.read("calls") + record.read("changes"), key=when)     # its latest view: the hourly call, or a change of mind after it (the owner, 30 Dec 2026)
     if not said or now() - when(said[-1]) > D.timedelta(minutes=60) or said[-1]["side"] != side:
-        no("first my own call. The last one must say %s and be less than an hour old." % side)
+        no("first my own call. My latest call or change must say %s and be less than an hour old." % side)
     if said[-1].get("sure") == 50:
         no("the last call says I don't know. There is nothing to trade on.")
     words = facts.checked(why, "trade")
@@ -284,7 +284,7 @@ def enter(sym, side, stop, take, idea, why):
         if any(r["symbol"] == sym and r["side"] != side for r in live):
             no("%s is open the other way. Close that one first." % sym)
     n = record.add("trades", last, what="in", symbol=sym, side=side, stop=round(price * (1 - s * stop / 100), 2),
-                   practice=bool(small), qty=qty, call=said[-1]["n"], take=round(price * (1 + s * take / 100), 2), away=[stop, take], risk=round(risk, 2), price=price, idea=idea, book=book, why=why, look=look[-1]["n"], **words)
+                   practice=bool(small), qty=qty, **{said[-1].get("kind", "call"): said[-1]["n"]}, take=round(price * (1 + s * take / 100), 2), away=[stop, take], risk=round(risk, 2), price=price, idea=idea, book=book, why=why, look=look[-1]["n"], **words)
     try:
         api("POST", "/orders", dict(symbol=sym, qty=str(qty), side="buy" if s > 0 else "sell", type="market", time_in_force="day",
                                     client_order_id="ai4-%d" % n["n"], order_class="bracket",
@@ -520,8 +520,11 @@ def last_price(sym):
         return float(json.loads(f.read())["trade"]["p"])
 
 
+WAIT = 30                                                  # minutes: the market moves on, so a fresh look comes at the latest then (the owner, 30 Dec 2026)
+
+
 def watch(sym, low, high):
-    """Ends, and so wakes the window, when the price leaves low..high. It reads one price every 15 seconds and nothing else."""
+    """Ends, and so wakes the window, when the price leaves low..high, or after WAIT minutes. It reads one price every 15 seconds and nothing else."""
     low, high = float(low), float(high)
     p = last_price(sym)
     if not low < p < high:
@@ -530,7 +533,7 @@ def watch(sym, low, high):
     f = record.hold("watch")
     f.write(me)
     f.close()
-    path, blind = f.name, 0
+    path, blind, until = f.name, 0, now() + D.timedelta(minutes=WAIT)
     print("watching %s from %.2f to %.2f, now %.2f" % (sym, low, high, p), flush=True)
     while True:
         time.sleep(15)
@@ -549,6 +552,9 @@ def watch(sym, low, high):
             return
         if not low < p < high:
             print("WAKE UP: %s is at %.2f, %s. Look at the chart first: this is no signal." % (sym, p, "above %.2f" % high if p >= high else "below %.2f" % low))
+            return
+        if now() >= until:
+            print("WAKE UP: %d minutes are over, %s is at %.2f. Look again: do I still see it as in my last call or change?" % (WAIT, sym, p))
             return
 
 

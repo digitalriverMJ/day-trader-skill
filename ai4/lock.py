@@ -22,7 +22,7 @@ NOTES, IDEAS, PICTURES = (os.path.join(MINE, x) for x in ("notes", "ideas", os.p
 FREE = ("ToolSearch", "ReadNotifications", "AskUserQuestion", "WrapUp")                # not TaskStop: it could stop the guard
 ALWAYS = {("gate.py", x) for x in ("out", "flat", "status", "daily", "notrade", "guard")} | {
     ("calls.py", "show"), ("tests.py", "show"), ("tests.py", "dead"), ("tests.py", "blocked"), ("save.py", ""), ("lesson.py", "note"), ("facts.py", ""), ("ready.py", "")}
-LOOKS = {("chart.py", ""), ("chart.py", "QQQ"), ("chart.py", "TQQQ"), ("calls.py", "call"), ("gate.py", "in"), ("gate.py", "watch"), ("mirror.py", ""), ("mirror.py", "say"), ("tests.py", "now")}
+LOOKS = {("chart.py", ""), ("chart.py", "QQQ"), ("chart.py", "TQQQ"), ("calls.py", "call"), ("calls.py", "change"), ("gate.py", "in"), ("gate.py", "watch"), ("mirror.py", ""), ("mirror.py", "say"), ("tests.py", "now")}
 WORK = {("tests.py", x) for x in ("idea", "run", "final", "drop", "clear")} | {("calls.py", "score"), ("record.py", ""), ("record.py", "show"), ("quiz.py", ""), ("quiz.py", "answer"), ("exam.py", ""), ("exam.py", "answer"), ("exam.py", "scores"), ("practice.py", ""), ("practice.py", "say"), ("practice.py", "trade"), ("practice.py", "stay"), ("practice.py", "out"), ("practice.py", "learned"), ("practice.py", "scores")} | {
     ("lesson.py", x) for x in ("learned", "used", "pick", "review", "answer")}
 # Windows 1, 2, 3 and 6: AI4 may look at their work and their rules, and touch nothing (the owner, 29 Dec 2026).
@@ -36,7 +36,7 @@ CHECKS = {("check.py", "get"), ("check.py", "test"), ("check.py", "show"), ("qui
 NUM, WORDS, SYM, SIDE = r"\d{1,4}", r"[^-/\s][^\0]{0,1500}", r"QQQ|TQQQ", r"up|down"
 PCT, RULES, SURE = r"\d{0,2}\.?\d{1,4}", r"[\w./-]{1,200}\.py", r"[5-9]\d"
 FORMS = {("gate.py", "in"): (SYM, SIDE, PCT, PCT, NUM, WORDS), ("gate.py", "out"): (NUM, WORDS), ("gate.py", "notrade"): (WORDS,), ("gate.py", "watch"): (SYM, r"\d{2,4}\.\d{1,2}", r"\d{2,4}\.\d{1,2}"),
-         ("calls.py", "call"): (SYM, SIDE, PCT, SURE, r"\d{1,2}(?:,\d{1,2}){0,9}", r"\d{1,2}", WORDS, WORDS), ("tests.py", "idea"): (RULES, WORDS, WORDS, WORDS), ("tests.py", "run"): (NUM,),
+         ("calls.py", "call"): (SYM, SIDE, PCT, SURE, r"\d{1,2}(?:,\d{1,2}){0,9}", r"\d{1,2}", WORDS, WORDS), ("calls.py", "change"): (SYM, SIDE, PCT, SURE, r"\d{1,2}(?:,\d{1,2}){0,9}", r"\d{1,2}", WORDS, WORDS), ("tests.py", "idea"): (RULES, WORDS, WORDS, WORDS), ("tests.py", "run"): (NUM,),
          ("tests.py", "final"): (NUM,), ("tests.py", "drop"): (NUM, WORDS), ("check.py", "test"): (NUM,), ("check.py", "show"): (NUM,),
          ("lesson.py", "learned"): (WORDS,), ("lesson.py", "used"): (NUM, SYM, WORDS),
          ("lesson.py", "review"): (NUM, r"[a-z]{4,7}", SURE, WORDS), ("lesson.py", "answer"): (WORDS,), ("lesson.py", "note"): (WORDS,),

@@ -91,7 +91,7 @@ def add(name, check=None, /, **row):
     return row
 
 
-SHOWN = ("calls", "scores", "trades", "looks", "ideas", "results", "lessons")
+SHOWN = ("calls", "changes", "scores", "trades", "looks", "ideas", "results", "lessons")
 
 
 def show(name, n):

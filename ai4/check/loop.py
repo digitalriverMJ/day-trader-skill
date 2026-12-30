@@ -31,7 +31,7 @@ M = [((D.datetime(2027, 3, 3, 9, 30, tzinfo=G.NY) + D.timedelta(minutes=i)).asti
 C.day = lambda s="QQQ", now=None: ([b for b in M if C.local(b) <= clock[0]], None); Y.turns = lambda s, m: Tt
 F.checked = lambda t, w, world=None: dict(facts=[], opinions=1); F.World = lambda *a: None; F.read = lambda t, w=None, s=None: []
 WORD = ["trend"]
-def text(nxt="shape 1, the break of the floor", push="the band is what I had not looked at", way="down"):
+def text(nxt="shape 1, the break of the floor, none up, because nothing holds yet", push="the band is what I had not looked at", way="down"):
     return "Round. LAST PLAN: right by luck. DONE: a new ceiling through the last peaks. CHARTS: 5m: %s, %s, both highs and lows step that way. 3m: my plan rests on a box and it is there. 1m: not yet. INDICATORS: VWAP is far above, it makes me wait. LEARNED: lesson 9, this time the box is longer. NEXT: %s. PUSH: %s" % (way, WORD[0], nxt, push)
 def answer(**k): return said(N.write, "answer", text(**k))
 ok("a round has all its parts, an answer without the word is no round", list(P.parts(text())) == list(P.LABELS) and P.parts("Just an answer to a question") is None)
@@ -45,7 +45,7 @@ def trial(mins):
 trial(4); ok("four minutes a round: it doesn't go live", "does NOT go live" in said(O.push, "clock") and not P.on(O.mine("pushed"), R.read("lessons")))
 LEFT[0] = 300; clock[0] = D.datetime(2027, 3, 3, 10, 31, tzinfo=G.NY); O.evidence = lambda: {w: 1 for w in P.USED} | {"band": 0}
 ok("then the day keeps the questions it had", "Round." not in said(O.push, "clock") and O.mine("pushed")[-1]["kind"] == "clock")
-P.TRIAL = 2; LEFT[0] = None; clock[0] = D.datetime(2027, 3, 3, 16, 30, tzinfo=G.NY); O.keep("checked", day="y", faults=[], again=[]); trial(2)
+ok("the heaviest question is measured apart", P.heavy(O.mine("pushed"), R.read("lessons")) == "4.0 minutes in the middle of 1"); P.TRIAL = 2; LEFT[0] = None; clock[0] = D.datetime(2027, 3, 3, 16, 30, tzinfo=G.NY); O.keep("checked", day="y", faults=[], again=[]); trial(2)
 E_ = [said(O.push, "clock") for _ in range(5)]; ok("a second trial at two minutes passes", "It goes live" in E_[0] and P.on(O.mine("pushed"), R.read("lessons")))
 ok("three evening questions, then always the same last one, then none", all("Evening question" in x for x in E_[:4]) and P.LAST[1] in E_[3] and "had its questions" in E_[4])
 LEFT[0] = 300; clock[0] = D.datetime(2027, 3, 4, 10, 31, tzinfo=G.NY); M[:] = [(b[0].replace('-03T', '-04T'), *b[1:]) for b in M]
@@ -55,6 +55,7 @@ ok("the lock lets the manager send exactly that", L.unsaid(O.mine("pushed")[-1][
 ok("no view before the answer is in the record", "isn't in the record yet" in said(O.back, "I like the way you used the picture here, but which candle shows you that?"))
 ok("a part that is missing is named", "missing: PUSH" in said(N.write, "answer", text().split(" PUSH:")[0])); ok("all three charts, or it is refused", "needs all three" in said(N.write, "answer", text().replace("3m:", "then")))
 ok("trend, tired or no trend must stand there", "tired or no trend" in said(N.write, "answer", text().replace("trend,", "falling,"))); ok("the next plan has its number, or none", "names my plan" in answer(nxt="something below"))
+ok("a way without a plan needs a reason, and the question says which", "for the way up" in answer(nxt="shape 1, the break") and "no plan is open for the way up" in O.mine("pushed")[-1]["message"])
 go(2); ok("a trend that the turns show is saved without a mark", "does not show" not in answer() and R.read("lessons")[-1]["trend"]["fits"])
 two = shape("up", 676.5, 673., "the way back"); R.add("aims", shape=1, price=664., enough=True)
 o = said(O.back, "I like the way you used the picture here, but which candle shows you that?"); m = O.mine("pushed")[-1]
@@ -66,7 +67,7 @@ go(9); ok("a new line and 15 minutes: one more", "Round." in said(O.push, "clock
 clock[0] = D.datetime(2027, 3, 4, 13, 1, tzinfo=G.NY); ok("13:00 belongs to the market talk", "market talk" in said(O.push, "clock")); words = []
 for h, mi in ((11, 1), (12, 1), (12, 31), (13, 31), (14, 1), (15, 1)): clock[0] = D.datetime(2027, 3, 4, h, mi, tzinfo=G.NY); said(O.push, "clock"); words.append(O.mine("pushed")[-1])
 ok("the rest of the day: rounds, no push question twice", all(r["kind"] == "round" for r in words) and len({r["word"] for r in words}) == 6)
-go(3); answer(); R.add("trades", what="in", shape=1, symbol="QQQ", side="down", why="the 1m chart starts"); r = dict((a, (b, c)) for a, b, c in P.rows(O.on(O.mine("pushed")), O.on(R.read("lessons")), O.on(R.read("trades"))))
+go(3); answer(nxt="none down, because it ran already, none up, because nothing holds"); R.add("trades", what="in", shape=1, symbol="QQQ", side="down", why="the 1m chart starts"); r = dict((a, (b, c)) for a, b, c in P.rows(O.on(O.mine("pushed")), O.on(R.read("lessons")), O.on(R.read("trades"))))
 ok("counted: rounds, minutes, repeated words, the marked plan", "8 asked, 3 answered" in r["ROUNDS"][0] and not r["the same words twice in a row"][1] and "1 trades after it, 1 took" in r["THE MARKED PLAN"][0])
 ok("the turns in words: down, then tired by a shorter leg", P.steps(TURNS)["down"] and P.steps(TURNS + [(0, "high", 673., 0), (0, "low", 670.4, 0)])["short_down"] and not P.steps(TURNS[:2])["down"])
 old = lambda k, d, **x: dict(kind=k, t=(clock[0] + D.timedelta(days=d)).isoformat(), **x); Pp = [old("round", d, slot=1, word="blind") for d in (0, 7, 15)]; Aa = [dict(t=(clock[0] + D.timedelta(days=d, minutes=1)).isoformat(), new=dict(PUSH=0), round=dict(PUSH="nothing")) for d in (0, 7, 15)]

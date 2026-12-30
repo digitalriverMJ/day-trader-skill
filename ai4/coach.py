@@ -293,7 +293,7 @@ def the_round(ever, before, A):
     into, gone = {r["shape"]: r["n"] for r in T if r["what"] == "in" and r.get("shape")}, {r.get("trade") for r in T if r["what"] in ("out", "failed")}
     word, used_ = rounds.pick(ever, A, today(), before), evidence()
     last = rounds.last_plan(eyes.states("QQQ"), {r["shape"] for r in on(record.read("passes"))}, set(into), {s for s, n in into.items() if n not in gone})
-    return word, rounds.message(word, last, min(used_, key=used_.get))
+    return word, rounds.message(word, last, min(used_, key=used_.get), ways=rounds.open_ways())
 
 
 def prepared():
@@ -324,7 +324,7 @@ def evening():
         keep("pushed", kind="trial", slot=rounds.TRIAL, word=word, message=message)
         print("Trial round %d of %d. Send exactly this at once, the time counts from now:\n%s" % (done + 1, rounds.ROUNDS, message))
         return
-    print("The trial of the round: %.1f minutes in the middle of the last %d, the bar is %.1f. %s" % (middle, rounds.COUNTED, rounds.BAR, "It goes live" if middle <= rounds.BAR else "It does NOT go live; tell the consultant"))
+    print("The trial of the round: %.1f minutes in the middle of the last %d, the bar is %.1f. Measured apart, the round with the three ways: %s. %s" % (middle, rounds.COUNTED, rounds.BAR, rounds.heavy(P, A), "It goes live" if middle <= rounds.BAR else "It does NOT go live; tell the consultant"))
     said = [r["word"] for r in on(P) if r["kind"] == "evening"]
     if rounds.LAST[0] in said:
         raise SystemExit("NOT NOW: the evening has had its questions.")

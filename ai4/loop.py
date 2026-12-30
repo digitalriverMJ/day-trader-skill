@@ -15,7 +15,7 @@ CORE = (("LAST PLAN", "%s What did the last round get wrong, or get right by luc
         ("CHARTS", "5m: which way, up, down or sideways, and is it a trend, tired or no trend, by which fact? 3m: what shape does your plan rest on, and is it there? 1m: is it starting now? If they disagree, which one do you follow, and why?"),
         ("INDICATORS", "Which one speaks most strongly against your idea, and what does that change?%s"),
         ("LEARNED", "Which lesson or trade of your own does this remind you of, and what is different this time?"),
-        ("NEXT", "What is your best plan now, and what does your second best have that it doesn't? What would prove you wrong?"))
+        ("NEXT", "What is your best plan now, and what does your second best have that it doesn't? What would prove you wrong?%s"))
 DAY = (("check", "What must be true for your plan to work, and which part of that have you not checked?"),
        ("opposite", "If you had to defend the opposite plan, what would be your best argument from this chart?"),
        ("wrong", "What would you have to see in the next few candles to say that you were wrong?"),
@@ -44,6 +44,7 @@ USED = dict(trend="the type of market", averages="the averages", line="a line of
 HOW = " Look at the picture first. Then one short line for each, all in one text under 1,400 characters: lesson.py answer \"Round. LAST PLAN: ... DONE: ... CHARTS: 5m: ... 3m: ... 1m: ... INDICATORS: ... LEARNED: ... NEXT: ... PUSH: ...\". \"Nothing changed\" and \"I looked and found nothing new\" are full answers. Then save, and tell me the line. Nothing about a trade that is open."
 TRY = ("Trial of the round on the old chart that stands open in steps.py (open its picture first). No price, words are enough. ", "Trial of the round on today's finished chart, as if it stood at noon: chart.py QQQ, open its picture first. ")
 TRIAL, ROUNDS, COUNTED, BAR = 1, 6, 4, 2.5                 # number of this trial; its rounds; the last ones count; minutes. The owner said about two; the message itself takes some seconds on the way
+HEAVY = "ways"                                             # three branches and three signs: more than any other question asks
 APART, WEEKS, ASKED = 15, 14, 3                            # minutes between two rounds; days and answers before a question may go
 WINDOW, YARD = 30, .506                                    # minutes; how often price goes on in the way of the 5 minute averages for so long: 6,300 of 12,460 half hours, 2021 to 2025, counted before any reading
 
@@ -107,6 +108,11 @@ def judge(text, live):
         if not re.search(r"(?i)\bshape \d+\b|\bnone\b", P["NEXT"]):
             raise SystemExit("REFUSED: NEXT names my plan by its number, as in shape 7, or says none and what I wait for. Name a new plan first: eyes.py name.")
     got = reading(P["CHARTS"], T)
+    if live:
+        L_ = open_ways()
+        short = [w for w in ("up", "down") if not L_[w] and not re.search(r"(?i)\bnone %s\b" % w, P["NEXT"])]
+        if short:
+            raise SystemExit("REFUSED: no plan of mine is open for the way %s. Name one, eyes.py name, or write into NEXT: none %s, because ... That is a full answer." % (" and the way ".join(short), short[0]))
     if not got:
         raise SystemExit("REFUSED: the 5m part says up, down or sideways, and trend, tired or no trend.")
     world = facts.World()
@@ -114,6 +120,16 @@ def judge(text, live):
     if live:
         out["trend"] = dict(way=got[0], word=got[1], fits=got[2], turns=got[3])
         print("The turns say: %s.%s" % (got[3], "" if got[2] else " That does not show \"%s\". Look again; I save it as it is, with that mark." % got[1]))
+    return out
+
+
+def open_ways():
+    """{way: numbers of the plans that are open for it}: alive, not reached, without an answer. A round doesn't close while a way has neither a plan nor a reason (our partner, 30 Dec 2026)."""
+    import eyes
+    out = dict(up=[], down=[])
+    for s in eyes.states("QQQ"):
+        if s.now == "open" and not s.broke and not eyes.answered(s.r["n"]):
+            out[s.r["side"]].append(s.r["n"])
     return out
 
 
@@ -133,9 +149,16 @@ def pairs(P, A):
 
 
 def tried(P, A):
-    """(how many rounds of this trial have an answer, the minutes of the last ones or None)"""
-    M = [m for q, a, m in pairs(P, A) if q["kind"] == "trial" and q["slot"] == TRIAL and a]
-    return len(M), statistics.median(M[-COUNTED:]) if len(M) >= ROUNDS else None
+    """(how many rounds of this trial have an answer, the middle of the last ones or None). The heaviest question, three ways, is measured apart (our partner, 30 Dec 2026)."""
+    X = [(q["word"], m) for q, a, m in pairs(P, A) if q["kind"] == "trial" and q["slot"] == TRIAL and a]
+    M = [m for w, m in X[-COUNTED:] if w != HEAVY]
+    return len(X), statistics.median(M) if len(X) >= ROUNDS else None
+
+
+def heavy(P, A):
+    """How long the rounds with the heaviest question took, in words."""
+    M = [m for q, a, m in pairs(P, A) if a and q["word"] == HEAVY]
+    return "%.1f minutes in the middle of %d" % (statistics.median(M), len(M)) if M else "not asked yet"
 
 
 def on(P, A):
@@ -163,10 +186,12 @@ def pick(P, A, today, same):
     return min(left, key=lambda w: (n[w], order.index(w)))
 
 
-def message(word, last="", least="", head="Round. "):
+def message(word, last="", least="", head="Round. ", ways=None):
     ask = {k: v for k, v in CORE}
     ask["LAST PLAN"] = ask["LAST PLAN"] % (last or "What became of your last plan: traded, dead or still alive?")
     ask["INDICATORS"] = ask["INDICATORS"] % (" You used least today, by your record: %s." % USED[least] if least else "")
+    gone = [w for w in ("up", "down") if ways is not None and not ways[w]]
+    ask["NEXT"] = ask["NEXT"] % (" By your record no plan is open for the way %s: name one first, or write \"none %s, because ...\"." % (" and the way ".join(gone), gone[0]) if gone else "")
     return head + " ".join("%s: %s" % (k, ask[k]) for k, _ in CORE) + " PUSH: " + dict(DAY)[word] + HOW
 
 
@@ -217,6 +242,7 @@ def rows(P, A, trades):
     M, R = [m for _, a, m in X if a], [a for _, a, _ in X if a]
     again = sorted({k for a, b in zip(R, R[1:]) for k in LABELS if same(a, b, k) > .85 and len(b["round"].get(k, "").split()) > 5})
     out = [("ROUNDS", "%d asked, %d answered, %s" % (len(X), len(M), "%.1f minutes in the middle, the longest %.1f" % (statistics.median(M), max(M)) if M else "no time yet"), bool(M) and statistics.median(M) <= BAR),
+           ("rounds with the heaviest question, three ways", heavy(P, A), True),
            ("the same words twice in a row", ", ".join(again) or "none. Good", not again),
            ("\"nothing\" as an answer", "%d of %d" % (sum(bool(re.match(r"(?i)\W*(nothing|i looked and found nothing)", v)) for a in R for v in a["round"].values()), sum(len(a["round"]) for a in R)), True)]
     N, took = [r for r in P if r["kind"] == "back" and r.get("best")], []

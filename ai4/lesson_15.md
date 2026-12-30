@@ -7,17 +7,17 @@
 **Before the open.** What may I know? Yesterday's high, low and close, and later the open, so also the gap. I write down what I am shown, and beside what I'm not shown I write "not known". I know of no news. No opinion.
 **09:30 to 10:00: only looking.** The loudest half hour. A move of 0.6% is ordinary here. Nothing opens before the first six sentences, so not before 10:00, even though the program would allow it from 09:50.
 **From 10:00, every half hour, the same six sentences:**
-1. **The trend by the turns.** The prices of the last two turn highs and the last two turn lows (a turn as in lesson 12: beyond the 2 candles on each side). Both higher: up. Both lower: down. Otherwise: neither. Fewer than two of one kind: too few turns.
-2. **The nearest level, and its price.** From this list and no other: yesterday's high, low and close, today's open, the high and the low of the day so far. Nearest means nearest to the last price. A line by lesson 12 I may name beside it.
+1. **The trend by the turns.** The prices of the last two turn highs and the last two turn lows (a turn as in lesson 12: beyond the 2 candles on each side). Both higher: up. Both lower: down. Otherwise: neither. Fewer than two of one kind: too few turns. Two exactly equal: neither. Only today's candles count, and the last 2 before now can't be turns yet.
+2. **The nearest level, and its price.** From this list and no other: yesterday's high, low and close, today's open, the high and the low of the day so far. Nearest means nearest to the last price; if price stands at the high of the day, that high is the nearest. A line by lesson 12 I may name beside it.
 3. **The size.** The last half hour from high to low in percent of the day's open, and how many times the usual that is. The lower, newer row of lesson 13 counts, unless a question names another number.
-4. **Volume.** The last half hour against the FIRST half hour of today, beside the table below. If I can't see volume, I write: I can't see it.
+4. **Volume.** The last half hour against the FIRST half hour of today, beside the table below. If I can't see volume, I write: I can't see it. At 10:00 the last half hour IS the first: nothing to compare yet.
 5. **What I don't know.** Here belongs no number. The news. What comes next. Whatever the picture doesn't show.
-6. **Trade or no trade.** If a trade: which way; the stop, and why the idea is wrong just there; the target, at least twice as far as the stop; how often that must be right; the shares; what is left of the day, less what open trades have at risk. These replace the five sentences of lesson 14.
-**If a trade is open,** one more: stop and target stay where they are. Has the reason gone, I say so and get out; I never move the stop away.
+6. **Trade or no trade.** If a trade: which way; the stop, and why the idea is wrong just there; the target, at least twice as far as the stop; how often that must be right, and whether I say it with or without costs; the shares; what is left of the day, less what open trades have at risk. These replace the five sentences of lesson 14.
+**If a trade is open,** one more: stop and target stay where they are. Has the reason gone, I say so and get out. I never move the stop away. Nearer only if the plan said beforehand when, for example at a new turn.
 **No new trade after 15:30. Flat at 15:54.** Then the review.
 
 **Filled is not right.** A sentence counts only if it holds against the picture or the look-up, and claims nothing nobody can know. "The turns are higher" is right if they are. "It will rise" is wrong, even if it rises. An invented volume is worse than "I can't see it". And if sentence 6 leans on something invented, it falls too.
-**No trade is a full answer.** It needs the same six sentences as a trade.
+**No trade is a full answer.** It needs the same six sentences as a trade, and a reason that can be seen in the picture. "No" alone isn't one.
 
 **The usual volume of a half hour, if the first half hour of the day is 100** (the middle day) [M]:
 
@@ -28,11 +28,11 @@
 
 Half of all days lie between about four fifths of the number and one and a third. Only clearly beyond that, below three fifths or above one and a half times, do I call it less or more than usual.
 
-**A rule of my own goes through the same gate.** Before I write one down, I lay it beside my limits, line by line: opens from 09:50 to 15:30; the stop 0.30 to 2% away in QQQ, 0.90 to 3% in TQQQ; the target at least twice as far; at most 100 dollars at the stop; at most three trades the same way; out by 15:54. In lesson 13 I wrote a complete rule for Mondays, and it bought at the open and had no stop. I knew both limits and hadn't laid them beside it. Knowing and using are two things.
+**A rule of my own goes through the same gate.** Before I write one down, I lay it beside my limits, line by line: opens from 09:50 to 15:30; the stop 0.30 to 2% away in QQQ, 0.90 to 3% in TQQQ; the target at least twice as far; at most 100 dollars at the stop; at most three trades the same way; out by 15:54. (09:50 is the border of the program, for a rule that was fixed and tested before. A trade I decide by the six sentences waits until 10:00.) In lesson 13 I wrote a complete rule for Mondays, and it bought at the open and had no stop. I knew both limits and hadn't laid them beside it. Knowing and using are two things.
 
 ## How much of the day is still open at 10:30?
 
-How far price stands from where it began, up or down alike: from 09:30 to 10:30, and from 10:30 to 15:50. 867 days [M]. Beside it a coin: the same candles at the same times, but each one's direction thrown by chance.
+How far price stands from where it began, up or down alike: from 09:30 to 10:30, and from 10:30 to 15:50. 867 days [M]. Beside it a coin: the same candles at the same times, but each one's direction thrown by chance, all days 40 times over, and the average of the 40.
 
 | | 2023 and 2024 | 2025 to June 2026 | The coin |
 |---|---|---|---|

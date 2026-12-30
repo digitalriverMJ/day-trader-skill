@@ -36,7 +36,7 @@ v=len(R.read("views")); h=hook(path); ok("the lock lets AI4 open its picture and
 B=E.fives(M0); m=H.measures(M0,5); lo,hi=m["band"][-1]; x=(p-lo)/(hi-lo); where="below the band" if x<0 else "above the band" if x>1 else "in the lower half of the band" if x<.5 else "in the upper half of the band"
 ok("no line: saved", "saved" in said(E.noline,"QQQ","the turns of the last hour lie too close together"))
 [R.add("passes",shape=s_.r["n"],rule=7,why="x") for s_ in E.owed("QQQ")]                  # what the real record still owes is not this test
-o=said(E.name,"6","QQQ","down","%.2f"%(p-.15),"%.2f"%(p+1.5),"0.40","0.80","price stands %s and each push up is smaller than the one before"%where); ok("a plan with its two prices: saved","My eyes" in o); print("  ",o[-260:])
+o=said(E.name,"6","QQQ","down","%.2f"%(p-.15),"%.2f"%(p+1.5),"0.40","0.80","price stands %s and each push up is smaller than the one before. Against my reading: this plan is only for the case that the floor breaks first"%where); ok("a plan with its two prices: saved","My eyes" in o); print("  ",o[-260:])
 n=R.read("shapes")[-1]["n"]
 t=M0[-1]; stamp=D.datetime.now(D.timezone.utc)
 R_=R.read; shift=lambda name:[dict(r,t=(D.datetime.fromisoformat(r["t"])-D.timedelta(minutes=2)).isoformat()) if name=="shapes" else r for r in R_(name)]; R.read=lambda name:shift(name)

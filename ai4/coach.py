@@ -186,17 +186,15 @@ def rings():
     left, t = gate.minutes_left(), gate.now().astimezone(gate.NY)
     if left is None or left <= gate.FLAT or t.strftime("%H:%M") < "09:50":
         return None
-    late = [r for r in on(mine("bells")) if r.get("rule") == "set-up"]
-    if t.strftime("%H:%M") >= "10:00" and eyes.too_early() and (not late or (gate.now() - when(late[-1])).total_seconds() / 60 >= 10):      # from 10:00, every ten minutes (our partner and the consultant, 30 Dec 2026)
-        keep("bells", rule="set-up", times=len(late) + 1, open=eyes.missing())
-        return ("THE DAY DOES NOT START, and nobody has said why. " if len(late) >= 3 else "") + "the set-up list is still open: %s" % ", ".join(eyes.missing()), "tell the consultant this minute, with the open items"
     ago, L, P = lambda r: (gate.now() - when(r)).total_seconds() / 60, on(record.read("looks")), on(mine("pushed"))
     rules_ = [r["rule"] for r in on(record.read("passes"))]
     twice = [k for k in sorted(set(rules_)) if rules_.count(k) > 1 and not any(r["rule"] == k and r["times"] >= rules_.count(k) for r in on(mine("bells")))]
     if twice:
         keep("bells", rule=twice[0], times=rules_.count(twice[0]))
         n_ = rules_.count(twice[0])
-        return "AI4 has left %s plans by the same rule today" % ("two" if n_ == 2 else n_), "tell the consultant now"
+        if twice[0] not in eyes.RULES:
+            raise ValueError("a rule without a name: %s" % twice[0])
+        return "AI4 has left %s plans by the same rule today: %s" % ("two" if n_ == 2 else n_, eyes.RULES[twice[0]]), "tell the consultant now"
     if not L or ago(L[-1]) >= STILL:
         if not P or ago(P[-1]) >= WAIT:
             return "no look for %d minutes" % (ago(L[-1]) if L else 0), "coach.py push picture. If it is refused, tell the consultant"
@@ -252,6 +250,9 @@ def push(kind):
         raise SystemExit("NOT NOW: the push runs from 09:50 until 30 minutes before the close.")
     slot, before = (t.hour * 60 + t.minute) // 30, on(mine("pushed"))
     if kind == "clock":
+        import eyes
+        if eyes.unfinished():
+            print("FOR THE CONSULTANT, this minute: " + eyes.unfinished())
         ever, A = mine("pushed"), record.read("lessons")
         going = rounds.on(ever, A)
         if any(r["kind"] in ("clock", "tried", "setup", "round") and r["slot"] == slot for r in before) and not (going and news(before)):
@@ -543,6 +544,9 @@ def used():
              ("trades that say what the 1m chart did", "%d of %d" % (sum(bool(re.search(r"(?i)\b1[- ]?m", r["why"])) for r in R["trades"] if r["what"] == "in"), sum(r["what"] == "in" for r in R["trades"])), True)]
     turned, out = [r for r in R["trades"] if r["what"] == "in" and r.get("turned")], {r["trade"] for r in R["trades"] if r["what"] == "out"}
     rows += [("CLOSED AND TURNED ROUND", "%d times%s. Counted apart from fresh trades" % (len(turned), ": " + ", ".join("trade %d after trade %d%s" % (r["n"], r["turned"], "" if r["n"] in out else ", open") for r in turned) if turned else ""), True)]
+    if eyes.unfinished():
+        rows.insert(0, ("ALARM: THE SET-UP LIST", eyes.unfinished() + ". Tell the consultant this minute", False))
+    rows += [("FAULTS THAT A CLEAN TRADE CLEARED", "; ".join("%s, by trade %d" % (gate.named(f), k) for f, k in gate.healed()) or "none", True)]
     cost_, k_ = gate.turns()
     rows += [("WHAT THE TURNS COST", "%+.2f dollars in %d turns" % (cost_, k_) if k_ else "no turn", cost_ >= 0)]
     rules_ = [r["rule"] for r in R["passes"]]

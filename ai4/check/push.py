@@ -51,11 +51,18 @@ R.add("waits", why="x"); clock[0] += D.timedelta(minutes=1); ok("  AI4 has answe
 clock[0] += D.timedelta(minutes=6); ok("  no answer for six minutes: again", O.EMPTY in said(O.push, "empty"))
 ok("  it names no side and has no number", not O.SIDES.search(O.EMPTY) and not any(c.isdigit() for c in O.EMPTY)); O.gate.running = run_; clock[0] = keep_c
 e_, h_, r0 = O.empty, O.hanging, O.gate.running; O.empty = lambda: False; O.hanging = lambda: False; keep_c = clock[0]; clock[0] = D.datetime(2027, 3, 10, 12, 0, tzinfo=G.NY)
-look(); ok("the bell: a fresh look, a plan that waits: silent", O.rings() is None)
+import eyes as Y_; look(); ok("the bell: a fresh look, a plan that waits: silent", O.rings() is None)
 O.empty = lambda: True; clock[0] += D.timedelta(minutes=7); ok("  no trade and no plan: it rings and names the message", "push empty" in O.rings()[1])
 said(O.push, "empty"); ok("  just asked: silent", O.rings() is None); clock[0] += D.timedelta(minutes=1); R.add("waits", why="x"); clock[0] += D.timedelta(minutes=1); ok("  answered, still none, two minutes on: again", "push empty" in O.rings()[1])
 O.empty = lambda: False; clock[0] += D.timedelta(minutes=13); ok("  no look for twelve minutes: it rings", "no look" in O.rings()[0])
-look(); R.add("passes", shape=9, rule=3, why="x"); ok("  left once by a rule: silent", O.rings() is None); R.add("passes", shape=9, rule=3, why="x"); ok("  twice by the same rule: rings once, not again", "rule 3" in O.rings()[0] and O.rings() is None)
+look(); R.add("passes", shape=9, rule=3, why="x"); ok("  left once by a rule: silent", O.rings() is None); R.add("passes", shape=9, rule=3, why="x"); ok("  twice by the same rule: rings once, not again", (lambda x: "by the same rule" in x and Y_.RULES[3] in x)(O.rings()[0]) and O.rings() is None)
+R.add("passes", shape=9, rule=99, why="x"); R.add("passes", shape=9, rule=99, why="x")
+try: O.rings(); ok("  a rule without a name: no sentence without it", False)
+except ValueError: ok("  a rule without a name: no sentence without it", True)
+keep_s, Y_.SINCE = Y_.SINCE, D.date(2027, 1, 1); clock[0] = D.datetime(2027, 3, 11, 9, 59, tzinfo=G.NY); ok("the set-up alarm: silent at 09:59", Y_.unfinished() is None)
+clock[0] = D.datetime(2027, 3, 11, 10, 0, tzinfo=G.NY); first_ = G.now(); ok("  rings at 10:00 and names every open item", all(k in (Y_.unfinished() or "") for k in Y_.ITEMS))
+clock[0] += D.timedelta(minutes=5); ok("  silent at 10:05", Y_.unfinished(first_, 1) is None); clock[0] += D.timedelta(minutes=5); ok("  rings again at 10:10", "still open" in (Y_.unfinished(first_, 1) or ""))
+ok("  after three without an answer: the day does not start", "THE DAY DOES NOT START" in Y_.unfinished(first_, 3)); keep_m, Y_.missing = Y_.missing, lambda: []; ok("  list answered: silent", Y_.unfinished() is None); Y_.missing, Y_.SINCE = keep_m, keep_s
 O.empty, O.hanging, O.gate.running = e_, h_, r0; clock[0] = keep_c
 ok("a new version goes through the manager", "git pull" in said(O.push, "new"))
 ok("three a day, not four", "3 extra" in said(O.push, "picture")); FAULT.append("x is broken"); ok("a broken record is named", "x is broken" in said(O.used)); FAULT.clear()

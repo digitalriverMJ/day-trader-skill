@@ -707,6 +707,16 @@ def too_early():
     return None
 
 
+def unfinished(last=None, before=0):
+    """The alarm for a day that does not start: from 10:00, and again ten minutes after the last one. It needs no bell and no line on the lock:
+    the manager's clock shows it (coach.py used, push clock) and the consultant's minute watch rings it (our partner, 30 Dec 2026)."""
+    import gate
+    t = gate.now()
+    if t.astimezone(gate.NY).strftime("%H:%M") < "10:00" or gate.minutes_left() is None or not missing() or not too_early() or last and (t - last).total_seconds() < 600:
+        return None
+    return ("THE DAY DOES NOT START, and nobody has said why. " if before >= 3 else "") + "the set-up list is still open: %s" % ", ".join(missing())
+
+
 # ---- the watch
 def last_price(sym):
     import gate

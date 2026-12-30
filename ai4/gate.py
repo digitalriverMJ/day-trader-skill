@@ -103,8 +103,13 @@ def fault(n, why):
         pass
 
 
-def not_ready():
-    """Why the size is still one share, or None. It asks whether the machinery worked, never whether money was made."""
+def named(f):
+    """A fault with its name. One without a name is a finding, not a blank (our partner, 30 Dec 2026)."""
+    return "fault %d on trade %d: %s" % (f[0], f[1], (f[2] or "").strip() or "UNNAMED. The record doesn't say which, and that is a finding")
+
+
+def faults():
+    """(faults still open, [(fault, the later clean trade that cleared it)]). A fault is (its line, its trade, why)."""
     import lock
     T, repaired = record.read("trades"), lock.listed("repaired")
     out, seen = {r["trade"]: r["n"] for r in T if r["what"] == "out"}, {r["trade"] for r in T if r["what"] == "filled"}
@@ -112,7 +117,19 @@ def not_ready():
     bad += [(line, n, "its fill was never seen") for n, line in out.items() if n not in seen]
     bad = [x for x in bad if x[0] not in repaired]         # by its own line in the record: one repair, one fault
     clean = {r["n"] for r in T if r["what"] == "in"} & set(out) & seen - {x[1] for x in bad}
-    bad = [x for x in bad if not any(n > x[0] for n in clean)]      # one later trade, opened and closed without a fault, proves that the machinery works again (our partner, 30 Dec 2026)
+    by = {x: min((n for n in clean if n > x[0]), default=None) for x in bad}      # one later trade, opened and closed without a fault, proves that the machinery works again (our partner, 30 Dec 2026)
+    return [x for x in bad if not by[x]], [(x, by[x]) for x in sorted(bad) if by[x]]
+
+
+def healed():
+    """Each cleared fault by its own line, so that a second one can't hide behind the first."""
+    return faults()[1]
+
+
+def not_ready():
+    """Why the size is still one share, or None. It asks whether the machinery worked, never whether money was made."""
+    T, bad = record.read("trades"), faults()[0]
+    out = {r["trade"]: r["n"] for r in T if r["what"] == "out"}
     if bad:
         return "fault %d, on trade %d: %s" % min(bad)
     tiny = {r["n"] for r in T if r["what"] == "in" and r.get("tiny")}
@@ -350,7 +367,7 @@ def enter(sym, side, stop, take, idea, why):
     cost, times = turns()
     if turned and "this turn is worth it because" not in why.lower():
         no("this is a turn. The turns of today have cost %+.2f dollars so far, %d of them, with the one I just closed. If it is worth it all the same, I write in the reason: \"This turn is worth it because ...\"" % (cost, times + 1))
-    n = record.add("trades", last, what="in", cost=cost if turned else None, **machine(), rules=RULES, aimed=any(r["shape"] == shape["n"] for r in record.read("aims")), turned=turned, symbol=sym, side=side, stop=round(price * (1 - s * stop / 100), 2),
+    n = record.add("trades", last, what="in", cost=cost if turned else None, healed=[[f[0], named(f), k] for f, k in healed()], **machine(), rules=RULES, aimed=any(r["shape"] == shape["n"] for r in record.read("aims")), turned=turned, symbol=sym, side=side, stop=round(price * (1 - s * stop / 100), 2),
                    practice=bool(small), tiny=bool(shape.get("tiny")), qty=qty, **{said[-1].get("kind", "call"): said[-1]["n"]}, take=round(price * (1 + s * take / 100), 2), away=[stop, take], risk=round(risk, 2), price=price, idea=idea, book=book, shape=shape["n"], entry=entry, line=on_line, why=why, look=look[-1]["n"], **words)
     try:
         api("POST", "/orders", dict(symbol=sym, qty=str(qty), side="buy" if s > 0 else "sell", type="market", time_in_force="day",
@@ -735,6 +752,8 @@ def status():
         print("trade %d open%s: %s %s, %d shares, stop %.2f, take %.2f, risk $%.2f" % (n, " (practice)" if r.get("practice") else "", r["symbol"], r["side"], r.get("qty", 1), r["stop"], r["take"], r["risk"]))
     print("next trade: %s" % ("one share, because " + small if small else "about $%d at the stop" % MONEY))
     w = [r["word"] for r in record.read("owner") if r["word"] in ("start", "stop")]
+    for f, k in healed():
+        print("cleared by trade %d: %s" % (k, named(f)))
     print("%d open | owner's word: %s | guard %s" % (len(running()), w[-1] if w else "none yet", "on" if guarding() else "OFF"))
 
 

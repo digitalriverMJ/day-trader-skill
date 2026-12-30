@@ -122,7 +122,8 @@ RECORD = os.path.join(PRIVATE, "desk")                    # the only folder it w
 PAGE = os.path.join(PROJECT, "trader-desk", "DESK_JOB_V3.md")
 NOTES = (".md", ".txt", ".csv", ".jsonl")
 COMMANDS = ("python3 trader-desk/desk_check.py", "python3 trader-desk/desk_save.py",
-            "git pull origin claude/tender-ride-ld9ud0")
+            "git pull origin claude/tender-ride-ld9ud0",
+            "python3 ai4/second.py watch")                # the clock: who is silent. It only looks (Jose, 29 Dec 2026)
 TOOLS = ("ToolSearch", "ReadNotifications", "AskUserQuestion", "WrapUp")
 REMOTE = "mcp__claude-code-remote__"
 
@@ -150,7 +151,7 @@ def desk_tool_refuse(call):
         if tool in (REMOTE + "list_events", REMOTE + "send_message"):
             to = str(args.get("session_id") or "")
             name = WINDOWS.get(to[len("session_"):], ("W4",))[0] if to.startswith("session_") else "W4"
-            if not name.startswith("W4") and not args.get("to") and not args.get("attachments"):
+            if not name.startswith("W4") and name != AI4 and not args.get("to") and not args.get("attachments"):
                 return None
             return no % "The desk reads and writes only to the windows on its page. Window 4 goes through its manager."
         return no % ("%s is not on the desk's list." % tool)

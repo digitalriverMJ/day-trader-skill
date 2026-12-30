@@ -102,7 +102,7 @@ class Desk(unittest.TestCase):
     def test_may(self):
         for c in al.COMMANDS:
             self.assertIsNone(self.no("Bash", command=c), c)
-        self.assertEqual(len(al.COMMANDS), 3)
+        self.assertEqual(len(al.COMMANDS), 4)
         for t in ("Read", "Write", "Edit"):
             self.assertIsNone(self.no(t, file_path=self.box + "/desk/2026-12-29.md"), t)
         self.assertIsNone(self.no("Read", file_path=al.PAGE))
@@ -111,6 +111,14 @@ class Desk(unittest.TestCase):
         for w in ("W1", "W2", "W3", "W5", "W6", "Desk"):
             for t in ("list_events", "send_message"):
                 self.assertIsNone(self.no(al.REMOTE + t, session_id=SID[w].replace("cse_", "session_")), w)
+
+    def test_ai4_only_through_its_manager_and_the_clock_only_looks(self):
+        ids = {v[0]: "session_" + k for k, v in al.WINDOWS.items()}
+        for x in ("list_events", "send_message"):
+            self.assertIsNotNone(self.no(al.REMOTE + x, session_id=ids[al.AI4]))
+            self.assertIsNone(self.no(al.REMOTE + x, session_id=ids[al.MANAGER]))
+        for c in ("sheet 1", 'mark 1 "easy1.1=right"', ""):
+            self.assertIsNotNone(self.no("Bash", command=("python3 ai4/second.py " + c).strip()))
 
     def test_may_not_run(self):
         for c in al.COMMANDS:

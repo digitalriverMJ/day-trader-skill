@@ -419,9 +419,16 @@ def used():
             ("said what it waits for", "%d" % len(R["waits"]), R["waits"] or R["shapes"])]
     S_, went = R["shapes"], {r.get("shape") for r in R["trades"] if r["what"] == "in"}
     ruled = {r["shape"] for r in R["passes"]}
-    reached = {r["n"] for r in S_ if any(w["why"] == "go" and abs(w["price"] / r["go"] - 1) < .002 and w["t"] > r["t"] for w in R["wakes"] if w.get("price"))} | went | ruled
-    rows += [("PLANS, the four numbers of the day", "%d named, %d reached their price, %d traded, %d with a rule named" % (len(S_), len(reached & {r["n"] for r in S_}), len(went & {r["n"] for r in S_}), len(ruled)), S_)]
     import eyes
+    seen_ = sorted((w["t"], w["price"]) for f in ("wakes", "looks") for w in R[f] if w.get("price"))
+    reached = went | ruled                                 # by the prices the eyes saw, one after the other: a dead one can't be reached, and near is not reached (the manager's find, 30 Dec 2026)
+    for r in S_:
+        x = eyes.State(r)
+        for t, p in seen_:
+            if t > r["t"]:
+                x.feed(p)
+        reached |= {r["n"]} if x.broke else set()
+    rows += [("PLANS, the four numbers of the day", "%d named, %d reached their price, %d traded, %d with a rule named" % (len(S_), len(reached & {r["n"] for r in S_}), len(went & {r["n"] for r in S_}), len(ruled)), S_)]
     D_ = eyes.done()
     rows += [("THE MORNING LIST", "%d of %d answered, %d of them with \"none yet\"" % (sum(bool(v) for v in D_.values()), len(D_), sum(v == "none yet" for v in D_.values())), all(D_.values()))]
     P_ = [r for r in on(mine("pushed")) if r["kind"] != "lesson"]

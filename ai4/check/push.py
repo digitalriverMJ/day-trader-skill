@@ -41,7 +41,7 @@ look(False); ok("a look a moment old is not a fault yet", "REFUSED" in said(O.pu
 said(O.push, "picture"); ok("a new version goes through the manager", "git pull" in said(O.push, "new"))
 ok("three a day, not four", "3 extra" in said(O.push, "picture")); FAULT.append("x is broken"); ok("a broken record is named", "x is broken" in said(O.used)); FAULT.clear()
 o = said(O.used); ok("lessons that lie idle stand there as NOT USED", o.count("NOT USED") >= 6 and "1 of 2" in o)
-R.add("lines", kind="falling", symbol="QQQ"); R.add("shapes", kind=1, symbol="QQQ", eye="two peaks at the upper band"); o = said(O.used); ok("and no more once they are used", all("NOT USED" not in x for x in o.splitlines() if "lines" in x or "Ms and Ws" in x or "the band" in x))
+R.add("lines", kind="falling", symbol="QQQ"); R.add("shapes", kind=1, symbol="QQQ", side="down", go=600., dead=602., take=.6, eye="two peaks at the upper band"); o = said(O.used); ok("and no more once they are used", all("NOT USED" not in x for x in o.splitlines() if "lines" in x or "Ms and Ws" in x or "the band" in x))
 import eyes as Y, chart as C_, facts as F_
 C_.fresh = Y.looked = lambda s: dict(n=1); F_.checked = lambda t, w, world=None: {}; WHY = "every push is given back at once and the averages lie flat, lesson nine helps, crossings fail"
 clock[0] = D.datetime(2027, 3, 3, 13, 0, tzinfo=G.NY)

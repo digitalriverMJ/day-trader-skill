@@ -152,5 +152,7 @@ ok("a close beyond my line wakes me", until("beyond my line %d" % R.read("lines"
 HELD.clear()
 # ---- the alarm
 real_hold = os.path.join(os.path.dirname(R.hold("x").name), "eyes"); clock[0] = base + D.timedelta(minutes=60); os.utime(real_hold, (clock[0].timestamp(),) * 2)
+keep_ = R.read; R.read = lambda n: {"ends": [dict(shape=k, won=2. if k % 2 else -1.) for k in range(1, 21)], "passes": [dict(shape=k, rule=8 if k < 21 else 3, why="it is the same slide as before") for k in range(1, 22)]}.get(n) or keep_(n)
+o_ = said(E.same_bet); ok("passed as the same bet: counted, and the mark written before is read out", "20 that reached" in o_ and "+0.50" in o_ and "the owner decides" in o_); R.read = keep_
 ok("nobody watches: the alarm rings after four minutes", "eyes have been shut" in said(E.alarm) and 63 <= k() <= 66); ok("  it is in the record", R.read("wakes")[-1]["why"] == "nobody")
 print("ALL OK" if not bad else "WRONG: %d" % len(bad)); sys.exit(bool(bad))

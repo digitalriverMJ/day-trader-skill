@@ -322,6 +322,22 @@ def aim(n, price, text):
     print("saved. It is only counted, the trade is as free as before")
 
 
+SAME_BET, OPEN_AT, SHUT_AT = 20, .5, 0                     # written on 30 Dec 2026, before the first count: after 20 passes, on average half its risk won or more: the owner decides about opening the rule. Nothing won: it stays. Between: 20 more
+
+
+def same_bet(R=None):
+    """What the plans would have brought that I passed with rule 8, the same bet. In units of the risk, each with its reason (our partner, 30 Dec 2026)."""
+    E = {r["shape"]: r["won"] for r in record.read("ends") if r.get("won") is not None}
+    X = [(r["shape"], E[r["shape"]], r["why"]) for r in record.read("passes") if r["rule"] == 8 and r["shape"] in E]
+    print("passed as the same bet, over all days: %d that reached their go price, on average %+.2f times the risk%s" % (len(X), sum(x[1] for x in X) / len(X), "" if len(X) >= SAME_BET else ". Nobody reads anything into it before %d" % SAME_BET) if X else "passed as the same bet: none counted yet")
+    for n, w, why in X[-6:]:
+        print("  number %d: %+.2f | %s" % (n, w, why[:140]))
+    if X and len(X) >= SAME_BET and len(X) % SAME_BET == 0:
+        a = sum(x[1] for x in X) / len(X)
+        print("  the mark that was written before: %s" % ("half the risk or more: the owner decides about opening the rule" if a >= OPEN_AT else "nothing won: the rule stays" if a <= SHUT_AT else "between: 20 more"))
+    return X
+
+
 def room():
     """Over all days: what became of the plans with room and of those without. Every plan that reached its go price, traded or not, with its own stop and take."""
     S = {r["n"]: r for r in record.read("shapes")}
@@ -806,6 +822,7 @@ def score():
                             move = (p / r["go"] - 1) * 100 * s.s
                             first = "stop" if move <= -r["stop"] else "take" if move >= r["take"] else None
                 first = first or ("neither" if s.broke else None)
+                won = None if not first else -1.0 if first == "stop" else r["take"] / r["stop"] if first == "take" else (P[-1][1] / r["go"] - 1) * 100 * s.s / r["stop"]      # in units of its own risk
                 small, after = abs(r["go"] / r["dead"] - 1) * 100 < gate.FLOOR[sym], None      # the owner, 30 Dec 2026: "Keep trading them", counted apart
                 if s.broke:                                # after its own dead price: on to the stop, or back over the go price? (our partner, 30 Dec 2026)
                     q, hurt, stop_ = State(r), False, r["go"] * (1 - s.s * r["stop"] / 100)
@@ -816,7 +833,7 @@ def score():
                             after = hurt and ("stop" if (stop_ - p) * s.s >= 0 else "back" if (p - r["go"]) * s.s > 0 else None)
                 how = next((t["entry"] for t in today("trades") if t["what"] == "in" and t.get("shape") == r["n"]), "passed" if any(x["shape"] == r["n"] for x in today("passes")) else "no answer" if s.broke else "not traded")
                 real = r["kind"] > 2 or any(x[0] == r["kind"] and abs(r["go"] / x[2] - 1) <= near(sym) / 100 for x in drawn(turns(sym, M, SMALL if r.get("tiny") else 1).all, P))
-                record.add("ends", shape=r["n"], result=res, answer=how, real=real, first=first, small=small, tiny=bool(r.get("tiny")), after=after or None, tip=bool(tip.get(r["n"])))      # named while it grew and never complete: it counts as one that was none (our partner, 30 Dec 2026)
+                record.add("ends", shape=r["n"], result=res, answer=how, real=real, first=first, small=small, tiny=bool(r.get("tiny")), won=None if won is None else round(won, 2), after=after or None, tip=bool(tip.get(r["n"])))      # named while it grew and never complete: it counts as one that was none (our partner, 30 Dec 2026)
                 print("number %d, %s: %s; %s%s" % (r["n"], SETUPS[r["kind"]], res, how, "" if real else "; it never became one: counted as a shape that was none"))
         if sym == "QQQ" and not any(True for _ in today("missed")):
             L = today("looks", sym)
@@ -832,6 +849,7 @@ def score():
             word, len(X), sum(r["result"] in ("full", "failed", "neither") for r in X), sum(r["result"] == "full" for r in X), sum(r["result"] == "failed" for r in X), sum(r.get("after") == "stop" for r in X), sum(r.get("after") == "back" for r in X)))
     print("plans whose dead price was touched only by the tip of a candle: %d" % sum(bool(r.get("tip")) for r in E_))
     room()
+    same_bet()
     import loop
     loop.score(chart.day("QQQ")[0])
     W, L = [r for r in today("wakes") if r["why"] != "nobody"], today("looks")

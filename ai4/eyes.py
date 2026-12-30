@@ -160,12 +160,13 @@ class State:
         return "go" if first else None
 
 
-def states(sym, M=None):
+def states(sym, M=None, until=None):
     """The named ones of today with where they stand now, by the candles since they were named."""
     import chart
     R = today("shapes", sym)
     P = [(m, p, i % 4 == 3) for i, (m, p) in enumerate(path(M or chart.day(sym)[0]))] if R else []
     P += [(minute(x), x["price"], True) for f in ("wakes", "looks") for x in today(f, sym) if x.get("price")] if R else []      # what the eyes saw live
+    P = [x for x in P if until is None or x[0] < until]
     P.sort(key=lambda x: x[0])
     out = []
     for r in R:
@@ -174,6 +175,24 @@ def states(sym, M=None):
             if m > start:
                 s.feed(p, real)
         out.append(s)
+    return out
+
+
+def missed(sym, S, look):
+    """What a named one did after my last look and before the eyes went on: {number: "go" or "dead"}. Without this nobody is woken for it:
+    on 30 Dec 2026 a go price was passed seconds before the eyes went on, and it stayed quiet. Once per look, so a wake can't repeat itself."""
+    if not look or any(r["t"] > look["t"] for r in today("wakes", sym)):
+        return {}
+    m, out = minute(look), {}
+    for n, s in S.items():
+        then = State(s.r)
+        if s.r["t"] <= look["t"]:                          # as I saw it: the state before that minute, then the price of the look
+            for x in states(sym, until=m):
+                if x.r["n"] == n:
+                    then = x
+            then.feed(look["price"])
+        if then.now == "open" and s.now != "open":
+            out[n] = "dead" if s.now == "dead" else "go"
     return out
 
 
@@ -700,6 +719,7 @@ def on(sym, low=None, high=None):
     fresh = len(T.all) > last.get("turns", len(T.all))     # a turn between my look and now
     mine = {r["n"] for r in lines(sym, M)}
     S, blind, start = {s.r["n"]: s for s in states(sym, M)}, 0, gate.now()
+    slept = missed(sym, S, last)                           # what happened between my look and now
     late = today("wakes")[-SHORTS:]
     few = not (len(late) == SHORTS and all(r["why"] in ("short", "cross") for r in late))
     me = "%d %s" % (os.getpid(), start.isoformat())
@@ -732,7 +752,7 @@ def on(sym, low=None, high=None):
             S.setdefault(r["n"], State(r))
         now_ = gate.now().astimezone(chart.NY)
         fresh = bool(T.feed(now_.hour * 60 + now_.minute, p)) or fresh
-        hit = [(n, s.feed(p)) for n, s in S.items() if not answered(n)]
+        hit = [(n, s.feed(p) or slept.pop(n, None)) for n, s in S.items() if not answered(n)]
         for n, what in hit:
             if what == "go":
                 other = any(r["symbol"] == sym and r["side"] != S[n].r["side"] for r in held.values())

@@ -139,6 +139,14 @@ def goes(side):
         look()
     return o
 ok("the go price while a trade stands the other way: told that it may turn round", "Two full answers" in goes("down")); ok("  a trade the same way: not", (o := goes("up")) and "go price" in o and "Two full" not in o)
+def gap_(go, dead, side="up"):
+    """The price passes between my look and the moment the eyes go on: what do they say, and what the second time without a new look?"""
+    for x in ("shapes", "passes", "wakes", "looks"): os.path.exists(REC + "/%s.jsonl" % x) and os.remove(REC + "/%s.jsonl" % x)
+    HELD.clear(); clock[0] = base + D.timedelta(minutes=55); look(); say("5", "QQQ", side, go, dead); clock[0] += D.timedelta(minutes=8); t0 = clock[0]
+    one = said(E.on, "QQQ"); t1 = clock[0]; return one, (t1 - t0).total_seconds(), said(E.on, "QQQ")
+END = base + D.timedelta(minutes=89); one, secs, two = gap_("100.40", "99.50"); ok("a go price passed before the eyes went on: woken at once", "reached its go price" in one and secs <= 15); ok("  but only once per look", "reached its go price" not in two)
+one, secs, _ = gap_("99.50", "100.40", "down"); ok("a plan that died before the eyes went on: woken at once", "is dead" in one and secs <= 15)
+one, secs, _ = gap_("101.90", "99.50"); ok("nothing happened in between: no wake at once", secs > 15)
 HELD.clear(); M, clock[0], END = keep
 for x in ("shapes", "passes", "wakes", "looks"): os.path.exists(REC + "/%s.jsonl" % x) and os.remove(REC + "/%s.jsonl" % x)
 # ---- lines

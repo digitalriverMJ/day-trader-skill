@@ -42,7 +42,19 @@ said(O.push, "picture"); ok("a new version goes through the manager", "git pull"
 ok("three a day, not four", "3 extra" in said(O.push, "picture")); FAULT.append("x is broken"); ok("a broken record is named", "x is broken" in said(O.used)); FAULT.clear()
 o = said(O.used); ok("lessons that lie idle stand there as NOT USED", o.count("NOT USED") >= 6 and "1 of 2" in o)
 R.add("lines", kind="falling", symbol="QQQ"); R.add("shapes", kind=1, symbol="QQQ", eye="two peaks at the upper band"); o = said(O.used); ok("and no more once they are used", all("NOT USED" not in x for x in o.splitlines() if "lines" in x or "Ms and Ws" in x or "the band" in x))
-import lock as L; ok("the lock lets exactly that message through, and no other", L.unsaid(O.mine("pushed")[-1]["message"], True) is None and L.unsaid(O.mine("pushed")[-1]["message"] + " Go!", True))
+import eyes as Y, chart as C_, facts as F_
+C_.fresh = Y.looked = lambda s: dict(n=1); F_.checked = lambda t, w, world=None: {}; WHY = "every push is given back at once and the averages lie flat, lesson nine helps, crossings fail"
+clock[0] = D.datetime(2027, 3, 3, 13, 0, tzinfo=G.NY)
+SEE = "it swings both ways and no push holds at all"
+ok("no side, price or trade in the manager's reading", all("REFUSED" in said(O.market, "choppy", "11", x) for x in ("I would sell the next one when it comes back up", "price stands at 671 and that is the low of today")))
+ok("nothing to agree on before both have read", "not an answer" in said(O.agree, "1"))
+ok("the manager's own reading is saved first, then the questions go", "Send exactly" in said(O.market, "choppy", "11", SEE) and O.mine("pushed")[-1]["why"] == SEE and SEE not in O.TALK)
+ok("once an hour", "an hour" in said(O.market, "choppy", "11", SEE)); clock[0] += D.timedelta(minutes=2)
+ok("AI4 reads for itself: type, setups, reason", "saved" in said(Y.market, "sideways", "3,1", WHY) and "REFUSED" in said(Y.market, "wild", "1", WHY) and "12 words" in said(Y.market, "up", "1", "it goes up"))
+ok("they differ: AI4 looks again and decides", "I read choppy, you read sideways" in said(O.agree, "1")); m = O.mine("pushed")[-1]["message"]; ok("one answer for each", "has its answer" in said(O.agree, "1"))
+said(Y.market, "choppy", "3", WHY); ok("and then: we both read choppy", "we both read choppy" in said(O.agree, "2"))
+import lock as L; ok("the lock lets the talk through", L.unsaid(m, True) is None and L.unsaid(O.TALK, True) is None)
+ok("the lock lets exactly that message through, and no other", L.unsaid(O.mine("pushed")[-1]["message"], True) is None and L.unsaid(O.mine("pushed")[-1]["message"] + " Go!", True))
 ok("the lesson on shapes waits for the close", "NOT NOW" in said(O.shapes, "1")); LEFT[0] = None; O.keep("checked", day="x", faults=[], again=[]); o = [said(O.shapes, str(i)) for i in range(1, 12)]
 ok("then its ten questions, one by one", all("Send exactly" in x for x in o[:10]) and "REFUSED" in o[10]); ok("none of them says M or W, awake or missed", not any(w in " ".join(O.LESSON).lower().split() for w in ("m", "w", "awake", "missed", "asleep")))
 print("ALL OK" if not bad else "WRONG: %d" % len(bad)); sys.exit(bool(bad))

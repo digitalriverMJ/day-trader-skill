@@ -9,7 +9,8 @@
                                          The sentence also says where price stands: below the band, in the lower half of the band,
                                          in the upper half of the band or above the band; the program checks it. A line or a noline comes first.
                                          GO: the price where I go in. DEAD: the price where it stops being what I named. Always before the move
-  python3 ai4/eyes.py line QQQ KIND T1 T2   my own line, on the 5 minute candles, by the rule of lesson 12. KIND: rising (through two lows), falling (through two
+  python3 ai4/eyes.py line QQQ KIND T1 T2   my own line, on the 5 minute candles, by the rule of lesson 12 but messier: half a usual candle of room, and two touches are enough.
+                                         That is for reading and planning; the counts of lesson 12 were made with the strict rule and don't hold for it. KIND: rising (through two lows), falling (through two
                                          highs), support (flat, at the low of T1) or resistance (flat, at the high of T1); T2 another turn there. Every later
                                          picture shows it. A close beyond it ends it, and wakes me while something I named is alive or a trade is open
   python3 ai4/eyes.py noline QQQ "why"   there is no line now. That is a full answer
@@ -17,6 +18,8 @@
   python3 ai4/eyes.py pass N RULE "why"  what I named reached its go price and a rule forbids the trade. The program checks that it is true:
                                          1 the time of day, 2 three trades open the same way, 3 open the other way, 4 the money of the day,
                                          5 it is dead, or price is back before the go price, 6 price has run more than half of the way, 7 new trades are stopped
+  python3 ai4/eyes.py market up|down|sideways|choppy 1,4 "why, which lesson, and what does not fit"
+                                         what type of market it is now, and the setups that fit it. My opinion first, then my manager's
   python3 ai4/eyes.py score              after the close: how each one ended, and the Ms and Ws of the day that I didn't name
 
 A turn: the price has come back DISTANCE percent from its last high or low. The program draws the turns and joins them. It never says what shape it is."""
@@ -241,6 +244,22 @@ def nothing(text):
     look = looked("QQQ")
     record.add("waits", symbol="QQQ", look=look["n"], text=text, **facts.checked(text, "wait"))
     print("saved, for look %d" % look["n"])
+
+
+MARKETS = ("up", "down", "sideways", "choppy")
+
+
+def market(kind, fits, why):
+    """My opinion of the market, before my manager says anything."""
+    import facts
+    fits = sorted({int(x) for x in fits.split(",")})
+    if kind not in MARKETS or not set(fits) <= set(SETUPS):
+        raise SystemExit("REFUSED: up, down, sideways or choppy, and the numbers of the setups that fit, 1 to 6.")
+    if len(why.split()) < 12:
+        raise SystemExit("REFUSED: at least 12 words: what the picture shows, which lesson helps, and which setup doesn't fit today.")
+    look = looked("QQQ")
+    r = record.add("markets", symbol="QQQ", kind=kind, fits=fits, why=why, look=look["n"], **facts.checked(why, "market"))
+    print("market %d saved: %s. What fits: %s" % (r["n"], kind, ", ".join(SETUPS[k] for k in fits)))
 
 
 def true(rule, s):
@@ -529,7 +548,7 @@ def score():
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    todo = dict(on=(on, 1), watch=(on, 3), alarm=(alarm, 0), name=(name, 8), nothing=(nothing, 1), line=(line, 4), noline=(noline, 2), score=(score, 0))
+    todo = dict(on=(on, 1), watch=(on, 3), alarm=(alarm, 0), name=(name, 8), nothing=(nothing, 1), market=(market, 3), line=(line, 4), noline=(noline, 2), score=(score, 0))
     todo["pass"] = (leave, 3)
     if a[:1] == ["line"] and (len(a) != 5 or a[2] not in KINDS):
         sys.exit(__doc__)

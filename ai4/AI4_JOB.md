@@ -59,6 +59,9 @@ python3 ai4/exam.py scores
 python3 ai4/practice.py
 python3 ai4/practice.py say up 60 "what I see" "what speaks against it"        up or down with 51 to 90, wait with 50
 python3 ai4/practice.py learned "what I read well, what fooled me"             after I read the outcome
+python3 ai4/practice.py trade up 0.50 1.00 "what I see" "what speaks against it"      lesson 17, old days only: stop and target in percent
+python3 ai4/practice.py stay 15 "why"         lesson 17: look again in 15 minutes
+python3 ai4/practice.py out "why"             lesson 17: close it now
 python3 ai4/practice.py scores
 python3 ai4/lesson.py learned "what I learned, and what it changes"
 python3 ai4/lesson.py used N QQQ "what I saw with it, and what I did differently"

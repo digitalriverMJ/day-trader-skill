@@ -1,7 +1,9 @@
 """The learning part, on a made-up record: calls, reviews, ideas, trades on trial, the coach, the quick questions, the mirror.
   AI4_PRICES=folder AI4_RECORD=folder python3 ai4/check/learn.py"""
 import contextlib, datetime as D, io, json, os, random, shutil, sys
-REC = os.environ["AI4_RECORD"]; W = os.path.dirname(REC); shutil.rmtree(W, ignore_errors=True); os.makedirs(REC + "/pictures")
+REC = os.environ["AI4_RECORD"]; W = os.path.dirname(REC)
+if not os.path.basename(os.path.dirname(REC)).startswith("check"): sys.exit("AI4_RECORD must be check.../name: its parent folder is emptied")
+shutil.rmtree(W, ignore_errors=True); os.makedirs(REC + "/pictures")
 sys.path[:0] = ["ai4", "ai4/check", "trader-desk"]
 import record as R, save as V, facts as F, calls as C, lesson as Q, gate as G, importlib.util as U
 import chart as CH

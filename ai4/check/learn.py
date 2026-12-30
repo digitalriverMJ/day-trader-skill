@@ -25,6 +25,7 @@ class Now(D.datetime):
 FAKE = type("M", (), dict(datetime=Now, timezone=D.timezone, timedelta=D.timedelta, date=D.date))
 import quiz as K, mirror as M
 for m in (R, F, C, Q, T, K): m.D = FAKE
+CH.D = FAKE
 G.now = lambda: clock[0]; left = [240]; G.minutes_left = lambda: left[0]
 # real candles stand in for the live ones: one day of the price file, moved to the made-up date
 day = T.days(T.PRACTICE[-2:-1])[40]
@@ -36,7 +37,7 @@ F.World = World
 def look():
     m = int((clock[0] - D.datetime(2026, 12, 30, 14, 30, tzinfo=D.timezone.utc)).total_seconds() // 60) % 1440
     B = [b for k, b in cand("QQQ", clock[0].date().isoformat()).items() if k <= m]; P = F.panel("QQQ", B)
-    open(REC + "/pictures/a.png", "wb").write(b"p"); R.add("looks", symbol="QQQ", price=B[-1][4], picture="a.png", fingerprint="148de9c5a7a44d19e56cd9ae1a554bf67847afb0c58f6e12fa29ac7ddfca9940", facts=P[0], hour=P[1]); return P[0]
+    open(REC + "/pictures/a.png", "wb").write(b"p"); R.add("looks", symbol="QQQ", price=B[-1][4], picture="a.png", fingerprint="148de9c5a7a44d19e56cd9ae1a554bf67847afb0c58f6e12fa29ac7ddfca9940", facts=P[0], hour=P[1]); R.add("views", picture="a.png"); return P[0]
 CALL = lambda *a: said(C.call, *(a or ("QQQ", "up", ".2", "70", "1,3", "7", "slow day", "it holds near the high and sellers get no follow through at all")))
 P = look(); print("\n".join("   %d  %s" % x for x in enumerate(P, 1)))
 ok("a call: how sure 95 refused", "REFUSED" in CALL("QQQ", "up", ".2", "95", "1", "7", "slow day", "a b c d e f g h i"))

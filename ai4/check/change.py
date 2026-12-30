@@ -38,7 +38,9 @@ class Mod:
         return T if k == "datetime" else getattr(D, k)
 
 
-calls.D = record.D = Mod()
+calls.D = record.D = calls.sys.modules["chart"].D = Mod()
+import eyes
+eyes.fit = lambda *a: (dict(n=1), "break")             # the shapes have their own test, eyes.py
 gate.now = lambda: clock[0]
 
 
@@ -47,6 +49,7 @@ def look():
     os.makedirs(p, exist_ok=True)
     open(os.path.join(p, "x"), "w").write("x")
     record.add("looks", symbol="QQQ", price=600.0, hour=0.0, facts=["a", "b", "c"], numbers=["a", "b", "c"], picture="x", fingerprint=__import__("hashlib").sha256(b"x").hexdigest())
+    record.add("views", picture="x")
 
 
 def say(book, side, sure="60"):
@@ -60,6 +63,12 @@ ok("a second call is still refused", "still running" in refused(lambda: say("cal
 ok("a change goes at once", not refused(lambda: say("changes", "up")))
 clock[0] += D.timedelta(minutes=1)
 ok("and again, no limit", not refused(lambda: say("changes", "down")) and not refused(lambda: say("changes", "up")))
+gate.running = lambda: {1: dict(symbol="QQQ", side="up")}
+ok("against an open trade without a fact: refused", "with its time" in refused(lambda: say("changes", "down")))
+facts.checked = lambda text, kind: dict(facts=["x"])
+ok("  with a fact: goes", not refused(lambda: say("changes", "down")) and not refused(lambda: say("changes", "up")))
+gate.running = lambda: {}
+facts.checked = lambda text, kind: {}
 ok("the calls stay as they were", [r["side"] for r in record.read("calls")] == ["down"])
 gate.guarding = lambda: True
 gate.stopped = lambda: False
@@ -90,7 +99,7 @@ except Passed:
 clock[0] += D.timedelta(minutes=90)
 calls.after = lambda s, t: [(100, 100.1, 99.9, 100)] * 5 + [(100, 101, 100, 101)] * 55
 calls.score()
-ok("the change is scored apart", calls.changes() == {1: "right", 2: "wrong", 3: "right"})
+ok("the change is scored apart", calls.changes() == {1: "right", 2: "wrong", 3: "right", 4: "wrong", 5: "right"})
 ok("the marks hold the call only", len(calls.counted()) == 1)
 print("WRONG: " + ", ".join(bad) if bad else "ALL OK")
 sys.exit(bool(bad))

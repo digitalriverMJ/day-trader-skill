@@ -1,9 +1,10 @@
 """AI4's chart: one picture for looking, calling and trading. It draws and measures; it gives no opinion.
 
-  python3 ai4/chart.py [QQQ|TQQQ]
+  python3 ai4/chart.py [QQQ|TQQQ]      draws the picture. I open it with Read before I see a single number
+  python3 ai4/chart.py numbers         then the facts and the turns of that same look
 
 One picture: the whole day in 5 minute candles across the top, below it the whole day in 1 minute, then 3 and 1 minute candles, with VWAP, EMA 9 and 21, Bollinger bands and volume.
-Then a numbered list of facts from the same candles, each with its time. Right of the dotted line the prices are the free live feed (one exchange); left of it, the
+The black line joins the turns in the price; its last, dotted piece is still growing. The red lines are mine (eyes.py line). Then a numbered list of facts from the same candles, each with its time. Right of the dotted line the prices are the free live feed (one exchange); left of it, the
 whole market. The picture is saved in the record with its time and fingerprint: a call needs one under 5 minutes old."""
 import datetime as D
 import hashlib
@@ -84,7 +85,28 @@ def measures(M, size):
 TAUGHT = dict(vwap=9, e9=9, e21=9, band=10)                 # the lesson that teaches each line. A practice chart before it has candles and volume only (the owner, 30 Dec 2026)
 
 
-def picture(path, sym, M, first, lesson=99):
+def opened(look):
+    """The lock writes a line each time I open a picture with Read."""
+    return any(r["picture"] == look["picture"] for r in record.read("views"))
+
+
+def fresh(sym):
+    """My last look at sym, or a stop: missing, over 5 minutes old, not opened, or not the picture that was drawn."""
+    seen = [r for r in record.read("looks") if r["symbol"] == sym]
+    if not seen or D.datetime.now(D.timezone.utc) - D.datetime.fromisoformat(seen[-1]["t"]) > D.timedelta(minutes=5):
+        raise SystemExit("REFUSED: look first. The last picture of %s is missing or over 5 minutes old." % sym)
+    if not opened(seen[-1]):
+        raise SystemExit("REFUSED: I have not opened the picture of look %d. The chart first, then the numbers: Read %s" % (seen[-1]["n"], os.path.join(record.FOLDER, "pictures", seen[-1]["picture"])))
+    try:
+        same = hashlib.sha256(open(os.path.join(record.FOLDER, "pictures", seen[-1]["picture"]), "rb").read()).hexdigest()
+    except OSError:
+        same = None
+    if same != seen[-1]["fingerprint"]:
+        raise SystemExit("REFUSED: the picture is not the one that was drawn.")
+    return seen[-1]
+
+
+def picture(path, sym, M, first, lesson=99, line=(), marks=(), own=()):
     import live_chart as L
     plt = L.plt
     fig = plt.figure(figsize=(16, 13), dpi=100)
@@ -110,6 +132,21 @@ def picture(path, sym, M, first, lesson=99):
             ax.plot(X, m[key][cut:], color=col, lw=1, label=lab)
         Y = [i for i in X if m["band"][i] and lesson >= TAUGHT["band"]]
         ax.fill_between(Y, [m["band"][i][0] for i in Y], [m["band"][i][1] for i in Y], color="#dcebfb", alpha=.6, zorder=0)
+        spot = {(local(b).hour * 60 + local(b).minute) // size: i for i, b in enumerate(B)}
+        L_ = [(spot.get(m // size), p) for m, p in line]
+        L_ = [(i, p) for i, p in L_ if i is not None and i >= cut]
+        ax.plot([i for i, _ in L_[:-1]], [p for _, p in L_[:-1]], color="black", lw=1.6, marker="o", ms=4, alpha=.75, zorder=5)
+        ax.plot([i for i, _ in L_[-2:]], [p for _, p in L_[-2:]], color="black", lw=1.4, ls=":", alpha=.75, zorder=5)
+        lo_, hi_ = min(b[3] for b in B[cut:]), max(b[2] for b in B[cut:])
+        for text, p in marks:
+            if lo_ - (hi_ - lo_) * .1 <= p <= hi_ + (hi_ - lo_) * .1:
+                ax.axhline(p, color="#0b7fab" if text.startswith("go") else "#555555", ls="--", lw=1)
+                ax.text(cut, p, text, fontsize=8, va="bottom")
+        for r in own:                                      # AI4's own lines, from their first point to the right edge
+            x = [(i, r["p1"] + r["rise"] * (m * size - r["m1"])) for m, i in spot.items() if i >= cut and m * size >= r["m1"] - size + 1]
+            ax.plot([i for i, _ in x], [p for _, p in x], color="#c2185b", lw=1.8, zorder=6)
+            if x:
+                ax.text(x[0][0], x[0][1], "my line %d" % r["n"], fontsize=8, color="#c2185b", va="top")
         live = next((i for i in X if B[i][0] >= first), None)
         if live is not None:
             ax.axvline(live - .5, color="grey", ls=":", lw=1)
@@ -139,14 +176,30 @@ def look(sym="QQQ"):
     os.makedirs(folder, exist_ok=True)
     name = "%s_%s.png" % (sym, D.datetime.now(NY).strftime("%Y-%m-%d_%H%M%S"))
     path = os.path.join(folder, name)
-    picture(path, sym, M, first)
+    import eyes
+    T = eyes.turns(sym, M)
+    line = [(m, p) for _, _, p, m in T.all]
+    line += [(T.low if T.way < 0 else T.top), (local(M[-1]).hour * 60 + local(M[-1]).minute, M[-1][4])] if line else []
+    marks = [("%s %d" % (k, s.r["n"]), s.r[k]) for s in eyes.states(sym, M) if s.now != "dead" and not eyes.answered(s.r["n"]) for k in ("go", "dead")]
+    picture(path, sym, M, first, 99, line, marks, eyes.lines(sym, M))
     print_ = hashlib.sha256(open(path, "rb").read()).hexdigest()
     from facts import panel
     F, hour = panel(sym, M)
-    r = record.add("looks", symbol=sym, picture=name, fingerprint=print_, price=M[-1][4], facts=F, hour=hour)
+    r = record.add("looks", symbol=sym, picture=name, fingerprint=print_, price=M[-1][4], facts=F, hour=hour, turns=len(T.all), line=[[k, round(p, 2), eyes.clock(m)] for _, k, p, m in T.all])
     print("look %d: %s" % (r["n"], path))
-    print("\n".join("%d  %s" % x for x in enumerate(F, 1)))
+    print("Open it with Read now. What do I see? Then: python3 ai4/chart.py numbers")
+
+
+def numbers():
+    """The list beside the picture, only after the picture was opened."""
+    R = record.read("looks")
+    if not R:
+        raise SystemExit("REFUSED: no look yet.")
+    r = fresh(R[-1]["symbol"])
+    print("look %d, %s" % (r["n"], r["symbol"]))
+    print("\n".join("%d  %s" % x for x in enumerate(r["facts"], 1)))
+    print("turns: " + ("; ".join("%s %.2f at %s" % tuple(x) for x in r["line"][-8:]) or "none yet"))
 
 
 if __name__ == "__main__":
-    look(*sys.argv[1:2])
+    numbers() if sys.argv[1:] == ["numbers"] else look(*sys.argv[1:2])

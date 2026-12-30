@@ -6,8 +6,6 @@
   python3 ai4/gate.py notrade "why"      what stopped me from trading today; the manager is told
   python3 ai4/gate.py status
   python3 ai4/gate.py guard              runs all day by itself: closes everything 6 minutes before the close (15:54, or 12:54 on a short day)
-  python3 ai4/gate.py watch QQQ LOW HIGH  waits beside my work and wakes me when the price leaves these two prices, or after 30 minutes. It only looks:
-                                         it is no signal, and it places nothing. A new watch ends the old one
   python3 ai4/gate.py flat               closes everything now
   python3 ai4/gate.py daily              after the close: the broker's trades against the record
   python3 ai4/gate.py owner              (a hook runs this) the owner's typed word: "start" allows trades; "stop" forbids
@@ -21,7 +19,7 @@ and the machinery made no fault, then as many
 as lose about $50 at the stop. A fault puts it back to one share until the desk has fixed it.
 The day's $100 (it was $300 until 30 Dec 2026) count from the best point the account stood at today, open trades included (the owner, 30 Dec 2026).
 The stop is at least 0.30% away (TQQQ 0.90%), the take at least twice the stop. A trade needs my own call the same way,
-less than an hour old. The stop and the take are held by the broker, so they work when this window sleeps."""
+less than an hour old, the picture opened, and a shape or setup that I named beforehand (eyes.py name). The stop and the take are held by the broker, so they work when this window sleeps."""
 import datetime as D
 import fcntl
 import json
@@ -38,6 +36,7 @@ import account_lock  # noqa: E402
 import record  # noqa: E402
 import save  # noqa: E402
 from calls import when  # noqa: E402
+import chart  # noqa: E402
 from chart import NY, SYMBOLS  # noqa: E402
 
 PRACTICE, DAYS, MONEY = 20, 10, 50                         # trades with one share, on at least so many different days; after them, dollars lost at the stop
@@ -131,6 +130,17 @@ def to_stop(held):
     """Dollars the open trades lose from here to their stops: at least the planned risk, more when one is ahead."""
     at = {p["symbol"]: float(p["current_price"]) for p in api("GET", "/positions") or []} if held else {}
     return sum(max(r["risk"], (at.get(r["symbol"], r["stop"]) - r["stop"]) * shares(r)) for r in held.values())
+
+
+def over_day(acct, risk):
+    """Why a trade with this risk does not fit in the day's money any more, or None."""
+    held = running()
+    try:
+        down, open_ = best_today(acct) - float(acct["equity"]), to_stop(held)
+    except (LookupError, RuntimeError, OSError, ValueError, TypeError) as e:
+        return "can't see the best point of the day (%s), so no new trade now." % repr(e)[:120]
+    if down + open_ + risk > DAY:
+        return "the day is $%.2f below its best point, the open stops could cost $%.2f and this trade $%.2f: together over the $%d limit." % (down, open_, risk, DAY)
 
 
 def order(n):
@@ -256,11 +266,15 @@ def enter(sym, side, stop, take, idea, why):
     look = [r for r in record.read("looks") if r["symbol"] == sym]
     if not look or now() - when(look[-1]) > D.timedelta(minutes=5):
         no("look first. The last picture of %s is missing or over 5 minutes old." % sym)
+    if not chart.opened(look[-1]):
+        no("I have not opened the picture of look %d. The chart first, then the numbers." % look[-1]["n"])
     said = sorted(record.read("calls") + record.read("changes"), key=when)     # its latest view: the hourly call, or a change of mind after it (the owner, 30 Dec 2026)
     if not said or now() - when(said[-1]) > D.timedelta(minutes=60) or said[-1]["side"] != side:
         no("first my own call. My latest call or change must say %s and be less than an hour old." % side)
     if said[-1].get("sure") == 50:
         no("the last call says I don't know. There is nothing to trade on.")
+    import eyes
+    shape, entry = eyes.fit(sym, side, no, look[-1]["price"], stop)
     words = facts.checked(why, "trade")
     settle()
     price, s = look[-1]["price"], 1 if side == "up" else -1
@@ -272,13 +286,9 @@ def enter(sym, side, stop, take, idea, why):
     acct = api("GET", "/account")
     if float(acct["buying_power"]) < 1.05 * qty * price:   # read live before every order
         no("the account can't carry %d shares: it has $%.0f of buying power left. Tell the manager." % (qty, float(acct["buying_power"])))
-    held = running()
-    try:
-        down, open_ = best_today(acct) - float(acct["equity"]), to_stop(held)
-    except (LookupError, RuntimeError, OSError, ValueError, TypeError) as e:
-        no("can't see the best point of the day (%s), so no new trade now." % repr(e)[:120])
-    if down + open_ + risk > DAY:
-        no("the day is $%.2f below its best point, the open stops could cost $%.2f and this trade $%.2f: together over the $%d limit." % (down, open_, risk, DAY))
+    over = over_day(acct, risk)
+    if over:
+        no(over)
 
     def last(rows):                                        # asked again while the file is held: two orders at once
         done = {r["trade"] for r in rows if r["what"] in ("out", "failed")}
@@ -288,7 +298,7 @@ def enter(sym, side, stop, take, idea, why):
         if any(r["symbol"] == sym and r["side"] != side for r in live):
             no("%s is open the other way. Close that one first." % sym)
     n = record.add("trades", last, what="in", symbol=sym, side=side, stop=round(price * (1 - s * stop / 100), 2),
-                   practice=bool(small), qty=qty, **{said[-1].get("kind", "call"): said[-1]["n"]}, take=round(price * (1 + s * take / 100), 2), away=[stop, take], risk=round(risk, 2), price=price, idea=idea, book=book, why=why, look=look[-1]["n"], **words)
+                   practice=bool(small), qty=qty, **{said[-1].get("kind", "call"): said[-1]["n"]}, take=round(price * (1 + s * take / 100), 2), away=[stop, take], risk=round(risk, 2), price=price, idea=idea, book=book, shape=shape["n"], entry=entry, why=why, look=look[-1]["n"], **words)
     try:
         api("POST", "/orders", dict(symbol=sym, qty=str(qty), side="buy" if s > 0 else "sell", type="market", time_in_force="day",
                                     client_order_id="ai4-%d" % n["n"], order_class="bracket",
@@ -524,44 +534,6 @@ def last_price(sym):
         return float(json.loads(f.read())["trade"]["p"])
 
 
-WAIT = 30                                                  # minutes: the market moves on, so a fresh look comes at the latest then (the owner, 30 Dec 2026)
-
-
-def watch(sym, low, high):
-    """Ends, and so wakes the window, when the price leaves low..high, or after WAIT minutes. It reads one price every 15 seconds and nothing else."""
-    low, high = float(low), float(high)
-    p = last_price(sym)
-    if not low < p < high:
-        raise SystemExit("REFUSED: %s is at %.2f. The first price must be below it, the second above it." % (sym, p))
-    me = "%d %s" % (os.getpid(), now().isoformat())
-    f = record.hold("watch")
-    f.write(me)
-    f.close()
-    path, blind, until = f.name, 0, now() + D.timedelta(minutes=WAIT)
-    print("watching %s from %.2f to %.2f, now %.2f" % (sym, low, high, p), flush=True)
-    while True:
-        time.sleep(15)
-        if open(path).read() != me:
-            print("a newer watch took over. Nothing to do.")
-            return
-        try:
-            left, p, blind = minutes_left(), last_price(sym), 0
-        except (RuntimeError, OSError, ValueError, KeyError, TypeError) as e:
-            blind += 1
-            if blind < 20:
-                continue
-            raise SystemExit("WAKE UP: no price for five minutes (%s). Look yourself." % repr(e)[:100])
-        if left is None or left <= LAST:
-            print("no new trade can open any more today. The watch ends.")
-            return
-        if not low < p < high:
-            print("WAKE UP: %s is at %.2f, %s. Look at the chart first: this is no signal." % (sym, p, "above %.2f" % high if p >= high else "below %.2f" % low))
-            return
-        if now() >= until:
-            print("WAKE UP: %d minutes are over, %s is at %.2f. Look again: do I still see it as in my last call or change?" % (WAIT, sym, p))
-            return
-
-
 def fills_of(today):
     out, more = [], ""
     while True:                                            # the broker gives at most 100 at a time
@@ -673,8 +645,6 @@ if __name__ == "__main__":
         enter(*a[1:])
     elif a[:1] == ["out"] and len(a) == 3 and a[1].isdigit():
         leave(a[1], "by hand: " + a[2])
-    elif a[:1] == ["watch"] and len(a) == 4 and a[1] in SYMBOLS:
-        watch(*a[1:])
     elif a[:1] == ["notrade"] and len(a) == 2 and len(a[1].split()) >= 5:
         import facts
         record.add("notrade", why=a[1], **facts.checked(a[1], "notrade"))

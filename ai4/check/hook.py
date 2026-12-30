@@ -22,7 +22,7 @@ ok("AI4 in the table: ls refused",B("cse_NEWAI4","ls")==2); ok("  gate.py flat a
 ok("manager: check allowed or outside hours only",B("cse_NEWMAN","python3 ai4/save.py")==0); ok("  trade refused",B("cse_NEWMAN","python3 ai4/gate.py in QQQ up 1 1 x")==2)
 ev=lambda sid,**k:run(ai,sid,"mcp__claude-code-remote__list_events",**{**dict(session_id="session_0186L4fU75iLVbnSYzxxWzpf",limit=20,kinds=["assistant"]),**k}).returncode
 import datetime as D; from zoneinfo import ZoneInfo as Z; n=D.datetime.now(Z("America/New_York"))
-if n.weekday()<5 and 9<=n.hour<19: ok("AI4 looks into window 2: allowed",ev("cse_NEWAI4")==0)
+if n.weekday()<5 and "15:30"<=n.strftime("%H:%M")<"19:00": ok("AI4 looks into window 2: allowed",ev("cse_NEWAI4")==0)
 ok("AI4 looks into window 5: refused",ev("cse_NEWAI4",session_id="session_0186L4fSMzqfJncMD9oowEBc")==2)
 ok("AI4 restarted with a new id: refused again",B("cse_OTHER","python3 ai4/chart.py")==2)
 run(own,"cse_NEWAI4",say="start"); run(own,"cse_NEWMAN",say="start"); run(own,"cse_0186L4fUBnjgMngiytDHwyrV",say="start"); run(own,"cse_NEWAI4",say="please start")

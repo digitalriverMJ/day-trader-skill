@@ -15,14 +15,13 @@ neither in 60 minutes it is "unresolved": neither right nor wrong, and shown bes
 same minute it is "unclear" and counts as not right. One call at a time, on QQQ or TQQQ, from 09:50; the hour must end
 before the broker's closing time. The marks: 59 right of the first 100; else 118 of the first 200. They never move and nothing starts again."""
 import datetime as D
-import hashlib
 import os
 import sys
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "trader-desk")]
 import record  # noqa: E402
-from chart import NY, SYMBOLS  # noqa: E402
+from chart import NY, SYMBOLS, fresh  # noqa: E402
 
 HOUR, LOW, HIGH = 60, .10, .60                             # minutes; smallest and largest distance in percent of QQQ
 
@@ -62,22 +61,16 @@ def call(sym, side, pct, sure, uses, against, market, why, book="calls"):
     last = HOUR + 5 if book == "calls" else 31             # a change may still come as long as a trade may follow it
     if left is None or left < last or ny.strftime("%H:%M") < "09:50":
         raise SystemExit("REFUSED: %s run from 09:50 until %d minutes before today's close." % (book, last))
-    seen = [r for r in record.read("looks") if r["symbol"] == sym]
-    if not seen or now - when(seen[-1]) > D.timedelta(minutes=5):
-        raise SystemExit("REFUSED: look first. The last picture of %s is missing or over 5 minutes old." % sym)
-    look = seen[-1]
-    try:
-        same = hashlib.sha256(open(os.path.join(record.FOLDER, "pictures", look["picture"]), "rb").read()).hexdigest()
-    except OSError:
-        same = None
-    if same != look["fingerprint"]:
-        raise SystemExit("REFUSED: the picture is not the one that was drawn.")
-
+    look = fresh(sym)
     F = look.get("facts") or []
     if not all(1 <= k <= len(F) for k in uses + [against]) or against in uses:
         raise SystemExit("REFUSED: name facts of look %d by their numbers, 1 to %d, and one other fact that speaks most against the call." % (look["n"], len(F)))
     import facts
     said = facts.checked(market + ". " + why, "call")
+    if book == "changes" and not said.get("facts"):
+        from gate import running
+        if any(r["symbol"] == sym and r["side"] != side for r in running().values()):
+            raise SystemExit("REFUSED: a trade the other way is open. Then a change of mind needs something the market did, in a form with its time.")
 
     def one(rows):
         if book == "calls" and rows and now - when(rows[-1]) < D.timedelta(minutes=HOUR + 2):

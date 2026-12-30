@@ -1,4 +1,8 @@
 """The manager as coach. It checks first, then brings counts and asks. Every number is written by this program, never by the manager.
+  python3 ai4/coach.py push clock         in the day, once each half hour: the question of this half hour. The program picks it, never I
+  python3 ai4/coach.py push picture       in the day, three times at most: only when the record shows a look without its picture opened, or no look for 15 minutes
+  python3 ai4/coach.py used               at any time: which lessons AI4 used on the live chart today, and which not
+  python3 ai4/coach.py shapes K           after the close: question K of the lesson on shapes
   python3 ai4/coach.py check              after the close, first: the record, the broker, and today's calls and trades counted again. Saved
   python3 ai4/coach.py loop               the learning loop: what it wanted to change, what it did, what came of it, and the learning curve
   python3 ai4/coach.py counts             the counts there are enough calls for, each with its number
@@ -34,6 +38,24 @@ VIEW = re.compile(r"\b(buy|sell|bought|sold|long|short|bullish|bearish|breakout|
                   r"will rise|will fall|you should|try to|i would|stop loss|take profit|enter|entry|next trade)\b", re.I)
 THINK, MOVES = ("who", "when", "why", "opposite", "combine", "simpler", "change", "new", "nobody", "lately", "price", "against"), 12       # the owner, 30 Dec 2026: the two come up with ideas together
 NOW = re.compile(r"\b(today|tonight|tomorrow|this (?:morning|afternoon|week)|right now|next trade|buy now|sell now|will (?:rise|fall|go up|go down))\b", re.I)
+PUSH = (("LOOK", "Open your newest picture. What is forming, and through which two points does your line go?"),
+        ("SHOW", "What does the picture show you that the list of numbers doesn't, and where does price stand in the band?"),
+        ("READY", "What is named and waiting, with its go price and its dead price? If nothing is, what are you waiting for?"),
+        ("PASS", "What did you leave since my last question, and which rule forbade it?"),
+        ("IDEA", "What did the chart do today that none of your setups covers?"))       # the same five every day, in this order (the owner and our partner, 30 Dec 2026)
+AFTER = " And what has changed since your last answer? Save it first, then answer me with the numbers of what you saved. Nothing about a trade that is open."
+UNSEEN = "Your eyes: the record shows a look without its picture opened, or no look for a while. Look now, the picture first, then put your eyes on again."
+EXTRA, IDLE, FOLLOW = 3, 15, 15                            # extra questions a day; minutes without a look; minutes after a question in which a trade counts as pushed
+LESSON = ("Open today's picture. Write every peak and low you see, in order, with its time and price.",
+          "Join them. What shapes do you find?",
+          "For each: at which price does it break, and at which price is it dead?",
+          "What does your record show you were doing when it broke?",
+          "For each shape: did you name it before it broke? Yes or no, and the line in the record that shows it.",
+          "Today, what did the picture show you that the numbers did not?",
+          "Now the old charts, step by step: is a shape forming, and where does it break and die? Nothing yet is a full answer.",
+          "How many did you name on those charts that were no shapes in the end? That number matters as much as the ones you found.",
+          "When do you trust a shape, and when do you leave it? Write it so that it can be tested on old days.",
+          "What does naming a shape give you that naming a level does not?")
 KNOWN = re.compile(r"\b(?:ema ?\d{1,3}(?: and (?:ema ?)?\d{1,3})?|window [1236])\b", re.I)       # names, not numbers of mine
 NAMED = re.compile(r"\b(call|trade|idea|lesson|look)s? (\d+)\b", re.I)
 
@@ -97,6 +119,66 @@ def ready():
         raise SystemExit("NOT NOW: the market is open. I stay silent until the close.")
     if not on(mine("checked")):
         raise SystemExit("REFUSED: check first, today: python3 ai4/coach.py check")
+
+
+def push(kind):
+    """The manager's push in the day. The words are fixed, the program picks which: neither the question nor its moment can be a hint."""
+    left = gate.minutes_left()
+    if left is None or left <= gate.LAST or gate.now().astimezone(gate.NY).strftime("%H:%M") < "09:50":
+        raise SystemExit("NOT NOW: the push runs from 09:50 until 30 minutes before the close.")
+    t = gate.now().astimezone(gate.NY)
+    slot, before = (t.hour * 60 + t.minute) // 30, on(mine("pushed"))
+    if kind == "clock":
+        if any(r["kind"] == "clock" and r["slot"] == slot for r in before):
+            raise SystemExit("REFUSED: this half hour has had its question.")
+        word, text = PUSH[slot % len(PUSH)]
+        message = "%s: %s%s" % (word, text, AFTER)
+    else:
+        if sum(r["kind"] == "picture" for r in before) >= EXTRA:
+            raise SystemExit("REFUSED: %d extra questions a day. Tell the consultant." % EXTRA)
+        bad = check.get(broker=False)
+        if bad:
+            raise SystemExit("REFUSED: the record has a fault, tell the consultant: " + "; ".join(bad))
+        import chart
+        L = on(record.read("looks"))
+        old = lambda r: (gate.now() - when(r)).total_seconds() / 60
+        if L and old(L[-1]) < IDLE and not (old(L[-1]) >= 2 and not chart.opened(L[-1])):
+            raise SystemExit("REFUSED: the last saved look is fresh and its picture was opened.")
+        word, message = "picture", UNSEEN
+    keep("pushed", kind=kind, slot=slot, word=word, message=message)
+    print("Saved. Send exactly this:\n" + message)
+
+
+def used():
+    """Which lessons were used on the live chart today. Reads only, so it runs in the day, too."""
+    bad = check.get(broker=False)
+    if bad:
+        raise SystemExit("FAULTS: " + "; ".join(bad))
+    import chart
+    R = {f: on(record.read(f)) for f in ("looks", "lines", "shapes", "waits", "passes", "calls", "changes", "trades", "wakes")}
+    said = " ".join(str(r.get(k, "")) for f in R for r in R[f] for k in ("why", "eye", "text", "market")).lower()
+    words = lambda *w: sum(len(re.findall(r"\b%s" % x, said)) for x in w)
+    n = lambda *k: sum(r["kind"] in k for r in R["shapes"])
+    L = R["looks"]
+    rows = [("pictures opened", "%d of %d" % (sum(chart.opened(r) for r in L), len(L)), all(chart.opened(r) for r in L)),
+            ("lessons 8 and 12, its own lines", "%d drawn, %d times \"no line\"" % (sum(r["kind"] != "none" for r in R["lines"]), sum(r["kind"] == "none" for r in R["lines"])), R["lines"]),
+            ("lesson 9, averages", "%d words" % words("average", "ema", "vwap"), words("average", "ema", "vwap")),
+            ("lesson 10, the band", "%d words" % words("band", "bollinger"), words("band", "bollinger")),
+            ("lesson 11, Ms and Ws named", "%d" % n(1, 2), n(1, 2)), ("other setups named", "%d" % n(3, 4, 5, 6), n(3, 4, 5, 6)),
+            ("said what it waits for", "%d" % len(R["waits"]), R["waits"] or R["shapes"])]
+    print("From AI4's last save. NOT USED stands beside what it learned and left out today.")
+    print("\n".join("- %s: %s%s" % (a, b, "" if c else "   NOT USED") for a, b, c in rows))
+
+
+def shapes(k):
+    """The lesson on shapes, one question after the other. The manager asks and records; it never supplies a shape, a price or a reason."""
+    ready()
+    k = int(k)
+    if not 1 <= k <= len(LESSON):
+        raise SystemExit("REFUSED: question 1 to %d." % len(LESSON))
+    message = "Shapes, question %d: %s" % (k, LESSON[k - 1])
+    keep("pushed", kind="lesson", slot=k, word="lesson", message=message)
+    print("Saved. Send exactly this:\n" + message + "\n\nIf it says that it doesn't know, send the same question again. Nothing else.")
 
 
 def share(rows):
@@ -356,6 +438,14 @@ def report():
     names = dict(own="own view", trial="ideas on trial", tested="ideas in use")
     for k, v in per_trade().items():
         L.append("- %s: %s" % (names[k], "%d trades, %+.2f risks a trade%s" % (len(v), sum(x for x, _ in v) / len(v), few(len(v))) if v else "no trades"))
+    P_, T_ = [when(r) for r in mine("pushed") if r["kind"] != "lesson"], record.read("trades")
+    n_push = {r["n"] for r in T_ if r["what"] == "in" and any(0 <= (when(r) - p).total_seconds() <= FOLLOW * 60 for p in P_)}
+    entry = {r["n"]: r.get("entry", "before the eyes") for r in T_ if r["what"] == "in"}
+    X = closed_trades()
+    mean = lambda v: "%d trades, %+.2f risks a trade%s" % (len(v), sum(v) / len(v), few(len(v))) if v else "no trades"
+    L += ["", "**Did the push help, and which way in was better?**", "", "- Within %d minutes of a question: %s" % (FOLLOW, mean([x[5] for x in X if x[1] in n_push])),
+          "- All others: %s" % mean([x[5] for x in X if x[1] not in n_push])]
+    L += ["- %s: %s" % (name, mean([x[5] for x in X if entry.get(x[1]) == k])) for k, name in (("early", "In before the break"), ("break", "In at the break"))]
     W, C, T = record.read("wrong"), [r for f in ("calls", "lessons", "ideas", "trades") for r in record.read(f)], [r for r in record.read("lessons") if r["what"] in ("learned", "review")]
     solid = sum(bool(r.get("facts")) for r in T)
     L += ["", "**Facts**", "", "- Found and saved as fact: %d" % sum(len(r.get("facts") or []) for r in C),
@@ -399,8 +489,8 @@ def week():
 if __name__ == "__main__":
     a = sys.argv[1:]
     todo = dict(check=(checked, 0), counts=(lambda: print("\n".join("%d  %s" % x for x in enumerate(counts(), 1)) or "not enough calls yet: %d on each side are needed" % ENOUGH), 0),
-                ask=(ask, 2), think=(think, 2), answers=(answers, 0), idea=(idea, 3), tell=(tell, 0), note=(note, 1), week=(week, 0), loop=(loop, 0))
-    if not a or a[0] not in todo or len(a) != 1 + todo[a[0]][1] or a[0] in ("ask", "idea") and not a[1].isdigit():
+                ask=(ask, 2), think=(think, 2), answers=(answers, 0), idea=(idea, 3), tell=(tell, 0), note=(note, 1), week=(week, 0), loop=(loop, 0), push=(push, 1), used=(used, 0), shapes=(shapes, 1))
+    if not a or a[0] not in todo or len(a) != 1 + todo[a[0]][1] or a[0] in ("ask", "idea", "shapes") and not a[1].isdigit() or a[0] == "push" and a[1] not in ("clock", "picture"):
         sys.exit(__doc__)
     try:
         todo[a[0]][0](*a[1:])

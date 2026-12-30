@@ -22,8 +22,8 @@ NOTES, IDEAS, PICTURES = (os.path.join(MINE, x) for x in ("notes", "ideas", os.p
 FREE = ("ToolSearch", "ReadNotifications", "AskUserQuestion", "WrapUp")                # not TaskStop: it could stop the guard
 ALWAYS = {("gate.py", x) for x in ("out", "flat", "status", "daily", "notrade", "guard")} | {
     ("calls.py", "show"), ("tests.py", "show"), ("tests.py", "dead"), ("tests.py", "blocked"), ("save.py", ""), ("lesson.py", "note"), ("facts.py", ""), ("ready.py", "")}
-LOOKS = {("chart.py", ""), ("chart.py", "QQQ"), ("chart.py", "TQQQ"), ("calls.py", "call"), ("calls.py", "change"), ("gate.py", "in"), ("gate.py", "watch"), ("mirror.py", ""), ("mirror.py", "say"), ("tests.py", "now")}
-WORK = {("tests.py", x) for x in ("idea", "run", "final", "drop", "clear")} | {("calls.py", "score"), ("record.py", ""), ("record.py", "show"), ("quiz.py", ""), ("quiz.py", "answer"), ("exam.py", ""), ("exam.py", "answer"), ("exam.py", "scores"), ("practice.py", ""), ("practice.py", "say"), ("practice.py", "trade"), ("practice.py", "stay"), ("practice.py", "out"), ("practice.py", "learned"), ("practice.py", "scores")} | {
+LOOKS = {("chart.py", ""), ("chart.py", "QQQ"), ("chart.py", "TQQQ"), ("calls.py", "call"), ("calls.py", "change"), ("chart.py", "numbers"), ("gate.py", "in"), *(("eyes.py", x) for x in ("on", "watch", "alarm", "name", "line", "noline", "nothing", "pass")), ("mirror.py", ""), ("mirror.py", "say"), ("tests.py", "now")}
+WORK = {("tests.py", x) for x in ("idea", "run", "final", "drop", "clear")} | {("calls.py", "score"), ("eyes.py", "score"), ("record.py", ""), ("record.py", "show"), ("quiz.py", ""), ("quiz.py", "answer"), ("exam.py", ""), ("exam.py", "answer"), ("exam.py", "scores"), ("practice.py", ""), ("practice.py", "say"), ("practice.py", "trade"), ("practice.py", "stay"), ("practice.py", "out"), ("practice.py", "learned"), ("practice.py", "scores")} | {
     ("lesson.py", x) for x in ("learned", "used", "pick", "review", "answer")}
 # Windows 1, 2, 3 and 6: AI4 may look at their work and their rules, and touch nothing (the owner, 29 Dec 2026).
 OTHERS = ("W1 ", "W2 ", "W3 ", "W6 ")
@@ -32,10 +32,12 @@ RULES_OF_OTHERS = [os.path.join(PROJECT, x) for x in (
 RUNNERS = [os.path.join(PROJECT, "research", x) for x in ("free_shadow_live.py", "gated_free_shadow_live.py", "original_cards_live.py", "ema_cards_live.py")]
 LEVELS = ("easy", "medium", "hard")
 CHECKS = {("check.py", "get"), ("check.py", "test"), ("check.py", "show"), ("quiz.py", ""), ("quiz.py", "answer")} | {
-    ("coach.py", x) for x in ("loop", "counts", "ask", "think", "answers", "idea", "tell", "week")} | {("exam.py", x) for x in ("answers", "mark", "done", "ask", "reply", "scores")}
+    ("coach.py", x) for x in ("loop", "counts", "ask", "think", "answers", "idea", "tell", "week", "used", "shapes")} | {("exam.py", x) for x in ("answers", "mark", "done", "ask", "reply", "scores")}
 NUM, WORDS, SYM, SIDE = r"\d{1,4}", r"[^-/\s][^\0]{0,1500}", r"QQQ|TQQQ", r"up|down"
+PRICE, TIME = r"\d{2,4}\.\d{1,2}", r"(?:09|1[0-5]):[0-5][05]"
 PCT, RULES, SURE = r"\d{0,2}\.?\d{1,4}", r"[\w./-]{1,200}\.py", r"[5-9]\d"
-FORMS = {("gate.py", "in"): (SYM, SIDE, PCT, PCT, NUM, WORDS), ("gate.py", "out"): (NUM, WORDS), ("gate.py", "notrade"): (WORDS,), ("gate.py", "watch"): (SYM, r"\d{2,4}\.\d{1,2}", r"\d{2,4}\.\d{1,2}"),
+FORMS = {("gate.py", "in"): (SYM, SIDE, PCT, PCT, NUM, WORDS), ("gate.py", "out"): (NUM, WORDS), ("gate.py", "notrade"): (WORDS,), ("eyes.py", "on"): (SYM,), ("eyes.py", "watch"): (SYM, PRICE, PRICE), ("eyes.py", "nothing"): (WORDS,), ("eyes.py", "noline"): (SYM, WORDS),
+         ("eyes.py", "name"): ("[1-6]", SYM, SIDE, PRICE, PRICE, PCT, PCT, WORDS), ("eyes.py", "line"): (SYM, "rising|falling|support|resistance", TIME, TIME), ("eyes.py", "pass"): (NUM, r"\d", WORDS),
          ("calls.py", "call"): (SYM, SIDE, PCT, SURE, r"\d{1,2}(?:,\d{1,2}){0,9}", r"\d{1,2}", WORDS, WORDS), ("calls.py", "change"): (SYM, SIDE, PCT, SURE, r"\d{1,2}(?:,\d{1,2}){0,9}", r"\d{1,2}", WORDS, WORDS), ("tests.py", "idea"): (RULES, WORDS, WORDS, WORDS), ("tests.py", "run"): (NUM,),
          ("tests.py", "final"): (NUM,), ("tests.py", "drop"): (NUM, WORDS), ("check.py", "test"): (NUM,), ("check.py", "show"): (NUM,),
          ("lesson.py", "learned"): (WORDS,), ("lesson.py", "used"): (NUM, SYM, WORDS),
@@ -43,8 +45,8 @@ FORMS = {("gate.py", "in"): (SYM, SIDE, PCT, PCT, NUM, WORDS), ("gate.py", "out"
          ("tests.py", "blocked"): (NUM, WORDS, WORDS, WORDS), ("tests.py", "clear"): (NUM, WORDS), ("mirror.py", "say"): (SIDE, SURE), ("practice.py", "say"): ("up|down|wait", SURE, WORDS, WORDS), ("practice.py", "learned"): (WORDS,), ("practice.py", "trade"): (SIDE, PCT, PCT, WORDS, WORDS), ("practice.py", "stay"): (r"[1-9]\d{0,2}", WORDS), ("practice.py", "out"): (WORDS,),
          ("quiz.py", "answer"): (r"[a-z]{2,7}|\d{1,4}(?:\.\d{1,4})?",), ("record.py", "show"): (r"[a-z]{5,7}", NUM),
          ("exam.py", "answer"): (NUM, r"[^\0]{1,1500}"), ("exam.py", "mark"): (NUM, "right|wrong", WORDS), ("exam.py", "ask"): (NUM, WORDS),
-         ("exam.py", "reply"): (NUM, "understood|not", WORDS), ("coach.py", "ask"): (NUM, WORDS), ("coach.py", "think"): (r"[a-z]{3,8}", WORDS), ("coach.py", "idea"): (NUM, "ok|no", WORDS), ("coach.py", "note"): (WORDS,)}     # what may follow; else nothing may
-CHECKED = {("save.py", ""), ("coach.py", "check"), ("coach.py", "note"), ("facts.py", ""), ("ready.py", "")}
+         ("exam.py", "reply"): (NUM, "understood|not", WORDS), ("coach.py", "ask"): (NUM, WORDS), ("coach.py", "think"): (r"[a-z]{3,8}", WORDS), ("coach.py", "idea"): (NUM, "ok|no", WORDS), ("coach.py", "note"): (WORDS,), ("coach.py", "push"): ("clock|picture",), ("coach.py", "shapes"): (r"\d{1,2}",)}     # what may follow; else nothing may
+CHECKED = {("coach.py", "push"), ("save.py", ""), ("coach.py", "check"), ("coach.py", "note"), ("facts.py", ""), ("ready.py", "")}
 COPY, VIEWS = os.path.join(os.path.dirname(PROJECT), "ai4-copy"), os.path.join(os.path.dirname(MINE), "manager")
 NIGHT = ("2026-12-29T21:00", "2026-12-30T09:00")           # one night only, New York time: "you do all the learning tonight" (the owner, 29 Dec 2026)
 EVENTS = "mcp__claude-code-remote__list_events"
@@ -100,15 +102,15 @@ def command(text):
 
 
 def unsaid(text, exact):
-    """Why this message may not go. The manager sends AI4 only what coach.py saved today (exact), so nothing while the market is open.
+    """Why this message may not go. The manager sends AI4 only what coach.py saved today (exact), and in the day that is only the fixed question of coach.py push.
     Between them, and from the manager to the consultant, words without numbers are free too; numbers go through the record."""
     if text.strip() == HELLO:
         return None
     if exact:
         import coach
-        ok = [r["message"] for f in ("asked", "told", "thoughts") for r in coach.on(coach.mine(f))]
+        ok = [r["message"] for f in ("asked", "told", "thoughts", "pushed") for r in coach.on(coach.mine(f))]
         return None if text.strip() in ok else "To AI4 I send only the exact message that coach.py or exam.py printed today."
-    if re.search(r"\d", re.sub(r"(?i)\bAI4(?:'s)?\b|\b(call|trade|idea|lesson|look|save|line|fault)s? \d+\b", "", text)):
+    if re.search(r"\d", re.sub(r"(?i)\bAI4(?:'s)?\b|\b(call|change|trade|idea|lesson|look|shape|pass|save|line|fault|number)s? \d+\b", "", text)):
         return "Numbers go through the record, not through a message: save it, and write which line it is."
     return None
 
@@ -145,6 +147,8 @@ def refuse(call, now=None, who="ai4"):
                 lesson = re.match(r"lesson_?(\d+)\.", os.path.basename(path))
                 if lesson and os.path.dirname(path) == HERE and int(lesson[1]) > listed("open_lesson"):
                     return no % ("Lesson %s opens when the lesson before it has passed its easy, medium and hard test. The marker opens it, then I pull." % lesson[1])
+                if inside(PICTURES) and os.path.exists(path):
+                    record.add("views", picture=os.path.basename(path))        # written by the lock, not by me: this picture was opened
                 if inside(NOTES, IDEAS, PICTURES) or os.path.dirname(path) == HERE:
                     return None
                 if not rules:

@@ -1,6 +1,6 @@
 """AI4's record: lines are added, never changed. Each line carries the fingerprint of the line before it, so a line
 that is edited, removed or put in between shows at once (`python3 ai4/record.py` checks every file;
-`python3 ai4/record.py show calls 12` shows one line of calls, scores, trades, looks, ideas, results or lessons).
+`python3 ai4/record.py show calls 12` shows one line of calls, scores, trades, looks, shapes, ideas, results or lessons).
 It shows tampering, it does not stop it: the copy on GitHub and the manager's check do the rest."""
 import datetime as D
 import fcntl
@@ -91,7 +91,7 @@ def add(name, check=None, /, **row):
     return row
 
 
-SHOWN = ("calls", "changes", "scores", "trades", "looks", "ideas", "results", "lessons")
+SHOWN = ("calls", "changes", "scores", "trades", "looks", "shapes", "ideas", "results", "lessons")
 
 
 def show(name, n):

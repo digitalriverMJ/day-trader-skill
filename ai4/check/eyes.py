@@ -1,0 +1,119 @@
+"""The eyes on one replayed day: do they wake AI4 at every turn, at go and dead, at a dead line, and is every rule kept?
+  AI4_RECORD=folder [AI4_DAY=candles.json] python3 ai4/check/eyes.py [picture.png]      without AI4_DAY: a made-up day"""
+import contextlib, datetime as D, io, json, os, shutil, sys
+REC = os.environ["AI4_RECORD"]; shutil.rmtree(REC, ignore_errors=True); os.makedirs(REC + "/pictures")
+sys.path[:0] = ["ai4", "trader-desk"]
+import record as R, chart as C, calls, gate as G, eyes as E, facts as F, lock as L, save as V
+bad = []; NY = C.NY; RD = D.datetime
+def ok(name, x): print("%-88s %s" % (name, "ok" if x else "WRONG")); bad.extend([] if x else [name])
+DAY = D.date(2027, 3, 3)
+def made_up():
+    """Falls, makes a W whose break fails, then an M that breaks. One price a minute, little noise."""
+    P = [(0, 678), (15, 676), (30, 677.3), (67, 671.7), (72, 673.6), (77, 671.9), (85, 673.9), (92, 672.4), (95, 673.2), (110, 670), (118, 671.6), (140, 668)]
+    out = []; last = P[0][1]
+    for (a, p), (b, q) in zip(P, P[1:]):
+        for m in range(a, b):
+            c = p + (q - p) * (m + 1 - a) / (b - a); out.append([m, last, max(last, c) + .02, min(last, c) - .02, c, 1000]); last = c
+    return out
+SRC = json.load(open(os.environ["AI4_DAY"])) if os.environ.get("AI4_DAY") else made_up()
+base = D.datetime(DAY.year, DAY.month, DAY.day, 9, 30, tzinfo=NY)
+M = [((base + D.timedelta(minutes=b[0])).astimezone(D.timezone.utc).replace(tzinfo=None).isoformat(), *b[1:]) for b in SRC]
+clock = [base + D.timedelta(minutes=50)]
+class T(RD):
+    @classmethod
+    def now(cls, tz=None): return clock[0].astimezone(tz) if tz else clock[0].replace(tzinfo=None)
+class Mod:
+    def __getattr__(self, k): return T if k == "datetime" else getattr(D, k)
+for m in (R, C, calls, E, G): m.D = Mod()
+G.now = lambda: clock[0].astimezone(D.timezone.utc)
+k = lambda: int((clock[0] - base).total_seconds() // 60)
+C.day = lambda sym, now=None: ([b for b in M if (RD.fromisoformat(b[0]).replace(tzinfo=D.timezone.utc) - base).total_seconds() / 60 <= k()], "9")
+def price(sym):
+    b = next(x for x in reversed(M) if (RD.fromisoformat(x[0]).replace(tzinfo=D.timezone.utc) - base).total_seconds() / 60 <= k())
+    o, h, lo, c = b[1:5]; return ((o, lo, h, c) if c >= o else (o, h, lo, c))[clock[0].second // 15]
+G.last_price = price; HELD = {}; G.running = lambda: dict(HELD); G.minutes_left = lambda: 390 - k() if k() < 390 else None
+F.checked = lambda text, where, world=None: dict(facts=[], opinions=1); F.blocked = lambda: None
+G.account_lock.refuse = lambda *a, **q: None; G.guarding = lambda: True; G.stopped = lambda: False; V.role = lambda: None; E.backup = lambda: None
+class Over(Exception): pass
+END = base + D.timedelta(minutes=SRC[-1][0])
+def sleep(s):
+    clock[0] += D.timedelta(seconds=s)
+    if clock[0] > END: raise Over
+E.time = type("S", (), dict(sleep=staticmethod(sleep), time=staticmethod(lambda: clock[0].timestamp())))
+def said(f, *a):
+    o = io.StringIO()
+    with contextlib.redirect_stdout(o):
+        try: f(*a)
+        except SystemExit as e: print(e)
+        except Over: print("OVER")
+    return o.getvalue()
+DRAW = C.picture; C.picture = lambda p, *a, **q: open(p, "w").write(str(k()))
+see = lambda: L.refuse(dict(tool_name="Read", tool_input=dict(file_path=os.path.join(L.PICTURES, R.read("looks")[-1]["picture"])), cwd=L.PROJECT), clock[0], "ai4")
+L.PICTURES = REC + "/pictures"
+def look(open_=True):
+    o = said(C.look, "QQQ")
+    if open_: see()
+    return o
+EYE = "two peaks at nearly the same height and a rounder fall after the second one"
+hm = lambda: clock[0].strftime("%H:%M")
+# ---- the picture first
+o = look(False); ok("the look shows no number before the picture is opened", "Open it" in o and "VWAP" not in o)
+ok("the numbers are refused until it is opened", "not opened the picture" in said(C.numbers)); see(); o = said(C.numbers); ok("then they come, with the turns", "VWAP" in o and "turns:" in o)
+# ---- the eyes through the day: every wake is answered with a look
+WAKES = []; named = {}
+while True:
+    o = said(E.on, "QQQ")
+    if "OVER" in o: break
+    why = R.read("wakes")[-1]["why"]; WAKES.append((hm(), why)); clock[0] += D.timedelta(seconds=20); look()
+    t = E.turns("QQQ", C.day("QQQ")[0]).all
+    if len(t) > 2 and why == "turn":
+        s = 1 if t[-1][1] == "low" else -1; go = t[-2][2]; p = price("QQQ")
+        dead = min(x * s for m, x in E.path(C.day("QQQ")[0]) if m >= t[-3][3]) * s
+        o = said(E.name, "1" if s < 0 else "2", "QQQ", "up" if s > 0 else "down", str(round(go, 2)), str(round(dead, 2)), ".40", ".80", EYE)
+        if "Go" in o: named[R.read("shapes")[-1]["n"]] = (hm(), s, go, dead)
+    for x in E.owed("QQQ"):
+        said(E.leave, str(x.r["n"]), "5", "the break did not hold at all"); said(E.leave, str(x.r["n"]), "6", "price is too far away now")
+        if not E.answered(x.r["n"]): R.add("trades", what="in", shape=x.r["n"], entry="break", symbol="QQQ", side=x.r["side"])
+print("   woken:", " ".join("%s %s" % x for x in WAKES)); print("   named:", named)
+real = [x for x in E.turns("QQQ", M).all if x[0] >= 620]
+gap = lambda x: min((((int(w[:2]) * 60 + int(w[3:])) - x[0]) for w, _ in WAKES if int(w[:2]) * 60 + int(w[3:]) >= x[0] - 1), default=99)
+print("   turns, and minutes until awake:", [(E.clock(x[0]), x[1], round(x[2], 2), gap(x)) for x in real])
+ok("awake within four minutes of every turn", all(gap(x) <= 4 for x in real)); ok("never more than ten minutes without waking", all(b - a <= 11 for a, b in zip([int(w[:2]) * 60 + int(w[3:]) for w, _ in WAKES], [int(w[:2]) * 60 + int(w[3:]) for w, _ in WAKES][1:])))
+ok("woken at the go price of something it had named", any(w == "go" for _, w in WAKES)); ok("a W and an M were named while they grew", {x[1] for x in named.values()} == {1, -1})
+if len(sys.argv) > 1: C.picture = DRAW; clock[0] = END - D.timedelta(minutes=5 if os.environ.get("AI4_DAY") else 25); said(C.look, "QQQ"); shutil.copy(REC + "/pictures/" + R.read("looks")[-1]["picture"], sys.argv[1])
+# ---- the rules
+for f in ("shapes", "passes", "trades", "wakes", "lines", "waits"): 
+    if os.path.exists(REC + "/%s.jsonl" % f): os.remove(REC + "/%s.jsonl" % f)
+def day2(cs):
+    global M; M = [((base + D.timedelta(minutes=i)).astimezone(D.timezone.utc).replace(tzinfo=None).isoformat(), *b, 1000) for i, b in enumerate(cs)]
+flat_ = [(100., 100.05, 99.95, 100.)] * 60; day2(flat_ + [(100, 100.5, 100, 100.5), (100.5, 100.9, 100.4, 100.9)] + [(100.9, 101, 100.8, 100.9)] * 30); clock[0] = base + D.timedelta(minutes=55); END = base + D.timedelta(minutes=89)
+say = lambda *a: said(E.name, *a, ".40", ".80", EYE)
+look(False); ok("naming without the opened picture: refused", "not opened" in say("5", "QQQ", "up", "100.40", "99.50")); see()
+ok("an M that goes up: refused", "An M goes down" in say("1", "QQQ", "up", "100.40", "99.50")); ok("an M that isn't on the chart: refused", "not at a turn" in say("1", "QQQ", "down", "99.50", "100.40"))
+ok("a go price that is behind us: refused", "before the move" in say("5", "QQQ", "up", "99.80", "99.50")); ok("a setup that isn't on the list: refused", "number of a setup" in say("7", "QQQ", "up", "100.40", "99.50"))
+no = lambda x: (_ for _ in ()).throw(SystemExit("REFUSED: " + x)); fit = lambda side, stop: said(lambda: print(E.fit("QQQ", side, no, price("QQQ"), stop)[1]))
+ok("a trade with nothing named: refused", "named beforehand" in fit("up", .5)); ok("a true one is saved", "number 1" in say("5", "QQQ", "up", "100.40", "99.50"))
+ok("the other way: refused", "named beforehand" in fit("down", .5)); ok("in early with the stop at the dead price: allowed", fit("up", .5).strip() == "early"); ok("in early with another stop: refused", "dead price" in fit("up", .4))
+ok("a pass before it breaks: refused", "not waiting" in said(E.leave, "1", "5", "I would rather wait for more"))
+def until(word):
+    """Looks again at every other wake, as AI4 has to, until the one with this word comes."""
+    for _ in range(9):
+        o = said(E.on, "QQQ")
+        if word in o or "OVER" in o: return word in o
+        look()
+ok("the eyes wake at the go price", until("reached its go price") and price("QQQ") >= 100.4)
+look(); ok("nothing new can be named before the answer", "no answer yet" in say("5", "QQQ", "up", "101.90", "99.50")); ok("at the break: allowed, as a break", fit("up", .4).strip() == "break")
+ok("a rule that isn't in the way: refused", "not in the way" in said(E.leave, "1", "1", "it is too late in the day")); ok("\"I decided not to\": refused", "no answer" in said(E.leave, "1", "9", "I decided not to do it"))
+clock[0] += D.timedelta(minutes=2); ok("run more than half of the way: too late to go in", "Too late" in fit("up", .4)); ok("  and that rule is true now", "saved" in said(E.leave, "1", "6", "it ran away from me quickly")); ok("  answered: no trade on it any more", "named beforehand" in fit("up", .4))
+ok("a quiet chart: awake after ten minutes", until("10 minutes without a look")); look(); ok("\"nothing\" is an answer", "saved" in said(E.nothing, "a close outside of this narrow range, up or down, then I look again"))
+HELD[1] = dict(symbol="QQQ", side="up", qty=1); ok("with a trade open the eyes stay on, and also at two prices of mine", "WAKE UP" in said(E.on, "QQQ", "100.85", "102")); look(); HELD.clear()
+# ---- lines
+def tri(lows): return [(p + .1, p + .3, p, p + .15) for p in lows]
+five = [100, 99.5, 99, 99.4, 99.9, 100.3, 100.6, 100.4, 100.1, 100.5, 101, 101.4, 101.6, 101.8]; day2([c for p in five for c in tri([p] * 5)] + [c for p in (99, 98.9, 98.8, 98.7) for c in tri([p] * 5)]); clock[0] = base + D.timedelta(minutes=70); END = base + D.timedelta(minutes=89); look()
+ln = lambda *a: said(E.line, "QQQ", *a); o = ln("rising", "09:40", "10:10"); ok("a rising line through two turn lows: saved", "line 1" in o); ok("two points that are no turns: refused", "no turn" in ln("rising", "09:50", "10:20")); ok("a line across the candles or too near: refused", "REFUSED" in ln("falling", "09:30", "09:55"))
+ok("support needs three turns: refused with two", "three turns" in ln("support", "09:40", "10:10")); ok("\"there is no line\" is an answer", "saved" in said(E.noline, "QQQ", "no two highs make a falling line"))
+ok("a close beyond my line wakes me", until("beyond my line 1")); ok("  and it is gone from the next picture", not E.lines("QQQ", C.day("QQQ")[0]))
+# ---- the alarm
+real_hold = os.path.join(os.path.dirname(R.hold("x").name), "eyes"); clock[0] = base + D.timedelta(minutes=60); os.utime(real_hold, (clock[0].timestamp(),) * 2)
+ok("nobody watches: the alarm rings after four minutes", "eyes have been shut" in said(E.alarm) and 63 <= k() <= 66); ok("  it is in the record", R.read("wakes")[-1]["why"] == "nobody")
+print("ALL OK" if not bad else "WRONG: %d" % len(bad)); sys.exit(bool(bad))

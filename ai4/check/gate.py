@@ -58,6 +58,7 @@ def api(m,path,body=None):
     if "FILL" in path: return B.fills
     raise Exception(path)
 G.api=api; G.time.sleep=lambda s:None; guard=[True]; G.guarding=lambda:guard[0]; G.account_lock.refuse=lambda *a,**k:None
+import eyes; OPEN=[True]; G.chart.opened=lambda r:OPEN[0]; FIT=eyes.fit; eyes.fit=lambda *a:(dict(n=1),"break")      # the shapes have their own test, eyes.py
 clock=[D.datetime(2026,12,30,16,0,tzinfo=D.timezone.utc)]; G.now=lambda:clock[0]; class_=R.D
 class F(D.datetime):
     @classmethod
@@ -78,6 +79,7 @@ def say(w): sys.stdin=io.StringIO(json.dumps(dict(prompt=w))); G.owner()
 IN=lambda *a:G.enter(*(a or ("QQQ","up",".3",".6","0",W)))
 look(); t("before start",IN); t("sentence with start",say,"please start now ok"); t("still no",IN)
 t("owner types Start.",say,"Start."); t("guard off",lambda:(guard.__setitem__(0,False),IN())); guard[0]=True
+OPEN[0]=False; t("picture not opened",IN); OPEN[0]=True; eyes.fit=FIT; t("nothing named",IN); eyes.fit=lambda *a:(dict(n=1),"break")
 t("idea that is not there",IN,"QQQ","up",".3",".6","7",W); t("SPY",IN,"SPY","up",".3",".6","0",W); t("no reason",IN,"QQQ","up",".3",".6","0","feels good"); t("no stop",IN,"QQQ","up","0",".6","0",W)
 look("QQQ",6000.); t("risk 120 dollars",IN,"QQQ","up","2","6","0",W); t("stop 2.1 percent",IN,"QQQ","up","2.1","6","0",W); look()
 B.left=30; t("30 min left",IN); B.left=None; t("market shut",IN); B.left=120

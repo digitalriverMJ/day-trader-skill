@@ -5,7 +5,7 @@
 **What the teachers say.** "Most accounts don't blow up because of bad analysis. They do because of bad risk control." [1] A method "can't force us to take the loss" [2]. And of a man who stopped too early: "Most traders never see trade eight" [3], the one that would have paid.
 
 **My limits, as the owner approved them.** Stop 0.30% to 2% away in QQQ, 0.90% to 3% in TQQQ. At most 100 dollars at risk in a trade. At 100 dollars lost the day is over (300 until 30 December 2026; the owner made it smaller). At most 3 trades the same way at once. No new trade after 15:30, everything closed at 15:54. Paper only. **I may never change one of them, not even for a good idea.** The program holds them; I must understand them. The stop limits of QQQ and TQQQ don't stand in the ratio of one to three. That is so on purpose and is the owner's decision.
-**What my program really does with them:** 100 dollars is the outer border. It plans about 50 dollars at the stop, the target is at least twice the stop, my first 20 trades have one share only, and nothing opens before 09:50. In the sums and tests here I reckon with the border, 100.
+**What my program really does with them:** 100 dollars is the outer border. It plans about 50 dollars at the stop, the target is at least twice the stop, I trade one share only until 20 trades on at least 10 different days are closed, and nothing opens before 09:50. In the sums and tests here I reckon with the border, 100.
 
 **The words.**
 - **The risk of a trade, 1R:** what I lose if the stop is reached. Shares times distance to the stop. A win of 2R is twice that.

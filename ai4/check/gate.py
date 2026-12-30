@@ -62,7 +62,7 @@ clock=[D.datetime(2026,12,30,16,0,tzinfo=D.timezone.utc)]; G.now=lambda:clock[0]
 class F(D.datetime):
     @classmethod
     def now(c,tz=None): return clock[0]
-R.D=type("M",(),dict(datetime=F,timezone=D.timezone))
+R.D=type("M",(),dict(datetime=F,timezone=D.timezone,timedelta=D.timedelta))
 W="price holds above the average and buyers keep coming back at this level"
 def t(name,f,*a):
     out=io.StringIO()
@@ -155,7 +155,17 @@ def one(end="take"):
         if x["status"]=="new": x["status"]="canceled"
     G.settle(); return q
 with contextlib.redirect_stdout(io.StringIO()): qs=[one("stop" if i%2 else "take") for i in range(20)]
-print("20 practice trades, shares:",set(qs),"| then:",G.not_ready())
+print("20 practice trades in one day, shares:",set(qs),"| then:",G.not_ready()); assert "1 of 10 different days" in (G.not_ready() or "")
+real=R.read; first=sorted(r["n"] for r in real("trades") if r["what"]=="in")
+def spread(k):                                             # the same record, its trades spread over k different days
+    def read(name):
+        rows=[dict(r) for r in real(name)]
+        if name=="trades":
+            for r in rows:
+                if r["what"]=="in" and r["n"] in first: r["t"]=(D.datetime(2026,11,2,16,tzinfo=D.timezone.utc)+D.timedelta(days=first.index(r["n"])%k)).isoformat()
+        return rows
+    R.read=read; x=G.not_ready(); R.read=real; return x
+assert "9 of 10 different days" in spread(9) and spread(10) is None; print("on 9 days:",spread(9),"| on 10 days:",spread(10)); G.DAYS=1      # from here on: the normal size
 reset(); t("trade 21",IN); print("   shares",B.pos,"record",st()[0]); t("  status",G.status); t("  leave",G.leave,str(min(G.running())),"done"); print("   positions",B.pos,"stops left",len(stops("QQQ")))
 B.bp=10000; reset(); t("too little money",IN); B.bp=200000
 look("TQQQ",80.); t("TQQQ size",IN,"TQQQ","up",".9","1.8","0",W); reset()

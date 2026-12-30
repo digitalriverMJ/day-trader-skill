@@ -96,7 +96,7 @@ Each one is run as `python3 ai4/<name>`. Not every one may run alone; the exact 
 | Program | What it does |
 |---|---|
 | `chart.py QQQ`, `chart.py numbers` | One picture with the turns joined by a line, then the numbered facts |
-| `steps.py` | After the close: old charts that grow step by step. Is a shape forming, where does it break and die? |
+| `steps.py` | After the close: old charts that grow step by step. Is a shape forming, where does it break and die? After the first six comes the training ground: fifty more, from easy to hard, with a trade |
 | `eyes.py` | My eyes: wakes me. Keeps my lines and the shapes and setups I name |
 | `calls.py` | Saves and scores my calls |
 | `tests.py` | Saves an idea, tests it, shows the dead ideas, notes what is blocked |

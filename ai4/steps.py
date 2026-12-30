@@ -6,7 +6,8 @@
   python3 ai4/steps.py scores                  how it went
 
 Six charts, five steps each, five minutes of the chart between two steps. In some a shape grows, in others none; nobody tells me which. After the
-last step of a chart I hear what was there. The program marks, not my manager. A shape that was none counts as much as one that I missed."""
+last step of a chart I hear what was there. The program marks, not my manager. A shape that was none counts as much as one that I missed.
+After the six comes the training ground: fifty more, four steps each, from easy to hard, with a trade (ground.py). The same commands."""
 import os
 import random
 import sys
@@ -91,7 +92,9 @@ def show():
     d, s, R = now()
     if not d:
         if s >= len(DECK):
-            return scores()
+            import chart
+            import ground
+            return ground.show(closed, chart.picture) or scores()
         left = list(DECK)
         for r in R:
             if r["what"] == "chart":
@@ -115,8 +118,21 @@ def seen():
     return d, s
 
 
+def on_ground():
+    d, s, _ = now()
+    return not d and s >= len(DECK)
+
+
 def numbers():
     closed()
+    if on_ground():
+        import ground
+        c, k = ground.now()
+        if not c or not any(r["picture"] == ground.file(c, k) for r in record.read("views")):
+            raise SystemExit("REFUSED: open the picture of this step first. python3 ai4/steps.py says which.")
+        import eyes
+        P, T = ground.walk(ground.seen_of(c, k))
+        return print("turns: " + "; ".join("%s %.2f at %s" % (t[1], t[2], eyes.clock(t[3])) for t in T[-8:]) + "\nnow %.2f at %s" % (P[-1][1], eyes.clock(P[-1][0])) + ground.rsi(ground.seen_of(c, k)))
     d, s = seen()
     import eyes
     M, P, T = walk(d["day"], d["first"] + s * EVERY)
@@ -125,6 +141,9 @@ def numbers():
 
 def answer(kind, go, dead, text):
     closed()
+    if on_ground():
+        import ground
+        return ground.answer(kind, go, dead, text)
     d, s = seen()
     if len(text.split()) < 5:
         raise SystemExit("REFUSED: what do I see? At least 5 words.")
@@ -153,6 +172,9 @@ def scores():
     found = sum(any(r["chart"] == c["n"] and r["kind"] == c["shape"] and r["mark"].startswith("right") for r in S) for c in shapes)
     print("%d of %d charts done. Charts with a shape that I named rightly at some step: %d of %d" % (len(done), len(DECK), found, len(shapes)))
     print("steps: %d. Right %d, right while it still grew %d, missed a shape %d, wrong prices %d, named a shape that was none %d" % (len(S), n("right"), n("right, early"), n("missed"), n("wrong prices"), n("no shape")))
+    if len(done) >= len(DECK):
+        import ground
+        ground.scores()
 
 
 if __name__ == "__main__":

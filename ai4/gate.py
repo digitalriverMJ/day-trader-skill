@@ -25,6 +25,7 @@ import fcntl
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import urllib.error
@@ -245,6 +246,18 @@ def same_bet(held, why):
         return "a trade the same way is open. The same idea is not traded twice. Is it another one? Then end the reason with \"Different idea: \" and at least 8 words on what makes it different. Else name rule 8."
 
 
+def machine():
+    """Which version of the programs this is, and how many new ones came in today: a trade on a machine that changed five times measures the changes, too (our partner, 30 Dec 2026)."""
+    try:
+        here = os.path.dirname(os.path.realpath(__file__))
+        run = lambda *a: subprocess.run(["git", "-C", here, *a], capture_output=True, text=True, timeout=10, check=True).stdout.split()
+        day = lambda t: D.datetime.fromtimestamp(int(t), NY).date()
+        pulls = [x.split("|") for x in run("reflog", "show", "-n", "60", "--format=%h|%gd", "--date=unix", "HEAD")]
+        return dict(version=run("rev-parse", "--short", "HEAD")[0], versions_today=len({h for h, t in pulls if day(t.split("{")[1].rstrip("}")) == now().astimezone(NY).date()}))
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        return dict(version=None, versions_today=None)
+
+
 def enter(sym, side, stop, take, idea, why):
     def no(x):
         raise SystemExit("REFUSED: " + x)
@@ -323,7 +336,7 @@ def enter(sym, side, stop, take, idea, why):
     T = record.read("trades")                              # closed by hand and turned round within ten minutes: no fresh trade, counted apart (our partner, 30 Dec 2026)
     other = {r["n"] for r in T if r["what"] == "in" and r["symbol"] == sym and r["side"] != side}
     turned = next((r["trade"] for r in reversed(T) if r["what"] == "leaving" and r["trade"] in other and now() - when(r) <= D.timedelta(minutes=10)), None)
-    n = record.add("trades", last, what="in", turned=turned, symbol=sym, side=side, stop=round(price * (1 - s * stop / 100), 2),
+    n = record.add("trades", last, what="in", **machine(), turned=turned, symbol=sym, side=side, stop=round(price * (1 - s * stop / 100), 2),
                    practice=bool(small), qty=qty, **{said[-1].get("kind", "call"): said[-1]["n"]}, take=round(price * (1 + s * take / 100), 2), away=[stop, take], risk=round(risk, 2), price=price, idea=idea, book=book, shape=shape["n"], entry=entry, line=on_line, why=why, look=look[-1]["n"], **words)
     try:
         api("POST", "/orders", dict(symbol=sym, qty=str(qty), side="buy" if s > 0 else "sell", type="market", time_in_force="day",

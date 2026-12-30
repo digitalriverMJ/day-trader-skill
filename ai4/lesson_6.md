@@ -29,8 +29,10 @@ Waiting doesn't break the shape. There was nothing to break. Waiting gives up th
 2. A price that could be had: the next open.
 3. A fair comparison: not 50, but any candle in the same half hour and direction.
 4. One half of the days to look. 2023 and 2024: 108 cases, right in only 32 of 100, where any candle had 50. So it seemed to point the wrong way. One could write a rule: do the opposite.
-5. The other half to check. 2025 to June 2026: 81 cases, right in 53 of 100. The effect was gone: doing the opposite would have been right in fewer than half.
+5. The other half to check. 2025 to June 2026: 81 cases, right in 53 of 100. Any candle had 51. The effect was gone: doing the opposite would have been right in fewer than half.
 6. Costs last. All shapes together moved 0.003% the right way in the first half. In and out costs about 0.02%.
+
+Both halves together have under 200 cases, so we don't judge the star of three. The story shows the method.
 
 **Why it fooled us.** We tried ten shapes and five places. When so many things are tried, one of them looks strong by luck alone. That is why we ask for a gap of 3 times what luck moves, in the first half, and look again at days that were not used.
 
@@ -42,6 +44,7 @@ Waiting doesn't break the shape. There was nothing to break. Waiting gives up th
 | Average win | 0.18% | 0.20% |
 | Average loss | 0.10% | 0.11% |
 | Average of all, before costs | +0.001% | -0.001% |
+| Any candle with the same kind of stop, before costs | 0.000% | -0.001% |
 | Average of all, after costs | -0.019% | -0.021% |
 
 The wins are nearly twice as large as the losses. That sounds like a good trade. But the stop is hit in 54 of 100 cases, so I am right less often, and it comes out at nothing.

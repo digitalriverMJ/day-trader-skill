@@ -1,7 +1,8 @@
 # Lesson 5: advanced candles, part one. Candles together
 
 **Size is measured, not felt.** Three numbers say how big a candle is. Its range: high less low. Its range against the usual one: the average range of the candles before it today: the last 20, or fewer in the morning, but at least 7.
-And its body as a share of its range. A candle with twice the usual range and a body of 70 in 100 or more is a big candle. One teacher asks for "two to three times bigger than the previous candles" [1].
+And its body as a share of its range. A candle with twice the usual range and a body of 70 in 100 or more is a big candle. The time of a candle is when it starts. A 5-minute candle of 11:35 is only known at 11:40, and nobody can act before.
+One teacher asks for "two to three times bigger than the previous candles" [1].
 
 **Where it closes.** A close near the high: buyers held what they won. A close near the low: sellers did. A close in the middle: nobody won. A long wick is a price that was tried and given back.
 
@@ -45,9 +46,10 @@ The comparison is any candle in the same half hour, in the same direction.
 Another tester took five shapes on 13 years of the Nasdaq, went in "at the next candle's open" too, and says that in his first six years "nine of the 10 versions lost money" after costs [5].
 
 **What is that worth in money?** Being right is only half. The other half is how far price goes when I am right and when I am wrong. All ten shapes together, out after 30 minutes, no stop: when right, price went 0.17% my way, when wrong 0.16% against me (0.18% and 0.17% in the second half). The average of all cases was 0.003% in the first half and 0.001% in the second.
-On a share of 700 that is about 2 cents and 1 cent, and one trade in and out costs about 14 cents. Lesson 6 shows it with a stop.
+On a share of 700 that is about 2 cents and 1 cent, and one trade in and out costs about 14 cents. Any candle, traded the same way, made nothing before costs too. Lesson 6 shows it with a stop.
 
 **How much luck moves a number.** With 100 cases a coin easily shows 45 or 55. With 400 cases, 47.5 or 52.5. With 2,500 cases, 49 or 51. Four times the cases, half the luck. Under 200 cases we don't judge.
+The real luck is a little larger still: one candle can be two shapes at once, and half hours that overlap share the same move.
 
 ![lesson 5](lesson5.png)
 

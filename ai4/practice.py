@@ -32,7 +32,7 @@ NONE = (12, 13, 14)                                        # news needs headline
 DAYS, NEXT, FIRST, LAST = 3, 60, 1, 16
 MOVING, START, OVER, STEP, EACH = 17, 20, 384, 5, 12        # the lesson that simulates live trading: 09:50, 15:54, the shortest wait, days a set
 SHAPES = dict.fromkeys(("M", "W", "none"), 4) | {"M": 8}      # how many days of each in the last set; the order is chance
-DOLLARS, LIMIT = 50, 2                                     # the usual risk of a trade; the day's loss in such risks, from the best point
+DOLLARS, LIMIT, COSTS = 50, 2, .1                          # the usual risk of a trade; the day's loss in such risks, from the best point; room for the costs, so that two usual losses fit
 SETS = {"indicators": 11, "famous rules": 11, "M and W": 11}      # what may be seen: the lines and numbers known up to this lesson
 STOPS = ((45, 90), (150, 210), (270, 320))                 # minutes after 09:30; an hour later is always before the next stop
 GRADES = ("easy", "medium", "hard")
@@ -331,7 +331,7 @@ def act(word, *a):
             raise SystemExit("REFUSED: a trade is open. stay, or out.")
         if side not in ("up", "down") or not T.FLOOR["QQQ"] <= stop <= T.WIDEST["QQQ"] or take < 2 * stop - 1e-9:
             raise SystemExit("REFUSED: up or down, a stop between 0.30 and 2, a target at least twice as far.")
-        if state["best"] - state["sum"] + 1 > LIMIT + 1e-9:
+        if state["best"] - state["sum"] + 1 > LIMIT + COSTS:
             raise SystemExit("REFUSED: the day's limit. A new trade could lose more than what is left. stay until the close.")
         if cut > T.LAST_IN:
             raise SystemExit("REFUSED: after 15:30 nothing new. stay until the close.")
@@ -351,7 +351,7 @@ def act(word, *a):
     def close(price, held, how):
         r = T.gain(pos, price)
         t = dict(at=pos["at"], side=pos["side"], stop=pos["pct"][0], take=pos["pct"][1], held=held)
-        done.append(dict(t, r=round(r, 3), how=how, out=price, same=others(d["day"], t)))
+        done.append(dict(t, r=round(r, 3), how=how, out=price, same=others(d["day"], t, part)))
         state["sum"] = round(state["sum"] + r, 3)
         state["best"] = max(state["best"], state["sum"])
 
@@ -400,12 +400,24 @@ def book(R, d):
     return {k: S[-1][k] for k in ("pos", "sum", "best")} if S else dict(pos=None, sum=0, best=0)
 
 
-def others(day, t):
-    """What the same ticket brought on 20 other days of that year, on average: what the reading of this chart must beat."""
+@functools.lru_cache(maxsize=None)
+def alike(year, kind):
+    """The days of a year that are chosen like mine: hard ones, and for the shapes those where the same shape was still ahead at 09:50."""
+    P = [(x, b) for x, b in plain_days(year) if grade(b, STOPS[0][1]) == "hard"]
+    if kind:
+        Z = [(x, b, *shape(b)) for x, b in P]
+        P = [(x, b) for x, b, k, m in Z if k == kind and (m is None or START + 10 <= m <= 340)]
+    return P
+
+
+def others(day, t, part):
+    """What the same ticket brought on 20 other days of that year chosen the same way, on average: what the reading of this chart must beat."""
     import numpy as np
     import tests as T
-    P = [b for x, b in plain_days(int(day[:4])) if x != day]
-    P = random.Random(day + str(t["at"])).sample(P, T.COPIES)
+    year = int(day[:4])
+    kind = shape(next(b for x, b in plain_days(year) if x == day))[0] if part == "M and W" else None
+    P = [b for x, b in alike(year, kind) if x != day]
+    P = random.Random(day + str(t["at"])).sample(P, min(len(P), T.COPIES))
     return round(sum(T.ticket(np.array([b[:4] for b in x]), t) for x in P) / len(P), 3)
 
 
@@ -418,7 +430,7 @@ def traded(R):
         if X:
             L.append("| %s | %d | %d | %d | %+.0f | %+.0f |" % (part, len({r["d"] for r in X}), len(T), sum(t["r"] > 0 for t in T), sum(t["r"] for t in T) * DOLLARS, sum(t["same"] for t in T) * DOLLARS))
     return L and ["", "| Live trading, simulated | Days | Trades | Won | Dollars, as if %d at risk | The same tickets on other days |" % DOLLARS, "|---|---|---|---|---|---|"] + L + [
-        "- A few days say nothing about skill. The last column is what these tickets bring without reading the chart."]
+        "- A few days say nothing about skill. The last column is what the same tickets bring on other days that were chosen the same way, without reading the chart."]
 
 
 def say(side, sure, see, against):

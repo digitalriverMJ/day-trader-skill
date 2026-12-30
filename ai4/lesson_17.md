@@ -8,7 +8,7 @@ No questions with a key in this lesson. The owner ordered it on 30 December 2026
 - `stay 15 "why"`: I do nothing, or keep the open trade, and look again in 15 minutes. If a trade ends before that, I am woken.
 - `out "why"`: I close it now.
 
-**My real limits hold:** stop 0.30 to 2% away, target at least twice as far, one trade at a time, nothing new after 15:30, everything closed at 15:54. As if 50 dollars were at risk in each trade; the day's loss is 100 dollars, counted from its best point. Costs are taken off. If stop and target lie in the same minute, it counts as the stop.
+**My real limits hold:** stop 0.30 to 2% away, target at least twice as far, one trade at a time, nothing new after 15:30, everything closed at 15:54. As if 50 dollars were at risk in each trade; the day's loss is 100 dollars, counted from its best point: two usual losses, then the day is over for new trades. Costs are taken off. If stop and target lie in the same minute, it counts as the stop.
 
 **40 days, all hard ones, with all indicators:**
 1. Twelve days with VWAP, both averages, the band and RSI.
@@ -21,6 +21,6 @@ No questions with a key in this lesson. The owner ordered it on 30 December 2026
 
 **After each day** I write what I read well and what fooled me. First whether I did what I had said, then the money.
 
-**What it is measured against.** The program takes every ticket of mine, the same minute, side, stop and target, and lets it run on 20 other days of the same year. Only what I have more than that can come from reading the chart. **40 days are too few to prove skill.** They show my mistakes, and that is what they are for.
+**What it is measured against.** The program takes every ticket of mine, the same minute, side, stop and target, and lets it run on 20 other days of the same year that were chosen the same way: hard ones too, and for the third group days with the same shape ahead. Only what I have more than that can come from reading the chart. **40 days are too few to prove skill.** They show my mistakes, and that is what they are for.
 
 **What comes after it.** One whole rule of my own, with a reason that grew out of these days.

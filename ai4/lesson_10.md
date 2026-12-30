@@ -38,8 +38,8 @@ Reaching 70 and coming back from it are one move seen twice. I never add them as
 
 | | 2023 and 2024 | cases, days | 2025 to June 2026 | cases, days |
 |---|---|---|---|---|
-| After a squeeze | 18 of 100 | 466 on 217 | 8 of 100 | 368 on 477 |
-| Without a squeeze | 42 of 100 | 3,827 on 134 | 43 of 100 | 2,962 on 369 |
+| After a squeeze | 18 of 100 | 466 on 217 | 8 of 100 | 368 on 134 |
+| Without a squeeze | 42 of 100 | 3,827 on 477 | 43 of 100 | 2,962 on 369 |
 
 Without a squeeze it isn't 50, because the average is not the middle case. What pulls an average up?
 

@@ -87,7 +87,7 @@ t("idea that is not there",IN,"QQQ","up",".3",".6","7",W); t("SPY",IN,"SPY","up"
 look("QQQ",6000.); t("risk 120 dollars",IN,"QQQ","up","2","6","0",W); t("stop 2.1 percent",IN,"QQQ","up","2.1","6","0",W); look()
 B.left=30; t("30 min left",IN); B.left=None; t("market shut",IN); B.left=120
 B.eq=99901; t("day -99",IN); B.eq=100000
-B.best=100400; B.eq=100301; t("up 400, now up 301",IN); B.best=0; t("best point unseen",IN); B.best,B.old=100000,1300; t("values 21 minutes old",IN); B.best,B.old,B.eq=100000,60,100000
+B.best=100400; B.eq=100301; t("up 400, now up 301",IN); B.best=0; t("best point unseen",IN); B.best,B.old=100000,1300; t("values 21 minutes old",lambda:print("within the limit:",G.over_day(G.api("GET","/account"),2))); B.best,B.old,B.eq=100000,60,100000
 B.pos={"QQQ":10}; H={1:dict(symbol="QQQ",side="up",qty=10,stop=598.,risk=20)}; B.price=620.; print("ahead by 220, planned risk 20: to the stop", G.to_stop(H)); B.price=599.; print("behind: never under the planned risk", G.to_stop(H)); B.price=600.; B.pos={}
 clock[0]+=D.timedelta(minutes=6); t("old picture",IN); look(); t("wrong account",lambda:(setattr(G.account_lock,"refuse",lambda *a,**k:"ACCOUNT LOCK: other"),IN())); G.account_lock.refuse=lambda *a,**k:None
 for k in (1,2,3,4): t("trade %d up"%k,IN)
@@ -208,5 +208,11 @@ a=[r for r in R.read("trades") if r["what"]=="in"]; print("TURN marked:", "OK" i
 # the size since 30 December 2026, "Full size today": one share, and after one clean close the normal size
 shutil.rmtree(R.FOLDER,ignore_errors=True); os.makedirs(R.FOLDER+"/pictures"); G.PRACTICE,G.DAYS=LIVE; B.price=600.; B.pos={}; B.eq=B.best=100000; B.left=120
 import lock as L_; L_.listed=(lambda f:lambda k:[] if k=="repaired" else f(k))(L_.listed); V.role=lambda:"ai4"; say("start"); look(); t("SIZE first trade",IN); G.leave(max(G.running()),"by hand: "+W); look(); t("SIZE second trade",IN)
-a=[r for r in R.read("trades") if r["what"]=="in"]; G.fault(a[-1]["n"],"test"); G.leave(max(G.running()),"by hand: "+W); look(); t("SIZE after a fault",IN)
+a=[r for r in R.read("trades") if r["what"]=="in"]; G.fault(a[-1]["n"],"test"); G.leave(max(G.running()),"by hand: "+W); look(); t("SIZE after a fault",IN); one=[r for r in R.read("trades") if r["what"]=="in"][-1]["qty"]; G.leave(max(G.running()),"by hand: "+W); look(); IN(); big=[r for r in R.read("trades") if r["what"]=="in"][-1]["qty"]; print("SIZE heals after one clean trade:","ok" if one==1<big else "WRONG",one,big)
+look(); K=api; LATE=[6]
+def slow(m,path,body=None):
+    o=K(m,path,body)
+    if m=="GET" and "by_client" in path and o and LATE[0]>0: LATE[0]-=1; return dict(o,legs=[])
+    return o
+G.leave(max(G.running()),"by hand: "+W); look(); G.api=slow; f0=sum(r["what"]=="fault" for r in R.read("trades")); t("legs seen late",IN); print("legs a moment late are no fault:","ok" if sum(r["what"]=="fault" for r in R.read("trades"))==f0 and not LATE[0] else "WRONG"); G.api=api
 a=[r for r in R.read("trades") if r["what"]=="in"]; print("SIZE", "OK" if LIVE==(1,1) and [r["qty"] for r in a][0]==1 and a[1]["qty"]==47 and 80<=a[1]["risk"]<=85 and a[2]["qty"]==1 else "WRONG %s"%[(r["qty"],r["risk"]) for r in a])

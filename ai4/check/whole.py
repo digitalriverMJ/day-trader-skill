@@ -23,7 +23,7 @@ def api(m,path,body=None):
     if path=="/account": return dict(equity="100000",last_equity="100000",buying_power="200000",cash="100000")
     if m=="POST": sent.append(body); return dict(id="x")
     return []
-G.api=api; G.minutes_left=lambda:200; G.guarding=lambda:True; G.settle=lambda:None; G.over_day=lambda *a:None; G.not_ready=lambda:"test"; G.account_lock.refuse=lambda *a,**k:None; G.anchor=lambda n,s,t:G.running().get(n)
+G.api=api; G.minutes_left=lambda:200; G.guarding=lambda:True; G.settle=lambda **k:None; G.over_day=lambda *a:None; G.not_ready=lambda:"test"; G.account_lock.refuse=lambda *a,**k:None; G.anchor=lambda n,s,t:G.running().get(n)
 (M0,first),day=H.day("QQQ"),H.day; add=[]
 def later(sym="QQQ",now=None): return M0+add,first
 H.day=later; G.last_price=E.last_price=lambda s:(M0+add)[-1][4]; p=M0[-1][4]
@@ -35,7 +35,8 @@ ok("before the picture is opened the gate refuses",  "not opened the picture" in
 v=len(R.read("views")); h=hook(path); ok("the lock lets AI4 open its picture and writes it down (exit %d)"%h.returncode, h.returncode==0 and len(R.read("views"))==v+1 and H.opened(r))
 B=E.fives(M0); m=H.measures(M0,5); lo,hi=m["band"][-1]; x=(p-lo)/(hi-lo); where="below the band" if x<0 else "above the band" if x>1 else "in the lower half of the band" if x<.5 else "in the upper half of the band"
 ok("no line: saved", "saved" in said(E.noline,"QQQ","the turns of the last hour lie too close together"))
-o=said(E.name,"6","QQQ","down","%.2f"%(p-.15),"%.2f"%(p+1.5),"0.40","0.80","price stands %s and each push up is smaller than the one before"%where); ok("a plan with its two prices: saved","number" in o); print("  ",o[-260:])
+[R.add("passes",shape=s_.r["n"],rule=7,why="x") for s_ in E.owed("QQQ")]                  # what the real record still owes is not this test
+o=said(E.name,"6","QQQ","down","%.2f"%(p-.15),"%.2f"%(p+1.5),"0.40","0.80","price stands %s and each push up is smaller than the one before"%where); ok("a plan with its two prices: saved","My eyes" in o); print("  ",o[-260:])
 n=R.read("shapes")[-1]["n"]
 t=M0[-1]; stamp=D.datetime.now(D.timezone.utc)
 R_=R.read; shift=lambda name:[dict(r,t=(D.datetime.fromisoformat(r["t"])-D.timedelta(minutes=2)).isoformat()) if name=="shapes" else r for r in R_(name)]; R.read=lambda name:shift(name)

@@ -531,12 +531,10 @@ def today_rows(name, world=None):
 
 def blocked():
     """Why there are no new trades today, or None."""
-    W = today_rows("wrong")
-    made = [r for r in W if r["kind"] == "invented"]
-    if made:
-        return 'something was written as a fact today that never happened: "%s"' % made[0]["words"][:120]
-    if sum(r["kind"] == "misread" for r in W) >= STRIKES:
-        return "%d numbers were read wrong today" % STRIKES
+    from calls import when
+    W = [r for r in today_rows("wrong") if r["kind"] in ("invented", "misread") and record.D.datetime.now(D.timezone.utc) - when(r) < D.timedelta(minutes=60)]
+    if len(W) >= STRIKES:                                  # a pattern, never one slip, and it ends by itself (our partner, 30 Dec 2026)
+        return 'in the last hour %d things were written as facts that are not right, the last one: "%s". Trades are open again an hour after them' % (len(W), W[-1]["words"][:120])
 
 
 def tally():

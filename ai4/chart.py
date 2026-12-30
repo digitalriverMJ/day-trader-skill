@@ -168,6 +168,22 @@ def picture(path, sym, M, first, lesson=99, line=(), marks=(), own=()):
     plt.close(fig)
 
 
+def helpers():
+    """The two programs that run beside me. The guard starts itself; the alarm must wake me, so only I can start it."""
+    import time
+    import gate
+    try:
+        if gate.save.role() != "ai4" or gate.minutes_left() is None:
+            return
+        if not gate.watched():
+            print("THE GUARD IS OFF AND DOES NOT START. Tell my manager now")
+        p = record.hold_path("alarm")
+        if not os.path.exists(p) or time.time() - os.path.getmtime(p) > 120:
+            print("MY ALARM IS OFF. Start it now, in the background: python3 ai4/eyes.py alarm")
+    except (Exception, SystemExit) as e:                   # a helper never stops a look
+        print("the helpers could not be asked (%s)" % type(e).__name__)
+
+
 def look(sym="QQQ"):
     if sym not in SYMBOLS:
         raise SystemExit("QQQ and TQQQ only.")
@@ -196,6 +212,7 @@ def look(sym="QQQ"):
     F, hour = panel(sym, M)
     r = record.add("looks", symbol=sym, picture=name, fingerprint=print_, price=M[-1][4], facts=F, hour=hour, turns=len(T.all), line=[[k, round(p, 2), eyes.clock(m)] for _, k, p, m in T.all])
     print("look %d: %s" % (r["n"], path))
+    helpers()
     print("Open it with Read now. What do I see? Then: python3 ai4/chart.py numbers")
 
 

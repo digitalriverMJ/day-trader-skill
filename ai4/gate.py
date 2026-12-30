@@ -110,6 +110,8 @@ def not_ready():
     bad = [(r["n"], r["trade"], r["why"]) for r in T if r["what"] in ("fault", "failed")]
     bad += [(line, n, "its fill was never seen") for n, line in out.items() if n not in seen]
     bad = [x for x in bad if x[0] not in repaired]         # by its own line in the record: one repair, one fault
+    clean = {r["n"] for r in T if r["what"] == "in"} & set(out) & seen - {x[1] for x in bad}
+    bad = [x for x in bad if not any(n > x[0] for n in clean)]      # one later trade, opened and closed without a fault, proves that the machinery works again (our partner, 30 Dec 2026)
     if bad:
         return "fault %d, on trade %d: %s" % min(bad)
     tiny = {r["n"] for r in T if r["what"] == "in" and r.get("tiny")}
@@ -126,8 +128,10 @@ def best_today(acct):
     h = api("GET", "/account/portfolio/history?period=1D&timeframe=1Min") or {}
     P = [(t, float(e)) for t, e in zip(h.get("timestamp") or [], h.get("equity") or []) if e]
     P = [(t, e) for t, e in P if D.datetime.fromtimestamp(t, NY).date() == now().astimezone(NY).date()]
-    if not P or now().timestamp() - P[-1][0] > 1200:       # not known is not the same as no gain
-        raise LookupError("the broker shows no account values for the last 20 minutes")
+    if not P:                                              # not known is not the same as no gain
+        raise LookupError("the broker shows no account values for today")
+    if now().timestamp() - P[-1][0] > 1200:                # late, not missing: the best point known so far and the account right now
+        print("the broker's account values are %d minutes late. I use the best point that is known" % ((now().timestamp() - P[-1][0]) / 60))
     return max([e for _, e in P] + [float(acct["equity"]), float(acct["last_equity"])])
 
 
@@ -202,7 +206,7 @@ def late_fills():
             record.add("trades", what="filled", trade=n, fill=fill, stop=t["stop"], take=t["take"], risk=round(risk, 2), legs=[], late=True)
 
 
-def settle():
+def settle(quick=False):
     """Note every trade that the broker has closed at its stop or take."""
     asked = {r["trade"]: r["why"] for r in record.read("trades") if r["what"] == "leaving"}
     for n, t in running().items():
@@ -210,7 +214,7 @@ def settle():
         for leg in legs(n, o):
             if leg["status"] == "filled":
                 closed(n, leg["filled_avg_price"], leg["id"], asked.get(n) or ("take" if leg["type"] == "limit" else "stop"))
-        if (o is None or o["status"] in ("rejected", "canceled", "expired")) and n in running() and never(n, t["symbol"]):
+        if (o is None or o["status"] in ("rejected", "canceled", "expired")) and n in running() and not quick and never(n, t["symbol"]):
             record.add("trades", what="failed", trade=n, why="no fill: %s" % (o["status"] if o else "the order never arrived"))
     late_fills()
 
@@ -293,8 +297,8 @@ def enter(sym, side, stop, take, idea, why):
     early = eyes.too_early()
     if early:
         no(early)
-    if not guarding():
-        no("the guard is not running, so nothing would close this trade at 15:54. Start it first.")
+    if not watched():
+        no("the guard is not running and could not be started, so nothing would close this trade at 15:54. Tell my manager.")
     look = [r for r in record.read("looks") if r["symbol"] == sym]
     if not look or now() - when(look[-1]) > D.timedelta(minutes=5):
         no("look first. The last picture of %s is missing or over 5 minutes old." % sym)
@@ -312,7 +316,7 @@ def enter(sym, side, stop, take, idea, why):
         on_line = None
         print("which line it leans on could not be read (%s)" % type(e).__name__)
     words = facts.checked(why, "trade")
-    settle()
+    settle(quick=True)                                     # no waiting between the plan and the order: the guard looks after the dead orders
     price, s = look[-1]["price"], 1 if side == "up" else -1
     small = not_ready() or book == "trial" and "idea %d is on trial" % idea
     qty = 1 if small else max(1, int(MONEY / (price * stop / 100)))
@@ -387,6 +391,14 @@ def anchor(n, stop, take):
         print("trade %d: no fill seen yet. The first stop holds" % n)
         return t
     o = order(n)
+    for _ in range(20):                                    # the broker shows the stop and the take a moment later: that is no fault
+        if len([x for x in o.get("legs") or [] if x["type"] in ("limit", "stop")]) >= 2:
+            break
+        time.sleep(.5)
+        o = order(n)
+    else:
+        print("trade %d: the broker doesn't show the stop and the take yet. The guard asks again" % n, flush=True)
+        return t
     fill, now_ = float(o["filled_avg_price"]), dict(stop=t["stop"], take=t["take"])
     want, ids = dict(stop=round(fill * (1 - s * stop / 100), 2), take=round(fill * (1 + s * take / 100), 2)), []
     for x in o.get("legs") or []:
@@ -525,6 +537,22 @@ def guarding():
     if f:
         f.close()
     return f is None
+
+
+def watched():
+    """The guard starts itself (our partner, 30 Dec 2026: one forgotten restart and nothing closes at 15:54). Every look and every trade asks."""
+    if guarding():
+        return True
+    if save.role() != "ai4":
+        return False
+    log = open(record.hold_path("guard.log"), "a")
+    subprocess.Popen([sys.executable, os.path.join(HERE, "gate.py"), "guard"], stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True, cwd=os.path.dirname(HERE))
+    for _ in range(20):
+        time.sleep(.5)
+        if guarding():
+            print("the guard was off. It is on again", flush=True)
+            return True
+    return False
 
 
 def stopped():

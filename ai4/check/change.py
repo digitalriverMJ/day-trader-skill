@@ -81,7 +81,7 @@ class Passed(Exception):
     pass
 
 
-def settled():
+def settled(**k):
     raise Passed                                           # everything about the call was fine; the order itself is tested in gate.py
 
 

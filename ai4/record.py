@@ -43,6 +43,11 @@ def hold(name):
     return open(os.path.join(p, name), "w")
 
 
+def hold_path(name):
+    """Where hold() keeps it, without touching it."""
+    return os.path.join(tempfile.gettempdir(), "ai4-hold-" + hashlib.sha256(FOLDER.encode()).hexdigest()[:12], name)
+
+
 def seal(row):
     return hashlib.sha256(json.dumps({k: v for k, v in row.items() if k != "seal"}, sort_keys=True).encode()).hexdigest()
 

@@ -298,6 +298,12 @@ def name(k, sym, side, go, dead, stop, take, eye):
         m = re.search(r"against my reading:\s*(.+)", eye, re.I | re.S)
         if not m or len(m[1].split()) < 8:
             no("I read the market as %s and this plan goes %s. Is my reading still true? If not, save the new one first: eyes.py market. If it is, end the sentence with \"Against my reading: \" and at least 8 words on why this plan is worth it all the same." % (read[-1]["kind"], side))
+    views = sorted(record.read("calls") + record.read("changes"), key=lambda x: x["t"])
+    if views and views[-1]["side"] != side and since("changes", when(views[-1])) <= 60 and not against:      # the gate would refuse the trade: better now than at the price (our partner, 30 Dec 2026)
+        against = True
+        m = re.search(r"against my reading:\s*(.+)", eye, re.I | re.S)
+        if not m or len(m[1].split()) < 8:
+            no("my own view says %s and this plan goes %s. Has it changed? Then calls.py change first. If this plan is only for the turn, end the sentence with \"Against my reading: \" and at least 8 words on what must happen before I turn." % (views[-1]["side"], side))
     old = owed(sym, states(sym, M))
     if old:
         no("number %d reached its go price and has no answer yet. Trade it, or name the rule: python3 ai4/eyes.py pass %d RULE \"why\"" % (old[0].r["n"], old[0].r["n"]))
@@ -319,7 +325,6 @@ def name(k, sym, side, go, dead, stop, take, eye):
     print("number %d: %s, %s. Go %.2f, dead %.2f, stop %.2f%%, take %.2f%%. My eyes now stand on both prices" % (r["n"], SETUPS[k], side, go, dead, stop, take))
     if tiny:
         print("It is in the SMALL book: too small for the black line. It has its own count, and it never makes a trade bigger")
-    views = sorted(record.read("calls") + record.read("changes"), key=lambda x: x["t"])
     if not views or views[-1]["side"] != side or since("changes", when(views[-1])) > 45:
         print("BEFORE THE GO PRICE: my view is missing, old or says the other way, and the gate would refuse the trade. calls.py change now, while there is time")
 
@@ -830,6 +835,7 @@ def alarm():
         if open(f.name).read() != me:
             print("a newer alarm took over. Nothing to do.")
             return
+        os.utime(f.name)                                   # a sign of life: every look asks for it
         try:
             left, held = gate.minutes_left(), gate.running()
         except (RuntimeError, OSError, ValueError, KeyError, TypeError):

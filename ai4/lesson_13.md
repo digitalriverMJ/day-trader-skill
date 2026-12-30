@@ -36,8 +36,8 @@ Here, and only in this part, "usual" is the average of the 20 days before that d
 | Results of a large company, 47 and 33 | 1.20 | 1.27 |
 | None of these | 0.95 | 1.01 |
 
-(The first 20 days have no "usual" yet, so a few are missing. 17 days belong to two kinds at once.) Jobs and results: larger in both halves. Decision day and consumer prices: only in the first. **"Today is a news day, so it will be wild" isn't true as it stands.**
-One thing stands out. **On decision days the time from 14:00 on was 3.17 times as large as usual in the first half and 1.95 times in the second; larger than usual on 27 of 28 days.** 28 cases are too few for our mark, but this is the clearest lead of the lesson. It concerns the size, not the direction. And until 14:00 these days are quieter than usual, by about a quarter: that is why the whole day can still be small. The loudest half hour is not the one of the text but the next one, from 14:30.
+(Measured from the first candle at 09:30 to the last. The jump overnight is NOT in it: that is the gap, and nobody could have traded it. The first 20 days have no "usual" yet, so a few are missing. 17 days belong to two kinds at once.) Jobs and results: larger in both halves. Decision day and consumer prices: only in the first. **"Today is a news day, so it will be wild" isn't true as it stands.**
+One thing stands out. **On decision days the time from 14:00 on was 3.17 times as large as usual in the first half and 1.95 times in the second; larger than usual on 27 of 28 days.** These are averages, and one wild day pulls an average up. The middle day of each half had 2.87 and 1.73, and 23 of the 28 reached 1.5 times. 28 cases are too few for our mark, but this is the clearest lead of the lesson. It concerns the size, not the direction. And until 14:00 these days are quieter than usual, by about a quarter: that is why the whole day can still be small. The loudest half hour is not the one of the text but the next one, from 14:30.
 
 ## Which way?
 
@@ -54,12 +54,12 @@ One thing stands out. **On decision days the time from 14:00 on was 3.17 times a
 
 **"Every gap gets filled."** A gap of at least 0.3%: did price come back to yesterday's close on the same day? The fair question beside it: did it go just as far ONWARD?
 
-| | Gaps | Came back | Went as far onward |
-|---|---|---|---|
-| 2023 and 2024 | 288 | 42 in 100 | 42 in 100 |
-| 2025 to June 2026 | 225 | 41 in 100 | 36 in 100 |
+| | Gaps | Came back first | Went as far onward first | Neither on that day |
+|---|---|---|---|---|
+| 2023 and 2024 | 288 | 101 | 110 | 77 |
+| 2025 to June 2026 | 225 | 82 | 72 | 71 |
 
-More than half of the gaps stayed open on the day. And price reaches the level on the other side nearly as often. A gap doesn't pull.
+Once onward first, once back first, and never further apart than luck. (On 31 and 21 of these days price reached both.) At some time of the day 42 and 41 of 100 gaps were filled, so more than half stayed open. A gap doesn't pull.
 
 **The weekday.** From the open to 15:50, average:
 
@@ -68,9 +68,9 @@ More than half of the gaps stayed open on the day. And price reaches the level o
 | 2023 and 2024 | +0.213% | +0.074% | -0.071% | -0.077% | +0.130% |
 | 2025 to June 2026 | +0.213% | +0.020% | +0.204% | -0.245% | -0.056% |
 
-The teacher's best days are not ours; with us it is Monday, at 2.2 and 1.6 times luck. (Any day brought +0.051% and +0.028%, so a part of it is only the rising market.) That is below the mark. And we looked at five days: **among five the best one always looks good.** Third Fridays: 24 and 16 cases, too few.
+The teacher's best days are not ours; with us it is Monday, at 2.2 and 1.6 times luck. (That both halves show +0.213% is chance and no slip: 0.2129 and 0.2125, from 92 and 71 Mondays.) (Any day brought +0.051% and +0.028%, so a part of it is only the rising market.) That is below the mark. And we looked at five days: **among five the best one always looks good.** Third Fridays: 24 and 16 cases, too few.
 
-**"The last half hour follows the day."** After an up day long, after a down day short, in at 15:30 and out at 15:55: right in 46.9 and 46.8 of 100, on average -0.023% and -0.007%. Rather the opposite, and too small for a trade.
+**"The last half hour follows the day."** After an up day long, after a down day short, in at 15:30 and out at 15:55: right in 46.9 and 46.8 of 100, on average -0.023% and -0.007%. And the opposite? I looked at that too, so nothing hangs in the air: right in 52.3 and 52.7 of 100, +0.023% and +0.007%. After costs of 0.02% that leaves +0.003% and -0.013%; luck 2.3 and 0.5 times. Rejected.
 
 ## The trap: news explains everything afterwards
 

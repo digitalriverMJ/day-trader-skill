@@ -32,14 +32,21 @@ The cost comes on top; it isn't inside the 100 dollars.
 
 **3. What does the cost take?** Costs belong to the position, not to the risk. In this course we took off 0.02% of the position, for in and out together. With the stop at 0.30% that is 0.02 / 0.30, a fifteenth of the risk, on every trade. With the stop at 1% a fiftieth. Then 1 in 3 becomes 35.6 of 100 at 0.30%.
 **TQQQ:** it moves about three times as far, so the stop is three times as far and the position a third. The same 0.02% then takes 0.02 / 0.90, a forty-fifth of the risk: a third of the share in QQQ.
-**But is 0.02% right? The real quotes turn this picture round.** We looked at real quotes on one day, 12 each at 09:33 and at 12:00. The gap between buying and selling price: QQQ 3 to 4 cents in the morning, 1 to 2 at noon; TQQQ 1 cent both times. For 49 shares of QQQ at noon that is about 0.50 to 1 dollar, for 205 shares of TQQQ about 2. So QQQ was clearly cheaper than our 0.02%, which would be 6.66, and TQQQ about as dear as it. **For the same risk QQQ was then the cheaper of the two, not TQQQ:** many shares, and one cent on each. So I don't choose TQQQ because of the cost. One quiet day, few quotes, and no slip counted. It is a hint, not a number to build on.
+**But is 0.02% right? The real quotes turn this picture round.** We looked at real quotes on one day, 12 each at 09:33 and at 12:00. The gap between buying and selling price: QQQ 3 to 4 cents in the morning, 1 to 2 at noon; TQQQ 1 cent both times. For 49 shares of QQQ at noon that is about 0.50 to 1 dollar, for 205 shares of TQQQ about 2. So QQQ was clearly cheaper than our 0.02%, which would be 6.66, and TQQQ about as dear as it. **For the same risk QQQ was then the cheaper of the two, not TQQQ:** many shares, and one cent on each. So I don't choose TQQQ because of the cost. One quiet day, few quotes, and no slip counted. It is a hint, not a number to build on. So I show both, for QQQ with the stop at 0.30% and a target of 2R:
+
+| Cost, in and out | Part of the risk | 1 in 3 becomes |
+|---|---|---|
+| 0.02%, our careful number | a fifteenth | 35.6 of 100 |
+| 0.003%, the dearer of the noon quotes, no slip | a hundredth | 33.7 of 100 |
+
+The truth for a quiet hour lies between them, on a wild day perhaps beyond the first. I reckon with 0.02% until we know better.
 
 **4. The day.** 300 dollars are three full losses. But it is dollars that count, not the number: after losses of 100, 40 and 60 there are 100 left. A new trade may risk no more than what is left.
 **Open trades are taken off too.** 100 lost and two trades open with 100 at risk each: nothing is left. Three trades the same way with 100 each are the whole day in one single fall, for they fall together. My program takes off the full risk of every open trade and also counts what they are losing at the moment, so it is rather too careful than too bold. A win in between gives room again.
 
 ## Luck, exactly
 
-These numbers are calculated, not measured. Nothing but luck is in them.
+These numbers are calculated, not measured. Nothing but luck is in them. In this course nearly everything else is counted and could come out differently on other days. This part can't: it is arithmetic with one right answer.
 
 **At least one row of losses within 100 trades:**
 
@@ -75,6 +82,7 @@ Now counted. The entries have NO idea in them: at every full and half hour from 
 Before costs. **Stop and target move the share of right ones. The average stays at nothing**, and then the cost comes off. No row is more than 2.3 times luck away from zero.
 Honestly: at 1R that has to be so. The long trade's stop is the short trade's target, so the two cancel out. At 2R and 3R it didn't have to be so, and it was so all the same.
 Why are the right ones at 2R not 33 but 43 to 50? Because many trades reach neither stop nor target before 15:50 and end somewhere in between. With the stop at 0.3% and 2R that was 43 and 46 of 100, at 0.5% 68 and 69, at 1% 93 and 91.
+**So 43 is not the number for "1 in 3".** Whoever puts it in gets 0.43 x 2R minus 0.57 x 1R = +0.29R and thinks the zero in the table is a mistake. It isn't: most of the 43 didn't win 2R, they were only a little ahead at 15:50. **With a stop and a target the share of right ones says nearly nothing. Only the average decides.**
 
 **"Move the stop to the entry, then nothing can happen to me."** The same trades, stop 0.5%, target 2R; as soon as price was 1R ahead, the stop went to the entry.
 
@@ -84,7 +92,7 @@ Why are the right ones at 2R not 33 but 43 to 50? Because many trades reach neit
 | Winners turned into zero | 334 | 232 |
 | Average before / after the change | -0.001% / -0.002% | -0.002% / -0.001% |
 
-It feels safer. It saves some losers and kills nearly as many winners. One trader called just that "the biggest mistake of the week" [6]. On average it was neither a mistake nor a help.
+It feels safer. It saved 28 more losers than it killed winners in the first half and 53 more in the second, **and the average still didn't move.** One trader called just that "the biggest mistake of the week" [6]. On average it was neither a mistake nor a help.
 
 **Adding to a loser.** At half the way to the stop the same number of shares once more; the stop stays where it is.
 
@@ -113,6 +121,6 @@ Before every trade five sentences, each with its number: where the stop is and w
 
 **What this doesn't settle.** Which idea is worth a risk at all. How large the slip is on wild days. Whether 100 and 300 are the right amounts: that the owner decides, not I.
 
-**Use it today,** after the close, on paper only, with no order: QQQ's price is the open of the 5-minute candle of 12:00, from the look-up. I put a stop 0.50% below it. If one candle holds both, it was the stop. How many shares, what position, what loss at the stop? What share of right ones would I need for a target of 2R, without costs and with 0.02%? Did the day reach the stop or the target by 15:50?
+**Use it today,** after the close, on paper only, with no order: QQQ's price is the open of the 5-minute candle of 12:00, from the look-up. I put a stop 0.50% below it. If one candle holds both, it was the stop. I reckon with 100 dollars at the stop, not with the 50 my program plans. How many shares, what position, what loss at the stop? What share of right ones would I need for a target of 2R, without costs and with 0.02%? Did the day reach the stop or the target by 15:50?
 
 **Sources.** [1] FXStreet, "Why Traders Blow Accounts", at 0:20. [2] Mark Douglas, "Mind over Market", at 6:13. [3] "Losing Streak in Trading: Is Your Setup Broken or Just Unlucky?", at 0:20. [4] The Trading Pit, "You need to know this about losing streaks", at 2:59. [5] Gianluca Bruni, "Before I Trust Any Trading Strategy, I Check These 2 Numbers", at 0:22. [6] "I Lost $22,000 Trading Futures", at 3:29. All are Reported: read as the video's words, without its pictures. [M] = Measured by the desk.

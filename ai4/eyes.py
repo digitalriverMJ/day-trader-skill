@@ -41,6 +41,7 @@ sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "trader-desk")]
 import record  # noqa: E402
 
 DISTANCE = .20                                             # percent of QQQ, three times that on TQQQ. Chosen on 30 Dec 2026 by the number of turns a day on old years, before any result. It doesn't move
+SMALL = .5                                                 # a small M or W: turns of half that size. The owner, 30 Dec 2026: "Say both. Let it practice on both." Half, fixed before any result, and it doesn't move. Its own count
 MARGIN = .05                                               # percent of the price: how far a named price may be from the real one. Fixed on the same day
 ALARM, SHORT, SHORTS = 10, 3, 3                            # minutes; minutes while something forms; so many short ones in a row, then the long one again
 FRESH = 60                                                 # minutes for which "there is no line" holds
@@ -98,8 +99,8 @@ def path(M):
             yield m, p
 
 
-def turns(sym, M):
-    t = Turns(far(sym))
+def turns(sym, M, share=1):
+    t = Turns(far(sym) * share)
     for m, p in path(M):
         t.feed(m, p)
     return t
@@ -209,6 +210,21 @@ def looked(sym):
 PLACES = {"below the band": (-9, 0), "in the lower half of the band": (0, .5), "in the upper half of the band": (.5, 1), "above the band": (1, 9)}
 
 
+def grown(sym, M, s, go, dead, p, share=1):
+    """None when the turns show an M or a W with these prices, else what is wrong. share SMALL: with the turns of a small one."""
+    T, m = turns(sym, M, share).all, near(sym) / 100
+    mids = [i for i, t in enumerate(T) if t[1] == ("high" if s > 0 else "low") and abs(t[2] / go - 1) <= m and i]
+    if not mids:
+        return "the go price is not at a turn in the middle of a shape on the chart, big or small. Look again at the line."
+    P = [x for t, x in path(M) if t >= T[mids[-1] - 1][3]] + [p]
+    if abs(min(x * s for x in P) * s / dead - 1) > m:
+        return "the dead price is not at the furthest peak or low of that shape. Look again at the line."
+    back = min(x * s for t, x in list(path(M)) + [(1440, p)] if t > T[mids[-1]][3])
+    if min(go * s - back, (go - T[mids[-1] - 1][2]) * s) < .5 * (go - dead) * s:
+        return "the two peaks or lows are too far apart: one of them reaches less than half of the height. Too early, or no shape."
+    return None
+
+
 def place(eye, M, no):
     """Where price stands in the band, in fixed words, checked by the program on the biggest chart that has a band already."""
     import chart
@@ -248,24 +264,21 @@ def name(k, sym, side, go, dead, stop, take, eye):
     p = last_price(sym)
     if not (go - p) * s > 0 or not (p - dead) * s > 0:
         no("price is at %.2f. It must stand between the dead price and the go price: named before the move, not after it." % p)
+    tiny = False
     if k < 3:                                              # an M and a W are made of turns: the prices must be the real ones
-        T, m = turns(sym, M).all, near(sym) / 100
-        mids = [i for i, t in enumerate(T) if t[1] == ("high" if s > 0 else "low") and abs(t[2] / go - 1) <= m and i]
-        if not mids:
-            no("the go price is not at a turn in the middle of a shape on the chart. Look again at the line.")
-        P = [x for t, x in path(M) if t >= T[mids[-1] - 1][3]] + [p]
-        if abs(min(x * s for x in P) * s / dead - 1) > m:
-            no("the dead price is not at the furthest peak or low of that shape. Look again at the line.")
-        back = min(x * s for t, x in list(path(M)) + [(1440, p)] if t > T[mids[-1]][3])
-        if min(go * s - back, (go - T[mids[-1] - 1][2]) * s) < .5 * (go - dead) * s:
-            no("the two peaks or lows are too far apart: one of them reaches less than half of the height. Too early, or no shape.")
+        wrong = grown(sym, M, s, go, dead, p)
+        tiny = bool(wrong) and not grown(sym, M, s, go, dead, p, SMALL)      # the program says which book, not I
+        if wrong and not tiny:
+            no(wrong + " Neither the big book nor the small one has it.")
     try:
         front = ahead(dict(side=side, go=go, stop=stop), sym, M)
     except Exception as e:                                 # a count never stops a plan
         front = dict(place=None, enough=None, fault=type(e).__name__)
-    r = record.add("shapes", ahead=front, kind=k, symbol=sym, side=side, go=go, dead=dead, stop=stop, take=take, eye=eye, look=look["n"], price=p, **facts.checked(eye, "shape"))
+    r = record.add("shapes", ahead=front, tiny=tiny, kind=k, symbol=sym, side=side, go=go, dead=dead, stop=stop, take=take, eye=eye, look=look["n"], price=p, **facts.checked(eye, "shape"))
     print("Now the place I aim at: eyes.py aim %d PRICE \"place\", or none. It is only counted" % r["n"])
     print("number %d: %s, %s. Go %.2f, dead %.2f, stop %.2f%%, take %.2f%%. My eyes now stand on both prices" % (r["n"], SETUPS[k], side, go, dead, stop, take))
+    if tiny:
+        print("It is in the SMALL book: too small for the black line. It has its own count, and it never makes a trade bigger")
     views = sorted(record.read("calls") + record.read("changes"), key=lambda x: x["t"])
     if not views or views[-1]["side"] != side or since("changes", when(views[-1])) > 45:
         print("BEFORE THE GO PRICE: my view is missing, old or says the other way, and the gate would refuse the trade. calls.py change now, while there is time")
@@ -312,12 +325,14 @@ def aim(n, price, text):
 def room():
     """Over all days: what became of the plans with room and of those without. Every plan that reached its go price, traded or not, with its own stop and take."""
     S = {r["n"]: r for r in record.read("shapes")}
-    E = [r for r in record.read("ends") if r.get("first") and r["shape"] in S]
+    E = [r for r in record.read("ends") if r.get("first") and r["shape"] in S and not r.get("tiny")]      # the small book is counted in its own line
     A = {r["shape"]: r["enough"] for r in record.read("aims")}
     for word, by in (("the place that the program finds nearest", lambda r: (S[r["shape"]].get("ahead") or {}).get("enough")), ("the place that I named", lambda r: A.get(r["shape"]))):
         for w, v in (("enough room", True), ("not enough room", False), ("no place", None)):
             X = [r for r in E if by(r) is v]
             print("%s, %s: %d reached their go price, take first %d, stop first %d, neither %d" % (word, w, len(X), *(sum(r["first"] == k for r in X) for k in ("take", "stop", "neither"))))
+    T_ = [r for r in record.read("ends") if r.get("tiny") and r.get("first")]
+    print("the SMALL book, over all days: %d reached their go price, take first %d, stop first %d, neither %d" % (len(T_), *(sum(r["first"] == k for r in T_) for k in ("take", "stop", "neither"))))
     print("nobody reads anything into this before %d on each side" % SIDES_)
 
 
@@ -800,8 +815,8 @@ def score():
                             hurt = hurt or q.broke and q.now == "dead"
                             after = hurt and ("stop" if (stop_ - p) * s.s >= 0 else "back" if (p - r["go"]) * s.s > 0 else None)
                 how = next((t["entry"] for t in today("trades") if t["what"] == "in" and t.get("shape") == r["n"]), "passed" if any(x["shape"] == r["n"] for x in today("passes")) else "no answer" if s.broke else "not traded")
-                real = r["kind"] > 2 or any(x[0] == r["kind"] and abs(r["go"] / x[2] - 1) <= near(sym) / 100 for x in drawn(turns(sym, M).all, P))
-                record.add("ends", shape=r["n"], result=res, answer=how, real=real, first=first, small=small, after=after or None, tip=bool(tip.get(r["n"])))      # named while it grew and never complete: it counts as one that was none (our partner, 30 Dec 2026)
+                real = r["kind"] > 2 or any(x[0] == r["kind"] and abs(r["go"] / x[2] - 1) <= near(sym) / 100 for x in drawn(turns(sym, M, SMALL if r.get("tiny") else 1).all, P))
+                record.add("ends", shape=r["n"], result=res, answer=how, real=real, first=first, small=small, tiny=bool(r.get("tiny")), after=after or None, tip=bool(tip.get(r["n"])))      # named while it grew and never complete: it counts as one that was none (our partner, 30 Dec 2026)
                 print("number %d, %s: %s; %s%s" % (r["n"], SETUPS[r["kind"]], res, how, "" if real else "; it never became one: counted as a shape that was none"))
         if sym == "QQQ" and not any(True for _ in today("missed")):
             L = today("looks", sym)
@@ -812,7 +827,7 @@ def score():
             print("Ms and Ws since my first look: %d, named by me: %d. Not named:" % (len(D_), len(D_) - len(gone)))
             print("\n".join("  one that showed at %s, middle %.2f: %s" % (clock(x[1]), x[2], x[4]) for x in gone) or "  none")
     E_ = [r for r in record.read("ends") if r["shape"] in {x["n"] for x in today("shapes")}]
-    for word, X in (("too small for the smallest stop", [r for r in E_ if r.get("small")]), ("the others", [r for r in E_ if not r.get("small")])):
+    for word, X in (("SMALL book, the small Ms and Ws", [r for r in E_ if r.get("tiny")]), ("too small for the smallest stop", [r for r in E_ if r.get("small") and not r.get("tiny")]), ("the others", [r for r in E_ if not r.get("small") and not r.get("tiny")])):
         print("%s: %d named, %d reached their go price, %d right before their own dead price, %d wrong there; of those %d went on to the stop and %d came back" % (
             word, len(X), sum(r["result"] in ("full", "failed", "neither") for r in X), sum(r["result"] == "full" for r in X), sum(r["result"] == "failed" for r in X), sum(r.get("after") == "stop" for r in X), sum(r.get("after") == "back" for r in X)))
     print("plans whose dead price was touched only by the tip of a candle: %d" % sum(bool(r.get("tip")) for r in E_))

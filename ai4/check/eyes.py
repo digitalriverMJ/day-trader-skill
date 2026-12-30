@@ -103,6 +103,12 @@ ok("no line and no word about it: refused", "which line" in say("5", "QQQ", "up"
 ok("no word about the band: refused", "where does price stand" in said(E.name, "5", "QQQ", "up", "100.40", "99.50", ".40", ".80", "two peaks at nearly the same height and a rounder fall"))
 ok("a place in the band that isn't true: refused", "isn't above the band" in said(E.name, "5", "QQQ", "up", "100.40", "99.50", ".40", ".80", BASE % "above the band"))
 ok("an M that goes up: refused", "An M goes down" in say("1", "QQQ", "up", "100.40", "99.50")); ok("an M that isn't on the chart: refused", "not at a turn" in say("1", "QQQ", "down", "99.50", "100.40"))
+T_ = lambda sh: E.grown("QQQ", W_, 1, 100.12, 100., 100.05, sh)
+def small_(cs): return [((base + D.timedelta(minutes=i)).astimezone(D.timezone.utc).replace(tzinfo=None).isoformat(), *b, 1000) for i, b in enumerate(cs)]
+W_ = small_([(100.3, 100.3, 100.2, 100.2), (100.2, 100.2, 100., 100.), (100., 100.12, 100., 100.12), (100.12, 100.12, 100.01, 100.01), (100.01, 100.05, 100.01, 100.05)])
+ok("a small W: not in the big book, but in the small one", bool(T_(1)) and T_(E.SMALL) is None); ok("a small W with a wrong go price: in neither", bool(E.grown("QQQ", W_, 1, 100.25, 100., 100.05, E.SMALL)))
+W_ = small_([(100.3, 100.3, 100.2, 100.2), (100.2, 100.2, 100., 100.), (100., 100.06, 100., 100.06), (100.06, 100.06, 100.01, 100.01)])
+ok("noise is no small W either", bool(E.grown("QQQ", W_, 1, 100.06, 100., 100.03, E.SMALL)))
 ok("a go price that is behind us: refused", "before the move" in say("5", "QQQ", "up", "99.80", "99.50")); ok("a setup that isn't on the list: refused", "number of a setup" in say("7", "QQQ", "up", "100.40", "99.50"))
 no = lambda x: (_ for _ in ()).throw(SystemExit("REFUSED: " + x)); fit = lambda side, stop: said(lambda: print(E.fit("QQQ", side, no, price("QQQ"), stop)[1]))
 ok("a trade with nothing named: refused", "named beforehand" in fit("up", .5)); ok("a true one is saved", "number 1" in say("5", "QQQ", "up", "100.40", "99.50"))

@@ -8,10 +8,12 @@
 
 (O) means: this number or this stop is OURS, because the source we have leaves it open. So a bad result is never a proof against the trader, only against our reading on QQQ.
 
+**How a signal is read, the same for all:** reaching the line is enough, also with the shadow, also exactly. Only where the rule says "closes" must the candle close beyond it: Livermore, Fisher and the noise band. The time of a signal is the time its candle BEGAN. With Fisher that is the second of the two candles, and both must close beyond point A. A line exists only once its candles are complete: School Run counts from the candle of 10:00, the first hour from 10:30, Fisher from 09:50. The first signal counts, whichever side. If a candle breaks both sides at once, it can't be said from the chart which came first; such charts are not asked. If the day opens beyond the line already, that first candle is the signal; that isn't asked either.
+
 **Those that go WITH the move:**
 1. **Toby Crabel, opening range breakout.** The stretch is the average over 10 days of the smaller leg of the open (high minus open, or open minus low). Buy at the open plus the stretch, sell at the open minus it. Stop: the other side. Its second form: only after the narrowest day of 7, because a wide day is supposed to follow a narrow one. On our days that wasn't so: the day after was 0.99 and 0.84 times as wide as the 7 before it, no wider than usual (67 and 64 cases).
 2. **Larry Williams, range breakout.** Buy at the open plus 0.6 of yesterday's range (O), sell at the open minus it. Stop at the open (O): that is ours and not his.
-3. **Mark Fisher, ACD.** The range of the first 20 minutes. Point A lies a tenth of the average day's range beyond (O). Price must hold there for two candles. Stop: the other end.
+3. **Mark Fisher, ACD.** The range of the first 20 minutes. Point A lies a tenth of the average day's range beyond (O). Two candles in a row must close there. Stop: the other end.
 4. **Tom Hougaard, School Run.** The candle from 09:45 to 10:00. Buy its high, sell its low. Stop: the other side.
 5. **Zarattini and Aziz, the noise band.** How far does price usually get from the open by this time? The average of 14 days makes a band. Beyond it, looked at every half hour, I go with it. Out when price is back inside; that is its stop. "Without a stop" means here: held to 15:50 whatever happens.
 6. **Jesse Livermore, the pivotal point.** The first close above yesterday's high (O). Stop a tenth of yesterday's range below it (O).
@@ -55,7 +57,7 @@ Two numbers each: 2023 and 2024, then 2025 to June 2026. Before costs.
 | First hour, the plainest | 478, 355 | 51, 53 | +0.046%, +0.057% | +1.6, +1.3 | +0.054%, +0.042% | +1.7, +0.9 | +0.058%, -0.005% |
 
 **None of the 26 passes.** What can be seen all the same:
-1. **The six famous rules that go with the move, and the plainest, stand above zero in both halves without a stop** before costs (Livermore's in the second half only by a hair, so below zero after costs; Crabel after a narrow day not in both, with few cases). They are not seven proofs. On days on which both gave a signal, the famous one went the same way as the plainest on 62 to 88 of 100. So it is largely one thing seen seven times: on days that got away from their open, a little was left over on average. **Too little to tell it from luck,** and an average, not "more often".
+1. **The six famous rules that go with the move, and the plainest, stand above zero in both halves without a stop** before costs (Livermore's in the second half only by a hair, so below zero after costs; Crabel after a narrow day not in both, with few cases). They are not seven proofs. On days on which both gave a signal, the famous one went the same way as the plainest on 62 to 88 of 100. So it is largely one thing seen seven times: on days that got away from their open, a little was left over on average. **Too little to tell it from luck,** and an average, not "more often". In the first half, buying at the same minutes was even a little better than the plainest rule without its stop (+0.058% against +0.054%). So the measure itself doesn't meet our own mark.
 2. **The rules against the move and the pullbacks show nothing**, or too few cases. That says little about their inventors, who traded other markets and held longer.
 3. **Right in 100 says nothing here either.** School Run was right in 37 of 100 and still above zero, for its stop is near.
 4. **No famous rule with the move beat the plainest one.** Day by day the difference was never more than 1.4 times luck, to either side. So nothing is shown for the plainest one either: we can't tell them apart.
@@ -63,7 +65,15 @@ Two numbers each: 2023 and 2024, then 2025 to June 2026. Before costs.
 ## One second look, and how one does it properly
 
 Williams' breakout looked best. The best of 26 always looks good. So we wrote down BEFORE looking: the same rule, no number changed, on years this count had not used, 2016 to 2018 and 2021 to 2022. (2019 and 2020 are missing because the owner keeps them sealed for a last test. Nobody has looked at them.) Only if it is above zero after costs in both blocks and at least 2.5 times luck together, it stays alive. The bar is lower than 3.8, because this was one look and not 26. For that it only decides whether we go on, not whether the rule is good.
-It stayed alive: 771 days, on average +0.083% with the stop and +0.086% without, before costs, 3.1 and 2.8 times luck. In the same years buying at the same minute gave -0.023% and -0.007%, and the plainest rule with its stop +0.011% and +0.089%. A second program, written new and on 1-minute prices, found the same. That shows the sum was right, not that the rule is good.
+It stayed alive: 771 days, 3.1 times luck with the stop and 2.8 without. Averages before costs, with the stop:
+
+| | Williams | The plainest rule | Always long, same minutes |
+|---|---|---|---|
+| 2016 to 2018 | +0.070% | +0.011% | -0.023% |
+| 2021 and 2022 | +0.101% | +0.089% | -0.007% |
+
+In the second block the plainest rule was almost as good. So part of that plus belongs to those years, and not to the rule.
+A second program, written new and on 1-minute prices, found the same. That shows the sum was right, not that the rule is good.
 **But can I trade it at all?** My manager asked that. My program wants nothing opened before 09:50, a stop between 0.30 and 2% and a target at least twice as far. The counted rule has no target, and it often breaks out in the first minutes. So we fixed one version inside my limits, wrote the bar down first, and counted it once: the open of the candle after the break, or 09:50, and only if price is still beyond the line; stop at the open; target twice as far.
 
 | | Trades | Average, before costs | Luck |
@@ -75,7 +85,7 @@ It stayed alive: 771 days, on average +0.083% with the stop and +0.086% without,
 | Together | 671 | +0.054% | **+2.1** |
 
 The bar was 2.5. **It fails.** A good part of the days falls away, because price is back inside the line when I may first act, and the rest is a smaller plus. **The rule that was counted and the rule I can trade are two rules, and only the second one counts for me.**
-Besides: a near relative of it, with 0.5 instead of 0.6, had been tested before, so those years were not quite unseen. The 0.6 is ours, so nothing here is a proof for or against Larry Williams. And in a fast break I pay more than the line. **So it is a lead on paper and no idea for me to trade.** We don't try a second version until one fits: that would be looking until it looks good.
+Besides: a near relative of it, with 0.5 instead of 0.6, had been tested before, so those years were not quite unseen. The 0.6 is ours, so nothing here is a proof for or against Larry Williams. And in a fast break I pay more than the line. **So this look is closed, and it is no idea for me to trade.** Nobody counts it on. We don't try a second version until one fits: that would be looking until it looks good.
 
 ## What our own windows do
 

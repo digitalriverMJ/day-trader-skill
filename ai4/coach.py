@@ -60,6 +60,9 @@ AFTER = " And what has changed since your last answer? Save it first, then answe
 NEW = "There is a new version, on the owner's order. git pull, read your job page and the first lines of ai4/eyes.py again, look at the live chart, and put your eyes and the alarm on again: the old ones end by themselves, so stop nothing. Then tell me in one line what works and what refuses you. Your open trade is not part of this."
 UNSEEN = "Your eyes: the record shows a look without its picture opened, or no look for a while. Look now, the picture first, then put your eyes on again."
 HANGING = "Your plans: the record shows a plan that reached its price and has no answer. Look now, the picture first. Say what became of every plan you named, answer the one that reached its price as your rules ask, then put your eyes on again."
+EMPTY = ("Your record shows no open trade and no plan that waits. Look now, the picture first. What do you read, and what is your plan in the direction of your own reading, with its go price and its dead price? "
+         "If you name none: which one thing is missing, and at which place on the chart would it be there?")
+AGAIN, WAIT = 2, 6                                         # minutes between two of these; and how long an answer may take before I ask again (the owner, 30 Dec 2026: "every 2 mins")
 VERSIONS = 5
 MORNING = ("Good morning. Get ready to trade. git pull, save, the guard and your alarm on, then read your last \"Tomorrow I change\". Then your set-up list, eyes.py ready: yesterday's prices first. "
            "From the first picture on: the gap, the type of market, support and resistance, a trend line, the averages, the band, and your first plan with its two prices. "
@@ -163,6 +166,14 @@ def hanging():
         return False                                       # no prices: then the clock's question has to do
 
 
+def empty():
+    """No open trade and no plan that still waits. A plan that reached its price and has no answer is not empty: that is hanging()."""
+    import eyes
+    if gate.running():
+        return False
+    return not any(s.now == "open" and not eyes.answered(s.r["n"]) or s.broke and not eyes.answered(s.r["n"]) for sym in {r["symbol"] for r in on(record.read("shapes"))} for s in eyes.states(sym))
+
+
 def push(kind):
     """The manager's push in the day. The words are fixed, the program picks which: neither the question nor its moment can be a hint."""
     left, t = gate.minutes_left(), gate.now().astimezone(gate.NY)
@@ -194,6 +205,20 @@ def push(kind):
         else:                                              # on the hour "have you tried this", on the half hour one of the five: they take turns, they don't add up (our partner, 30 Dec 2026)
             word, message = tried(before)
             kind = "tried"
+    elif kind == "empty":
+        bad = check.get(broker=False)
+        if bad:
+            raise SystemExit("REFUSED: the record has a fault, tell the consultant: " + "; ".join(bad))
+        if left <= 30 or t.strftime("%H:%M") >= "15:30":
+            raise SystemExit("NOT NOW: no new trade can follow.")
+        if before:
+            ago = lambda r: (gate.now() - when(r)).total_seconds() / 60
+            busy = not any(when(r) > when(before[-1]) for f in ("shapes", "markets", "waits", "passes", "trades") for r in on(record.read(f)))
+            if ago(before[-1]) < (WAIT if busy else AGAIN):
+                raise SystemExit("NOT YET: AI4 still works on my last question." if busy else "NOT YET: %d minutes between two." % AGAIN)
+        if not empty():
+            raise SystemExit("REFUSED: there is an open trade or a plan that waits.")
+        word, message = "empty", EMPTY
     elif kind == "new":
         if sum(r["kind"] == "new" for r in before) >= VERSIONS:
             raise SystemExit("REFUSED: %d new versions a day. Tell the consultant." % VERSIONS)

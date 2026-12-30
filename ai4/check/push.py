@@ -43,6 +43,12 @@ look(); clock[0] += D.timedelta(minutes=1); ok("a plan without an answer a minut
 clock[0] += D.timedelta(minutes=3); ok("a plan without an answer, minutes later: its own question goes", O.HANGING in said(O.push, "picture")); O.hanging = keep_h
 ok("  and that question says nothing about side, price or trade", not O.SIDES.search(O.HANGING))
 ok("no plan at all: nothing hangs", O.hanging() is False)
+run_, O.gate.running = O.gate.running, lambda: {1: 1}; keep_c = clock[0]; clock[0] += D.timedelta(minutes=7)
+ok("no trade and no plan: not while a trade is open", "REFUSED: there is an open trade" in said(O.push, "empty")); O.gate.running = lambda: {}
+ok("  with neither it goes at once", O.EMPTY in said(O.push, "empty")); clock[0] += D.timedelta(minutes=2); ok("  no second one while AI4 still works on the first", "still works" in said(O.push, "empty"))
+R.add("waits", why="x"); clock[0] += D.timedelta(minutes=1); ok("  AI4 has answered and still has none: again after two minutes", O.EMPTY in said(O.push, "empty"))
+clock[0] += D.timedelta(minutes=6); ok("  no answer for six minutes: again", O.EMPTY in said(O.push, "empty"))
+ok("  it names no side and has no number", not O.SIDES.search(O.EMPTY) and not any(c.isdigit() for c in O.EMPTY)); O.gate.running = run_; clock[0] = keep_c
 ok("a new version goes through the manager", "git pull" in said(O.push, "new"))
 ok("three a day, not four", "3 extra" in said(O.push, "picture")); FAULT.append("x is broken"); ok("a broken record is named", "x is broken" in said(O.used)); FAULT.clear()
 o = said(O.used); ok("lessons that lie idle stand there as NOT USED", o.count("NOT USED") >= 6 and "2 of 3" in o)

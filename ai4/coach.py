@@ -7,7 +7,7 @@
   python3 ai4/coach.py idea N ok "why"    my check of idea N before its test: ok, or no
   python3 ai4/coach.py tell               the message about what is wrong and which ideas are checked, written by the program
   python3 ai4/coach.py note "text"        a note of my own, through the fact checker
-  python3 ai4/coach.py week               the board and the weekly report, for the desk and the owner
+  python3 ai4/coach.py week               the board and the weekly report, for the consultant and the owner
 After each of them save.py."""
 import datetime as D
 import os
@@ -293,7 +293,7 @@ def report():
           "- Never happened, refused: %d. Read slightly wrong, refused: %d" % (sum(r["kind"] == "invented" for r in W), sum(r["kind"] == "misread" for r in W)),
           "- Lessons that rest on a checked fact: %s. Only opinion: %d" % (pct(solid, len(T)), len(T) - solid)]
     if len(T) >= 10 and solid <= .2 * len(T):
-        L.append("- **Desk: almost all are opinion. Read lessons %s.** Either the checker is too strict or AI4 writes too vaguely." % ", ".join(str(r["n"]) for r in [r for r in T if not r.get("facts")][-5:]))
+        L.append("- **Consultant: almost all are opinion. Read lessons %s.** Either the checker is too strict or AI4 writes too vaguely." % ", ".join(str(r["n"]) for r in [r for r in T if not r.get("facts")][-5:]))
     Q = lambda rows: quiz.line([r for r in rows if r["what"] == "answer"])
     turn, pairs = mirror.turned(record.read("mirror"))
     L += ["- Quick questions, AI4: %s" % Q(record.read("quiz")), "- Quick questions, manager: %s" % Q(mine("quiz")),
@@ -323,7 +323,7 @@ def week():
     for name, text in (("board.md", board()), ("week_%s.md" % today().isoformat(), report())):
         open(os.path.join(folder, name), "w").write(text)
         print(text)
-    print("Saved in the manager's folder. Now save.py, then tell the desk that the week's board and report are there.")
+    print("Saved in the manager's folder. Now save.py, then tell the consultant that the week's board and report are there.")
 
 
 if __name__ == "__main__":

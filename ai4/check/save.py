@@ -35,3 +35,9 @@ open(f,"w").write(o.replace('"a"','"z"')); sh("cd p && git commit -qam cheat && 
 open(f,"w").write(o); sh("cd p && git commit -qam hide && git push -q"); print("then hidden again, manager:",q(g))
 sh("cd p && git reset -q --hard HEAD~2 && git push -qf origin ai4-record"); shutil.rmtree(W+"/c"); print("history rewritten AND the manager's copy fresh:",q(g))
 print("wrong address:",(sh("cd p && git remote set-url origin https://github.com/x/y"),s())[1])
+# the consultant puts new tests on the manager's branch while the manager has work of its own
+V.PRIVATE=W+"/m"; print("manager's first save:",V.save("manager")); os.makedirs(W+"/m/manager/record"); open(W+"/m/manager/record/exams.jsonl","w").write("1\n")
+sh("git clone -q --single-branch -b ai4-manager r.git k && cd k && mkdir manager/exams && echo q>manager/exams/t.json && git add . && git commit -qm tests && git push -q")
+print("own work beside new tests:",V.save("manager"),"| the new test is there:",os.path.exists(W+"/m/manager/exams/t.json"),"| nothing lost on the branch:",sh("git -C r.git ls-tree -r --name-only ai4-manager").split()==["manager/README.md","manager/exams/t.json","manager/record/exams.jsonl"])
+sh("cd k && git pull -q && echo 9>manager/record/exams.jsonl && git commit -qam x && git push -q"); open(W+"/m/manager/record/exams.jsonl","a").write("2\n")
+print("both changed one file:",s("manager"),"| own line still there:",open(W+"/m/manager/record/exams.jsonl").read()=="1\n2\n")

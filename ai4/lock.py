@@ -52,7 +52,7 @@ ATTACH = "mcp__claude-code-remote__add_repo"
 
 
 def listed(name):
-    """ids: the two "windows" from the account table; the "desk" and
+    """ids: the two "windows" from the account table; the "desk", the "consultant" and
     "repaired" from ai4/allowed.json; "passed", the tests passed for each lesson, from the manager's scores on its own branch. Every lesson has three: easy, medium, hard. "open_lesson", the last one that
     is open, is worked out from it: the first lesson without all three (the owner, 29 Dec 2026). "repaired": the line
     numbers of the faults that are repaired. Only the desk changes it, after it has checked the repair."""
@@ -95,7 +95,7 @@ def command(text):
 
 def unsaid(text, exact):
     """Why this message may not go. The manager sends AI4 only what coach.py saved today (exact), so nothing while the market is open.
-    Between them, and from the manager to the desk, words without numbers are free too; numbers go through the record."""
+    Between them, and from the manager to the consultant, words without numbers are free too; numbers go through the record."""
     if exact:
         import coach
         ok = [r["message"] for f in ("asked", "told") for r in coach.on(coach.mine(f))]
@@ -107,7 +107,7 @@ def unsaid(text, exact):
 
 def refuse(call, now=None, used=None, who="ai4"):
     boss = who == "manager"
-    no = "AI4 LOCK: refused. %s Do not look for another way; tell " + ("the desk." if boss else "your manager.")
+    no = "AI4 LOCK: refused. %s Do not look for another way; tell " + ("the consultant." if boss else "your manager.")
     try:
         import cost
         tool, args = call["tool_name"], call["tool_input"]
@@ -145,12 +145,13 @@ def refuse(call, now=None, used=None, who="ai4"):
             elif not (inside(IDEAS) and path.endswith(".py")):
                 return no % "AI4 writes only rules (.py) in its ideas folder. A note is saved with lesson.py note, through the fact checker."
         elif tool == SEND:
-            if args.get("session_id") in [listed("desk")] + [v for k, v in listed("windows").items() if v and k != who] and not args.get("to") and not args.get("attachments"):
-                if args["session_id"] == listed("desk") and not boss:
+            boss_of = listed("consultant" if boss else "desk")    # the manager reports to the consultant (the owner, 29 Dec 2026)
+            if args.get("session_id") in [boss_of] + [v for k, v in listed("windows").items() if v and k != who] and not args.get("to") and not args.get("attachments"):
+                if args["session_id"] == boss_of and not boss:
                     return None                            # its answers to an exam have the numbers of the exam in them
-                bad = unsaid(args.get("message") or "", boss and args["session_id"] != listed("desk"))
+                bad = unsaid(args.get("message") or "", boss and args["session_id"] != boss_of)
                 return no % bad if bad else None
-            return no % "It may write only to the desk, and AI4 and its manager to each other."
+            return no % "AI4 may write only to its manager and the desk, the manager only to AI4 and the consultant."
         elif tool == EVENTS and boss:
             if args.get("session_id") != listed("windows")["ai4"]:
                 return no % "The manager reads only AI4's window."

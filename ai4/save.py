@@ -63,9 +63,20 @@ def shrunk(where, old, new=None):
     return bad
 
 
+def newest(branch):
+    """First takes in what the consultant put on this branch, such as the next tests. Without it the save would be refused as too old."""
+    git(PRIVATE, "fetch", "--quiet", "origin", "refs/heads/" + branch)
+    try:
+        git(PRIVATE, "merge", "--quiet", "--no-edit", "FETCH_HEAD")
+    except Stop as e:
+        subprocess.run(["git", "-C", PRIVATE, "merge", "--abort"], capture_output=True)
+        raise Stop("the newest copy doesn't fit with mine. Nothing is lost. Tell the consultant. (%s)" % e)
+
+
 def save(who):
     branch, folder = OWN[who]
     get(PRIVATE, branch)
+    newest(branch)
     git(PRIVATE, "add", "--", folder)
     changed = git(PRIVATE, "status", "--porcelain", "--untracked-files=all").splitlines()
     for x in changed:

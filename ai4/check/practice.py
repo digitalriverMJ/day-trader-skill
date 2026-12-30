@@ -6,6 +6,7 @@ import record as R, exam as E, practice as P, facts as F, save as V, tests as T,
 V.role = lambda: "ai4"; chart.picture = lambda path, *a: open(path, "wb").write(b"p")
 SEAL = [d for d, _ in P.plain_days(2025)][:20]; SC = []
 Q = [dict(q="q%d" % k, key="1", kind="number") for k in range(8)]
+E.unsound = lambda Q, n: []                                # the lines of the lesson have their own check in second.py
 E.of_manager = lambda p, b=False: json.dumps(SEAL) if "sealed" in p else "\n".join(map(json.dumps, SC)) if p.startswith("record/exams") else json.dumps(Q) if p.startswith("exams/lesson") else None
 bad = []
 def ok(n, x): print("%-78s %s" % (n, "ok" if x else "WRONG")); x or bad.append(n)

@@ -115,9 +115,10 @@ o = said(O.week); open(W + "/week.md", "w").write(o); ok("the board and the repo
 ok("a coin after 200 calls: it isn't learning", "It isn't learning" in o)
 # the tests of the lessons
 import exam as X
+X.unsound = lambda Q, n: []                              # the lines of the lesson have their own check in second.py
 import practice as PR; PR.left = lambda at: None; PR.used = lambda: set()      # the hidden charts have their own check, practice.py
 os.makedirs(V.PRIVATE + "/manager/exams"); Z = [dict(q="Which way?", key="up", kind="choice"), dict(q="How far?", key=.4, room=.05, kind="number"), dict(q="Why?", key="the last hour", kind="words")]
-def put(n, lv, go, m=1): json.dump(Z * m, open(V.PRIVATE + "/manager/exams/lesson_%d_%s_%d.json" % (n, lv, go), "w"))
+def put(n, lv, go, m=1): json.dump([dict(z, line="x") for z in Z] * m, open(V.PRIVATE + "/manager/exams/lesson_%d_%s_%d.json" % (n, lv, go), "w"))
 def sit(A, good=True):
     V.role = lambda: "manager"; [R.add("exam", lesson=X.now()[0], level=X.now()[1], go=X.now()[2], k=k, text=a) for k, a in enumerate(A, 1)]
     said(X.answers); said(X.mark, "3", "right" if good else "wrong", "it says what the key says"); return said(X.done)

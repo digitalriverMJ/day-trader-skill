@@ -1,6 +1,6 @@
 # Opening AI4's window and its manager's
 
-For the desk. Both windows stay closed until the owner says yes.
+For the consultant, who prepares the course and checks the manager (the owner, 29 Dec 2026). Both windows stay closed until the owner says yes.
 
 1. Open the window in window 4's environment, from this branch, with no work to do yet. It can do nothing except fetch this branch. That is right, not a fault.
 2. Add its row to `WINDOWS` in `trader-desk/account_lock.py`, by its new id. Nothing goes on the list in `.claude/settings.json`: a window on that list has no AI4 lock.
@@ -8,7 +8,7 @@ For the desk. Both windows stay closed until the owner says yes.
 4. The window runs `python3 ai4/save.py`, then `python3 ai4/gate.py status`.
 5. Check from outside: something forbidden is refused, and the account is the right one.
 6. The manager is opened the same way, after AI4.
-7. The desk's check after the close looks for AI4's daily line and wakes the manager if it is missing.
+7. The clock: `python3 ai4/second.py watch` on every school evening. It says who is silent. The consultant wakes them, and tells the owner when that doesn't help.
 
 No trade opens before the owner types "start" in AI4's window. Before that word, both old window 4s must be archived: they sit in the
 same environment, so the same key reaches AI4's account from there, and their own copy of the lock is an old one.
@@ -16,7 +16,8 @@ same environment, so the same key reaches AI4's account from there, and their ow
 **The tests of the lessons.** Every lesson has three: easy, medium, hard. The files go in `manager/exams/` on the manager's private branch, never in this project
 (`ai4/exam.py` says how they are written), with a second set for a second try. The manager scores them. The next lesson opens by itself when all three are passed
 and the manager has saved. Beside each test stands one hidden chart (`ai4/practice.py`), after three days of practice. `exams/sealed.json` on that branch
-holds the 180 days of the final exam: nothing may show them before. The old prices lie there too, in `prices/`; the programs fetch them once. The first three tests are also marked by the desk and by the writer of the questions, without seeing the manager's marks. If they differ, the desk finds out why.
+holds the 180 days of the final exam: nothing may show them before. The old prices lie there too, in `prices/`; the programs fetch them once. The first three tests are also marked by the consultant and by the outside reviewer, without seeing the manager's marks (`second.py sheet 1`). After lesson 3: three answers a lesson, picked by the program, and every one marked wrong. If they differ, the consultant finds out why and tells the owner.
+Every answer on a sheet names its line of the lesson; `exam.py` refuses a sheet that doesn't. No question needs a fact that isn't in the lesson. The outside reviewer checks each sheet of lessons 1 to 3 against the lesson before AI4 takes the test.
 
 **Before AI4 starts** the fact checker takes its test in two parts, written by somebody who didn't write the checker: `python3 ai4/check/facts.py FILE`. After any change to `ai4/facts.py`, both parts again.
 

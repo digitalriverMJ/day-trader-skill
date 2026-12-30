@@ -13,6 +13,7 @@ Both:     python3 ai4/exam.py scores                   every test so far: is it 
 
 A failed test is never taken again: the next try has new questions. Not enough new questions: it waits.
 A test is a file manager/exams/lesson_1_easy_1.json (the last number is the try), a list of {"q": question, "key": answer,
+"line": the words of the course lesson that the answer comes from, copied exactly (or a list of them),
 "kind": "number", "choice" or "words", "room": how far off a number may be, "picture": a file beside it}."""
 import json
 import os
@@ -65,7 +66,18 @@ def now(rows=None):
 
 def test(at):
     text = of_manager("exams/lesson_%d_%s_%d.json" % at)
-    return json.loads(text) if text else None
+    Q = json.loads(text) if text else None
+    return Q if Q and not unsound(Q, at[0]) else None      # a sheet that doesn't point to the lesson is no test
+
+
+def unsound(Q, lesson):
+    """The questions whose answer doesn't name a real line of the lesson."""
+    flat = lambda x: " ".join(x.replace("*", "").split())
+    path = os.path.join(HERE, "lesson_%d.md" % lesson)
+    text = flat(open(path).read()) if os.path.exists(path) else ""
+    lines = [q.get("line") or [] for q in Q]
+    lines = [[x] if isinstance(x, str) else x for x in lines]
+    return [k for k, L in enumerate(lines, 1) if not L or any(len(flat(x)) < 12 or flat(x) not in text for x in L)]
 
 
 def given(at):
@@ -131,13 +143,13 @@ def answers():
     at = now()
     Q, A = test(at), given(at)
     if not Q or len(A) < len(Q):
-        raise SystemExit("Lesson %d, %s, try %d: " % at + ("%d of %d answered. Nothing to mark yet." % (len(A), len(Q)) if Q else "there is no test. Tell the desk."))
+        raise SystemExit("Lesson %d, %s, try %d: " % at + ("%d of %d answered. Nothing to mark yet." % (len(A), len(Q)) if Q else "there is no test. Tell the consultant."))
     M = marks(at)
     for k, q in enumerate(Q, 1):
         auto = by_program(q, A[k]["text"])
         if k not in M and auto is not None:
             M[k] = keep(what="mark", lesson=at[0], level=at[1], go=at[2], k=k, right=auto, why="marked by the program")
-        print("%d  %s\n   AI4: %s\n   key: %s\n   %s" % (k, q["q"], A[k]["text"], q["key"], "MARK IT" if k not in M else "right" if M[k]["right"] else "wrong"))
+        print("%d  %s\n   AI4: %s\n   key: %s\n   lesson: %s\n   %s" % (k, q["q"], A[k]["text"], q["key"], q["line"], "MARK IT" if k not in M else "right" if M[k]["right"] else "wrong"))
 
 
 def mark(k, word, why):

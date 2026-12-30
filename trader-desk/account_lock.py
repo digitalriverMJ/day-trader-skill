@@ -47,10 +47,12 @@ WINDOWS = {
     "0186L4fQRNCDMwiKnDbBJGnL": ("Desk", "PA3Z6NPEH"),
     "0186L4fSVH9BA9tfqTXG6A9J": ("Desk", "PA3Z6NPEH"),
 }
-# Window 4's paper account belongs to AI4 now; the two old learner windows lost it (29 Dec 2026). When AI4 and its manager
-# are opened, their two lines go in the table above, here and nowhere else:
-#   "<id>": (AI4, AI4_ACCOUNT)     "<id>": (MANAGER, AI4_ACCOUNT)
+# Window 4's paper account belongs to AI4 now; the two old learner windows lost it (29 Dec 2026).
 AI4, MANAGER, AI4_ACCOUNT = "W4 AI4", "AI4's manager", "PA31UCWGG"
+WINDOWS.update({                                         # opened 29 Dec 2026 on the owner's word; these two stand here and nowhere else
+    "0186L4fRBxKjY5hK6NHZkGpW": (AI4, AI4_ACCOUNT),
+    "0186L4fTtg6MMR3Epz8C6UFp": (MANAGER, AI4_ACCOUNT),
+})
 KEEP_S = 10                                              # reads: a good answer is trusted this long
 _ok_at = 0.0
 

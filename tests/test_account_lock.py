@@ -37,12 +37,17 @@ class Lock(unittest.TestCase):
             return al.refuse(write)
 
     def test_accounts_are_all_different(self):
-        accts = [v[1] for k, v in al.WINDOWS.items() if k not in al.DESKS]
-        self.assertEqual(len(accts), 5)
-        self.assertEqual(len(set(accts)), 5)
+        accts = [v[1] for k, v in al.WINDOWS.items() if k not in al.DESKS and v[0] != al.MANAGER]
+        self.assertEqual(len(accts), 6)
+        self.assertEqual(len(set(accts)), 6)
+
+    def test_ai4s_manager_shares_its_account_and_never_orders(self):
+        self.assertEqual([v[1] for v in al.WINDOWS.values() if v[0] == al.MANAGER], [al.AI4_ACCOUNT])
+        self.assertIn("never sends orders", self.ask("AI4's", al.AI4_ACCOUNT))
+        self.assertIsNone(self.ask("AI4's", al.AI4_ACCOUNT, write=False))
 
     def test_each_window_only_on_its_own_account(self):
-        own = {v[0].split()[0]: v[1] for k, v in al.WINDOWS.items() if k not in al.DESKS}
+        own = {v[0].split()[0]: v[1] for k, v in al.WINDOWS.items() if k not in al.DESKS and v[0] != al.MANAGER}
         for w in own:
             for acct in own.values():
                 self.assertEqual(self.ask(w, acct) is None, acct == own[w], (w, acct))

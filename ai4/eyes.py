@@ -45,6 +45,10 @@ RULES = {1: "the time of day", 2: "three trades are open the same way", 3: "a tr
          8: "it is the same bet as a trade that I hold"}
 
 
+TURN = (" My open trade stands the other way. Two full answers: the chart gives a reason that my trade is wrong now, then calls.py change, gate.py out with that reason, and gate.py in on this plan; "
+        "or its reason still holds, then pass with rule 3.")      # allowed all along, but nobody had told AI4 (our partner, 30 Dec 2026: "Close first, then take the other side")
+
+
 def far(sym):
     return DISTANCE * (3 if sym == "TQQQ" else 1)
 
@@ -531,7 +535,8 @@ def on(sym, low=None, high=None):
         hit = [(n, s.feed(p)) for n, s in S.items() if not answered(n)]
         for n, what in hit:
             if what == "go":
-                return wake("go", sym, p, "number %d reached its go price. Trade it, or name the rule that forbids it." % n)
+                other = any(r["symbol"] == sym and r["side"] != S[n].r["side"] for r in held.values())
+                return wake("go", sym, p, "number %d reached its go price. Trade it, or name the rule that forbids it.%s" % (n, TURN if other else ""))
         for n, what in hit:
             if what == "dead":
                 return wake("dead", sym, p, "number %d is dead. What is there now?" % n)

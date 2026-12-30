@@ -120,6 +120,19 @@ ok("a rule that isn't in the way: refused", "not in the way" in said(E.leave, "1
 clock[0] += D.timedelta(minutes=2); ok("run more than half of the way: too late to go in", "Too late" in fit("up", .4)); ok("  and that rule is true now", "saved" in said(E.leave, "1", "6", "it ran away from me quickly")); ok("  answered: no trade on it any more", "named beforehand" in fit("up", .4))
 ok("a quiet chart: awake after ten minutes", until("10 minutes without a look")); look(); ok("\"nothing\" is an answer", "saved" in said(E.nothing, "a close outside of this narrow range, up or down, then I look again"))
 HELD[1] = dict(symbol="QQQ", side="up", qty=1); ok("with a trade open the eyes stay on, and also at two prices of mine", "WAKE UP" in said(E.on, "QQQ", "100.85", "102")); look(); HELD.clear()
+keep = (M, clock[0], END); day2(flat_ + [(100, 100.5, 100, 100.5)] * 9); clock[0] = base + D.timedelta(minutes=55)
+def goes(side):
+    global END
+    for x in ("shapes", "passes", "wakes", "looks"): os.path.exists(REC + "/%s.jsonl" % x) and os.remove(REC + "/%s.jsonl" % x)
+    clock[0], END = base + D.timedelta(minutes=55), base + D.timedelta(minutes=68); HELD[1] = dict(symbol="QQQ", side=side, qty=1); look(); say("5", "QQQ", "up", "100.40", "99.50")
+    for _ in range(5):
+        o = said(E.on, "QQQ")
+        if "go price" in o: return o
+        look()
+    return o
+ok("the go price while a trade stands the other way: told that it may turn round", "Two full answers" in goes("down")); ok("  a trade the same way: not", (o := goes("up")) and "go price" in o and "Two full" not in o)
+HELD.clear(); M, clock[0], END = keep
+for x in ("shapes", "passes", "wakes", "looks"): os.path.exists(REC + "/%s.jsonl" % x) and os.remove(REC + "/%s.jsonl" % x)
 # ---- lines
 def tri(lows): return [(p + .05, p + .12, p, p + .08) for p in lows]
 five = [100, 99.5, 99, 99.4, 99.9, 100.3, 100.6, 100.4, 100.1, 100.5, 101, 101.4, 101.6, 101.8]; day2([c for p in five for c in tri([p] * 5)] + [c for p in (99, 98.9, 98.8, 98.7) for c in tri([p] * 5)]); clock[0] = base + D.timedelta(minutes=70); END = base + D.timedelta(minutes=89); look()

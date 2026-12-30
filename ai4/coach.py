@@ -2,7 +2,7 @@
   python3 ai4/coach.py push clock         in the day, once each half hour: the question of this half hour. The program picks it, never I. On the full hour it is
                                           "have you tried this?", about what AI4 has used least; on the half hour one of the five fixed ones
   python3 ai4/coach.py push picture       in the day, three times at most: only when the record shows a look without its picture opened, or no look for 15 minutes
-  python3 ai4/coach.py push new           after the consultant told me of a new version and I pulled it: tells AI4 to fetch it. Three times a day at most
+  python3 ai4/coach.py push new           after the consultant told me of a new version and I pulled it: tells AI4 to fetch it. Four times a day at most
   python3 ai4/coach.py market KIND FACT,FACT K "why"  in the day: my own reading of today's picture, saved before AI4 speaks, and then the questions for AI4. KIND: up, down,
                                           sideways, choppy. K: the lesson that helps. FACTs: the two that make it true, the program checks them. At most once an hour, six a day
   python3 ai4/coach.py agree N            after AI4's market N: the program lays both readings side by side and writes the answer
@@ -52,6 +52,7 @@ PUSH = (("LOOK", "Open your newest picture. What is forming, and through which t
 AFTER = " And what has changed since your last answer? Save it first, then answer me with the numbers of what you saved. Nothing about a trade that is open."
 NEW = "There is a new version, on the owner's order. git pull, read your job page and the first lines of ai4/eyes.py again, look at the live chart, and put your eyes and the alarm on again. Then tell me in one line what works and what refuses you. Your open trade is not part of this."
 UNSEEN = "Your eyes: the record shows a look without its picture opened, or no look for a while. Look now, the picture first, then put your eyes on again."
+VERSIONS = 4
 EXTRA, IDLE, FOLLOW = 3, 15, 15                            # extra questions a day; minutes without a look; minutes after a question in which a trade counts as pushed
 TRIED = (("trend", "Which type of market is it by now, and is it still the one you saved? What would be the first sign that it changes, and is that sign there?"),
          ("averages", "Have you watched the fast and the slow average on one, three and five minutes? Do they come together, cross or drift apart? If they are about to cross, which plan would it make, before they do?"),
@@ -157,8 +158,8 @@ def push(kind):
             word, message = tried(before)
             kind = "tried"
     elif kind == "new":
-        if sum(r["kind"] == "new" for r in before) >= EXTRA:
-            raise SystemExit("REFUSED: %d new versions a day. Tell the consultant." % EXTRA)
+        if sum(r["kind"] == "new" for r in before) >= VERSIONS:
+            raise SystemExit("REFUSED: %d new versions a day. Tell the consultant." % VERSIONS)
         word, message = "new", NEW
     else:
         if sum(r["kind"] == "picture" for r in before) >= EXTRA:

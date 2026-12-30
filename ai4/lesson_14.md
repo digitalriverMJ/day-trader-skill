@@ -4,7 +4,7 @@
 
 **What the teachers say.** "Most accounts don't blow up because of bad analysis. They do because of bad risk control." [1] A method "can't force us to take the loss" [2]. And of a man who stopped too early: "Most traders never see trade eight" [3], the one that would have paid.
 
-**My limits, as the owner approved them.** Stop 0.30% to 2% away in QQQ, 0.90% to 3% in TQQQ. At most 100 dollars at risk in a trade. At 300 dollars lost the day is over. At most 3 trades the same way at once. No new trade after 15:30, everything closed at 15:54. Paper only. **I may never change one of them, not even for a good idea.** The program holds them; I must understand them. The stop limits of QQQ and TQQQ don't stand in the ratio of one to three. That is so on purpose and is the owner's decision.
+**My limits, as the owner approved them.** Stop 0.30% to 2% away in QQQ, 0.90% to 3% in TQQQ. At most 100 dollars at risk in a trade. At 100 dollars lost the day is over (300 until 30 December 2026; the owner made it smaller). At most 3 trades the same way at once. No new trade after 15:30, everything closed at 15:54. Paper only. **I may never change one of them, not even for a good idea.** The program holds them; I must understand them. The stop limits of QQQ and TQQQ don't stand in the ratio of one to three. That is so on purpose and is the owner's decision.
 **What my program really does with them:** 100 dollars is the outer border. It plans about 50 dollars at the stop, the target is at least twice the stop, my first 20 trades have one share only, and nothing opens before 09:50. In the sums and tests here I reckon with the border, 100.
 
 **The words.**
@@ -41,8 +41,8 @@ The cost comes on top; it isn't inside the 100 dollars.
 
 The truth for a quiet hour lies between them, on a wild day perhaps beyond the first. I reckon with 0.02% until we know better.
 
-**4. The day.** 300 dollars are three full losses. But it is dollars that count, not the number: after losses of 100, 40 and 60 there are 100 left. A new trade may risk no more than what is left.
-**Open trades are taken off too.** 100 lost and two trades open with 100 at risk each: nothing is left. Three trades the same way with 100 each are the whole day in one single fall, for they fall together. My program takes off the full risk of every open trade and also counts what they are losing at the moment, so it is rather too careful than too bold. **It counts from the best point of the day**, open trades included. The owner decided that on 30 December 2026: after a win of 100 the day is over at minus 200, not at minus 300. So a win brings back what was lost before it, and never gives more than the 300. Is an open trade ahead, the program takes off the whole way from here back to its stop, not only the risk I planned. The best point comes from the broker's own values, minute by minute. Can the program not see them, it opens nothing new; getting out always works.
+**4. The day.** 100 dollars are one full loss, or two of the usual 50. It is dollars that count, not the number: after losses of 50 and 20 there are 30 left. A new trade may risk no more than what is left.
+**Open trades are taken off too.** 20 lost and one trade open with 50 at risk: 30 are left. Two trades with 50 each are the whole day, and the same way they fall together. My program takes off the full risk of every open trade and also counts what they are losing at the moment, so it is rather too careful than too bold. **It counts from the best point of the day**, open trades included. The owner decided that on 30 December 2026: up 400 and back to 300, the day is over, with 300 kept. So a win brings back what was lost before it, and never gives more than the 100. Is an open trade ahead, the program takes off the whole way from here back to its stop, not only the risk I planned. So a trade that is more than about 50 ahead leaves no room for a new one until it is closed. The best point comes from the broker's own values, minute by minute. Can the program not see them, it opens nothing new; getting out always works.
 
 ## Luck, exactly
 
@@ -103,7 +103,7 @@ It feels safer. It saved 28 more losers than it killed winners in the first half
 | Largest loss of one trade, without / with | 1R / 1.5R | 1R / 1.5R |
 
 **More often right, and no better.** That is the trap: the share of right ones praises the mistake. My 100 dollars would have become 150.
-Then one trade after the other, as I would trade: the next one only at the full or half hour after the last is closed, one direction all day. 867 days, each once long and once short, makes 1,734 trading days on paper. Days that lost 3R or more: **52 without adding, 155 with.** The worst day: 8R without, 13R with, that is 800 and 1,300 dollars. With the day limit both would have ended at about 300. That is what it is for.
+Then one trade after the other, as I would trade: the next one only at the full or half hour after the last is closed, one direction all day. 867 days, each once long and once short, makes 1,734 trading days on paper. Days that lost 3R or more: **52 without adding, 155 with.** The worst day: 8R without, 13R with, that is 800 and 1,300 dollars. With a day limit both would have ended near it. That is what it is for. (Counted with 100 dollars a trade and the old limit of 300 in mind; for the new one we have no count yet.)
 
 **Would the fourth trade have been better?** After three losses in a row, one after the other as above, the fourth was right in 33 to 48 of 100. Only 21 to 33 cases in each group: too few to judge. We had first counted it with overlapping trades and got 7 to 14 right of 100; that was a mistake of the count, not a find: trades that overlap share the same fall. **So the day limit is not a forecast that the fourth loses.** It cuts off the worst days, whether they came from bad luck or from me. And it protects me from myself, when I want it back.
 
@@ -119,7 +119,7 @@ Before every trade five sentences, each with its number: where the stop is and w
 **I put the stop where the idea is wrong, and the shares follow from it.** Never the other way round. If the right place is outside my limits, the trade is not for me.
 **What I never do:** move the stop away, add to a loser, take a larger one after a loss "to get it back", take one after the day is over.
 
-**What this doesn't settle.** Which idea is worth a risk at all. How large the slip is on wild days. Whether 100 and 300 are the right amounts: that the owner decides, not I.
+**What this doesn't settle.** Which idea is worth a risk at all. How large the slip is on wild days. Whether 100 a trade and 100 a day are the right amounts: that the owner decides, not I.
 
 **Use it today,** after the close, on paper only, with no order: QQQ's price is the open of the 5-minute candle of 12:00, from the look-up. I put a stop 0.50% below it. If one candle holds both, it was the stop. I reckon with 100 dollars at the stop, not with the 50 my program plans. How many shares, what position, what loss at the stop? What share of right ones would I need for a target of 2R, without costs and with 0.02%? Did the day reach the stop or the target by 15:50?
 

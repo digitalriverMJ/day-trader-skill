@@ -81,8 +81,8 @@ t("owner types Start.",say,"Start."); t("guard off",lambda:(guard.__setitem__(0,
 t("idea that is not there",IN,"QQQ","up",".3",".6","7",W); t("SPY",IN,"SPY","up",".3",".6","0",W); t("no reason",IN,"QQQ","up",".3",".6","0","feels good"); t("no stop",IN,"QQQ","up","0",".6","0",W)
 look("QQQ",6000.); t("risk 120 dollars",IN,"QQQ","up","2","6","0",W); t("stop 2.1 percent",IN,"QQQ","up","2.1","6","0",W); look()
 B.left=30; t("30 min left",IN); B.left=None; t("market shut",IN); B.left=120
-B.eq=99701; t("day -299",IN); B.eq=100000
-B.best=100400; B.eq=100101; t("up 400, now up 101",IN); B.best=0; t("best point unseen",IN); B.best,B.old=100000,1300; t("values 21 minutes old",IN); B.best,B.old,B.eq=100000,60,100000
+B.eq=99901; t("day -99",IN); B.eq=100000
+B.best=100400; B.eq=100301; t("up 400, now up 301",IN); B.best=0; t("best point unseen",IN); B.best,B.old=100000,1300; t("values 21 minutes old",IN); B.best,B.old,B.eq=100000,60,100000
 B.pos={"QQQ":10}; H={1:dict(symbol="QQQ",side="up",qty=10,stop=598.,risk=20)}; B.price=620.; print("ahead by 220, planned risk 20: to the stop", G.to_stop(H)); B.price=599.; print("behind: never under the planned risk", G.to_stop(H)); B.price=600.; B.pos={}
 clock[0]+=D.timedelta(minutes=6); t("old picture",IN); look(); t("wrong account",lambda:(setattr(G.account_lock,"refuse",lambda *a,**k:"ACCOUNT LOCK: other"),IN())); G.account_lock.refuse=lambda *a,**k:None
 for k in (1,2,3,4): t("trade %d up"%k,IN)

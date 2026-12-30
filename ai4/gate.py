@@ -16,7 +16,7 @@ trial: one share, one such idea at a time, 20 trades at most, and never when an 
 The owner's typed "approve N", "retry N" or "skip N" counts only for an idea that passed.
 The size is the program's, never mine: one share until 20 trades are closed and the machinery made no fault, then as many
 as lose about $50 at the stop. A fault puts it back to one share until the desk has fixed it.
-The day's $300 count from the best point the account stood at today, open trades included (the owner, 30 Dec 2026).
+The day's $100 (it was $300 until 30 Dec 2026) count from the best point the account stood at today, open trades included (the owner, 30 Dec 2026).
 The stop is at least 0.30% away (TQQQ 0.90%), the take at least twice the stop. A trade needs my own call the same way,
 less than an hour old. The stop and the take are held by the broker, so they work when this window sleeps."""
 import datetime as D
@@ -40,7 +40,7 @@ from chart import NY, SYMBOLS  # noqa: E402
 PRACTICE, MONEY = 20, 50                                   # trades with one share; after them, dollars lost at the stop
 FLOOR = dict(QQQ=.30, TQQQ=.90)                            # percent: closer than this, chance and costs decide the trade
 WIDEST = dict(QQQ=2, TQQQ=3)                               # percent: the widest stop. On QQQ the same as in tests.py
-RISK, DAY, SAME, LAST, FLAT = 100, 300, 3, 30, 6           # dollars, dollars, trades one way, minutes before the close
+RISK, DAY, SAME, LAST, FLAT = 100, 100, 3, 30, 6           # dollars, dollars, trades one way, minutes before the close
 
 
 def api(method, path, body=None):

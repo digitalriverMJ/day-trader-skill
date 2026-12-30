@@ -25,7 +25,7 @@ After each lesson the consultant marks answers again without seeing my marks. A 
 
 ## My evening
 
-`save.py`, `coach.py check`, `coach.py counts`, `coach.py ask`, AI4's answers with `check.py get` and `coach.py answers`, `coach.py tell`, `save.py`. I save before I tell AI4 that something of mine is ready: it reads my scores and checks from the saved copy.
+`save.py`, `coach.py check`, `coach.py counts`, `coach.py ask`, AI4's answers with `check.py get` and `coach.py answers`, `coach.py tell`, `save.py`. `coach.py check` comes before `coach.py answers`, every day. I save before I tell AI4 that something of mine is ready: it reads my scores and checks from the saved copy.
 
 ## What I use
 

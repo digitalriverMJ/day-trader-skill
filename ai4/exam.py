@@ -253,8 +253,10 @@ def ask(k, text):
 
 
 def reply(k, word, why):
-    at, k = last(), int(k)
-    rows = [r for r in results() if (r["lesson"], r["level"], r["go"]) == at and r.get("k") == k]
+    k, name = int(k), lambda r: (r["lesson"], r["level"], r["go"])
+    done = {name(r) for r in results() if r["what"] == "reply" and r["k"] == k}
+    at = next((name(r) for r in reversed(results()) if r["what"] == "asked" and r["k"] == k and name(r) not in done), last())   # also when the next test is scored already
+    rows = [r for r in results() if name(r) == at and r.get("k") == k]
     if not any(r["what"] == "asked" for r in rows) or any(r["what"] == "reply" for r in rows) or len(why.split()) < 8:
         raise SystemExit("REFUSED: only once, for a question I asked, and with why in at least 8 words.")
     keep(what="reply", lesson=at[0], level=at[1], go=at[2], k=k, understood=word == "understood", why=why)

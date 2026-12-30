@@ -24,6 +24,7 @@ from cost import NY  # noqa: E402
 PRIVATE = os.environ.get("AI4_PRIVATE") or save.PRIVATE
 BRANCH = {"ai4": "ai4-record", "manager": "ai4-manager", "consultant": "main"}
 ALARMS = os.path.join(PRIVATE, "consultant", "alarms.jsonl")   # every time the clock saw silence
+MARKS = "/".join(["consultant"] + ([record.REHEARSAL] if record.REHEARSAL else []) + ["marks.jsonl"])   # the marks of a rehearsal must not stand for the real lesson
 LATE, STILL, MINE_LATE = 45, 30, 600                                  # minutes of the school day, 09:00 to 19:00 on weekdays
 
 
@@ -168,7 +169,7 @@ if __name__ == "__main__":
             sheet(E, A, int(a[1]), exam.test)
         elif a[0] == "mark":
             marks, differ = compare(E, int(a[1]), a[2])
-            path = os.path.join(PRIVATE, "consultant", "marks.jsonl")
+            path = os.path.join(PRIVATE, MARKS)
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "a") as f:
                 f.write(json.dumps(dict(lesson=int(a[1]), marks=marks, differ=differ, t=D.datetime.now(D.timezone.utc).isoformat(timespec="seconds"))) + "\n")
@@ -187,7 +188,7 @@ if __name__ == "__main__":
         else:
             w = json.loads(exam.of_manager("watch.json") or "{}")
             school = tuple(D.datetime.fromisoformat(w[k]) for k in ("from", "until")) if w else None
-            S = silent(D.datetime.now(D.timezone.utc), saves("ai4"), saves("manager"), A, E, rows("consultant", "consultant/marks.jsonl"),
+            S = silent(D.datetime.now(D.timezone.utc), saves("ai4"), saves("manager"), A, E, rows("consultant", MARKS),
                        lambda t: len(exam.test(t) or [0] * 8), school)
             if S:
                 os.makedirs(os.path.dirname(ALARMS), exist_ok=True)

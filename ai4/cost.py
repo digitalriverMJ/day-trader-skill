@@ -15,7 +15,8 @@ NY = ZoneInfo("America/New_York")
 FILES = "/root/.claude/projects/*/**/*.jsonl"
 PRICE = dict(input_tokens=4, cache_read_input_tokens=.2, output_tokens=20, ephemeral_1h_input_tokens=8, ephemeral_5m_input_tokens=5)
 KNOWN = "opus-5"                                            # another model is counted five times, so it can never be missed
-WORK, TRADE = 6.5, 8.0                                      # AI4's share of the $10; the manager stops at $2.00
+LONG = D.datetime.now(NY).strftime("%Y-%m-%dT%H:%M") < "2026-12-30T04:50"   # "you can use now to 4:50 a.m." (the owner, 30 Dec 2026). $25 stays as a brake on a runaway
+WORK, TRADE = (25.0, 25.0) if LONG else (6.5, 8.0)                                      # AI4's share of the $10; the manager stops at $2.00
 
 
 def spent(files=None, now=None):

@@ -14,6 +14,7 @@ import sys
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)
+import cost  # noqa: E402
 import record  # noqa: E402
 PROJECT = os.path.dirname(HERE)
 MINE = os.path.join(os.path.dirname(PROJECT), "day-trader-desk-files", "ai4")
@@ -46,7 +47,7 @@ FORMS = {("gate.py", "in"): (SYM, SIDE, PCT, PCT, NUM, WORDS), ("gate.py", "out"
 CHECKED = {("save.py", ""), ("cost.py", ""), ("coach.py", "check"), ("coach.py", "note"), ("facts.py", ""), ("ready.py", "")}
 COPY, VIEWS = os.path.join(os.path.dirname(PROJECT), "ai4-copy"), os.path.join(os.path.dirname(MINE), "manager")
 NIGHT = ("2026-12-29T21:00", "2026-12-30T09:00")           # one night only, New York time: "you do all the learning tonight" (the owner, 29 Dec 2026)
-MANAGER = 10.0 if str(record.day()) == "2026-12-29" else 2.0   # a day; $10 for this one night until 06:00, on the owner's yes (29 Dec 2026)
+MANAGER = 25.0 if cost.LONG else 2.0                       # the manager's share of a day; more in this one night (see cost.py)
 EVENTS = "mcp__claude-code-remote__list_events"
 PULL = "git pull origin claude/tender-ride-ld9ud0"
 INSTALL = "python3 -m pip install matplotlib==3.11.2"        # the charts are drawn with it; this one line and no other

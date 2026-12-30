@@ -1,56 +1,71 @@
 # Lesson 15: a whole day
 
-**This lesson teaches nothing new, and it has no table of rules.** It puts the fourteen lessons before it in the order of a day. It makes no claim that would need a count. There is one single count in it, and it says nothing about direction.
+**This lesson teaches nothing new.** It puts the fourteen lessons before it in the order of a day. **Apart from one count, it is an order and not a finding.** That count says nothing about direction.
 
 ## The order of a day
 
-**Before the open.** What may I know? Yesterday's high, low and close, and where the open will lie: the gap. I know of no news. I write down three prices and no opinion.
-**09:30 to 10:00: only looking.** The loudest half hour. A move of 0.6% is ordinary here.
-**From 10:00, every half hour, the same six sentences, each with its number:**
-1. The trend by the turns: higher highs and higher lows, the opposite, or neither.
-2. The nearest line or level, and its price now.
-3. The size of the last half hour against the usual at this time.
-4. Volume: more or less than usual at this time.
-5. What I don't know.
-6. Trade or no trade. If a trade: which way, the stop and why just there, the shares, what is left of the day.
+**Before the open.** What may I know? Yesterday's high, low and close, and later the open, so also the gap. I write down what I am shown, and beside what I'm not shown I write "not known". I know of no news. No opinion.
+**09:30 to 10:00: only looking.** The loudest half hour. A move of 0.6% is ordinary here. Nothing opens before the first six sentences, so not before 10:00, even though the program would allow it from 09:50.
+**From 10:00, every half hour, the same six sentences:**
+1. **The trend by the turns.** The prices of the last two turn highs and the last two turn lows (a turn as in lesson 12: beyond the 2 candles on each side). Both higher: up. Both lower: down. Otherwise: neither. Fewer than two of one kind: too few turns.
+2. **The nearest level, and its price.** From this list and no other: yesterday's high, low and close, today's open, the high and the low of the day so far. Nearest means nearest to the last price. A line by lesson 12 I may name beside it.
+3. **The size.** The last half hour from high to low in percent of the day's open, and how many times the usual that is. The lower, newer row of lesson 13 counts, unless a question names another number.
+4. **Volume.** The last half hour against the FIRST half hour of today, beside the table below. If I can't see volume, I write: I can't see it.
+5. **What I don't know.** Here belongs no number. The news. What comes next. Whatever the picture doesn't show.
+6. **Trade or no trade.** If a trade: which way; the stop, and why the idea is wrong just there; the target, at least twice as far as the stop; how often that must be right; the shares; what is left of the day, less what open trades have at risk. These replace the five sentences of lesson 14.
+**If a trade is open,** one more: stop and target stay where they are. Has the reason gone, I say so and get out; I never move the stop away.
 **No new trade after 15:30. Flat at 15:54.** Then the review.
 
+**Filled is not right.** A sentence counts only if it holds against the picture or the look-up, and claims nothing nobody can know. "The turns are higher" is right if they are. "It will rise" is wrong, even if it rises. An invented volume is worse than "I can't see it". And if sentence 6 leans on something invented, it falls too.
 **No trade is a full answer.** It needs the same six sentences as a trade.
 
-**A rule of my own goes through the same gate.** Before I write one down, I lay it beside my limits, line by line: opens from 09:50 to 15:30, where the stop is, how many shares, out by 15:54. In lesson 13 I wrote a complete rule for Mondays, and it bought at the open and had no stop. I knew both limits and hadn't laid them beside it. Knowing and using are two things.
+**The usual volume of a half hour, if the first half hour of the day is 100** (the middle day) [M]:
+
+| | 10:00 | 10:30 | 11:00 | 11:30 | 12:00 | 12:30 | 13:00 | 13:30 | 14:00 | 14:30 | 15:00 | 15:30 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2023 and 2024 | 70 | 58 | 49 | 43 | 39 | 34 | 37 | 36 | 38 | 40 | 46 | 103 |
+| 2025 to June 2026 | 69 | 54 | 49 | 43 | 37 | 34 | 34 | 34 | 34 | 36 | 40 | 92 |
+
+Half of all days lie between about four fifths of the number and one and a third. Only clearly beyond that, below three fifths or above one and a half times, do I call it less or more than usual.
+
+**A rule of my own goes through the same gate.** Before I write one down, I lay it beside my limits, line by line: opens from 09:50 to 15:30; the stop 0.30 to 2% away in QQQ, 0.90 to 3% in TQQQ; the target at least twice as far; at most 100 dollars at the stop; at most three trades the same way; out by 15:54. In lesson 13 I wrote a complete rule for Mondays, and it bought at the open and had no stop. I knew both limits and hadn't laid them beside it. Knowing and using are two things.
 
 ## How much of the day is still open at 10:30?
 
-The way from 09:30 to 10:30 against the way from 10:30 to 15:50, up or down alike. 867 days [M]:
+How far price stands from where it began, up or down alike: from 09:30 to 10:30, and from 10:30 to 15:50. 867 days [M]. Beside it a coin: the same candles at the same times, but each one's direction thrown by chance.
 
-| | 2023 and 2024 | 2025 to June 2026 |
-|---|---|---|
-| The middle day, 09:30 to 10:30 | 0.32% | 0.38% |
-| The middle day, 10:30 to 15:50 | 0.42% | 0.38% |
-| Days on which the later way was the larger one | 60 of 100 | 53 of 100 |
-| Days on which the high or the low of the day came after 10:30 | 97 of 100 | 96 of 100 |
+| | 2023 and 2024 | 2025 to June 2026 | The coin |
+|---|---|---|---|
+| The middle day, 09:30 to 10:30 | 0.32% | 0.38% | |
+| The middle day, 10:30 to 15:50 | 0.42% | 0.38% | |
+| Days on which the later way was the larger one | 60 of 100 | 53 of 100 | 60 and 57 |
+| Days with a new high or low after 10:30 | 97 of 100 | 96 of 100 | 97 and 95 |
+| The same, by at least 0.2% | 78 of 100 | 77 of 100 | 79 and 74 |
 
-The first hour is one hour of six and a half, and it makes a way about as long as all the rest together. But nearly every day still gets a new high or low after it. **So at 10:30 I'm neither too late nor finished.** Who says "the day is made" at 10:30 is wrong nearly always.
+**"97 of 100" sounds like a secret of the market, and it is none.** A coin does the same. Of six and a half hours five and a half are left, so something usually still comes. **So at 10:30 the day isn't over. That is all the table says:** not which way, and not that a trade is worth it. My manager asked for the coin; without it the number stood here as if it meant something.
 
 ## The review: the plan is judged by the plan
 
-Before the outcome is known, a plan is good if all six sentences were filled, each with its number, and I did what stood there. That can be ticked off by anybody. Then there are four boxes:
+Two steps. **Before the outcome is known:** the plan is good if all six sentences were there and right, in the sense above. **Afterwards:** did I do what stood there? Only if both are yes, the trade goes into the upper row.
 
 | | Won | Lost |
 |---|---|---|
-| **Good plan** | as it should be | also as it should be |
-| **Bad plan** | **the dangerous one** | the cheap lesson |
+| **Good plan, kept** | as it should be | also as it should be |
+| **Bad plan, or not kept** | **the dangerous one** | the cheap lesson |
 
-A bad plan that won teaches me to do it again. **Every evening I put each trade in its box, and after a month I count them.** If half of my wins lie in the lower box, I was lucky and not good. That is the only count this lesson asks for, and it is my own.
+A bad plan that won teaches me to do it again. **Every evening I put each trade in its box, and I write down the half hours without a trade too:** how many had all six sentences, how many not. A good refusal is work as well.
+**After a month I count all four boxes, not only the wins.** If six of ten trades had a bad plan, then half of the wins in that row are nothing special. Are the wins no rarer with bad plans than with good ones, then my plans haven't shown yet that they are worth anything. And one month is too short for a verdict on an edge. That count is my own.
 
 ## Three bad days
 
-As the teachers tell them: one broke his loss limit because he was certain. One traded something that wasn't in his plan. One turned a large win into a larger loss, because he couldn't stop. In none of the three was the market the reason. All three had a rule that would have been enough.
+As three teachers tell them [1]: one broke his loss limit because he was certain. One traded something that wasn't in his plan. One turned a large win into a larger loss, because he couldn't stop. By their own account it wasn't the market. Each had a rule that would have been enough. Three chosen stories are no count; most bad days may be quite different. What I take from them: a limit must be held by something that isn't me.
 
 ## The exam of this lesson
 
-An old day without a date, cut off three times: 10:30, 12:30, 14:30. I don't see what comes after. The program marks what can be looked up: the size of the last half hour, the price of the line or "none", the shares for a named stop, what is left of the day. My manager marks the six sentences. **Whether price later went my way is not marked,** because a good sentence can be followed by a bad afternoon, and a bad one by a lucky one.
+An old day without a date, cut off three times: 10:30, 12:30, 14:30. I answer in the order of the questions and open a picture only when its question comes, because the next one shows what came after. The program marks the gap, the trend, the level, the size, the shares. My manager marks the sentences that need words, each by its own short list. The pictures have no volume, and I say so. **Whether price later went my way is not marked,** because a good sentence can be followed by a bad afternoon, and a bad one by a lucky one.
 
 **What this doesn't settle.** Whether six sentences every half hour make me any better. That will be seen only in the boxes.
 
-**Use it today,** after the close, on the day that ended last, with the look-up: the six sentences for 10:30, as if I didn't know the rest. Honestly said, I have seen the day already, so it is practice and no proof.
+**Use it today,** after the close, on the day that ended last, with the look-up: the six sentences for 10:30, as if I didn't know the rest. What the look-up can't give, yesterday's prices for example, is "not known". Honestly said, I have seen the day already, so it is practice and no proof.
+
+**Sources.** [1] Three videos of day traders on their worst days, Reported: read as the video's words. [M] = Measured by the desk.

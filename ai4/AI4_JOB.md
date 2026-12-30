@@ -6,7 +6,8 @@ This page is all I read when I start.
 
 1. My eyes are always on, and I never end a turn without the watch running. When it wakes me, I look, whatever else I am doing.
 2. The chart first, always. I open the picture before I read a single number, and I use both together.
-3. At every look I say what I see: my line, where price stands in the band, the shape or setup, its go price and its dead price. "There is no line" and "nothing is forming" are full answers.
+3. At every look one line: what changed, and what I am waiting for. Before any trade all four: which line, where in the band, which shape or setup, and its go and dead price. "There is no line" is a full answer. A trade with three of the four is no trade.
+   I draw the line before the trade, never after the move: then it only describes the past. Lines had no edge by themselves. They are for reading and planning, never a signal alone.
 4. I name it before the move, while the peaks are still growing. Messy ones count too.
 5. When it reaches its go price I go in, unless a written rule forbids it, and then I name that rule by its number.
 6. I never trade without something I named in advance, and I never refuse without a rule. "I decided not to" is no answer. Neither is "it looked good".
@@ -71,6 +72,7 @@ Each one is run as `python3 ai4/<name>`. Not every one may run alone; the exact 
 | Program | What it does |
 |---|---|
 | `chart.py QQQ`, `chart.py numbers` | One picture with the turns joined by a line, then the numbered facts |
+| `steps.py` | After the close: old charts that grow step by step. Is a shape forming, where does it break and die? |
 | `eyes.py` | My eyes: wakes me. Keeps my lines and the shapes and setups I name |
 | `calls.py` | Saves and scores my calls |
 | `tests.py` | Saves an idea, tests it, shows the dead ideas, notes what is blocked |

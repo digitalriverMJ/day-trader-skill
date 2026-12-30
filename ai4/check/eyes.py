@@ -54,7 +54,7 @@ def look(open_=True):
     o = said(C.look, "QQQ")
     if open_: see()
     return o
-EYE = "two peaks at nearly the same height and a rounder fall after the second one"
+EYE = "price in the middle of the band, two peaks at nearly the same height and a rounder fall after the second one"
 hm = lambda: clock[0].strftime("%H:%M")
 # ---- the picture first
 o = look(False); ok("the look shows no number before the picture is opened", "Open it" in o and "VWAP" not in o)
@@ -69,6 +69,7 @@ while True:
     if len(t) > 2 and why == "turn":
         s = 1 if t[-1][1] == "low" else -1; go = t[-2][2]; p = price("QQQ")
         dead = min(x * s for m, x in E.path(C.day("QQQ")[0]) if m >= t[-3][3]) * s
+        said(E.noline, "QQQ", "no two highs make a line")
         o = said(E.name, "1" if s < 0 else "2", "QQQ", "up" if s > 0 else "down", str(round(go, 2)), str(round(dead, 2)), ".40", ".80", EYE)
         if "Go" in o: named[R.read("shapes")[-1]["n"]] = (hm(), s, go, dead)
     for x in E.owed("QQQ"):
@@ -89,6 +90,8 @@ def day2(cs):
 flat_ = [(100., 100.05, 99.95, 100.)] * 60; day2(flat_ + [(100, 100.5, 100, 100.5), (100.5, 100.9, 100.4, 100.9)] + [(100.9, 101, 100.8, 100.9)] * 30); clock[0] = base + D.timedelta(minutes=55); END = base + D.timedelta(minutes=89)
 say = lambda *a: said(E.name, *a, ".40", ".80", EYE)
 look(False); ok("naming without the opened picture: refused", "not opened" in say("5", "QQQ", "up", "100.40", "99.50")); see()
+ok("no line and no word about it: refused", "which line" in say("5", "QQQ", "up", "100.40", "99.50")); said(E.noline, "QQQ", "it only goes sideways so far")
+ok("no word about the band: refused", "in the band" in said(E.name, "5", "QQQ", "up", "100.40", "99.50", ".40", ".80", "two peaks at nearly the same height and a rounder fall"))
 ok("an M that goes up: refused", "An M goes down" in say("1", "QQQ", "up", "100.40", "99.50")); ok("an M that isn't on the chart: refused", "not at a turn" in say("1", "QQQ", "down", "99.50", "100.40"))
 ok("a go price that is behind us: refused", "before the move" in say("5", "QQQ", "up", "99.80", "99.50")); ok("a setup that isn't on the list: refused", "number of a setup" in say("7", "QQQ", "up", "100.40", "99.50"))
 no = lambda x: (_ for _ in ()).throw(SystemExit("REFUSED: " + x)); fit = lambda side, stop: said(lambda: print(E.fit("QQQ", side, no, price("QQQ"), stop)[1]))
@@ -110,9 +113,12 @@ HELD[1] = dict(symbol="QQQ", side="up", qty=1); ok("with a trade open the eyes s
 # ---- lines
 def tri(lows): return [(p + .1, p + .3, p, p + .15) for p in lows]
 five = [100, 99.5, 99, 99.4, 99.9, 100.3, 100.6, 100.4, 100.1, 100.5, 101, 101.4, 101.6, 101.8]; day2([c for p in five for c in tri([p] * 5)] + [c for p in (99, 98.9, 98.8, 98.7) for c in tri([p] * 5)]); clock[0] = base + D.timedelta(minutes=70); END = base + D.timedelta(minutes=89); look()
-ln = lambda *a: said(E.line, "QQQ", *a); o = ln("rising", "09:40", "10:10"); ok("a rising line through two turn lows: saved", "line 1" in o); ok("two points that are no turns: refused", "no turn" in ln("rising", "09:50", "10:20")); ok("a line across the candles or too near: refused", "REFUSED" in ln("falling", "09:30", "09:55"))
+ln = lambda *a: said(E.line, "QQQ", *a); o = ln("rising", "09:40", "10:10"); LN = len(R.read("lines")) - 1; ok("a rising line through two turn lows: saved", "rising, through" in o); ok("two points that are no turns: refused", "no turn" in ln("rising", "09:50", "10:20")); ok("a line across the candles or too near: refused", "REFUSED" in ln("falling", "09:30", "09:55"))
 ok("support needs three turns: refused with two", "three turns" in ln("support", "09:40", "10:10")); ok("\"there is no line\" is an answer", "saved" in said(E.noline, "QQQ", "no two highs make a falling line"))
-ok("a close beyond my line wakes me", until("beyond my line 1")); ok("  and it is gone from the next picture", not E.lines("QQQ", C.day("QQQ")[0]))
+keep = clock[0]; HELD.clear(); w = len(R.read("wakes")); until("OVER"); ok("without a plan my line wakes nobody", not any(x["why"] == "line" for x in R.read("wakes")[w:])); clock[0] = keep
+os.remove(REC + "/looks.jsonl"); os.remove(REC + "/wakes.jsonl"); look(); HELD[1] = dict(symbol="QQQ", side="up", qty=1)
+ok("a close beyond my line wakes me", until("beyond my line %d" % R.read("lines")[LN]["n"])); ok("  and it is gone from the next picture", not E.lines("QQQ", C.day("QQQ")[0]))
+HELD.clear()
 # ---- the alarm
 real_hold = os.path.join(os.path.dirname(R.hold("x").name), "eyes"); clock[0] = base + D.timedelta(minutes=60); os.utime(real_hold, (clock[0].timestamp(),) * 2)
 ok("nobody watches: the alarm rings after four minutes", "eyes have been shut" in said(E.alarm) and 63 <= k() <= 66); ok("  it is in the record", R.read("wakes")[-1]["why"] == "nobody")

@@ -6,10 +6,11 @@
   python3 ai4/eyes.py alarm              in the background too: wakes me when my eyes are not running
   python3 ai4/eyes.py name K QQQ down GO DEAD STOP% TAKE% "what only the picture shows"
                                          K: 1 an M, 2 a W, 3 the edge of a range, 4 averages crossing, 5 a price of the day, 6 my own card.
+                                         The sentence also says where price stands in the band, and a line or a noline comes first.
                                          GO: the price where I go in. DEAD: the price where it stops being what I named. Always before the move
   python3 ai4/eyes.py line QQQ KIND T1 T2   my own line, on the 5 minute candles, by the rule of lesson 12. KIND: rising (through two lows), falling (through two
                                          highs), support (flat, at the low of T1) or resistance (flat, at the high of T1); T2 another turn there. Every later
-                                         picture shows it, and a close beyond it wakes me and ends it
+                                         picture shows it. A close beyond it ends it, and wakes me while something I named is alive or a trade is open
   python3 ai4/eyes.py noline QQQ "why"   there is no line now. That is a full answer
   python3 ai4/eyes.py nothing "what I am waiting for, and what would change my mind"
   python3 ai4/eyes.py pass N RULE "why"  what I named reached its go price and a rule forbids the trade. The program checks that it is true:
@@ -31,6 +32,7 @@ import record  # noqa: E402
 DISTANCE = .20                                             # percent of QQQ, three times that on TQQQ. Chosen on 30 Dec 2026 by the number of turns a day on old years, before any result. It doesn't move
 MARGIN = .05                                               # percent of the price: how far a named price may be from the real one. Fixed on the same day
 ALARM, SHORT, SHORTS = 10, 3, 3                            # minutes; minutes while something forms; so many short ones in a row, then the long one again
+FRESH = 60                                                 # minutes for which "there is no line" holds
 SETUPS = {1: "an M", 2: "a W", 3: "the edge of a range", 4: "averages crossing", 5: "a price of the day", 6: "my own card"}
 RULES = {1: "the time of day", 2: "three trades are open the same way", 3: "a trade the other way is open", 4: "the money of the day",
          5: "it is dead, or price is back before the go price", 6: "price has run more than half of the way", 7: "new trades are stopped"}
@@ -188,9 +190,13 @@ def name(k, sym, side, go, dead, stop, take, eye):
     if len(eye.split()) < 8:
         no("say in at least 8 words what only the picture shows, not the list of numbers.")
     look = looked(sym)
+    if "band" not in eye.lower():
+        no("where does price stand in the band? It belongs into the same sentence.")
+    M = chart.day(sym)[0]
+    if not lines(sym, M) and not any(r["kind"] == "none" and minute(look) - minute(r) <= FRESH for r in today("lines", sym)):
+        no("which line? Draw it, eyes.py line, or say that there is none, eyes.py noline. Both count, but one of them comes before the plan.")
     if not gate.FLOOR[sym] <= stop <= gate.WIDEST[sym] or not 2 * stop - 1e-9 <= take <= 10:
         no("on %s the stop must be %.2f to %d percent away, and the take at least twice as far." % (sym, gate.FLOOR[sym], gate.WIDEST[sym]))
-    M = chart.day(sym)[0]
     old = owed(sym, states(sym, M))
     if old:
         no("number %d reached its go price and has no answer yet. Trade it, or name the rule: python3 ai4/eyes.py pass %d RULE \"why\"" % (old[0].r["n"], old[0].r["n"]))
@@ -325,7 +331,7 @@ def line(sym, kind, t1, t2):
     if gone:
         no("the candle of %s has closed beyond it: it is dead already." % clock(gone))
     r = record.add("lines", **r)
-    print("line %d: %s, through %s and %s. Now at %.2f. My eyes stand on it" % (r["n"], kind, t1, t2, at(r, B[-1][0])))
+    print("line %d: %s, through %s and %s. Now at %.2f. It wakes me only while I have a plan" % (r["n"], kind, t1, t2, at(r, B[-1][0])))
 
 
 def noline(sym, why):
@@ -421,7 +427,8 @@ def on(sym, low=None, high=None):
                 hold = {r["n"] for r in lines(sym, M)}
             except (SystemExit, RuntimeError, OSError, ValueError, KeyError, TypeError):
                 hold = mine                                # asked again after the next candle
-            if mine - hold:
+            plan = held or any(s.now in ("open", "broke") for s in S.values())      # a line that only helps me read the chart wakes nobody (our partner, 30 Dec 2026)
+            if mine - hold and plan:
                 return wake("line", sym, p, "a candle has closed beyond my line %d. What does that change?" % min(mine - hold))
         quiet = since("looks", start)
         if fresh and quiet >= SHORT:

@@ -52,7 +52,7 @@ LESSON = ("Open today's picture. Write every peak and low you see, in order, wit
           "What does your record show you were doing when it broke?",
           "For each shape: did you name it before it broke? Yes or no, and the line in the record that shows it.",
           "Today, what did the picture show you that the numbers did not?",
-          "Now the old charts, step by step: is a shape forming, and where does it break and die? Nothing yet is a full answer.",
+          "Now the old charts that grow, all six: python3 ai4/steps.py. At each step: is a shape forming, and where does it break and die? Nothing yet is a full answer.",
           "How many did you name on those charts that were no shapes in the end? That number matters as much as the ones you found.",
           "When do you trust a shape, and when do you leave it? Write it so that it can be tested on old days.",
           "What does naming a shape give you that naming a level does not?")

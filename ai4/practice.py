@@ -79,11 +79,11 @@ def used():
     sealed = exam.of_manager("exams/sealed.json")
     if not sealed:
         raise SystemExit("NOT NOW: the list of the sealed days can't be read. Tell my manager.")
-    rows = {n: record.read(n) for n in ("practice", "mirror")}
+    rows = {n: record.read(n) for n in ("practice", "mirror", "steps")}
     for n in rows:                                         # a day of a rehearsal never comes back in the real lessons, and the other way round
         for p in glob.glob(os.path.join(record.PRIVATE, "ai4", "**", "record", n + ".jsonl"), recursive=True):
             rows[n] += [json.loads(x) for x in open(p)]
-    return set(json.loads(sealed)) | {r["day"] for r in rows["practice"] if r["what"] == "day"} | {
+    return set(json.loads(sealed)) | {r["day"] for r in rows["practice"] if r["what"] == "day"} | {r["day"] for r in rows["steps"] if r["what"] == "chart"} | {
         x[0] for r in rows["mirror"] if r["what"] == "charts" for x in r["charts"]}
 
 

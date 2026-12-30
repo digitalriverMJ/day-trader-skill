@@ -12,30 +12,32 @@ Tom DeMark said why: five traders may draw five different lines on the same char
 **It is made so that there is one right answer. The books draw it differently, and that is no mistake of theirs.** Where is the third touch, which nearly every book wants? We left it out on purpose: lesson 8 counted touches, and false lines did as well as real ones. We follow our own count.
 
 **The words.**
-- **A usual candle:** the middle one of all 5-minute ranges on the chart, high minus low. It is my ruler. The question tells me how high it is.
-- **A turn low:** a candle whose low is below the lows of the 2 candles before it and the 2 candles after it. A turn high: the mirror. So the last 2 candles of a chart can never be a turn.
+- **A usual candle:** the middle one of all 5-minute ranges on the chart, high minus low. It is my ruler. Every question tells me how high it is.
+- **A turn low:** a candle whose low is below the lows of the 2 candles before it and the 2 candles after it. A turn high: the mirror. So the first 2 and the last 2 candles of a chart can never be a turn. A neighbour that is just as low makes it no turn.
 - All lines go through **wicks**: lows for support and for a rising line, highs for resistance and for a falling line.
-- Only **closes** break a line. A wick through it breaks nothing.
+- Only **closes** break a line that is drawn. A wick through it breaks nothing. For a flat line a close needs more than half a usual candle beyond it, for a trend line any close beyond is enough: a flat line is a zone, a trend line is an exact place.
+- **What counts as right in the tests:** a price within half a usual candle, a time only when it is the exact candle. (For a line that is drawn and flat: a quarter of a candle.)
 
 ## Support and resistance
 
-1. I look for at least 3 turn lows that lie within half a usual candle of each other.
+1. I look for at least 3 turn lows that lie within half a usual candle, measured from the lowest of them to the highest, not from neighbour to neighbour. Do two groups fit? Then the one with the lowest low counts.
 2. The line is flat, at the **outermost** of them: the lowest low. That is where price really stopped.
 3. Since the first of these turns no candle has closed more than half a usual candle below the line. If one has, there is no support here any more.
-Resistance is the mirror: 3 turn highs, the line at the highest.
+Resistance is the mirror: at least 3 turn highs within half a usual candle, the line at the highest of them (of two groups the one with the highest high). Since the first of these turns no candle has closed more than half a usual candle ABOVE the line.
+No such group is an answer too: then there is no support or no resistance here.
 I don't take the low of the day because it is low, and no round number because it is round. I count the turns.
 
 ## The trend line
 
 The heart of it: no candle between the two points may lie across the line. A trading teacher reports this as Victor Sperandeo's rule [7]; we haven't seen his book. The exact words are ours. The rising line:
-1. **Point one:** the lowest low of the chart.
+1. **Point one:** the lowest low of the chart. It needn't be a turn, it can be the very first candle.
 2. The highest high after it. I need it only to know where to stop looking.
-3. **Point two:** I take the LAST turn low before that high, at least 6 candles after point one, and lay the line through the two points. Does a candle between them reach below the line? Then it is cut. I go back to the turn low before it and try again. The first one that isn't cut is point two.
+3. **Point two:** I take the LAST turn low before that high, at least 6 candles after point one, and lay the line through the two points. Does a candle between them reach below the line? Then it is cut. I go back to the turn low before it and try again. The first one that isn't cut is point two. The 6 candles hold for every try: a turn nearer to point one is skipped. A candle that only touches the line doesn't cut it.
 4. I lengthen the line to the right edge.
-5. **None:** every turn low is cut, or the line rises less than one and a half usual candles between its points. "There is no line" is a full answer. (The one and a half is ours too. It keeps an almost flat line from being called rising.)
+5. **None:** there is no turn low far enough from point one, or every one is cut, or the line rises less than one and a half usual candles between its points. "There is no line" is a full answer. (The one and a half is ours too. It keeps an almost flat line from being called rising.)
 The falling line is the mirror: highest high, lowest low after it, last turn high.
 
-**Alive or dead.** From point two on I look at every close. The first candle that closes beyond the line kills it, and I write down when that candle began. A dead line is not moved until it fits again. I draw a new one or none. (DeMark is stricter with a young line: he can call it invalid when the very next close after point two is beyond it. For us that is simply the first close beyond.)
+**Alive or dead.** From point two on I look at every close. The first candle that closes beyond the line kills it, and I write down when that candle began. That can be one of the 2 candles that only make point two a turn: then the line was dead before anyone could draw it. I still say dead, and when. A dead line is not moved until it fits again. I draw a new one or none. (DeMark is stricter with a young line: he can call it invalid when the very next close after point two is beyond it. For us that is simply the first close beyond.)
 
 **The price of a line at a minute.** Price at point one, plus the rise per candle, times the number of candles. Rise per candle: (price of point two minus price of point one) divided by the candles between them. I may read it from the picture with the eye, and check it with this sum.
 
@@ -56,7 +58,7 @@ The falling line is the mirror: highest high, lowest low after it, last turn hig
 
 ## What is such a line worth?
 
-Written down before the count: the line as it was known at every moment, drawn again with every new candle. In at the next open, out after 30 minutes. A break of a rising line should go down, a touch should go on up. Beside it a false line: the same line, moved one usual candle away. QQQ, 5 minutes, 867 days [M].
+Written down before the count: the line as it was known at every moment, drawn again with every new candle. In at the next open, out after 30 minutes. A break of a rising line should go down, a touch should go on up. A touch is a wick that comes within a quarter of a usual candle of the line or goes through it, and a close on its side. Beside it a false line: the same line, moved one usual candle further out (below the rising line, above the falling one). Falling lines are counted with their mirror. "Any" is any candle in the same half hour and the same direction. The mark was the same as always, 3.5 times luck in the first half and the same way in the second. QQQ, 5 minutes, 867 days [M].
 
 | Signal | 2023 and 2024: times | right / any | 2025 to June 2026: times | right / any |
 |---|---|---|---|---|
@@ -65,7 +67,7 @@ Written down before the count: the line as it was known at every moment, drawn a
 | Price touches the line and closes on its side | 746 | 50.1 / 50.9 | 647 | 50.2 / 50.7 |
 | The same at the false line | 584 | 51.7 / 51.0 | 499 | 45.9 / 50.8 |
 
-**Nothing.** A break tells me no more than any candle, and a touch neither. Outside there is a better number: at the prices the firms published, price turned away in 60.8 of 100 cases, at made-up prices in 56.2 [1]. That was currencies, years ago, with lines that banks sent to their customers. Reported, not ours.
+**Nothing.** A break of such a line tells me no more than any candle, and a touch neither. The most conspicuous number stands at the FALSE line, 45.9 against 50.8 in the second half; in the first half it was the other way round. The largest gap in the table is 1.7 times luck. That is what luck looks like. For support and resistance the count is in lesson 8. Outside there is a better number: at the prices the firms published, price turned away in 60.8 of 100 cases, at made-up prices in 56.2 [1]. That was currencies, years ago, with lines that banks sent to their customers. Reported, not ours.
 
 **So what is drawing good for?** For words that others can check: "the falling line through 09:40 and 13:00 stands at 99.46; a close above it kills it." It gives an exact place where an idea is wrong. It says nothing about where price goes.
 
@@ -74,7 +76,7 @@ Written down before the count: the line as it was known at every moment, drawn a
 ## How I practise
 
 **Before I read this page** I did 8 charts blind. They count for nothing. They show later what the lesson has brought.
-**Practice, after reading.** The questions are in ai4/drawing_practice_1.md, 12 charts, drawing_practice_1_1.png to drawing_practice_1_12.png. For each one: I open the chart alone and write my answer, with the points I used, as plain text in my own window. Only then I open the picture with the same number and "_answer" in its name. If I was wrong, I say at which step. I go on until I have three right in a row of each kind: flat lines, second point, alive or dead. If the 12 aren't enough, 12 more lie ready in ai4/drawing_practice_2.md.
+**Practice, after reading.** The questions are in ai4/drawing_practice_1.md, 12 charts, drawing_practice_1_1.png to drawing_practice_1_12.png. For each one: I open the chart alone and write my answer, with the points I used, as plain text in my own window. Only then I open the picture with the same number and "_answer" in its name. If I was wrong, I say at which step. I go on until I have three right in a row of each kind: flat lines, second point, alive or dead. If the 12 aren't enough, 12 more lie ready in ai4/drawing_practice_2.md. If they run out too, I tell my manager.
 Whoever opens the answer first learns nothing. My window keeps the order, so my manager can see it.
 
 **Use it today,** after the close, on the day that ended last: I draw the rising or falling line of the 5-minute chart by the rule, name both points and say holds, dead or none. Then I look up the candles of the two points. If I know the day already, I say so.

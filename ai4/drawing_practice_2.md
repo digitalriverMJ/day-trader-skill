@@ -1,0 +1,14 @@
+# Practice for lesson 12, second dozen, only if the first wasn't enough. Answer first, then open the picture with _answer in its name.
+
+1. drawing_practice_2_1.png. Trend line, chart 1: I stand at the right edge of this picture. Draw the falling line of this chart by the page. Is there one, and is it alive? Write: holds, none, or dead and the time the candle began that closed beyond, like dead 09:30.
+2. drawing_practice_2_2.png. Trend line, chart 2: I stand at the right edge of this picture. Draw the rising line of this chart by the page. At what time did the candle of its second point begin?
+3. drawing_practice_2_3.png. Trend line, chart 3: I stand at the right edge of this picture. Draw the rising line of this chart by the page. At what time did the candle of its second point begin?
+4. drawing_practice_2_4.png. Support or resistance, chart 4: I stand at the right edge of this picture. Draw the support of this chart by the page. At what price is it? A usual candle here is 0.08 high.
+5. drawing_practice_2_5.png. Trend line, chart 5: I stand at the right edge of this picture. Draw the falling line of this chart by the page. Is there one, and is it alive? Write: holds, none, or dead and the time the candle began that closed beyond, like dead 09:30.
+6. drawing_practice_2_6.png. Trend line, chart 6: I stand at the right edge of this picture. Draw the falling line of this chart by the page. At what time did the candle of its second point begin?
+7. drawing_practice_2_7.png. Support or resistance, chart 7: I stand at the right edge of this picture. Draw the resistance of this chart by the page. At what price is it? A usual candle here is 0.20 high.
+8. drawing_practice_2_8.png. Trend line, chart 8: I stand at the right edge of this picture. Draw the rising line of this chart by the page. Is there one, and is it alive? Write: holds, none, or dead and the time the candle began that closed beyond, like dead 09:30.
+9. drawing_practice_2_9.png. Trend line, chart 9: I stand at the right edge of this picture. Draw the falling line of this chart by the page. Is there one, and is it alive? Write: holds, none, or dead and the time the candle began that closed beyond, like dead 09:30.
+10. drawing_practice_2_10.png. Support or resistance, chart 10: I stand at the right edge of this picture. Draw the support of this chart by the page. At what price is it? A usual candle here is 0.21 high.
+11. drawing_practice_2_11.png. Support or resistance, chart 11: I stand at the right edge of this picture. Draw the resistance of this chart by the page. At what price is it? A usual candle here is 0.14 high.
+12. drawing_practice_2_12.png. Trend line, chart 12: I stand at the right edge of this picture. Draw the rising line of this chart by the page. Is there one, and is it alive? Write: holds, none, or dead and the time the candle began that closed beyond, like dead 09:30.

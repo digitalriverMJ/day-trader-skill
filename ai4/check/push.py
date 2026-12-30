@@ -28,7 +28,7 @@ words = []; GET, O.check.get = O.check.get, lambda **k: []
 for i in range(11):
     o = said(O.push, "clock"); words.append(O.mine("pushed")[-1]["word"]); again = said(O.push, "clock"); clock[0] += D.timedelta(minutes=30)
     if i == 0: ok("one question each half hour, not two", "Send exactly" in o and "had its question" in again)
-O.check.get = GET; fixed, tried_ = [w for w in words if w.isupper()], [w for w in words if w.islower()]; ok("a day: the five fixed ones once each, and six different things to try, by turns", sorted(fixed) == sorted(w for w, _ in O.PUSH) and len(set(tried_)) == 6 == len(tried_) and all(a.isupper() != b.isupper() for a, b in zip(words, words[1:])))
+O.check.get = GET; fixed, tried_ = [w for w in words if w.isupper()], [w for w in words if w.islower()]; ok("a day: the check of the list at 10:01 and 11:31, then fixed ones and things to try by turns, none twice", words[0] == words[3] == "setup" and set(fixed) <= {w for w, _ in O.PUSH} and len(set(fixed)) == len(fixed) and len(set(tried_) - {"setup"}) == len(tried_) - 2 and all(a.isupper() != b.isupper() for a, b in zip(words[4:], words[5:])))
 ok("no direction, no trade and no number in any question", not any(O.VIEW.search(t.replace("the band", "")) or any(ch.isdigit() for ch in t) for t in [x for _, x in O.PUSH] + [O.AFTER, O.UNSEEN]))
 LEFT[0] = 30; ok("not in the last 30 minutes", "NOT NOW" in said(O.push, "clock")); LEFT[0] = None; ok("not when the market is shut", "NOT NOW" in said(O.push, "clock")); LEFT[0] = 300
 clock[0] = D.datetime(2027, 3, 3, 12, 0, tzinfo=G.NY)
@@ -56,7 +56,7 @@ ok("AI4 reads for itself: type, setups, reason", "saved" in said(Y.market, "side
 ok("they differ: AI4 looks again and decides", "I read choppy, you read sideways" in said(O.agree, "1")); m = O.mine("pushed")[-1]["message"]; ok("one answer for each", "has its answer" in said(O.agree, "1"))
 said(Y.market, "choppy", "flat,wide", "3", WHY); ok("and then: we both read choppy", "we both read choppy" in said(O.agree, "2"))
 O.check.get = lambda **k: []; O.evidence_ = O.evidence; O.evidence = lambda: {w: 1 for w, _ in O.TRIED} | {"averages": 0}
-clock[0] = D.datetime(2027, 3, 4, 10, 1, tzinfo=G.NY); ok("no answer before a question", "first a question" in said(O.back, "I like how you looked at it and I miss the slow average, what do you think?"))
+clock[0] = D.datetime(2027, 3, 4, 12, 1, tzinfo=G.NY); ok("no answer before a question", "first a question" in said(O.back, "I like how you looked at it and I miss the slow average, what do you think?"))
 o = said(O.push, "clock"); ok("on the full hour: have you tried this, what was used least first", "Have you tried this? Have you watched the fast" in o and "how you would know" in o)
 ok("one question each half hour, not two", "has had its question" in said(O.push, "clock"))
 ok("the manager says what it thinks and asks on", "What I think" in said(O.back, "I like how you looked at the picture and I miss the slow average in it, what did it do?"))

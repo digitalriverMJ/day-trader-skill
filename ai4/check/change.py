@@ -19,7 +19,8 @@ def refused(f):
     return ""
 
 
-import gate, facts
+import gate, facts, eyes
+eyes.SINCE = D.date(2099, 1, 1)      # the morning list has its own test, ready.py
 calls.minutes_left = gate.minutes_left = lambda: 200
 facts.checked = lambda text, kind: {}
 gate.account_lock.refuse = lambda *a, **k: None

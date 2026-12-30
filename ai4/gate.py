@@ -273,6 +273,10 @@ def enter(sym, side, stop, take, idea, why):
     left = minutes_left()
     if left is None or left <= LAST or now().astimezone(NY).strftime("%H:%M") < "09:50":
         no("new trades run from 09:50 until 30 minutes before the close.")
+    import eyes
+    early = eyes.too_early()
+    if early:
+        no(early)
     if not guarding():
         no("the guard is not running, so nothing would close this trade at 15:54. Start it first.")
     look = [r for r in record.read("looks") if r["symbol"] == sym]
@@ -285,7 +289,6 @@ def enter(sym, side, stop, take, idea, why):
         no("first my own call. My latest call or change must say %s and be less than an hour old." % side)
     if said[-1].get("sure") == 50:
         no("the last call says I don't know. There is nothing to trade on.")
-    import eyes
     shape, entry = eyes.fit(sym, side, no, look[-1]["price"], stop)
     try:
         on_line = eyes.under(sym, shape)
@@ -317,7 +320,10 @@ def enter(sym, side, stop, take, idea, why):
             no(bad)
         if any(r["symbol"] == sym and r["side"] != side for r in live):
             no("%s is open the other way. Close that one first." % sym)
-    n = record.add("trades", last, what="in", symbol=sym, side=side, stop=round(price * (1 - s * stop / 100), 2),
+    T = record.read("trades")                              # closed by hand and turned round within ten minutes: no fresh trade, counted apart (our partner, 30 Dec 2026)
+    other = {r["n"] for r in T if r["what"] == "in" and r["symbol"] == sym and r["side"] != side}
+    turned = next((r["trade"] for r in reversed(T) if r["what"] == "leaving" and r["trade"] in other and now() - when(r) <= D.timedelta(minutes=10)), None)
+    n = record.add("trades", last, what="in", turned=turned, symbol=sym, side=side, stop=round(price * (1 - s * stop / 100), 2),
                    practice=bool(small), qty=qty, **{said[-1].get("kind", "call"): said[-1]["n"]}, take=round(price * (1 + s * take / 100), 2), away=[stop, take], risk=round(risk, 2), price=price, idea=idea, book=book, shape=shape["n"], entry=entry, line=on_line, why=why, look=look[-1]["n"], **words)
     try:
         api("POST", "/orders", dict(symbol=sym, qty=str(qty), side="buy" if s > 0 else "sell", type="market", time_in_force="day",

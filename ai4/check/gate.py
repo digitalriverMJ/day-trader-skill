@@ -58,7 +58,7 @@ def api(m,path,body=None):
     if "FILL" in path: return B.fills
     raise Exception(path)
 G.api=api; G.time.sleep=lambda s:None; guard=[True]; G.guarding=lambda:guard[0]; G.account_lock.refuse=lambda *a,**k:None
-import eyes; G.SECOND="free"; eyes.under=lambda *a:None; OPEN=[True]; G.chart.opened=lambda r:OPEN[0]; FIT=eyes.fit; eyes.fit=lambda *a:(dict(n=1),"break")      # the shapes have their own test, eyes.py
+import eyes; eyes.SINCE=D.date(2099,1,1); G.SECOND="free"; eyes.under=lambda *a:None; OPEN=[True]; G.chart.opened=lambda r:OPEN[0]; FIT=eyes.fit; eyes.fit=lambda *a:(dict(n=1),"break")      # the shapes have their own test, eyes.py
 clock=[D.datetime(2026,12,30,16,0,tzinfo=D.timezone.utc)]; G.now=lambda:clock[0]; class_=R.D
 class F(D.datetime):
     @classmethod
@@ -199,3 +199,6 @@ reset(); B.price=606.; t("fill 1% worse, stop moves",IN); reset(); IN(); G.leave
 t("anchor on a closed trade",lambda:print(G.anchor(1,.3,.6))); R.add("ideas",name="y",source="",code="q",guess="g",base="copy of W2 card 46"); t("trade a yardstick",IN,"QQQ","up",".3",".6","1",W); t("status",G.status)
 B.fills=[dict(id=str(i),order_id="z",side="buy",qty="1",price="1") for i in range(130)]; pg=G.api; G.api=lambda m,p,b=None:(B.fills[100:] if "page_token" in p else B.fills[:100]) if "FILL" in p else pg(m,p,b); print("130 fills read:",len(G.fills_of("x")))
 V.role=lambda:None; n=len(R.read("owner")); say("start"); print("another window types start: recorded",len(R.read("owner"))-n)
+# close and turn round: the up plan at once after the short, and it is marked as such
+reset(); look(); say_call("down"); t("TURN: short in",IN,"QQQ","down",".3",".6","0",W); say_call(); t("TURN: up while short",IN); G.leave(max(G.running()),"by hand: "+W); t("TURN: up at once",IN)
+a=[r for r in R.read("trades") if r["what"]=="in"]; print("TURN marked:", "OK" if a[-1].get("turned")==a[-2]["n"] and not a[-2].get("turned") else "WRONG"); reset()

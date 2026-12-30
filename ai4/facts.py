@@ -243,6 +243,7 @@ class Look:
         else:
             C = B[m]
         what = "%d-minute candle" % size_ if size_ > 1 else "minute"
+        fresh = " (can still change: it comes from one exchange)" if m + size_ > live else ""
         name_ = ("%d min " % size if size and line != "vwap" else "") + line.replace("vwap", "VWAP").replace("ema", "EMA").replace("rsi", "RSI")
         try:
             if event:
@@ -254,14 +255,14 @@ class Look:
                 self.same(nums[0], min(max(float(nums[0]), B[m][3]), B[m][2]), "price")
                 return "%s traded at %s in the minute %s%s" % (sym, nums[0], t, on)
             if name == "candle":
-                return "%s: the %s %s had OPEN %.2f, HIGH %.2f, LOW %.2f, CLOSE %.2f, VOLUME %.0f%s" % (sym, what, t, *C[1:], on)
+                return "%s: the %s %s had OPEN %.2f, HIGH %.2f, LOW %.2f, CLOSE %.2f, VOLUME %.0f%s%s" % (sym, what, t, *C[1:], on, fresh)
             if name in ("open", "high", "low", "close"):
                 real = C[("open", "high", "low", "close").index(name) + 1]
                 self.same(nums[0], real, "price")
                 return "%s: the %s of the %s %s was %.2f%s" % (sym, name.upper(), what, t, real, on)
             if name == "volume":
                 self.same(nums[0], C[5], "whole")
-                return "%s: the VOLUME of the %s %s was %.0f%s" % (sym, what, t, C[5], on)
+                return "%s: the VOLUME of the %s %s was %.0f%s%s" % (sym, what, t, C[5], on, fresh)
             if name in ("day open", "day close"):
                 if name == "day open" and 0 not in B or name == "day close" and (max(B) < 389 or 389 >= live):
                     raise Wrong("unclear", "the first candle is missing" if name == "day open" else "the day is not over. Write %s" % HOW["far"])
@@ -623,7 +624,7 @@ def panel(sym, M):
          "day high %.2f at %s" % (top[2], t(top)), "day low %.2f at %s" % (low[3], t(low)),
          "last 60 minutes %+.2f%%" % move(back(60)[4]), "last 15 minutes %+.2f%%" % move(back(15)[4]),
          "VWAP %.2f; price is %+.2f%% from it" % (vw, (last[4] / vw - 1) * 100),
-         "volume of the last 5 minutes is %.1f times the day's usual" % (sum(b[5] for b in five) / len(five) / usual if usual else 0)]
+         "volume of the last 5 minutes is about %.1f times the day's usual, a guess from one exchange" % (sum(b[5] for b in five) / len(five) / usual if usual else 0)]
     for size in (5, 3, 1):
         m = measures(M, size)
         F.append("%d min EMA 9 %.2f, EMA 21 %.2f: %s" % (size, m["e9"][-1], m["e21"][-1], "9 above 21" if m["e9"][-1] > m["e21"][-1] else "9 below 21"))

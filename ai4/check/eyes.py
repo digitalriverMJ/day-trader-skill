@@ -4,7 +4,7 @@ import contextlib, datetime as D, io, json, os, shutil, sys
 REC = os.environ["AI4_RECORD"]; shutil.rmtree(REC, ignore_errors=True); os.makedirs(REC + "/pictures")
 sys.path[:0] = ["ai4", "trader-desk"]
 import record as R, chart as C, calls, gate as G, eyes as E, facts as F, lock as L, save as V
-bad = []; NY = C.NY; RD = D.datetime
+bad = []; NY = C.NY; RD = D.datetime; E.SINCE = D.date(2099, 1, 1)      # the morning list has its own test, ready.py
 def ok(name, x): print("%-88s %s" % (name, "ok" if x else "WRONG")); bad.extend([] if x else [name])
 DAY = D.date(2027, 3, 3)
 def made_up():
@@ -92,7 +92,7 @@ ok("awake within four minutes of every turn", all(gap(x) <= 4 for x in real)); o
 ok("woken at the go price of something it had named", any(w == "go" for _, w in WAKES)); ok("a W and an M were named while they grew", {x[1] for x in named.values()} == {1, -1})
 if len(sys.argv) > 1: C.picture = DRAW; clock[0] = END - D.timedelta(minutes=5 if os.environ.get("AI4_DAY") else 25); said(C.look, "QQQ"); shutil.copy(REC + "/pictures/" + R.read("looks")[-1]["picture"], sys.argv[1])
 # ---- the rules
-for f in ("shapes", "passes", "trades", "wakes", "lines", "waits"): 
+for f in ("shapes", "passes", "trades", "wakes", "looks", "lines", "waits"): 
     if os.path.exists(REC + "/%s.jsonl" % f): os.remove(REC + "/%s.jsonl" % f)
 def day2(cs):
     global M; M = [((base + D.timedelta(minutes=i)).astimezone(D.timezone.utc).replace(tzinfo=None).isoformat(), *b, 1000) for i, b in enumerate(cs)]

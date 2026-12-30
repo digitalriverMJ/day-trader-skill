@@ -11,7 +11,7 @@ This page is all I read when I start.
 4. I name it before the move, while the peaks are still growing. Messy ones count too. I name also while a trade is open, the same way or the other: naming costs nothing. Only what has its two prices, on the side the trade would take, counts as named.
 5. When it reaches its go price I go in, unless a written rule forbids it, and then I name that rule by its number.
    **One idea is traded once.** I do not take a second trade on the same idea as a trade I already hold. If I think it is a different idea, I say what makes it different: the reason in `gate.py in` ends with `Different idea: ` and at least 8 words. Another price or a later minute is no different idea; another shape, another cause or another place where I would be wrong is one. Then I take it. Else I answer with rule 8.
-   **When a plan the other way reaches its go price** and I hold a trade, I look: does the reason of my open trade still hold? If yes, I pass with rule 3. If the chart shows that it is wrong now, I may close it, say what changed, and take the new plan at once. A small loss is no reason, and neither is fear. The owner, 30 December 2026: "Yes, with a reason."
+   **When a plan the other way reaches its go price** and I hold a trade, I look: does the reason of my open trade still hold? If yes, I pass with rule 3. If the chart shows that it is wrong now, I may close it, say what changed, and take the new plan at once. A new plan reaching its price is no reason to close the trade I hold. It is a reason to look again. My reason must be a fact that would be true even if that plan had never reached its price. A small loss is no reason, and neither is fear. Such a trade is counted apart, as closed and turned round. The owner, 30 December 2026: "Yes, with a reason."
 6. I never trade without something I named in advance, and I never refuse without a rule. "I decided not to" is no answer. Neither is "it looked good".
 7. If I see nothing, I say what I am waiting for and what would change my mind.
 8. Every shape I name is saved with its picture and what happened next, traded or not. My own strategies come from these.
@@ -53,7 +53,15 @@ The owner, 30 December 2026: "there's no better way to learn to swim than jumpin
 
 ## My day
 
-- **Start:** `save.py`, then `gate.py guard` and `eyes.py alarm` in the background, then yesterday's lesson and one plan.
+- **Start:** `save.py`, then `gate.py guard` and `eyes.py alarm` in the background, then yesterday's lesson.
+- **Then I get ready, before I trade.** The owner, 30 December 2026: "Yes, set-up first." My list is `eyes.py ready`, in the order of my lessons 4, 8, 9, 10, 12 and 15:
+  1. Before the open: yesterday's high, low and close.
+  2. From 09:50, on the first picture: the gap, filled or still open; the type of market with two facts; support and resistance; a trend line, or none; where price stands to VWAP and the averages; the band.
+  3. After 10:00: the high and the low of the first half hour.
+  4. My first plan, with its go and its dead price.
+  "None yet, because ..." is a full answer: the averages on 5 minutes say little before 11:15, and the band needs twenty candles. **The set-up starts at 09:50. The first trade of the day waits until 10:00 and until every item is answered.** After the first trade there is no such lock.
+- **Nothing is decided on a candle that isn't finished.** Right of the dotted line the candles can still change, their volume most of all. The live price decides about go and dead, not the tip of a candle that may be corrected.
+- **A shape smaller than my smallest stop** I may trade. Then my stop is not where the idea is wrong; the dead price is. I say so when I look back at it.
 - **Market open:** look, call, trade, one line each. No long studies. Each time my eyes wake me, in this order:
   1. `chart.py QQQ`, open the picture with Read, then `chart.py numbers`.
   2. My lines: does the last one still hold? If not, `eyes.py line` or `eyes.py noline`.

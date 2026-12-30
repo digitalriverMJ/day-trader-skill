@@ -22,6 +22,9 @@
   python3 ai4/eyes.py market KIND FACT,FACT 1,4 "why, which lesson, and what does not fit"
                                          what type of market it is now: up, down, sideways or choppy, with the two facts that make it true (the program checks them),
                                          and the setups that fit it, or 0 for none. My manager has saved theirs before and shows it to me afterwards
+  python3 ai4/eyes.py ready              my set-up list for the morning: what is done, what is missing, and the prices of yesterday
+  python3 ai4/eyes.py ready ITEM "words" one item of it, in my own words. ITEM: yesterday, gap, morning, market, levels, line, averages, band, plan.
+                                         "none yet, because ..." is a full answer. The first trade of the day waits for the whole list and never comes before 10:00
   python3 ai4/eyes.py score              after the close: how each one ended, and the Ms and Ws of the day that I didn't name
 
 A turn: the price has come back DISTANCE percent from its last high or low. The program draws the turns and joins them. It never says what shape it is."""
@@ -45,8 +48,16 @@ RULES = {1: "the time of day", 2: "three trades are open the same way", 3: "a tr
          8: "it is the same bet as a trade that I hold"}
 
 
-TURN = (" My open trade stands the other way. Two full answers: the chart gives a reason that my trade is wrong now, then calls.py change, gate.py out with that reason, and gate.py in on this plan; "
+TURN = (" My open trade stands the other way. A plan reaching its price is no reason to close that trade, it is a reason to look again. Two full answers: the chart gives a reason that my trade is wrong now, then calls.py change, gate.py out with that reason, and gate.py in on this plan; "
         "or its reason still holds, then pass with rule 3.")      # allowed all along, but nobody had told AI4 (our partner, 30 Dec 2026: "Close first, then take the other side")
+
+
+ITEMS = dict(yesterday="yesterday's high, low and close: where does price stand to them?", gap="the gap: how big, and filled or still open?",
+             morning="the high and the low of the first half hour, once it is over", market="the type of market with its two facts (eyes.py market)",
+             levels="support and resistance (eyes.py line)", line="a trend line, or that there is none (eyes.py line or noline)",
+             averages="VWAP and the averages: where does price stand to them? The averages on 5 minutes say little before 11:15",
+             band="the Bollinger lines, as soon as they are there", plan="the first plan with its go and its dead price (eyes.py name)")
+SINCE = D.date(2026, 12, 31)                               # the owner, 30 Dec 2026: "Yes, set-up first". It counts from the next day on
 
 
 def far(sym):
@@ -126,12 +137,15 @@ class State:
     """Where one named shape or setup stands: open, broke, ran (more than half of the way to its take) or dead."""
 
     def __init__(self, r):
-        self.r, self.s, self.now, self.broke = r, 1 if r["side"] == "up" else -1, "open", False
+        self.r, self.s, self.now, self.broke, self.tip = r, 1 if r["side"] == "up" else -1, "open", False, False
         self.half = r["go"] * (1 + self.s * r["take"] / 200)
 
-    def feed(self, p):
-        """One price. "go" or "dead" at the moment it happens, else None."""
+    def feed(self, p, real=True):
+        """One price. "go" or "dead" at the moment it happens, else None. The tip of a candle (real=False) is corrected sometimes, so it ends no plan: a close or a live price does."""
         if self.now == "dead":
+            return None
+        if not real and (self.r["dead"] - p) * self.s >= 0:
+            self.tip = True
             return None
         if (r_dead := (self.r["dead"] - p) * self.s) > 0 or r_dead == 0:
             self.now = "dead"
@@ -147,13 +161,15 @@ def states(sym, M=None):
     """The named ones of today with where they stand now, by the candles since they were named."""
     import chart
     R = today("shapes", sym)
-    P = list(path(M or chart.day(sym)[0])) if R else []
+    P = [(m, p, i % 4 == 3) for i, (m, p) in enumerate(path(M or chart.day(sym)[0]))] if R else []
+    P += [(minute(x), x["price"], True) for f in ("wakes", "looks") for x in today(f, sym) if x.get("price")] if R else []      # what the eyes saw live
+    P.sort(key=lambda x: x[0])
     out = []
     for r in R:
         s, start = State(r), minute(r)
-        for m, p in P:
+        for m, p, real in P:
             if m > start:
-                s.feed(p)
+                s.feed(p, real)
         out.append(s)
     return out
 
@@ -285,7 +301,7 @@ def true(rule, s):
     sym, side, held = s.r["symbol"], s.r["side"], gate.running().values()
     if rule == 1:
         left = gate.minutes_left()
-        return left is None or left <= gate.LAST
+        return left is None or left <= gate.LAST or "10:00 at the earliest" in (too_early() or "")
     if rule == 2:
         return sum(r["side"] == side for r in held) >= gate.SAME
     if rule == 3:
@@ -397,8 +413,9 @@ def holds(kind, sym="QQQ"):
     step = [
         (x[-1][2] - x[-2][2]) if len(x) > 1 else 0 for x in ([t for t in T if t[1] == k] for k in ("high", "low"))]
     size = max(b[2] for b in hour) - min(b[3] for b in hour)
-    side = [b[4] > v for b, v in zip(m["B"], m["vwap"])][-13:]
-    ok = dict(vwap=(p - m["vwap"][-1]) * s > 0, averages=(m["e9"][-1] - m["e21"][-1]) * s > 0, turns=all(x * s > 0 for x in step), open=(p - M[0][1]) * s > 0,
+    side = [b[4] > v for b, v in zip(m["B"][:len(B)], m["vwap"])][-13:]
+    n = len(B) - 1                                         # the last finished candle: nothing is decided on one that still grows (our partner, 30 Dec 2026)
+    ok = dict(vwap=(p - m["vwap"][-1]) * s > 0, averages=(m["e9"][n] - m["e21"][n]) * s > 0, turns=all(x * s > 0 for x in step), open=(p - M[0][1]) * s > 0,
               flat=abs(hour[-1][4] - hour[0][1]) < size / 3, crossed=sum(a != b for a, b in zip(side, side[1:])) >= 3, mixed=not (all(x > 0 for x in step) or all(x < 0 for x in step)),
               narrow=size < 4 * usual(B), wide=size >= 4 * usual(B))
     return {f for f in TYPES[kind] if ok[f]}
@@ -460,6 +477,101 @@ def noline(sym, why):
         raise SystemExit("REFUSED: at least 5 words.")
     record.add("lines", kind="none", symbol=sym, look=looked(sym)["n"], why=why, **facts.checked(why, "line"))
     print("saved: no line")
+
+
+# ---- getting ready in the morning (the owner, 30 Dec 2026)
+def before(sym="QQQ"):
+    """The high, low and close of the last trading day, 09:30 to 16:00, from the whole market's prices. Asked for once a day."""
+    import json
+    import tempfile
+    import live_chart as L
+    from chart import NY, local
+    memo = os.path.join(tempfile.gettempdir(), "ai4_before_%s_%s.json" % (sym, record.day()))
+    if os.path.exists(memo):
+        return json.load(open(memo))
+    d = record.day()
+    start = D.datetime(d.year, d.month, d.day, tzinfo=NY).astimezone(D.timezone.utc)
+    last = L.get(sym, "bars", timeframe="1Day", feed="sip", adjustment="split", start=L.z(start - D.timedelta(days=10)), end=L.z(start - D.timedelta(minutes=1)), limit=20)[-1]
+    y = D.date.fromisoformat(last["t"][:10])
+    nine = D.datetime(y.year, y.month, y.day, 9, 30, tzinfo=NY).astimezone(D.timezone.utc)
+    B = L.get(sym, "bars", timeframe="1Min", feed="sip", adjustment="split", start=L.z(nine), end=L.z(nine + D.timedelta(minutes=389)), limit=1000)
+    if len(B) < 200:
+        raise RuntimeError("yesterday's prices have holes")
+    got = dict(date=y.isoformat(), high=max(b["h"] for b in B), low=min(b["l"] for b in B), close=B[-1]["c"])
+    json.dump(got, open(memo, "w"))
+    return got
+
+
+def prices(sym="QQQ", M=None):
+    """The prices for the set-up, written by the program."""
+    import chart
+    y = before(sym)
+    out = ["yesterday: high %.2f, low %.2f, close %.2f" % (y["high"], y["low"], y["close"])]
+    if not M:
+        return out
+    o, m = M[0][1], lambda b: chart.local(b).hour * 60 + chart.local(b).minute
+    gap = (o / y["close"] - 1) * 100
+    shut = next((b for b in M if b[3] <= y["close"] <= b[2]), None)
+    out += ["gap: %+.2f%%, from %.2f to %.2f, %s" % (gap, y["close"], o, "filled at %s" % clock(m(shut)) if shut else "still open")]
+    H_ = [b for b in M if m(b) < 600]
+    if m(M[-1]) >= 600:
+        top, low = max(H_, key=lambda b: b[2]), min(H_, key=lambda b: b[3])
+        out += ["first half hour: high %.2f at %s, low %.2f at %s" % (top[2], clock(m(top)), low[3], clock(m(low)))]
+    else:
+        out += ["first half hour: not over yet"]
+    return out
+
+
+def done():
+    """{item: "done", "none yet" or None}. A drawing, a reading or a plan in the record counts by itself."""
+    R, L = {r["item"]: "none yet" if r["none"] else "done" for r in today("ready")}, today("lines")
+    seen = dict(market=today("markets"), levels=[r for r in L if r["kind"] in ("support", "resistance")], line=[r for r in L if r["kind"] in ("rising", "falling", "none")], plan=today("shapes"))
+    return {k: "done" if seen.get(k) else R.get(k) for k in ITEMS}
+
+
+def missing():
+    return [k for k, v in done().items() if not v]
+
+
+def ready(*a):
+    import chart
+    import facts
+    if len(a) == 2:
+        item, text = a[0], " ".join(a[1].split())
+        none = text.lower().startswith("none yet, because ")
+        if item not in ITEMS:
+            raise SystemExit("REFUSED: one of these: %s." % ", ".join(ITEMS))
+        if len(text.split()) < (6 if none else 8):
+            raise SystemExit("REFUSED: at least 8 words of my own, or \"none yet, because ...\" with the reason.")
+        if item in ("market", "levels", "line", "plan") and not none:
+            raise SystemExit("REFUSED: %s. That is saved by itself; here only \"none yet, because ...\"." % ITEMS[item])
+        look = None if item == "yesterday" else looked("QQQ")["n"]
+        record.add("ready", item=item, none=none, text=text, look=look, **facts.checked(text, "ready"))
+    elif a:
+        raise SystemExit(__doc__)
+    try:
+        M = chart.day("QQQ")[0]
+    except SystemExit:
+        M = None                                           # before 09:50 there is no picture yet
+    try:
+        print("\n".join(prices("QQQ", M)))
+    except (RuntimeError, OSError, ValueError, KeyError, IndexError) as e:
+        print("yesterday's prices don't come (%s). Then I write: none yet, because the prices don't come" % type(e).__name__)
+    S = done()
+    print("\n".join("- %-9s %-8s %s" % (k, S[k] or "MISSING", "" if S[k] else ITEMS[k]) for k in ITEMS))
+    print("my set-up is complete" if not missing() else "%d missing. My first trade of the day waits for them" % len(missing()))
+
+
+def too_early():
+    """Why the first trade of the day has to wait, or None. After the first one there is no such lock."""
+    import gate
+    if record.day() < SINCE or any(r["what"] == "in" for r in today("trades")):
+        return None
+    if gate.now().astimezone(gate.NY).strftime("%H:%M") < "10:00":
+        return "the first trade of a day comes at 10:00 at the earliest. Until then I set up: eyes.py ready."
+    if missing():
+        return "before the first trade of the day my set-up list is answered. Missing: %s. \"none yet, because ...\" is a full answer: eyes.py ready ITEM \"words\"." % ", ".join(missing())
+    return None
 
 
 # ---- the watch
@@ -606,6 +718,7 @@ def score():
             continue
         M = chart.day(sym)[0]
         P = list(path(M))
+        tip = {s.r["n"]: s.tip and s.now != "dead" for s in states(sym, M)}
         for r in R:
             if r["n"] not in done:
                 s, res, height = State(r), "never reached its go price", abs(r["go"] - r["dead"])
@@ -613,9 +726,17 @@ def score():
                     if m > minute(r) and res not in ("full", "failed"):
                         s.feed(p)
                         res = ("failed" if s.now == "dead" else "full" if (p - r["go"]) * s.s >= height else "neither") if s.broke else "died" if s.now == "dead" else res
+                small, after = abs(r["go"] / r["dead"] - 1) * 100 < gate.FLOOR[sym], None      # the owner, 30 Dec 2026: "Keep trading them", counted apart
+                if s.broke:                                # after its own dead price: on to the stop, or back over the go price? (our partner, 30 Dec 2026)
+                    q, hurt, stop_ = State(r), False, r["go"] * (1 - s.s * r["stop"] / 100)
+                    for m, p in P:
+                        if m > minute(r) and not after:
+                            q.feed(p)
+                            hurt = hurt or q.broke and q.now == "dead"
+                            after = hurt and ("stop" if (stop_ - p) * s.s >= 0 else "back" if (p - r["go"]) * s.s > 0 else None)
                 how = next((t["entry"] for t in today("trades") if t["what"] == "in" and t.get("shape") == r["n"]), "passed" if any(x["shape"] == r["n"] for x in today("passes")) else "no answer" if s.broke else "not traded")
                 real = r["kind"] > 2 or any(x[0] == r["kind"] and abs(r["go"] / x[2] - 1) <= near(sym) / 100 for x in drawn(turns(sym, M).all, P))
-                record.add("ends", shape=r["n"], result=res, answer=how, real=real)      # named while it grew and never complete: it counts as one that was none (our partner, 30 Dec 2026)
+                record.add("ends", shape=r["n"], result=res, answer=how, real=real, small=small, after=after or None, tip=bool(tip.get(r["n"])))      # named while it grew and never complete: it counts as one that was none (our partner, 30 Dec 2026)
                 print("number %d, %s: %s; %s%s" % (r["n"], SETUPS[r["kind"]], res, how, "" if real else "; it never became one: counted as a shape that was none"))
         if sym == "QQQ" and not any(True for _ in today("missed")):
             L = today("looks", sym)
@@ -625,6 +746,11 @@ def score():
             record.add("missed", drawn=len(D_), missed=[list(x) for x in gone])
             print("Ms and Ws since my first look: %d, named by me: %d. Not named:" % (len(D_), len(D_) - len(gone)))
             print("\n".join("  one that showed at %s, middle %.2f: %s" % (clock(x[1]), x[2], x[4]) for x in gone) or "  none")
+    E_ = [r for r in record.read("ends") if r["shape"] in {x["n"] for x in today("shapes")}]
+    for word, X in (("too small for the smallest stop", [r for r in E_ if r.get("small")]), ("the others", [r for r in E_ if not r.get("small")])):
+        print("%s: %d named, %d reached their go price, %d right before their own dead price, %d wrong there; of those %d went on to the stop and %d came back" % (
+            word, len(X), sum(r["result"] in ("full", "failed", "neither") for r in X), sum(r["result"] == "full" for r in X), sum(r["result"] == "failed" for r in X), sum(r.get("after") == "stop" for r in X), sum(r.get("after") == "back" for r in X)))
+    print("plans whose dead price was touched only by the tip of a candle: %d" % sum(bool(r.get("tip")) for r in E_))
     W, L = [r for r in today("wakes") if r["why"] != "nobody"], today("looks")
     slow = sum(not any(0 <= minute(x) - minute(w) <= 3 for x in L) for w in W)
     said = {r["look"] for f in ("shapes", "waits") for r in today(f)} | {r["look"] for r in today("trades") if r["what"] == "in"}
@@ -636,6 +762,7 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     todo = dict(on=(on, 1), watch=(on, 3), alarm=(alarm, 0), name=(name, 8), nothing=(nothing, 1), market=(market, 4), line=(line, 4), noline=(noline, 2), score=(score, 0))
     todo["pass"] = (leave, 3)
+    todo["ready"] = (ready, 2 if len(a) == 3 else 0)
     if a[:1] == ["line"] and (len(a) != 5 or a[2] not in KINDS):
         sys.exit(__doc__)
     if not a or a[0] not in todo or len(a) != 1 + todo[a[0]][1] or a[0] in ("on", "watch", "line", "noline") and a[1] not in ("QQQ", "TQQQ"):

@@ -181,7 +181,15 @@ def look(sym="QQQ"):
     line = [(m, p) for _, _, p, m in T.all]
     line += [(T.low if T.way < 0 else T.top), (local(M[-1]).hour * 60 + local(M[-1]).minute, M[-1][4])] if line else []
     marks = [("%s %d" % (k, s.r["n"]), s.r[k]) for s in eyes.states(sym, M) if s.now != "dead" and not eyes.answered(s.r["n"]) for k in ("go", "dead")]
-    picture(path, sym, M, first, 99, line, marks, eyes.lines(sym, M))
+    try:
+        y = eyes.before(sym)
+        marks += [("yesterday's %s" % k, y[k]) for k in ("high", "low", "close")]
+    except (RuntimeError, OSError, ValueError, KeyError, IndexError):
+        print("yesterday's prices don't come: they are missing in the picture")
+    same = {}                                              # two words at one price stand beside each other, not on top
+    for text, p in marks:
+        same.setdefault(round(p, 2), []).append(text)
+    picture(path, sym, M, first, 99, line, [(", ".join(v), p) for p, v in same.items()], eyes.lines(sym, M))
     print_ = hashlib.sha256(open(path, "rb").read()).hexdigest()
     from facts import panel
     F, hour = panel(sym, M)
@@ -199,6 +207,12 @@ def numbers():
     print("look %d, %s" % (r["n"], r["symbol"]))
     print("\n".join("%d  %s" % x for x in enumerate(r["facts"], 1)))
     print("turns: " + ("; ".join("%s %.2f at %s" % tuple(x) for x in r["line"][-8:]) or "none yet"))
+    import eyes
+    try:
+        print("\n".join(eyes.prices(r["symbol"], day(r["symbol"])[0])))
+    except (RuntimeError, OSError, ValueError, KeyError, IndexError):
+        pass
+    print("The candles right of the dotted line can still change, their volume most of all: it is a guess from one exchange. I decide on finished candles and on the live price")
 
 
 if __name__ == "__main__":

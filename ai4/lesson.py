@@ -1,4 +1,4 @@
-"""What I learn, in my own words. Every text goes through the fact checker (facts.py) before it is saved.
+"""What I learn, in my own words. Every text goes through the fact checker before it is saved: facts in forms, no loose numbers (facts.py).
   python3 ai4/lesson.py learned "what I learned, and what it changes in how I read or trade"
   python3 ai4/lesson.py used N QQQ "what I saw on that chart with it, and what I did differently"
   python3 ai4/lesson.py pick              after the close: my surest wrong call of today, and one other by chance

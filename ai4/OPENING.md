@@ -19,7 +19,7 @@ and the manager has saved. Beside each test stands one hidden chart (`ai4/practi
 holds the 180 days of the final exam: nothing may show them before. The old prices lie there too, in `prices/`; the programs fetch them once. The first three tests are also marked by the consultant and by the outside reviewer, without seeing the manager's marks (`second.py sheet 1`). After lesson 3: three answers a lesson, picked by the program, and every one marked wrong. If they differ, the consultant finds out why and tells the owner.
 Every answer on a sheet names its line of the lesson; `exam.py` refuses a sheet that doesn't. No question needs a fact that isn't in the lesson. The outside reviewer checks each sheet of lessons 1 to 3 against the lesson before AI4 takes the test.
 
-**Before AI4 starts** the fact checker takes its test in two parts, written by somebody who didn't write the checker: `python3 ai4/check/facts.py FILE`. After any change to `ai4/facts.py`, both parts again.
+**Before AI4 starts** the fact checker takes a test of forms, written by somebody who didn't write the checker and who keeps the answers: `python3 ai4/check/facts.py exam FILE.zip OUT.csv`. After any change to `ai4/facts.py`, a test again.
 
 **The size.** One share for the first 20 closed trades, then about $50 at the stop. A fault of the machinery (an order refused, a stop missing or not
 moved, something left behind, broker and record apart) puts it back to one share. The desk finds the cause, repairs it, and only then adds

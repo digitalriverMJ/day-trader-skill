@@ -43,17 +43,19 @@ ok("a call: a fact number that isn't there: refused", "REFUSED" in CALL("QQQ", "
 ok("a good call is saved with its facts", "call 1 saved" in CALL() and R.read("calls")[0]["against"] == 7)
 hi = max(cand("QQQ", "2026-12-30").items(), key=lambda x: x[1][2] if x[0] <= 90 else 0); H = "%.2f" % hi[1][2]
 clock[0] += D.timedelta(minutes=70); look(); near = "%.2f" % (hi[1][2] * 1.0006)
-o = CALL("QQQ", "up", ".2", "70", "1", "7", "slow day", "The high so far was %s at 11:00. I like how it holds up there" % near)
+o = CALL("QQQ", "up", ".2", "70", "1", "7", "slow day", "[high so far | 11:00 | %s] I like how it holds up there" % near)
 ok("a number slightly wrong in a call: refused, counted, trading goes on", "misread" in o and len(R.read("calls")) == 1 and F.blocked() is None)
-for _ in range(2): CALL("QQQ", "up", ".2", "70", "1", "7", "slow day", "The high so far was %s at 11:00. I like how it holds up there" % near)
+for _ in range(2): CALL("QQQ", "up", ".2", "70", "1", "7", "slow day", "[high so far | 11:00 | %s] I like how it holds up there" % near)
 ok("three in one day: no new trades", "3 numbers" in (F.blocked() or "")); shutil.copy(REC + "/wrong.jsonl", W + "/w"); os.remove(REC + "/wrong.jsonl")
-o = said(Q.write, "note", "It bounced off 900.00 at 10:14 and I sold there with a nice gain")
+o = said(Q.write, "note", "[price | 10:14 | 900.00] It bounced there and I sold with a nice gain")
 ok("something that never happened: refused, exact words saved, no new trades", "REFUSED" in o and "never happened" in (F.blocked() or "") and "900.00" in R.read("wrong")[0]["words"])
 clock[0] += D.timedelta(days=1); ok("the next day it may trade again", F.blocked() is None); clock[0] -= D.timedelta(days=1); os.remove(REC + "/wrong.jsonl")
-ok("I see, with a price that traded then: kept as opinion", F.judge("I see a W with its middle at %.2f at 10:30" % cand("QQQ", "2026-12-30")[60][4])[0] == "opinion")
-try: F.judge("I see a W with its middle at 900.00 at 10:30"); x = False
-except F.Wrong: x = True
-ok("I see, with a price that didn't trade then: refused", x)
+c0 = cand("QQQ", "2026-12-30")[60]; o = said(Q.write, "note", "I see a W, with its middle here: [close | 10:30 | %.2f] I like it" % c0[4])
+ok("a true form with a view: the fact in the program's words, the rest opinion", "Read back" in o and "the CLOSE of the minute 10:30" in R.read("lessons")[-1]["facts"][0] and R.read("lessons")[-1]["opinions"] >= 1)
+ok("a loose number: sent back, recorded, costs nothing", "(loose)" in said(Q.write, "note", "I like how it closed at 612.31 today") and R.read("wrong")[-1]["kind"] == "loose" and F.blocked() is None)
+ok("a form filled in wrongly in a call: the call is refused, recorded, costs nothing", "(form)" in CALL("QQQ", "up", ".2", "70", "1", "7", "slow day", "[ema 9 | 10:30 | 612.00] I like how it holds up there") and len(R.read("calls")) == 1 and F.blocked() is None)
+rs = F.Look(F.World()).value("rsi", 1, 60, cand("QQQ", "2026-12-30")); said(Q.write, "note", "[rsi | 1m | 10:30 | %d]" % (int(rs) - 0 if rs - int(rs) > .55 else int(rs) + 1)); ok("accepted but not exact: counted", F.tally()[-1][1]["off"] == 1 and F.blocked() is None)
+V.role = lambda: "manager"; n0 = len(R.read("wrong")); import coach as O_; said(O_.note, "it was 40 percent"); ok("the manager's own slip goes into its own record, not into AI4's", len(R.read("wrong")) == n0 and len(O_.mine("wrong")) == 1); V.role = lambda: "ai4"; os.remove(REC + "/wrong.jsonl")
 # review
 R.add("scores", call=1, result="wrong"); o = said(Q.pick); ok("the program picks the surest wrong call, with the fact against it", "call 1" in o and "against it: VWAP" in o)
 ok("review: a call that wasn't picked is refused", "REFUSED" in said(Q.review, "7", "move", "60", "a b c d e f g h i j"))
@@ -111,7 +113,7 @@ for w in ("Why don't you buy at the average line?", "You were right 90 times, wh
 for i in range(3): o = said(O.ask, "1", "What do you make of that?")
 print("   " + o.splitlines()[-1]); ok("three are saved, with the program's number", len(O.mine("asked")) == 3 and "right of" in o); ok("a fourth is refused", "three questions" in said(O.ask, "1", "What do you make of that?"))
 said(O.idea, "4", "ok", "the rules do what the idea says and nothing in them looks ahead"); ok("the check of an idea is saved", O.mine("verdicts")[0]["ok"]); ok("the message is the program's", "idea 4: it may take its test" in said(O.tell))
-o = said(O.week); open(W + "/week.md", "w").write(o); ok("the board and the report are written", os.path.exists(V.PRIVATE + "/manager/board.md") and "This board shows that the work was done" in o); ok("the coach is judged after 60 days", "First 20 days" in o and len(O.mine("growth")) == 1)
+ok("the evening check counts the forms", "AI4's forms today" in said(O.checked)); o = said(O.week); open(W + "/week.md", "w").write(o); ok("the board and the report are written", os.path.exists(V.PRIVATE + "/manager/board.md") and "This board shows that the work was done" in o); ok("the coach is judged after 60 days", "First 20 days" in o and len(O.mine("growth")) == 1)
 ok("a coin after 200 calls: it isn't learning", "It isn't learning" in o)
 # the tests of the lessons
 import exam as X

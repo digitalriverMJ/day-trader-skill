@@ -81,8 +81,10 @@ def checked():
         raise SystemExit("NOT NOW: the market is open. I check after the close and stay silent until then.")
     bad = check.get()
     more, again = recount() if not bad else ([], [])
+    slips = dict(facts.tally()).get(today().isoformat()) if not bad else None
     keep("checked", day=today().isoformat(), faults=bad + more, again=again)
     print("CHECKED AND SAVED. " + ("FAULTS:\n- " + "\n- ".join(bad + more) if bad + more else "Broker and record agree. %d calls counted again." % len(again)))
+    print("AI4's forms today: " + (facts.tally_line(slips) if slips else "none refused, none off"))
 
 
 def ready():
@@ -291,6 +293,7 @@ def report():
     solid = sum(bool(r.get("facts")) for r in T)
     L += ["", "**Facts**", "", "- Found and saved as fact: %d" % sum(len(r.get("facts") or []) for r in C),
           "- Never happened, refused: %d. Read slightly wrong, refused: %d" % (sum(r["kind"] == "invented" for r in W), sum(r["kind"] == "misread" for r in W)),
+          "- The forms, day by day:"] + ["  - %s: %s" % (d, facts.tally_line(k)) for d, k in facts.tally()[-7:]] + [
           "- Lessons that rest on a checked fact: %s. Only opinion: %d" % (pct(solid, len(T)), len(T) - solid)]
     if len(T) >= 10 and solid <= .2 * len(T):
         L.append("- **Consultant: almost all are opinion. Read lessons %s.** Either the checker is too strict or AI4 writes too vaguely." % ", ".join(str(r["n"]) for r in [r for r in T if not r.get("facts")][-5:]))

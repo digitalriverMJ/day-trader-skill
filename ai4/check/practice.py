@@ -27,9 +27,9 @@ for lesson in (1, 2):
             d = [r for r in R.read("practice") if r["what"] == "day"][-1]
             full = P.candles(d["day"], 390); cut = d["cuts"][0]; later = "%.2f" % full[cut + 30][4]; t = F.clock(cut + 30)
             ok("the shown facts stop at the stop", all(F.minute(x) < cut for x in re.findall(r"\d\d:\d\d", o)))
-            ok("a price from the hidden part can't be saved, and the program doesn't say what it was", "REFUSED" in (x := said(P.say, "up", "60", "QQQ closed at %s at %s" % (later, t), NO)) and "it was" not in x)
-            ok("the visible facts are checked: a false one is refused", "REFUSED" in said(P.say, "up", "60", "The day opened at 101.70 and it went up from there", NO)); 
-            ok("... a true one is kept", "What happened" in said(P.say, "up", "60", "The day opened at 100.00, and it goes sideways since", NO))
+            ok("a price from the hidden part can't be saved, and the program doesn't say what it was", "REFUSED" in (x := said(P.say, "up", "60", "[close | %s | %s] I see it there, up and away" % (t, later), NO)) and "it was" not in x)
+            ok("the visible facts are checked: a false one is refused", "REFUSED" in said(P.say, "up", "60", "[day open | 101.70] and it went up from there", NO)); 
+            ok("... a true one is kept", "What happened" in said(P.say, "up", "60", "[day open | 100.00] and it goes sideways since then", NO))
             ok("the next chart waits for the lesson of this one", "First" in said(P.show) and "REFUSED" in said(P.say, "up", "60", SEE, NO))
         else: said(P.say, *(("wait", "50") if i % 4 == 3 else (("up", "down")[i % 2], "60")), SEE, NO)
         said(P.learned, "I looked at the slope and forgot how slow the middle of the day is")

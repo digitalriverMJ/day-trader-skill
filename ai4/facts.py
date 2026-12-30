@@ -42,6 +42,7 @@ import record  # noqa: E402
 TRIES = 3                                                  # wrong prices in a row on one candle: guessing, an alarm (the owner, 30 Dec 2026)
 LATE, STRIKES = 5, 3                                       # minutes: closer than this is a misreading, not an invention
 ROOM = dict(price=.005, line=.01, percent=.01, rsi=1, money=.005, whole=0)                 # this close to the program's own number is right
+ONES = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
 TENS = r"(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)"
 TIMES = re.compile(r"\b(twice|thrice|eleven|twelve|\w+teen|%s(?:[ -]\w+)?|(?:a|one|\w+) (?:hundred|thousand|million)|dozens?|half past|half an? (?:percent|point|dollar|cent)|quarter (?:past|to)|\w+ o'clock|"
                    r"(?:one|two|three|four|five|six|seven|eight|nine|ten|several|many) (?:times|percent|dollars?|cents?|points?|in a row|(?:\w+ )?(?:trades|calls|candles|touches|tests|bounces|minutes|hours|days|out of|of)))\b" % TENS)
@@ -485,6 +486,12 @@ def free(text, eye):
     """Words outside a form. They are opinion, whatever they say; they hold no number."""
     for name, n in re.findall(r"(?i)\b(trade|call|idea|look)s? #?(\d+)\b", text):
         eye.one(name.lower() + "s", n)
+    for name, n in re.findall(r"(?i)\b(shape|plan|setup)s? #?(\d{1,2}|%s)\b(?!\.\d)" % "|".join(ONES), text):      # a name can be wrong, too (our partner, 30 Dec 2026)
+        n = int(n) if n.isdigit() else ONES.index(n.lower()) + 1
+        if name.lower() != "setup":
+            eye.one("shapes", n)
+        elif not 1 <= n <= 6:
+            raise Wrong("missing", "there is no setup %d, only 1 to 6" % n)
     bare = NAMES.sub(" ", text.lower().replace("\u2019", "'"))
     x = re.search(r"\S*\d\S*", bare) or TIMES.search(bare) or NUMBERS.search(bare)
     if x:

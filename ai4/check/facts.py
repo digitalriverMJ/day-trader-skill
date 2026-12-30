@@ -22,6 +22,7 @@ def rec(trades, calls, ideas):
         C["calls"].append(dict(n=n, symbol="QQQ", side=s, pct=p, minutes=k, sure=u, t="2026-12-30T%02d:%02d:00+00:00" % (15 + n % 5, n))); C["scores"].append(dict(n=n, call=n, result=x))
     for n, w in ideas:
         C["ideas"].append(dict(n=n)); C["results"].append(dict(n=n, idea=n, kind="dropped" if w == "dropped" else "practice", passed=w == "passed"))
+    C["shapes"] = [dict(n=n) for n in range(1, 8)]
     return C
 class W(F.World):
     def __init__(s, day, rows, m=500, live=484): s.d, s.r, s.m, s.live = day, rows, m, live
@@ -95,6 +96,7 @@ def own():
             (k, f), claim = x, R.choice(("", " Buyers looked tired to me.")); got = kinds("[%s]%s" % (f, claim), W(d, REC)); v = got[0][0]; A["wrong" if lie else "right"][v] += 1; made[k] += 1
             if (v == "fact") == lie or v in ("form", "unclear") or claim and got[1][0] != "opinion": bad.append((lie, d, f, got))
     for x in FREE_OK: A["free words"][kinds(x, W(FULL[0], REC))[0][0]] += 1; bad += [x] if kinds(x, W(FULL[0], REC))[0][0] != "opinion" else []
+    for x in ("shape nine is dead", "Shape 12 rests on the box", "plan 8 is ready", "setup nine fits"): bad += [x] if kinds(x, W(FULL[0], REC))[0][0] != "missing" else []
     for x in FREE_NO: A["free words with a number"][kinds(x, W(FULL[0], REC))[0][0]] += 1; bad += [x] if kinds(x, W(FULL[0], REC))[0][0] != "loose" else []
     w = W("2025-02-18", REC); mid = W("2025-02-18", REC, 60, 45)
     for f, want, v in [("ema 9 | 10:47 | 538.00", "form", w), ("close | 10:47", "form", w), ("high | 10:47 | 537", "form", w), ("closing price | 10:47 | 536.86", "form", w), ("ema 50 | 5m | 10:47 | 538.00", "form", w), ("close | 2025-02-19 | 10:47 | 536.86", "form", w), ("trade 3", "form", w), ("quote | lesson 1 | the ten", "form", w),

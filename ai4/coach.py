@@ -9,6 +9,8 @@
                                           sideways, choppy. K: the lesson that helps. FACTs: the two that make it true, the program checks them. At most once an hour, six a day
   python3 ai4/coach.py agree N            after AI4's market N: the program lays both readings side by side and writes the answer
   python3 ai4/coach.py back "text"        my answer when AI4 has shown what it did: what I think, what it left out, and the next question. Two at most after each "have you tried this"
+  python3 ai4/coach.py chart              AI4's thinking on one chart, drawn from its record and kept with its time: after every new trade and at 11, 13 and 15
+  python3 ai4/coach.py thinking "text"    at 11, 13 and 15 and once after the close, beside the chart: my answers to the six questions, for the consultant. AI4 doesn't get them
   python3 ai4/coach.py used               at any time: which lessons AI4 used on the live chart today, and which not
   python3 ai4/coach.py shapes K           after the close: question K of the lesson on shapes
   python3 ai4/coach.py check              after the close, first: the record, the broker, and today's calls and trades counted again. Saved
@@ -206,6 +208,35 @@ def evidence():
     return dict(trend=len(R["markets"]), averages=kinds(4) + says(r"\bcross"), line=sum(r["kind"] in ("rising", "falling") for r in R["lines"]),
                 zones=sum(r["kind"] in ("support", "resistance") for r in R["lines"]), band=says(r"\bbollinger|\bband\b"), shapes=kinds(1, 2), range=kinds(3), prices=kinds(5),
                 ways=len({r.get("side") for r in R["shapes"]}) // 2, own=kinds(6))
+
+
+SIX = ("what AI4 believes about the market, and do I agree", "its lines: do they hold", "its trade: why is the stop there, why is the take there",
+       "its plans: where in, where wrong", "which indicators it uses and which not", "what is good in its thinking, what is weak")
+
+
+def chart_():
+    """The owner, 30 Dec 2026: he wants to see the thinking and the reasoning on a chart. Every one is kept, so that the evening can lay it beside the day."""
+    bad = check.get(broker=False)
+    if bad:
+        raise SystemExit("REFUSED: the record has a fault, tell the consultant: " + "; ".join(bad))
+    import show
+    with quiz.own():
+        folder = os.path.join(record.FOLDER, "charts")
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, "thinking_%s.png" % gate.now().astimezone(gate.NY).strftime("%Y-%m-%d_%H%M%S"))
+    show.show(path)
+    keep("charts", picture=os.path.basename(path))
+    print("I open it beside AI4's newest picture. At 11, 13, 15 and after the close I answer, with coach.py thinking:\n- " + "\n- ".join(SIX))
+
+
+def thinking(text):
+    C = on(mine("charts"))
+    if not C or (gate.now() - when(C[-1])).total_seconds() > 1800:
+        raise SystemExit("REFUSED: first a new chart, coach.py chart.")
+    if len(text.split()) < 40:
+        raise SystemExit("REFUSED: at least 40 words, all six: " + "; ".join(SIX) + ".")
+    r = keep("thinking", chart=C[-1]["n"], text=text, **facts.checked(text, "note"))
+    print("saved as line %d. Now save.py, and tell the consultant that it is there. AI4 is not told" % r["n"])
 
 
 def setup(slot):
@@ -655,8 +686,8 @@ def week():
 if __name__ == "__main__":
     a = sys.argv[1:]
     todo = dict(check=(checked, 0), counts=(lambda: print("\n".join("%d  %s" % x for x in enumerate(counts(), 1)) or "not enough calls yet: %d on each side are needed" % ENOUGH), 0),
-                ask=(ask, 2), think=(think, 2), answers=(answers, 0), idea=(idea, 3), tell=(tell, 0), note=(note, 1), week=(week, 0), loop=(loop, 0), push=(push, 1), used=(used, 0), market=(market, 4), agree=(agree, 1), back=(back, 1), shapes=(shapes, 1))
-    if not a or a[0] not in todo or len(a) != 1 + todo[a[0]][1] or a[0] in ("ask", "idea", "shapes") and not a[1].isdigit() or a[0] == "push" and a[1] not in ("clock", "picture", "new"):
+                ask=(ask, 2), think=(think, 2), answers=(answers, 0), idea=(idea, 3), tell=(tell, 0), note=(note, 1), week=(week, 0), loop=(loop, 0), push=(push, 1), used=(used, 0), chart=(chart_, 0), thinking=(thinking, 1), market=(market, 4), agree=(agree, 1), back=(back, 1), shapes=(shapes, 1))
+    if not a or a[0] not in todo or len(a) != 1 + todo[a[0]][1] or a[0] in ("ask", "idea", "shapes") and not a[1].isdigit() or a[0] == "push" and a[1] not in ("clock", "picture", "new", "morning"):
         sys.exit(__doc__)
     try:
         todo[a[0]][0](*a[1:])

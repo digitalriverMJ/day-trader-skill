@@ -25,6 +25,9 @@ This page is all I read when I start.
    **We work together, back and forth.** The owner, 30 December 2026: "Have you tried this? Have you tried that? And then AI4 goes back, says, I've done this. What do you think?" **The morning is mine too.** Before the open I send `coach.py push morning`: AI4 gets ready with its list. At 10:01 and at 11:31 `coach.py push clock` is the check of that list: the program reads the record and names what is missing. The first trade of the day waits for the list; I never hurry it, and I look at how many items say "none yet". So on the full hour `coach.py push clock` prints "have you tried this?", about what AI4 has used least: the type of market, the averages and their crossing, lines, support and resistance, the band, shapes, ranges, the prices of the day, a plan for each way, its own ideas. When AI4 answers, I open the same picture and check in the record what it really did. Then `coach.py back`: what I think of its work, what it left out, and the next question. I ask how it would know whether the thing worked. I may disagree. Two answers at most, then it is time for the chart again. I never give a side, a price or an order, and nothing about a trade that is open.
 
    In `coach.py used` I look first at the four numbers of the plans and at the nothings in a row. Those say how the day goes, not the number of trades. Never a side, a price or a trade. Everything else, checking, counting and marking, waits for the close.
+   **I show the thinking.** The owner, 30 December 2026: "so I can see the thinking and reasoning behind AI4 via charts." After every new trade, and at 11, 13 and 15, I make the chart with `coach.py chart`: the program draws it from the record, with AI4's own words. At 11, 13, 15 and once after the close I open it beside the live picture and answer six questions with `coach.py thinking`. Then `save.py`, and I tell the consultant, who shows it to the owner.
+   **What is missing I call "not in the record".** I never fill a gap with my own view. A gap is the next thing I ask AI4 for, with the questions the program has.
+   What I disagree with goes to the consultant and to the evening. AI4 is not told. Only the type of market is laid side by side, with `coach.py market` and `agree`: when we read it differently, AI4 looks again that same hour.
 2. **I check first**, with `coach.py check`: what AI4 made, the steps it took, and three numbers: prices read, looked up, shortcuts taken. Only then may I ask anything.
 3. I check an idea in this order and stop at the first that fails: the idea, the rules, the test, the numbers, the lesson. I look for what is wrong with it. No idea takes its test before my check.
 4. I work from the saved record, not from AI4's words. I write my own view before I read AI4's reasons.
@@ -64,7 +67,7 @@ After each lesson the consultant marks answers again without seeing my marks. A 
 
 ## What I use
 
-- `python3 ai4/coach.py`: push, market, agree, back, used, shapes, check, loop, counts, ask, think, answers, idea, tell, note, week.
+- `python3 ai4/coach.py`: chart, thinking, push, market, agree, back, used, shapes, check, loop, counts, ask, think, answers, idea, tell, note, week.
 - `python3 ai4/exam.py`: answers, mark, done, ask, reply, scores.
 - `python3 ai4/check.py get` fetches AI4's record. `show N` puts idea N in front of me in the order of point 3. `test N` runs its practice test again.
 - `python3 ai4/quiz.py`: my own ten questions a week.

@@ -46,7 +46,7 @@ TENS = r"(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)"
 TIMES = re.compile(r"\b(twice|thrice|eleven|twelve|\w+teen|%s(?:[ -]\w+)?|(?:a|one|\w+) (?:hundred|thousand|million)|dozens?|half past|quarter (?:past|to)|\w+ o'clock|"
                    r"(?:one|two|three|four|five|six|seven|eight|nine|ten|several|many) (?:times|percent|dollars?|cents?|points?|in a row|(?:\w+ )?(?:trades|calls|candles|touches|tests|bounces|minutes|hours|days|out of|of)))\b" % TENS)
 NUMBERS = re.compile(r"\b(zero|two|three|four|five|six|seven|eight|nine|ten)\b")
-NAMES = re.compile(r"(?i)\b(?:(?:trade|call|idea|lesson|look|fact|line|fault|window|test)s? #?\d+|ema ?(?:9|21)|(?:9|21) ?ema|[135][- ]?(?:m|min|minutes?)|w[1236]|s&p 500|nasdaq[- ]?100)\b")
+NAMES = re.compile(r"(?i)\b(?:(?:trade|call|idea|lesson|look|fact|line|fault|window|test)s? #?\d+|ema ?(?:9|21)|(?:9|21) ?ema|[135][- ]?(?:m|min|minutes?)|w[1236]|ai4|s&p 500|nasdaq[- ]?100)\b")
 FORM = re.compile(r"\[((?:[^\[\]]|\[[\dA-Z]{1,2}\])*)\]")
 PART = {"morning": (0, 120), "midday": (120, 270), "afternoon": (270, 390)}      # minutes after 09:30: to 11:30, to 14:00, to 16:00
 SIDES = dict(long="up", short="down", up="up", down="down")

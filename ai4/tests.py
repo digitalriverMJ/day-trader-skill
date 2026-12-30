@@ -97,7 +97,8 @@ def days(years):
     full, last = [], None
     for d in sorted(out):
         x = out[d]
-        if len(x) >= 380 and 0 in x:                       # short days are left out; a missing minute repeats the last price
+        late = sum(b[4] for m, b in x.items() if m >= 375)   # a short day can have 380 minutes with a few shares each after 13:00
+        if len(x) >= 380 and 0 in x and late > .005 * sum(b[4] for b in x.values()):   # short days are left out; a missing minute repeats the last price
             bars = []
             for m in range(390):
                 bars.append(x[m] if m in x else [bars[-1][3]] * 4 + [0])

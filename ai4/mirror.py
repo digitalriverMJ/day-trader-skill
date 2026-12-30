@@ -39,7 +39,7 @@ def this_week():
         import tests
         years, out = list(tests.PRACTICE), practice.used()
         days = [d.isoformat() for y in random.sample(years, min(2, len(years))) for d, bars, _ in tests.days([y]) if d.isoformat() not in out]
-        L = [[d, random.randint(90, 300), f] for d in random.sample(days, CHARTS) for f in (0, 1)]
+        L = [[d, cut, f] for d in random.sample(days, CHARTS) for cut in [random.randint(90, 300)] for f in (0, 1)]   # both end at the same minute
         random.shuffle(L)
         old = record.add("mirror", what="charts", week=week(), charts=L)
     return old["charts"], [r for r in record.read("mirror") if r["what"] == "said" and r["week"] == week()]

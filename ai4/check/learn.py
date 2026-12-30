@@ -149,7 +149,7 @@ for i in range(10): said(K.answer, "1")
 A = [r for r in R.read("quiz") if r["what"] == "answer" and r["week"] == "2026-99"]; ok("an answer to what never happened is called made up", all(r["mark"] == "made up" for r in A if r["trap"]))
 # mirror
 M.week = lambda: "2026-98"; L_, _ = M.this_week(); a, b = [x for x in L_ if x[0] == L_[0][0]]; X, Y = M.candles(*a), M.candles(*b)
-ok("upside down: every candle mirrored", all(abs(p[4] + q[4] - 200) < 1e-9 and abs(p[2] + q[3] - 200) < 1e-9 for p, q in zip(X, Y))); ok("no answer without looking", "REFUSED" in said(M.say, "up", "60")); o = said(M.show); ok("a chart without its date", "chart 1 of 6" in o and a[0] not in o)
+ok("upside down: the same chart, every candle mirrored", len(X) == len(Y) and all(abs(p[4] + q[4] - 200) < 1e-9 and abs(p[2] + q[3] - 200) < 1e-9 for p, q in zip(X, Y))); ok("no answer without looking", "REFUSED" in said(M.say, "up", "60")); o = said(M.show); ok("a chart without its date", "chart 1 of 6" in o and a[0] not in o)
 def six(read):
     for i in range(6): open(REC + "/pictures/mirror_%s_%d.png" % (M.week(), i + 1), "ab").close(); said(M.say, read(M.candles(*L_[i])), "60")
 six(lambda B: "up" if B[-1][4] > B[0][1] else "down"); ok("one that reads the chart turns with it", M.turned(R.read("mirror")) == (3, 3))

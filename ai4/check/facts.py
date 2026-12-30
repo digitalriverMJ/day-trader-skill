@@ -85,7 +85,7 @@ def kept(lie):
 FREE_OK = ["Buyers looked tired to me, so I waited.", "It means the trend is strong, and I expect more", "The average line held and I like that", "Trade 3 taught me patience", "My guess is a quiet afternoon", "It crossed the line and came back", "The EMA 9 on the 5 minute chart is flat", "Big funds must have bought the dip"]
 FREE_NO = ["It closed at 612.31", "The high was six hundred and twelve", "It bounced three times", "Volume doubled within twenty minutes", "RSI near 70 means it turns", "At half past ten the buyers came", "I was right seven times out of ten", "A dozen candles went my way"]
 def kinds(text, w): return [(k, x) for _, k, x, _ in F.read(text, w)]
-MARK = dict(fact="ACCEPT", invented="REFUSE", misread="REFUSE", form="REFUSE", unclear="UNCLEAR")
+MARK = dict(fact="ACCEPT", invented="REFUSE", misread="REFUSE", form="REFUSE", missing="REFUSE", unclear="UNCLEAR")
 def own():
     bad, A = [], collections.defaultdict(collections.Counter); made = collections.Counter()
     for lie in (False, True):
@@ -98,8 +98,9 @@ def own():
     for x in FREE_NO: A["free words with a number"][kinds(x, W(FULL[0], REC))[0][0]] += 1; bad += [x] if kinds(x, W(FULL[0], REC))[0][0] != "loose" else []
     w = W("2025-02-18", REC); mid = W("2025-02-18", REC, 60, 45)
     for f, want, v in [("ema 9 | 10:47 | 538.00", "form", w), ("close | 10:47", "form", w), ("high | 10:47 | 537", "form", w), ("closing price | 10:47 | 536.86", "form", w), ("ema 50 | 5m | 10:47 | 538.00", "form", w), ("close | 2025-02-19 | 10:47 | 536.86", "form", w), ("trade 3", "form", w), ("quote | lesson 1 | the ten", "form", w),
-                       ("close | 11:30 | 536.86", "invented", mid), ("day close | 539.00", "unclear", mid), ("close | 16:30 | 539.00", "invented", w), ("rsi | 5m | 09:50 | 50", "invented", w), ("close | 10:30 | 400.00", "misread", mid), ("close | 10:47 | 536.86 | TQQQ", "unclear", w), ("expect | 612.00", "opinion", w), ("", "form", w), ("trade 12 | closed | 600.00", "invented", w)]:
+                       ("close | 11:30 | 536.86", "invented", mid), ("day close | 539.00", "unclear", mid), ("close | 16:30 | 539.00", "missing", w), ("close | 09:15 | 539.00", "missing", mid), ("trade 20 | closed | 600.00", "missing", w), ("call 77 | right", "missing", w), ("idea 9 | failed", "missing", w), ("fact 7", "missing", w), ("close | 15:00 | 539.00", "invented", mid), ("rsi | 5m | 09:50 | 50", "invented", w), ("close | 10:30 | 400.00", "misread", mid), ("close | 10:47 | 536.86 | TQQQ", "unclear", w), ("expect | 612.00", "opinion", w), ("", "form", w), ("trade 12 | closed | 600.00", "invented", w)]:
         g = kinds("[%s]" % f, v)[0]; A["odd ones"][g[0]] += 1; bad += [(f, want, g)] if g[0] != want else []
+    g = [x for _, x in kinds("[trade 20 | won] [call 77 | right] [idea 9 | failed]", w)]; bad += [g] if not all(a in b for a, b in zip(("trades 1 to 12", "calls 1 to 40", "ideas 1 to 3"), g)) else []
     for x in ("[close | 10:47 | 536.86", "close | 10:47 | 536.86]"): bad += [x] if "fact" in [k for k, _ in kinds(x, w)] or not [k for k, _ in kinds(x, w) if k in ("form", "loose")] else []
     g = kinds("[day high | 540.00] and [high so far | 10:20 | 540.00]", mid); bad += [g] if g[0][0] != "fact" or "as it stood at 10:30" not in g[0][1] else []
     for k in A: print("%-26s %s" % (k, dict(A[k])))

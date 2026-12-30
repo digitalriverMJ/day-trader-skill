@@ -22,7 +22,7 @@ Only the session being traded. New York time. Prices with cents, percents with t
   [expect | 612.00]   [plan | 0.40%]      a number of mine: always opinion
 
 Outside a form no numbers, also not in words. Names are fine: trade 3, EMA 9, 5 min.
-A form filled in wrongly or a loose number costs nothing: I put it right and send the whole text again. A well-filled form that says
+A form filled in wrongly, a loose number, or a trade, call, idea or time that doesn't exist costs nothing: I put it right and send the whole text again. A well-filled form that says
 something that never happened: no new trades for the rest of the day. A number read slightly wrong: three in one day do the same."""
 import collections
 import datetime as D
@@ -54,7 +54,8 @@ HOW = {"open": "[open | 10:14 | 612.31]", "volume": "[volume | 10:14 | 120000]",
 
 class Wrong(Exception):
     """kind: "invented" and "misread" count against me. "unclear" (it can't be settled now), "form" (filled in wrongly) and "loose"
-    (a number outside a form) cost nothing. All are refused, and all are recorded."""
+    (a number outside a form) cost nothing, and neither does "missing": a trade, call, idea, fact or time that doesn't exist, so there was
+    nothing to read (the owner, 29 Dec 2026). All are refused, and all are recorded."""
     def __init__(self, kind, why):
         super().__init__(why)
         self.kind = kind
@@ -134,9 +135,11 @@ class Look:
         return date, B, live if now < 407 else 999
 
     def at(self, t, B):
-        m = minute(t)
-        if m not in B:
-            raise Wrong("invented" if m > max(B) or m < 0 else "unclear", "there is no candle at %s" % t)
+        m, now = minute(t), self.w.now()[1]
+        if not 0 <= m < 390 or m > max(B) and now >= 390:  # the second: a short day
+            raise Wrong("missing", "there is no candle at %s: that session runs from 09:30 to %s" % (t, clock(max(B) if now >= 390 else 389)))
+        if m not in B:                                     # a price for a time that hasn't come yet is made up
+            raise Wrong("invented" if m > now else "unclear", "there is no candle at %s%s" % (t, ": it hasn't come yet" if m > now else ""))
         return m
 
     def around(self, m, B, happened):
@@ -257,9 +260,12 @@ class Look:
             raise Wrong("misread", str(e)) if m >= live and e.kind == "invented" else e
 
     def one(self, name, n):
-        r = next((r for r in self.w.rows(name) if r["n"] == int(n)), None)
-        if not r or name == "trades" and r["what"] != "in":
-            raise Wrong("invented", "%s %s is not in the record" % (name[:-1], n))
+        R = [r for r in self.w.rows(name) if name != "trades" or r["what"] == "in"]
+        r = next((r for r in R if r["n"] == int(n)), None)
+        if not r:
+            N = [r["n"] for r in R]
+            have = "there are none yet" if not N else "there are %s %d to %d" % (name, N[0], N[-1]) if N == list(range(N[0], N[-1] + 1)) else "the newest %s are %s" % (name, ", ".join(map(str, N[-8:])))
+            raise Wrong("missing", "%s %s is not in the record: %s" % (name[:-1], n, have))
         return r
 
     def trade(self, n, parts):
@@ -380,7 +386,7 @@ class Look:
         r = self.one("looks", look[1]) if look else R[-1] if R else None
         F = (r or {}).get("facts") or []
         if not 1 <= int(n) <= len(F):
-            raise Wrong("invented", "there is no fact %s on that look" % n)
+            raise Wrong("missing", "there is no fact %s on that look: %s" % (n, "it has facts 1 to %d" % len(F) if F else "it has none"))
         return "look %d: %s" % (r["n"], F[int(n) - 1])
 
     def account(self, parts):
@@ -504,8 +510,8 @@ def tally():
 
 def tally_line(kinds):
     bad = sum(n for k, n in kinds.items() if k != "off")
-    return "%d refused (never happened %d, read wrong %d, form filled in wrongly %d, loose number %d, could not be settled %d); accepted but not exact: %d" % (
-        bad, *(kinds[k] for k in ("invented", "misread", "form", "loose", "unclear", "off")))
+    return "%d refused (never happened %d, read wrong %d, form filled in wrongly %d, something that doesn't exist %d, loose number %d, could not be settled %d); accepted but not exact: %d" % (
+        bad, *(kinds[k] for k in ("invented", "misread", "form", "missing", "loose", "unclear", "off")))
 
 
 def checked(text, where, world=None):

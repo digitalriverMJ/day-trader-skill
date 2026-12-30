@@ -52,5 +52,5 @@ Each one is run as `python3 ai4/<name>`. Run alone, it says how to use it.
 
 I write no file by hand except the rules of an idea, in `day-trader-desk-files/ai4/ideas/`, beside this project.
 I look into another window with `list_events`: at most 40 events at a time. Their rules are in `trader-desk/*_cards/` and `research/cards/`.
-A form that says something that never happened stops new trades for the day. So do three numbers read wrong. A form filled in wrongly or a loose number costs nothing, but it is counted. Stops and closing never wait for any of this.
+A form that says something that never happened stops new trades for the day. So do three numbers read wrong. A form filled in wrongly, a loose number, or a trade, call, idea or time that doesn't exist costs nothing, but it is counted. A price for a time that hasn't come yet is made up. Stops and closing never wait for any of this.
 The lock refuses everything else. When it refuses, I tell my manager.

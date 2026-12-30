@@ -32,7 +32,7 @@ I don't take the low of the day because it is low, and no round number because i
 The heart of it: no candle between the two points may lie across the line. A trading teacher reports this as Victor Sperandeo's rule [7]; we haven't seen his book. The exact words are ours. The rising line:
 1. **Point one:** the lowest low of the chart. It needn't be a turn, it can be the very first candle.
 2. The highest high after it. I need it only to know where to stop looking.
-3. **Point two:** I take the LAST turn low before that high, at least 6 candles after point one, and lay the line through the two points. Does a candle between them reach below the line? Then it is cut. I go back to the turn low before it and try again. The first one that isn't cut is point two. The 6 candles hold for every try: a turn nearer to point one is skipped. A candle that only touches the line doesn't cut it.
+3. **Point two:** I take the LAST turn low before that high, at least 6 candles after point one, and lay the line through the two points. Does a candle between them reach below the line? Then it is cut. I go back to the turn low before it and try again. The first one that isn't cut is point two. The 6 candles hold for every try: a turn nearer to point one is skipped. (Going back can make the line flatter or steeper: a candle that cut the old line may lie after the new second point and then no longer counts.) A candle that only touches the line doesn't cut it.
 4. I lengthen the line to the right edge.
 5. **None:** there is no turn low far enough from point one, or every one is cut, or the line rises less than one and a half usual candles between its points. "There is no line" is a full answer. (The one and a half is ours too. It keeps an almost flat line from being called rising.)
 The falling line is the mirror: highest high, lowest low after it, last turn high.
@@ -62,10 +62,12 @@ Written down before the count: the line as it was known at every moment, drawn a
 
 | Signal | 2023 and 2024: times | right / any | 2025 to June 2026: times | right / any |
 |---|---|---|---|---|
-| The line breaks | 487 | 49.7 / 49.0 | 471 | 47.3 / 48.9 |
-| The false line breaks | 385 | 48.1 / 49.1 | 389 | 47.0 / 48.9 |
-| Price touches the line and closes on its side | 746 | 50.1 / 50.9 | 647 | 50.2 / 50.7 |
-| The same at the false line | 584 | 51.7 / 51.0 | 499 | 45.9 / 50.8 |
+| The line breaks | 383 | 50.7 / 48.8 | 332 | 45.8 / 48.8 |
+| The false line breaks | 350 | 48.0 / 48.9 | 333 | 46.5 / 48.8 |
+| Price touches the line and closes on its side | 671 | 49.0 / 50.8 | 603 | 50.7 / 50.7 |
+| The same at the false line | 584 | 51.7 / 51.0 | 490 | 45.9 / 50.8 |
+
+**Corrected after the lesson, by a question of the student.** Some lines are stillborn: when their second point could first be known, a candle had already closed beyond. On the finished chart they look like broken lines, and nobody could ever have used them. Our first count had them in, 104 of 487 breaks in the first half and 139 of 471 in the second. They are out now. The verdict didn't change.
 
 **Nothing.** A break of such a line tells me no more than any candle, and a touch neither. The most conspicuous number stands at the FALSE line, 45.9 against 50.8 in the second half; in the first half it was the other way round. The largest gap in the table is 1.7 times luck. That is what luck looks like. For support and resistance the count is in lesson 8. Outside there is a better number: at the prices the firms published, price turned away in 60.8 of 100 cases, at made-up prices in 56.2 [1]. That was currencies, years ago, with lines that banks sent to their customers. Reported, not ours.
 

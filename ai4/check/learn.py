@@ -109,6 +109,18 @@ ok("so an idea on trial gives way", "goes first" in shelf(4)); T.signals = lambd
 said(T.blocked, "4", "the news times", "asked my manager", "the desk"); ok("blocked on the board", T.stage(4, {}) == "blocked")
 # coach
 import coach as O
+# the learning loop, on made-up trades: two that won twice the risk, one that lost it, one not closed
+keepT = R.FOLDER; R.FOLDER = W + "/loop"; os.makedirs(R.FOLDER, exist_ok=True)
+for i, (side, out, end) in enumerate([("up", 102, "take"), ("down", 98, "take"), ("up", 99, "stop"), ("up", None, "")]):
+    n = R.add("trades", what="in", symbol="QQQ", side=side, qty=1, idea=0, book="own", why="reason %s" % "abcd"[i])["n"]; R.add("trades", what="filled", trade=n, fill=100, stop=99, take=102, risk=1.0)
+    if out: R.add("trades", what="out", trade=n, price=out, why=end)
+X = O.closed_trades(); ok("the loop: risks won, up and down, the open one left out", [round(x[5], 2) for x in X] == [2, 2, -1])
+ok("the curve goes in groups of ten", O.curve(X * 5)[0].startswith("trades 1 to 10: ") and "group not full yet" in O.curve(X * 5)[1] and len(O.curve(X * 5)) == 2)
+left[0] = 100; ok("the loop is shut while the market is open", "NOT NOW" in said(O.loop)); left[0] = None
+mineO = O.mine; O.mine = lambda n: [dict(t=clock[0].isoformat())] if n == "checked" else []
+R.add("lessons", what="note", text="Tomorrow I change: I wait for the candle to close first"); clock[0] += D.timedelta(days=1); O.mine = lambda n: [dict(t=clock[0].isoformat())] if n == "checked" else []
+o = said(O.loop); ok("the next evening it shows yesterday's change and asks for a new one", "WANTED TO CHANGE: 20" in o and "wait for the candle" in o and "NOT WRITTEN" in o and "none closed" in o and "nothing can be said" in o)
+clock[0] -= D.timedelta(days=1); O.mine = mineO; R.FOLDER = keepT; left[0] = 240
 R.FOLDER = REC; O.D = FAKE; O.check.get = lambda: []; O.recount = lambda: ([], []); V.role = lambda: "manager"
 rnd = random.Random(2)
 for i in range(240):

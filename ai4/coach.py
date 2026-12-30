@@ -1,5 +1,6 @@
 """The manager as coach. It checks first, then brings counts and asks. Every number is written by this program, never by the manager.
   python3 ai4/coach.py check              after the close, first: the record, the broker, and today's calls and trades counted again. Saved
+  python3 ai4/coach.py loop               the learning loop: what it wanted to change, what it did, what came of it, and the learning curve
   python3 ai4/coach.py counts             the counts there are enough calls for, each with its number
   python3 ai4/coach.py ask K "question?"  K: the number of a count, 0 for none. No digits in the question, no view on the chart, no trade.
                                           At most three a day. It prints the exact message to send
@@ -227,6 +228,43 @@ def per_trade():
     return out
 
 
+def closed_trades():
+    """Every closed trade in order: (day, number, side, symbol, book, risks won or lost, how it ended, reason)."""
+    T, out = record.read("trades"), []
+    for r in T:
+        if r["what"] == "in":
+            f = next((x for x in T if x.get("trade") == r["n"] and x["what"] == "filled"), None)
+            o = next((x for x in T if x.get("trade") == r["n"] and x["what"] == "out"), None)
+            if f and o and o.get("price") and f.get("risk"):
+                won = (1 if r["side"] == "up" else -1) * (o["price"] - f["fill"]) * r["qty"] / f["risk"]
+                out.append((record.day(when(r)), r["n"], r["side"], r["symbol"], r.get("book", "own"), won, o["why"], r["why"]))
+    return out
+
+
+def curve(rows, piece=10):
+    """The learning curve: groups of ten closed trades, never one good or bad day."""
+    return ["trades %d to %d: %+.2f risks a trade, %d of %d won%s" % (k + 1, k + len(p), sum(x[5] for x in p) / len(p), sum(x[5] > 0 for x in p), len(p), "" if len(p) == piece else ", group not full yet")
+            for k in range(0, len(rows), piece) for p in [rows[k:k + piece]]]
+
+
+def loop():
+    """One turn of the learning loop: said yesterday, done today, changed tomorrow. Reads only."""
+    ready()
+    said = [r for r in record.read("lessons") if r["what"] == "note" and r["text"].startswith("Tomorrow I change:")]
+    before, now_ = [r for r in said if record.day(when(r)) < today()], on(said)
+    rows = closed_trades()
+    print("WANTED TO CHANGE: " + ("%s, note %d: %s" % (record.day(when(before[-1])), before[-1]["n"], before[-1]["text"][18:].strip()) if before else "nothing yet"))
+    print("TODAY'S TRADES:")
+    for r in [x for x in rows if x[0] == today()]:
+        print("  trade %d, %s %s, %s: %+.2f risks, ended: %s. Its reason: %s" % (r[1], r[3], r[2], r[4], r[5], r[6], r[7]))
+    if not any(x[0] == today() for x in rows):
+        print("  none closed. Why not: " + ("; ".join(r["why"] for r in on(record.read("notrade"))) or "nothing written"))
+    print("WANTS TO CHANGE NEXT: " + ("note %d: %s" % (now_[-1]["n"], now_[-1]["text"][18:].strip()) if now_ else "NOT WRITTEN. Ask AI4 for it"))
+    print("THE CURVE:")
+    print("\n".join("  " + x for x in curve(rows)) or "  no closed trades yet")
+    print("  %d closed trades. Under %d nothing can be said, good or bad." % (len(rows), ENOUGH) if len(rows) < ENOUGH else "  %d closed trades." % len(rows))
+
+
 def board():
     checks = {r["idea"]: (r["ok"], r["why"]) for r in mine("verdicts")}
     ideas, res = record.read("ideas"), record.read("results")
@@ -313,6 +351,7 @@ def report():
     import practice
     L += ["", "**The lessons: is it learning?**", ""] + exam.table() + practice.table(exam.scored())
     L += ["", "**When should it stay out?**", ""] + (["- %s it is right clearly less than half the time: %s" % (k, pct(*share(sure[k]))) for k in out] or ["- No part of the day with %d calls or more is under half by more than luck." % ENOUGH])
+    L += ["", "**The learning curve**", ""] + (["- " + x for x in curve(closed_trades())] or ["- no closed trades yet"])
     L += ["", "**The three scores, kept apart**", ""]
     names = dict(own="own view", trial="ideas on trial", tested="ideas in use")
     for k, v in per_trade().items():
@@ -360,7 +399,7 @@ def week():
 if __name__ == "__main__":
     a = sys.argv[1:]
     todo = dict(check=(checked, 0), counts=(lambda: print("\n".join("%d  %s" % x for x in enumerate(counts(), 1)) or "not enough calls yet: %d on each side are needed" % ENOUGH), 0),
-                ask=(ask, 2), think=(think, 2), answers=(answers, 0), idea=(idea, 3), tell=(tell, 0), note=(note, 1), week=(week, 0))
+                ask=(ask, 2), think=(think, 2), answers=(answers, 0), idea=(idea, 3), tell=(tell, 0), note=(note, 1), week=(week, 0), loop=(loop, 0))
     if not a or a[0] not in todo or len(a) != 1 + todo[a[0]][1] or a[0] in ("ask", "idea") and not a[1].isdigit():
         sys.exit(__doc__)
     try:

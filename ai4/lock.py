@@ -32,7 +32,7 @@ RULES_OF_OTHERS = [os.path.join(PROJECT, x) for x in (
 RUNNERS = [os.path.join(PROJECT, "research", x) for x in ("free_shadow_live.py", "gated_free_shadow_live.py", "original_cards_live.py", "ema_cards_live.py")]
 LEVELS = ("easy", "medium", "hard")
 CHECKS = {("check.py", "get"), ("check.py", "test"), ("check.py", "show"), ("quiz.py", ""), ("quiz.py", "answer")} | {
-    ("coach.py", x) for x in ("counts", "ask", "think", "answers", "idea", "tell", "week")} | {("exam.py", x) for x in ("answers", "mark", "done", "ask", "reply", "scores")}
+    ("coach.py", x) for x in ("loop", "counts", "ask", "think", "answers", "idea", "tell", "week")} | {("exam.py", x) for x in ("answers", "mark", "done", "ask", "reply", "scores")}
 NUM, WORDS, SYM, SIDE = r"\d{1,4}", r"[^-/\s][^\0]{0,1500}", r"QQQ|TQQQ", r"up|down"
 PCT, RULES, SURE = r"\d{0,2}\.?\d{1,4}", r"[\w./-]{1,200}\.py", r"[5-9]\d"
 FORMS = {("gate.py", "in"): (SYM, SIDE, PCT, PCT, NUM, WORDS), ("gate.py", "out"): (NUM, WORDS), ("gate.py", "notrade"): (WORDS,),

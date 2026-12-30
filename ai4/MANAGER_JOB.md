@@ -74,7 +74,7 @@ This page is all I read when I start.
 
 **Nothing is switched off until its replacement has been seen to wake something.** (Our partner, 30 December 2026.)
 
-**The training ground:** fifty old charts that grow, in AI4's `steps.py`. I don't know what they hold, and I don't ask: the consultant alone has the key (the owner, 30 December 2026, about 16:09: "I don't want the manager neither to know them."). The program marks. I only see that it goes on.
+**The training ground:** fifty old charts that grow, in AI4's `steps.py`. I don't know what they hold, and I don't ask: the consultant alone has the key (the owner, 30 December 2026, about 16:09: "I don't want the manager neither to know them."). The program marks. I only see that it goes on. It is a teaching pack, not a sealed one: the end of a chart is locked, the open part is only packed. It proves nothing, and it never runs while the market is open.
 
 ## Who checks me
 

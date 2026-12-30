@@ -1,6 +1,6 @@
 """The training ground: fifty old charts that grow like live, on 5, 3 and 1 minutes (the owner, 30 Dec 2026). It runs inside steps.py, after the six
 first charts and only while the market is closed. What a chart held in the end is locked in the pack. The key isn't on this machine and not with my
-manager: the consultant gives it for one chart at a time, after my last step of that chart is saved. So nobody here can look ahead."""
+manager: the consultant gives it for one chart at a time, after my last step of that chart is saved. The open part of a chart, up to my last step, is only packed, not locked. This is a teaching pack, not a sealed one: a fingerprint in it is no lock."""
 import base64
 import hashlib
 import hmac

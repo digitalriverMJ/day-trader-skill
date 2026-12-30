@@ -2,7 +2,7 @@
 import base64, contextlib, io, json, os, random, shutil, sys, zlib
 REC = os.environ["AI4_RECORD"]; shutil.rmtree(REC, ignore_errors=True); os.makedirs(REC + "/pictures"); sys.path[:0] = ["ai4", "trader-desk"]
 import record as R, exam as E, gate as G, chart as C, steps as X, ground as Y, practice as P, eyes
-bad, LEFT, FILES, LAST, DRAW = [], [None], {}, [], C.picture; G.minutes_left = lambda: LEFT[0]; E.of_manager = lambda p, b=False: FILES.get(p)
+bad, LEFT, FILES, LAST, DRAW = [], [None], {}, [], C.picture; G.minutes_left = lambda: LEFT[0]; E.of_manager = lambda p, b=False: '["2001-01-01"]' if "sealed" in p else FILES.get(p)
 def fake(path, sym, M, first, **k): LAST[:] = [M, k["line"]]; open(path, "wb").write(b"p")
 C.picture = fake
 def ok(n, x): print("%-88s %s" % (n, "ok" if x else "WRONG")); x or bad.append(n)

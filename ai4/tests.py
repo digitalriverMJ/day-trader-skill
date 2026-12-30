@@ -34,7 +34,8 @@ What a practice pass needs, all of it:
   days nearby. A rule that only rides a rising market, or one that always does the same thing, beats nothing here
   and a chance of luck under 5 percent divided by the number of ideas so far. The chance is counted by redrawing whole
   days from the idea's own trades 20,000 times, not from a formula.
-The days I traded myself in lesson 17 are left out: a rule must not be tested on what it was made from.
+The sealed days of the final exam are taken out before the test starts, and the program prints how many days are left. If the list of them
+can't be read, there is no test at all. The days I traded myself in lesson 17 are left out: a rule must not be tested on what it was made from.
 A rule built on round prices can fail here for the wrong reason, because the prices are scaled.
 A pass is a filter, not proof. Only live paper trades decide."""
 import ast
@@ -110,12 +111,27 @@ def days(years):
     return full
 
 
+def sealed():
+    """The dates of the sealed days of the final exam. Without the list nothing is tested."""
+    import exam
+    out = set(json.loads(exam.of_manager("exams/sealed.json") or "[]"))
+    if not out:
+        raise SystemExit("NOT NOW: the list of the sealed days can't be read, so no idea is tested. Tell my manager.")
+    return out
+
+
+def open_days(years):
+    """The days that a test or a hidden chart may use: days() without the sealed ones. Whoever draws days, draws them here."""
+    out = sealed()
+    return [x for x in days(years) if x[0].isoformat() not in out]
+
+
 def play(source, years, copy=False, given=None, entries=None):
     """Every trade: day, gain in risks and in percent, and its ticket. With them, every day's prices for the comparison.
     given: other days than the stored ones. entries: a list that gets the minute of every entry."""
     box, trades, table = Box(source), [], {}
     try:
-        for d, bars, y in given or days(years):
+        for d, bars, y in given or open_days(years):
             k = 100 / y[-1][3]
             bars = [[round(v * k, 4) for v in b[:4]] + [b[4]] for b in bars]
             table[d] = np.array([b[:4] for b in bars])
@@ -446,6 +462,11 @@ def go(n, hidden):
         raise SystemExit("REFUSED: a yardstick is never taken further.")
     if hidden:                                             # the look is used up before it starts: a crash does not give it back
         record.add("opened", lambda rows: rows and any(r["idea"] == n for r in rows) and sys.exit("REFUSED: already opened."), idea=n)
+    if not hidden:                                         # before the start: a list that can't be read costs no idea its test
+        whole, left, out = len(days(PRACTICE)), len(open_days(PRACTICE)), len(sealed())
+        if left != whole - out:                            # a sealed day that isn't among my days: the list or the prices are not what they should be
+            raise SystemExit("NOT NOW: %d practice days less %d sealed days should be %d, and I have %d. No idea is tested. Tell my manager." % (whole, out, whole - out, left))
+        print("practice days: %d, with %d sealed days left out" % (left, out))
     record.add("started", idea=n, kind=kind)               # a test that dies leaves this line without a result
     count = sum(not yardstick(x) for x in ideas) or 1
     try:

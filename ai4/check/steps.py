@@ -2,7 +2,7 @@
 import contextlib, io, os, shutil, sys
 REC = os.environ["AI4_RECORD"]; shutil.rmtree(REC, ignore_errors=True); os.makedirs(REC + "/pictures"); sys.path[:0] = ["ai4", "trader-desk"]
 import record as R, exam as E, gate as G, chart as C, steps as X, eyes, practice as P
-E.of_manager = lambda p, b=False: "[]"; LEFT = [None]; G.minutes_left = lambda: LEFT[0]; bad = []; DRAW, LAST = C.picture, []
+E.of_manager = lambda p, b=False: '["2001-01-01"]' if "sealed" in p else "[]"; LEFT = [None]; G.minutes_left = lambda: LEFT[0]; bad = []; DRAW, LAST = C.picture, []
 def fake(path, sym, M, first, **k): LAST[:] = [M, k["line"]]; DRAWN.append(path); open(path, "wb").write(b"p")
 DRAWN = []; C.picture = fake
 def ok(n, x): print("%-78s %s" % (n, "ok" if x else "WRONG")); x or bad.append(n)

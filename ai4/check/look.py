@@ -4,6 +4,7 @@ import contextlib, importlib.util as U, io, os, random, re, shutil, sys
 REC = os.environ["AI4_RECORD"]; shutil.rmtree(REC, ignore_errors=True); os.makedirs(REC + "/pictures"); sys.path[:0] = ["ai4", "trader-desk"]
 spec = U.spec_from_file_location("cf", "ai4/check/facts.py"); X = U.module_from_spec(spec); spec.loader.exec_module(X)
 import facts as F, record as R, practice as P, lock as L, second as S
+import exam; exam.of_manager = lambda p, b=False: '["2001-01-01"]' if "sealed" in p else None
 bad = []; rnd = random.Random(5)
 def ok(name, x): print("%-86s %s" % (name, "ok" if x else "WRONG")); bad.extend([] if x else [name])
 def said(f, *a):

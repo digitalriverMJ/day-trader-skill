@@ -54,15 +54,17 @@ def stored(year):
 
 @functools.lru_cache(2)
 def plain_days(year):
-    """[(date, bars)] of one practice year without the famous days."""
+    """[(date, bars)] of one practice year without the famous days and without the sealed ones."""
+    import tests
     A = stored(year)
     size = (lambda b, p: abs(b[0][0] / p[-1][3] - 1), lambda b, p: max(x[1] for x in b) / min(x[2] for x in b), lambda b, p: abs(b[-1][3] / b[0][0] - 1),
             lambda b, p: sum(x[4] for x in b))
     out = {d for d, _, _ in A if d.isoformat() in NAMED}
+    closed = tests.sealed()
     for f in size:
         S = sorted(A, key=lambda x: f(x[1], x[2]))
         out |= {x[0] for x in S[int(WILD * len(S)):]}
-    return [(d.isoformat(), b) for d, b, _ in A if d not in out]
+    return [(d.isoformat(), b) for d, b, _ in A if d not in out and d.isoformat() not in closed]
 
 
 def grade(bars, cut):

@@ -5,6 +5,7 @@ if not os.path.basename(os.path.dirname(rec)).startswith("check"): sys.exit("AI4
 shutil.rmtree(os.path.dirname(rec),ignore_errors=True); os.makedirs(os.path.dirname(rec)+"/ideas")
 sys.path.insert(0,"ai4"); import calls as C,record as R,lock as L,box,importlib.util as U
 sp=U.spec_from_file_location("runner","ai4/tests.py"); T=U.module_from_spec(sp); sp.loader.exec_module(T)
+import exam; exam.of_manager=lambda p,b=False: '["2023-03-14"]' if 'sealed' in p else None
 def ok(n,x): print("%-58s %s"%(n,"ok" if x else "WRONG"))
 def said(f,*a):
     o=io.StringIO()

@@ -4,7 +4,8 @@ import contextlib, io, json, os, re, shutil, sys
 REC = os.environ["AI4_RECORD"]; shutil.rmtree(REC, ignore_errors=True); os.makedirs(REC + "/pictures"); sys.path[:0] = ["ai4", "trader-desk"]
 import record as R, exam as E, practice as P, facts as F, save as V, tests as T, mirror as M, lock as L, chart
 V.role = lambda: "ai4"; chart.picture = lambda path, *a: open(path, "wb").write(b"p")
-SEAL = [d for d, _ in P.plain_days(2025)][:20]; SC = []
+E.of_manager = lambda p, b=False: '["2001-01-01"]'
+SEAL = [d for d, _ in P.plain_days(2025)][:20]; SC = []; P.plain_days.cache_clear()
 Q = [dict(q="q%d" % k, key="1", kind="number") for k in range(8)]
 E.unsound = lambda Q, n: []                                # the lines of the lesson have their own check in second.py
 E.of_manager = lambda p, b=False: json.dumps(SEAL) if "sealed" in p else "\n".join(map(json.dumps, SC)) if p.startswith("record/exams") else json.dumps(Q) if p.startswith("exams/lesson") else None

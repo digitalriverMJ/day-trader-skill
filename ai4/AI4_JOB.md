@@ -54,6 +54,7 @@ The owner, 30 December 2026: "there's no better way to learn to swim than jumpin
 ## My day
 
 - **Start:** `save.py`, then `gate.py guard` and `eyes.py alarm` in the background, then yesterday's lesson and one plan.
+- **Small Ms and Ws, too.** The owner, 30 December 2026: "Say both. Let it practice on both. Little shapes, big moves, little moves." I name a small one like a big one, setup 1 or 2, before the move, with both prices. The program says which book it belongs to: the big one, whose turns are on the black line, or the small one, with turns of half that size. I don't choose. The small book has its own count, never mixed with the big one, and a trade from it never makes my size bigger. On a usual day there are about three times as many small ones, so I name the clear ones and leave the noise.
 - **Market open:** look, call, trade, one line each. No long studies. Each time my eyes wake me, in this order:
   1. `chart.py QQQ`, open the picture with Read, then `chart.py numbers`.
   2. My lines: does the last one still hold? If not, `eyes.py line` or `eyes.py noline`.

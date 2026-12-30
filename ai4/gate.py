@@ -110,6 +110,8 @@ def not_ready():
     bad = [x for x in bad if x[0] not in repaired]         # by its own line in the record: one repair, one fault
     if bad:
         return "fault %d, on trade %d: %s" % min(bad)
+    tiny = {r["n"] for r in T if r["what"] == "in" and r.get("tiny")}
+    out = {k: v for k, v in out.items() if k not in tiny}  # a small M or W never makes a trade bigger (our partner, 30 Dec 2026)
     if len(out) < PRACTICE:
         return "%d of %d first trades are closed" % (len(out), PRACTICE)
     days = {record.day(when(r)) for r in T if r["what"] == "in" and r["n"] in out}
@@ -318,7 +320,7 @@ def enter(sym, side, stop, take, idea, why):
         if any(r["symbol"] == sym and r["side"] != side for r in live):
             no("%s is open the other way. Close that one first." % sym)
     n = record.add("trades", last, what="in", symbol=sym, side=side, stop=round(price * (1 - s * stop / 100), 2),
-                   practice=bool(small), qty=qty, **{said[-1].get("kind", "call"): said[-1]["n"]}, take=round(price * (1 + s * take / 100), 2), away=[stop, take], risk=round(risk, 2), price=price, idea=idea, book=book, shape=shape["n"], entry=entry, line=on_line, why=why, look=look[-1]["n"], **words)
+                   practice=bool(small), tiny=bool(shape.get("tiny")), qty=qty, **{said[-1].get("kind", "call"): said[-1]["n"]}, take=round(price * (1 + s * take / 100), 2), away=[stop, take], risk=round(risk, 2), price=price, idea=idea, book=book, shape=shape["n"], entry=entry, line=on_line, why=why, look=look[-1]["n"], **words)
     try:
         api("POST", "/orders", dict(symbol=sym, qty=str(qty), side="buy" if s > 0 else "sell", type="market", time_in_force="day",
                                     client_order_id="ai4-%d" % n["n"], order_class="bracket",

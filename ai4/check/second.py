@@ -42,4 +42,8 @@ Z = (T(4, 16, 10), T(4, 19)); run = lambda now, ai4=(), r=(): S.silent(now, list
 ok("the evening never begins: seen after half an hour", run(T(4, 16, 39)) == [] and "NEVER BEGAN" in run(T(4, 16, 45))[0])
 ok("it stops in the middle: seen", run(T(4, 17, 5), [T(4, 16, 40)]) == [] and "NOTHING MOVES" in run(T(4, 17, 15), [T(4, 16, 40)])[0])
 ok("all three passed, or after the evening: quiet", not any("MOVES" in x for x in run(T(4, 18), [T(4, 16, 40)], [x for l in exam.LEVELS for x in marks(1, l, t=T(4, 17))]) + run(T(4, 19, 40), [T(4, 16, 40)])))
+C = lambda a=(), r=(), s=(): S.closing(Z, "abc", 1, list(a), list(r), list(s))
+three = [x for l in exam.LEVELS for x in marks(1, l, t=T(4, 17))]
+ok("the evening in one line: whole, never begun, cut short with the place", [C(r=three, s=[T(4, 17)])["how"], C(s=[T(4, 9)])["how"]] == ["WHOLE", "NEVER BEGAN"]
+   and (lambda x: x["how"] == "CUT SHORT" and x["passed"] == ["easy"] and x["unfinished"] == ["lesson 1, medium, try 1: 3 answers, no score"] and x["code"] == "abc")(C(answered(1, "easy", T(4, 16, 20)) + answered(1, "medium", T(4, 17), 3), marks(1, "easy"), [T(4, 17, 5)])))
 print("ALL OK" if not bad else "WRONG: %s" % bad)

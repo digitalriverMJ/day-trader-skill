@@ -86,10 +86,26 @@ def unsound(Q, lesson):
     return [k for k, L in enumerate(lines, 1) if odd(Q[k - 1]) or not L or any(len(flat(x)) < 12 or flat(x) not in text for x in L)]
 
 
-def sheet(at):
+def sheet(at, read=None):
     """The fingerprint of the lesson and of this test with its key. AI4 saves it with every answer, and the manager marks only when his is the same."""
-    text, path = of_manager("exams/lesson_%d_%s_%d.json" % tuple(at)), record.course(at[0])
+    text, path = (read or of_manager)("exams/lesson_%d_%s_%d.json" % tuple(at)), record.course(at[0])
     return hashlib.sha256((open(path).read() + "\n" + (text or "")).encode()).hexdigest()[:16]
+
+
+
+def code(n, read=None):
+    """One short code for a lesson and its six tests with their keys."""
+    return hashlib.sha256("".join(sheet((n, v, k), read) for v in LEVELS for k in (1, 2)).encode()).hexdigest()[:12]
+
+
+def pinned(n):
+    """The consultant writes the code of the tests that were checked into watch.json, before the evening. Nobody answers or marks from others."""
+    w = json.loads(of_manager("watch.json") or "{}")
+    if w.get("lesson") != n:
+        raise SystemExit("STOP: the consultant hasn't opened lesson %d. Tell the consultant." % n)
+    if w.get("code") != code(n):
+        raise SystemExit("STOP: the lesson or a test isn't the one that was checked: %s here, %s agreed. Tell the consultant." % (code(n), w.get("code")))
+    return w["code"]
 
 
 def given(at):
@@ -125,6 +141,7 @@ def answer(k, text):
     Q = test(at)
     if not Q or not 1 <= k <= len(Q) or k in given(at):
         raise SystemExit("REFUSED: question %d isn't open, or it has its answer." % k)
+    pinned(at[0])
     record.add("exam", lesson=at[0], level=at[1], go=at[2], k=k, text=text, sheet=sheet(at))
     left = len(Q) - len(given(at))
     print("saved. %s" % ("%d to go" % left if left else "That was the last one. Now save.py, then tell my manager."))
@@ -159,6 +176,7 @@ def answers():
     Q, A = test(at), given(at)
     if not Q or len(A) < len(Q):
         raise SystemExit("Lesson %d, %s, try %d: " % at + ("%d of %d answered. Nothing to mark yet." % (len(A), len(Q)) if Q else "there is no test. Tell the consultant."))
+    pinned(at[0])
     other = [k for k in A if A[k].get("sheet") != sheet(at)]
     if other:
         raise SystemExit("NOT MARKED: AI4 answered question %s from another version of the lesson or the test than mine. Tell the consultant." % ", ".join(map(str, other)))
@@ -175,6 +193,7 @@ def mark(k, word, why):
     Q = test(at) or []
     if not 1 <= k <= len(Q) or Q[k - 1]["kind"] != "words" or k not in given(at) or k in marks(at):
         raise SystemExit("REFUSED: question %d isn't waiting for my mark." % k)
+    pinned(at[0])
     if len(why.split()) < 5:
         raise SystemExit("REFUSED: say why, by the key, at least 5 words.")
     keep(what="mark", lesson=at[0], level=at[1], go=at[2], k=k, right=word == "right", why=why)
@@ -186,6 +205,7 @@ def done():
     Q, M = test(at) or [], marks(at)
     if not Q or len(M) < len(Q):
         raise SystemExit("REFUSED: %d of %d questions are marked." % (len(M), len(Q)))
+    pinned(at[0])
     right = sum(r["right"] for r in M.values())
     ok = len(Q) - right <= len(Q) // 8
     keep(what="score", lesson=at[0], level=at[1], go=at[2], right=right, of=len(Q), passed=ok)

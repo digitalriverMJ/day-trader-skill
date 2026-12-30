@@ -2,6 +2,9 @@
 
   python3 ai4/second.py sheet 1            lesson 1: the answers to mark again, beside the key. The manager's marks are not shown
   python3 ai4/second.py mark 1 "easy1.1=right easy1.2=wrong ..."     saves my marks, all of them at once, and only then compares
+  python3 ai4/second.py open 1 180 folder  the file watch.json for an evening of 180 minutes, with the code of the checked tests in that folder.
+                                           Set the clock first, then push it on the manager's branch
+  python3 ai4/second.py close      after every evening: was it whole or cut short, where, and with which tests. Saved for the morning
   python3 ai4/second.py watch              who is silent? Exit code 1 when somebody is
 
 Lessons 1 to 3: every answer. After that three a lesson, picked by the program, and every answer that was marked wrong."""
@@ -80,6 +83,22 @@ def compare(results, lesson, text):
     return mine, [k for k in want if mine[k] != theirs[k]]
 
 
+def closing(school, code, lesson, answers, results, saves):
+    """The row about the evening. Nobody may read half an evening as a whole one."""
+    inside = lambda t: school[0] <= t <= school[1]
+    at = lambda r: D.datetime.fromisoformat(r["t"])
+    P = [r["level"] for r in results if r["what"] == "score" and r["passed"] and r["lesson"] == lesson]
+    done = {key(r) for r in results if r["what"] == "score"}
+    begun = {}
+    for r in answers:
+        if key(r) not in done:
+            begun[key(r)] = begun.get(key(r), 0) + 1
+    S = [x for x in saves if inside(x)]
+    how = "WHOLE" if P == list(exam.LEVELS) else "NEVER BEGAN" if not S else "CUT SHORT"
+    return dict(how=how, lesson=lesson, code=code, passed=P, unfinished=["lesson %d, %s, try %d: %d answers, no score" % (*k, n) for k, n in begun.items()],
+                last_save=max(S).isoformat() if S else None, began=school[0].isoformat(), until=school[1].isoformat())
+
+
 def worked(a, b):
     """Minutes of the school day between two moments."""
     a, b, n = a.astimezone(NY), b.astimezone(NY), 0
@@ -102,7 +121,7 @@ def silent(now, ai4, manager, answers, results, mine, size, school=None):
         since = max(moves + [school[0]])
         over = {r["level"] for r in results if r["what"] == "score" and r["passed"] and at(r) >= school[0]} >= set(exam.LEVELS)
         if not over and (now - since).total_seconds() / 60 > STILL:
-            out.append("NOTHING MOVES: the last save of the evening was at %s. Look into both windows; their money may be used up" % since.astimezone(NY).strftime("%H:%M") if moves else
+            out.append("NOTHING MOVES: the last save of the evening was at %s. LOOK into both windows. Only when neither has done anything for 10 minutes it has stopped" % since.astimezone(NY).strftime("%H:%M") if moves else
                        "THE EVENING NEVER BEGAN: no save since %s" % since.astimezone(NY).strftime("%H:%M"))
     if now.weekday() < 5:
         if now.hour >= 18 and not any(x >= close.replace(hour=9) for x in ai4):
@@ -128,9 +147,19 @@ def silent(now, ai4, manager, answers, results, mine, size, school=None):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if save.role() or not a or (a[0], len(a)) not in (("sheet", 2), ("mark", 3), ("watch", 1)) or len(a) > 1 and not a[1].isdigit():
+    if save.role() or not a or (a[0], len(a)) not in (("sheet", 2), ("mark", 3), ("watch", 1), ("open", 4), ("close", 1)) or len(a) > 1 and not a[1].isdigit():
         sys.exit(__doc__)
     try:
+        if a[0] == "open":
+            def read(path):
+                p = os.path.join(a[3], os.path.basename(path))
+                return open(p).read() if os.path.exists(p) else None
+            n = int(a[1])
+            bad = ["%s %d" % (v, k) for v in exam.LEVELS for k in (1, 2) if not read("lesson_%d_%s_%d.json" % (n, v, k)) or exam.unsound(json.loads(read("lesson_%d_%s_%d.json" % (n, v, k))), n)]
+            if bad:
+                sys.exit("REFUSED: no sound test: " + ", ".join(bad))
+            t = D.datetime.now(D.timezone.utc).replace(microsecond=0)
+            sys.exit(print(json.dumps({"lesson": n, "code": exam.code(n, read), "from": t.isoformat(), "until": (t + D.timedelta(minutes=int(a[2]))).isoformat()})))
         save.PRIVATE = PRIVATE
         fetch()
         E, A = rows("manager", record.folder("manager") + "/exams.jsonl"), rows("ai4", record.folder("ai4") + "/exam.jsonl")
@@ -143,6 +172,16 @@ if __name__ == "__main__":
             with open(path, "a") as f:
                 f.write(json.dumps(dict(lesson=int(a[1]), marks=marks, differ=differ, t=D.datetime.now(D.timezone.utc).isoformat(timespec="seconds"))) + "\n")
             print("saved in %s. Commit and push it.\n%s" % (path, "WE DIFFER ON: " + " ".join(differ) if differ else "The manager and I agree on all %d." % len(marks)))
+        elif a[0] == "close":
+            w = json.loads(exam.of_manager("watch.json") or "{}")
+            if not w:
+                sys.exit("REFUSED: no evening was opened.")
+            row = closing(tuple(D.datetime.fromisoformat(w[k]) for k in ("from", "until")), w["code"], w["lesson"], A, E, saves("ai4") + saves("manager"))
+            path = os.path.join(PRIVATE, "consultant", "evenings.jsonl")
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "a") as f:
+                f.write(json.dumps(dict(row, rehearsal=record.REHEARSAL, t=D.datetime.now(D.timezone.utc).isoformat(timespec="seconds"))) + "\n")
+            print("\n".join("%s: %s" % x for x in row.items()) + "\nsaved in %s. Commit and push it." % path)
         else:
             w = json.loads(exam.of_manager("watch.json") or "{}")
             school = tuple(D.datetime.fromisoformat(w[k]) for k in ("from", "until")) if w else None

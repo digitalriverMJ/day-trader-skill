@@ -19,7 +19,8 @@ Example: QQQ +1%, then -1%. QQQ ends 0.01% lower. TQQQ is up 3%, then down 3%, a
 | Opened more than 1% away from the last close | 15 days in 100 |
 | Closed above its open | 55 days in 100 |
 
-**What it means.** The first and last half hour are busy, the middle is slow. A move of 0.3% is a lot at 13:00 and little at 09:40.
+**What it means.** The first and last half hour are busy, the middle is slow. A move of 0.3% is a whole normal
+half hour at 13:00, and only half of a normal first half hour.
 Overnight the price can jump and no stop helps, because no trade happens in between. That is one reason we close everything each day.
 55 up days in 100 were in years when the market rose. It is no signal for tomorrow.
 

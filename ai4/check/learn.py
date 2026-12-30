@@ -118,6 +118,7 @@ ok("the evening check counts the forms", "AI4's forms today" in said(O.checked))
 ok("a coin after 200 calls: it isn't learning", "It isn't learning" in o)
 # the tests of the lessons
 import exam as X
+pin, X.pinned = X.pinned, lambda n: None                 # the code of the evening has its own test below
 X.unsound = lambda Q, n: []                              # the lines of the lesson have their own check in second.py
 import practice as PR; PR.left = lambda at: None; PR.used = lambda: set()      # the hidden charts have their own check, practice.py
 os.makedirs(V.PRIVATE + "/manager/exams"); Z = [dict(q="Which way?", key="up", kind="choice"), dict(q="How far?", key=.4, room=.05, kind="number"), dict(q="Why?", key="the last hour", kind="words")]
@@ -125,7 +126,11 @@ def put(n, lv, go, m=1): json.dump([dict(z, line="x") for z in Z] * m, open(V.PR
 def sit(A, good=True):
     V.role = lambda: "manager"; [R.add("exam", lesson=X.now()[0], level=X.now()[1], go=X.now()[2], k=k, text=a, sheet=X.sheet(X.now())) for k, a in enumerate(A, 1)]
     said(X.answers); said(X.mark, "3", "right" if good else "wrong", "it says what the key says"); return said(X.done)
-put(1, "easy", 1); V.role = lambda: "manager"; ok("no answers yet: nothing to mark", "0 of 3 answered" in said(X.answers)); ok("  and no score", "REFUSED" in said(X.done))
+put(1, "easy", 1)
+def opened(**w): os.makedirs(V.PRIVATE + "/manager", exist_ok=True); open(V.PRIVATE + "/manager/watch.json", "w").write(json.dumps(w))
+V.role = lambda: "manager"; ok("the consultant hasn't opened the lesson: stop", "hasn't opened" in said(pin, 1)); opened(lesson=1, code=X.code(1)); ok("the agreed code: go on", said(pin, 1) == "" and "hasn't opened" in said(pin, 2))
+opened(lesson=1, code="0" * 12); ok("another code: stop, even when both windows have the same file", "isn't the one that was checked" in said(pin, 1))
+V.role = lambda: "manager"; ok("no answers yet: nothing to mark", "0 of 3 answered" in said(X.answers)); ok("  and no score", "REFUSED" in said(X.done))
 o = said(X.show); ok("AI4 sees the questions and not the key", "Which way?" in o and "last hour" not in o and "0.4" not in o)
 ok("one wrong of three: not passed", "2 of 3. Not passed" in sit(["down", "0.42 percent", "because"])); ok("the next try is a new test, and there is none yet", X.now() == (1, "easy", 2) and "no test ready" in said(X.show))
 ok("the manager asks about an answer, in the program's words", 'question 1. You answered: "down". What did you look at first?' in said(X.ask, "1", "What did you look at first?"))

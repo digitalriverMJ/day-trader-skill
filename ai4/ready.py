@@ -2,7 +2,6 @@
 It writes nothing into any record and sends nothing. No lesson starts before both windows show READY.
   python3 ai4/ready.py"""
 import datetime as D
-import hashlib
 import json
 import os
 import subprocess
@@ -121,8 +120,7 @@ def tests_there(who):
     gone = ["%s, try %d" % (v, k) for v in exam.LEVELS for k in (1, 2) if not exam.test((n, v, k))]
     need(not gone, "lesson %d has no sound test: %s. Tell the consultant" % (n, "; ".join(gone)))
     need(exam.of_manager("exams/sealed.json"), "the list of the sealed days can't be read")
-    all_ = "".join(exam.sheet((n, v, k)) for v in exam.LEVELS for k in (1, 2))
-    return "same in both windows: " + hashlib.sha256(all_.encode()).hexdigest()[:12]
+    return "the checked ones, code " + exam.pinned(n)
 
 
 def watched(who):

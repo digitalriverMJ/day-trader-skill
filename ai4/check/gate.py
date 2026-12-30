@@ -4,7 +4,7 @@ rec=os.environ["AI4_RECORD"]; shutil.rmtree(rec,ignore_errors=True)
 sys.path.insert(0,"ai4"); import gate as G, record as R, calls as C, save as V
 V.role=lambda:'ai4'
 class B:
-    left=120; eq=100000; orders={}; pos={}; fills=[]; lose=False; n=0; dead=0; patch=True; naked=0; price=600.; nest=True; ghost=False; slow=False; lost=0; idx=0; bp=200000; part=0; best=100000; old=60
+    left=120; eq=100000; orders={}; pos={}; fills=[]; lose=False; n=0; dead=0; patch=True; naked=0; price=600.; nest=True; ghost=False; slow=False; lost=0; idx=0; bp=200000; part=0; best=100000; old=60; start=100000
 def fill(o,p,part=None):
     k=part or int(o["qty"])-int(o.get("filled_qty") or 0); o["filled_qty"]=str(int(o.get("filled_qty") or 0)+k); o["status"]="partially_filled" if part else "filled"; o["filled_avg_price"]=str(p); q=k if o["side"]=="buy" else -k
     if "-out-" in str(o.get("client_order_id")) and B.pos.get(o["symbol"],0)*q>=0: print("!!! A CLOSE OPENED THE OTHER WAY",o["client_order_id"])
@@ -27,7 +27,7 @@ def api(m,path,body=None):
             if l["type"]=="stop" and l["status"]=="new" and not B.ghost: l["status"]="canceled"
         return o
     if path=="/clock": return dict(is_open=B.left is not None,next_close=(G.now()+D.timedelta(minutes=B.left or 999)).isoformat())
-    if path=="/account": return dict(account_number="PA3Z6NPEH",equity=B.eq,last_equity=100000,buying_power=B.bp)
+    if path=="/account": return dict(account_number="PA3Z6NPEH",equity=B.eq,last_equity=B.start,buying_power=B.bp)
     if "portfolio/history" in path:
         n=int(G.now().timestamp()); return dict(timestamp=[n-90000,n-3600,n-B.old],equity=[999999,B.best,100000]) if B.best else dict(timestamp=[],equity=[])
     if m=="GET" and path=="/positions": return [dict(symbol=k,qty=v,current_price=str(B.price)) for k,v in B.pos.items()]
@@ -87,7 +87,18 @@ t("idea that is not there",IN,"QQQ","up",".3",".6","7",W); t("SPY",IN,"SPY","up"
 look("QQQ",6000.); t("risk 120 dollars",IN,"QQQ","up","2","6","0",W); t("stop 2.1 percent",IN,"QQQ","up","2.1","6","0",W); look()
 B.left=30; t("30 min left",IN); B.left=None; t("market shut",IN); B.left=120
 B.eq=99901; t("day -99",IN); B.eq=100000
-B.best=100400; B.eq=100301; t("up 400, now up 301",IN); B.best=0; t("best point unseen",IN); B.best,B.old=100000,1300; print("DAY 21 minutes old: allowed","OK" if G.over_day(G.api("GET","/account"),2) is None else "WRONG"); B.best=0; print("DAY no value at all: refused","OK" if G.over_day(G.api("GET","/account"),2) else "WRONG"); B.best,B.old,B.eq=100000,60,100000
+acct_=lambda:G.api("GET","/account")
+def day(n,want,risk,open_=0):      # the day's limit counts from the start of the day (the owner, 30 Dec 2026)
+    k,G.to_stop=G.to_stop,lambda held:open_
+    x=G.over_day(acct_(),risk); G.to_stop=k; print("DAY %s: %s"%(n,"OK" if bool(x)==want else "WRONG %s"%x)); return x
+B.best=100400; B.eq=100301; day("was up 400, now up 301, a new 85: allowed",False,85)
+B.eq=99780; x=day("down 220 and a new 85 is 305: refused",True,85); print("DAY the refusal gives the number:","OK" if x.startswith("the day is $220.00 below its start") else "WRONG")
+B.eq=99790; day("down 210 and a new 85 is 295: allowed",False,85); B.eq=99785; day("down 215 and a new 85 is exactly 300: allowed",False,85)
+B.eq=99950; day("down 50, two open at 85 each (170) and the NEW 85 is 305: refused. Without the new one it is 220",True,85,170); day("the same without the new trade's 85: 220, inside",False,0,170)
+B.eq=100200; day("ahead by 200, open trade 285 above its stop, a new 85 is 170: allowed, a winner doesn't shut the door",False,85,285)
+B.best=0; B.eq=100000; day("best point unseen: no matter any more",False,85); B.best=100000
+for v in (None,"0",""): B.start=v; day("no value for the start of the day (%r): refused"%v,True,2)
+B.start=100000; B.eq=100000
 B.pos={"QQQ":10}; H={1:dict(symbol="QQQ",side="up",qty=10,stop=598.,risk=20)}; B.price=620.; print("ahead by 220, planned risk 20: to the stop", G.to_stop(H)); B.price=599.; print("behind: never under the planned risk", G.to_stop(H)); B.price=600.; B.pos={}
 clock[0]+=D.timedelta(minutes=6); t("old picture",IN); look(); t("wrong account",lambda:(setattr(G.account_lock,"refuse",lambda *a,**k:"ACCOUNT LOCK: other"),IN())); G.account_lock.refuse=lambda *a,**k:None
 for k in (1,2,3,4): t("trade %d up"%k,IN)

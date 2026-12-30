@@ -17,7 +17,7 @@ The owner's typed "approve N", "retry N" or "skip N" counts only for an idea tha
 The size is the program's, never mine: one share until the first trade was opened and closed without a fault
 of the machinery (the owner, 30 Dec 2026, 12:27: "Full size today"), then as many
 as lose about $85 at the stop, so that a worse fill stays under $100. A fault puts it back to one share until the desk has fixed it.
-The day's $300 (it was $100 for a part of 30 Dec 2026) count from the best point the account stood at today, open trades included (the owner, 30 Dec 2026).
+The day's $300 count from the start of the day: the broker's value at yesterday's close (the owner, 30 Dec 2026, about 15:57, "yes" to exactly that question; until then from the best point of the day).
 The stop is at least 0.30% away (TQQQ 0.90%), the take at least as far as the stop. A trade needs my own call the same way,
 less than an hour old, the picture opened, and a shape or setup that I named beforehand (eyes.py name). The stop and the take are held by the broker, so they work when this window sleeps."""
 import datetime as D
@@ -142,7 +142,7 @@ def not_ready():
 
 
 def best_today(acct):
-    """The highest the account stood today, open trades included. The broker keeps it minute by minute, so it outlives this window."""
+    """The highest the account stood today, open trades included. No limit since 30 Dec 2026, only the evening's line on what was given back. The broker keeps it minute by minute, so it outlives this window."""
     h = api("GET", "/account/portfolio/history?period=1D&timeframe=1Min") or {}
     P = [(t, float(e)) for t, e in zip(h.get("timestamp") or [], h.get("equity") or []) if e]
     P = [(t, e) for t, e in P if D.datetime.fromtimestamp(t, NY).date() == now().astimezone(NY).date()]
@@ -163,11 +163,14 @@ def over_day(acct, risk):
     """Why a trade with this risk does not fit in the day's money any more, or None."""
     held = running()
     try:
-        down, open_ = best_today(acct) - float(acct["equity"]), to_stop(held)
+        start = float(acct["last_equity"])
+        if start <= 0:
+            raise ValueError("no value for the start of the day")
+        down, open_ = start - float(acct["equity"]), to_stop(held)      # ahead: down is below zero, so a gain makes room
     except (LookupError, RuntimeError, OSError, ValueError, TypeError) as e:
-        return "can't see the best point of the day (%s), so no new trade now." % repr(e)[:120]
+        return "can't see the start of the day (%s), so no new trade now." % repr(e)[:120]
     if down + open_ + risk > DAY:
-        return "the day is $%.2f below its best point, the open stops could cost $%.2f and this trade $%.2f: together over the $%d limit." % (down, open_, risk, DAY)
+        return "the day is $%.2f below its start, the open stops could cost $%.2f and this trade $%.2f: together over the $%d limit." % (down, open_, risk, DAY)
 
 
 def order(n):
@@ -712,6 +715,11 @@ def daily():
     print("ended at the take %d, at the stop %d, closed early by me %d, other %d" % (ends.count("take"), ends.count("stop"), hand, len(ends) - ends.count("take") - ends.count("stop") - hand))
     print("Paper fills: a real order can get a worse price. This is no live result.")
     print("Dollars today: %.2f. Whether a strategy works is read in risks won per trade and in the luck test, not in dollars." % r["dollars"])
+    try:
+        a = api("GET", "/account")
+        print("Given back from the best point of the day: $%.2f" % max(0, best_today(a) - float(a["equity"])))
+    except (LookupError, RuntimeError, OSError, ValueError, TypeError, KeyError):
+        print("What was given back from the best point: not known")
     if small:
         print("PRACTICE: these trades are for learning only. They prove nothing either way.")
     print("WAKE THE MANAGER: " + "; ".join(wrong) if wrong else "broker and record agree")

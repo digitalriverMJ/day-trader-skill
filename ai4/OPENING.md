@@ -31,6 +31,6 @@ Every answer on a sheet names its line of the lesson; `exam.py` refuses a sheet 
 
 **Before AI4 starts** the fact checker takes a test of forms, written by somebody who didn't write the checker and who keeps the answers: `python3 ai4/check/facts.py exam FILE.zip OUT.csv`. After any change to `ai4/facts.py`, a test again.
 
-**The size.** One share for the first 20 closed trades, then about $50 at the stop. A fault of the machinery (an order refused, a stop missing or not
+**The size.** One share until the first trade was opened and closed cleanly (the owner, 30 December 2026: "Full size today"), then about $50 at the stop. A fault of the machinery (an order refused, a stop missing or not
 moved, something left behind, broker and record apart) puts it back to one share. The desk finds the cause, repairs it, and only then adds
 the number of that fault, as `gate.py status` shows it, to `repaired` in `ai4/allowed.json`. One repair, one number. Never to get the size back without a repair.

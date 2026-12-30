@@ -14,8 +14,8 @@
 An idea in use (passed its test, and the owner typed "approve N") is traded at the normal size. An idea that hasn't passed is on
 trial: one share, one such idea at a time, 20 trades at most, and never when an idea in use has a signal in the same hour.
 The owner's typed "approve N", "retry N" or "skip N" counts only for an idea that passed.
-The size is the program's, never mine: one share until 20 trades on at least 10 different days are closed
-and the machinery made no fault, then as many
+The size is the program's, never mine: one share until the first trade was opened and closed without a fault
+of the machinery (the owner, 30 Dec 2026: "Full size today"), then as many
 as lose about $50 at the stop. A fault puts it back to one share until the desk has fixed it.
 The day's $100 (it was $300 until 30 Dec 2026) count from the best point the account stood at today, open trades included (the owner, 30 Dec 2026).
 The stop is at least 0.30% away (TQQQ 0.90%), the take at least twice the stop. A trade needs my own call the same way,
@@ -39,7 +39,7 @@ from calls import when  # noqa: E402
 import chart  # noqa: E402
 from chart import NY, SYMBOLS  # noqa: E402
 
-PRACTICE, DAYS, MONEY = 20, 10, 50                         # trades with one share, on at least so many different days; after them, dollars lost at the stop
+PRACTICE, DAYS, MONEY = 1, 1, 50                           # trades with one share, on at least so many different days; after them, dollars lost at the stop. It was 20 and 10 (the owner, 30 Dec 2026: "Full size today")
 FLOOR = dict(QQQ=.30, TQQQ=.90)                            # percent: closer than this, chance and costs decide the trade
 WIDEST = dict(QQQ=2, TQQQ=3)                               # percent: the widest stop. On QQQ the same as in tests.py
 SECOND = "reason"                                          # a second trade the same way while one is open: only with what makes it a different idea (the owner, 30 Dec 2026: "Yes, with a reason"). "stop": none at all
@@ -111,7 +111,7 @@ def not_ready():
     if bad:
         return "fault %d, on trade %d: %s" % min(bad)
     if len(out) < PRACTICE:
-        return "%d of %d practice trades are closed" % (len(out), PRACTICE)
+        return "%d of %d first trades are closed" % (len(out), PRACTICE)
     days = {record.day(when(r)) for r in T if r["what"] == "in" and r["n"] in out}
     if len(days) < DAYS:                                   # twenty trades can be over in two mornings (the owner, 30 Dec 2026)
         return "the practice trades are from %d of %d different days" % (len(days), DAYS)

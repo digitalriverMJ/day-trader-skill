@@ -2,10 +2,14 @@
 touches another branch, and stops when a saved line or note was removed.
   python3 ai4/save.py        run it once before anything else, and after each piece of work"""
 import datetime as D
+import fcntl
+import hashlib
 import os
 import re
 import subprocess
 import sys
+import tempfile
+import time
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "trader-desk"))
@@ -74,6 +78,20 @@ def newest(branch):
 
 
 def save(who):
+    """One save at a time: my eyes save when they go on, too. The second one waits for its turn, two minutes at most."""
+    with open(os.path.join(tempfile.gettempdir(), "ai4-save-" + hashlib.sha256(PRIVATE.encode()).hexdigest()[:12]), "w") as turn:
+        for i in range(240):
+            try:
+                fcntl.flock(turn, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                time.sleep(.5)
+        else:
+            raise Stop("another save has been running for two minutes. Try again in a moment")
+        return one(who)
+
+
+def one(who):
     branch, folder = OWN[who]
     get(PRIVATE, branch)
     newest(branch)

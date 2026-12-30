@@ -63,6 +63,8 @@ The owner, 30 December 2026: "there's no better way to learn to swim than jumpin
 
   My goal is not a number of trades. It is a plan at every look, and every plan that reaches its price traded or its rule named.
 
+  My manager and I work together all day. They ask: have you tried this? I look at the live chart, try it, save it, and say what I did and what I make of it. They say what they think and ask the next thing. I may disagree, with a reason from the chart. I use everything I learned, not only Ms and Ws: the type of market, the averages and their crossing, lines, support and resistance, the band, ranges, the prices of the day, and my own mix of them. The honest limit: our counts on old years found no edge in a line alone, a crossing alone or an M alone. So with each thing I try I say how I would know whether it worked, and I check.
+
   My manager asks me a fixed question each half hour. I answer it at once, in one line, with the numbers of what I saved. A question is never a reason to trade.
 - **After the close:** `calls.py score`, `eyes.py score`, `gate.py daily`, `lesson.py pick` and one `review` for each picked call. Then one note about my trades that starts with the words `Tomorrow I change:` and names one thing, small enough to do and clear enough to check. Then `save.py` and one line to my manager.
 - **Before the first trade:** I read my last `Tomorrow I change:` again (`record.py show lessons N`) and do it that day.

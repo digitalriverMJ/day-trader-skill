@@ -1,10 +1,12 @@
 """The manager as coach. It checks first, then brings counts and asks. Every number is written by this program, never by the manager.
-  python3 ai4/coach.py push clock         in the day, once each half hour: the question of this half hour. The program picks it, never I
+  python3 ai4/coach.py push clock         in the day, once each half hour: the question of this half hour. The program picks it, never I. On the full hour it is
+                                          "have you tried this?", about what AI4 has used least; on the half hour one of the five fixed ones
   python3 ai4/coach.py push picture       in the day, three times at most: only when the record shows a look without its picture opened, or no look for 15 minutes
   python3 ai4/coach.py push new           after the consultant told me of a new version and I pulled it: tells AI4 to fetch it. Three times a day at most
   python3 ai4/coach.py market KIND FACT,FACT K "why"  in the day: my own reading of today's picture, saved before AI4 speaks, and then the questions for AI4. KIND: up, down,
                                           sideways, choppy. K: the lesson that helps. FACTs: the two that make it true, the program checks them. At most once an hour, six a day
   python3 ai4/coach.py agree N            after AI4's market N: the program lays both readings side by side and writes the answer
+  python3 ai4/coach.py back "text"        my answer when AI4 has shown what it did: what I think, what it left out, and the next question. Two at most after each "have you tried this"
   python3 ai4/coach.py used               at any time: which lessons AI4 used on the live chart today, and which not
   python3 ai4/coach.py shapes K           after the close: question K of the lesson on shapes
   python3 ai4/coach.py check              after the close, first: the record, the broker, and today's calls and trades counted again. Saved
@@ -51,6 +53,18 @@ AFTER = " And what has changed since your last answer? Save it first, then answe
 NEW = "There is a new version, on the owner's order. git pull, read your job page and the first lines of ai4/eyes.py again, look at the live chart, and put your eyes and the alarm on again. Then tell me in one line what works and what refuses you. Your open trade is not part of this."
 UNSEEN = "Your eyes: the record shows a look without its picture opened, or no look for a while. Look now, the picture first, then put your eyes on again."
 EXTRA, IDLE, FOLLOW = 3, 15, 15                            # extra questions a day; minutes without a look; minutes after a question in which a trade counts as pushed
+TRIED = (("trend", "Which type of market is it by now, and is it still the one you saved? What would be the first sign that it changes, and is that sign there?"),
+         ("averages", "Have you watched the fast and the slow average on one, three and five minutes? Do they come together, cross or drift apart? If they are about to cross, which plan would it make, before they do?"),
+         ("line", "Have you tried a line of your own through the turns? Which ones, and does it still hold?"),
+         ("zones", "Have you looked for the prices where the market turned back more than once today, above and below? Draw them. What do you plan for the moment when price comes there again?"),
+         ("band", "Have you used the Bollinger lines? Are they narrow or wide, and what did price do at their edges and in their middle?"),
+         ("shapes", "Have you looked for an M and a W, neat or messy, big or small? Is one growing now?"),
+         ("range", "Is price inside a range? Where are its edges, and what do you plan for each of them?"),
+         ("prices", "Have you looked at the prices of the day: where it opened, the high and the low of the morning, the average price of the day? Which of them did the market answer to?"),
+         ("ways", "Do you have a plan for each way the market can go from here? Which one is missing, and why?"),
+         ("own", "Have you tried an idea of your own: two things you learned, put together? What would it be on this chart?"))       # the owner, 30 Dec 2026: "Have you tried this? Have you tried that? What about this?"
+GO = " Look at the live chart first, try it, save what you find, then tell me what you did, what you make of it, and how you would know whether it worked. I tell you what I think. Nothing about a trade that is open."
+OPEN_ONE = re.compile(r"\b(your (?:open )?(?:trade|position)|open trade|close it|hold it|keep it|should|must|right now|now is)\b", re.I)
 LESSON = ("Open today's picture. Write every peak and low you see, in order, with its time and price.",
           "Join them. What shapes do you find?",
           "For each: at which price does it break, and at which price is it dead?",
@@ -134,10 +148,14 @@ def push(kind):
     t = gate.now().astimezone(gate.NY)
     slot, before = (t.hour * 60 + t.minute) // 30, on(mine("pushed"))
     if kind == "clock":
-        if any(r["kind"] == "clock" and r["slot"] == slot for r in before):
+        if any(r["kind"] in ("clock", "tried") and r["slot"] == slot for r in before):
             raise SystemExit("REFUSED: this half hour has had its question.")
-        word, text = PUSH[slot % len(PUSH)]
-        message = "%s: %s%s" % (word, text, AFTER)
+        if slot % 2:
+            word, text = PUSH[slot % len(PUSH)]
+            message = "%s: %s%s" % (word, text, AFTER)
+        else:                                              # on the hour "have you tried this", on the half hour one of the five: they take turns, they don't add up (our partner, 30 Dec 2026)
+            word, message = tried(before)
+            kind = "tried"
     elif kind == "new":
         if sum(r["kind"] == "new" for r in before) >= EXTRA:
             raise SystemExit("REFUSED: %d new versions a day. Tell the consultant." % EXTRA)
@@ -163,6 +181,48 @@ TALK = ("Market talk. Draw your lines, then show me what is happening today. Wha
         "Which good trade could come next, and what do you wait for? Save it with eyes.py market and name it with eyes.py name. Nothing about a trade that is open.")
 TALKS, PAUSE = 6, 60                                       # a day; minutes between two
 SIDES = re.compile(r"\b(buy|sell|bought|sold|long|short|enter|exit|get in|get out|go in|stop|target|take)\b", re.I)
+
+
+def evidence():
+    """How often AI4 has used each of these things on the live chart today, from its record."""
+    R = {f: on(record.read(f)) for f in ("lines", "shapes", "markets", "waits")}
+    text = " ".join(str(r.get(k, "")) for f in R for r in R[f] for k in ("why", "eye", "text")).lower()
+    kinds = lambda *k: sum(r["kind"] in k for r in R["shapes"])
+    says = lambda x: len(re.findall(x, text))
+    return dict(trend=len(R["markets"]), averages=kinds(4) + says(r"\bcross"), line=sum(r["kind"] in ("rising", "falling") for r in R["lines"]),
+                zones=sum(r["kind"] in ("support", "resistance") for r in R["lines"]), band=says(r"\bbollinger|\bband\b"), shapes=kinds(1, 2), range=kinds(3), prices=kinds(5),
+                ways=len({r.get("side") for r in R["shapes"]}) // 2, own=kinds(6))
+
+
+def tried(before):
+    """Have you tried this? The program picks what AI4 has used least and I have asked least, so neither the choice nor its moment is a hint."""
+    bad = check.get(broker=False)
+    if bad:
+        raise SystemExit("REFUSED: the record has a fault, tell the consultant: " + "; ".join(bad))
+    done, asked, order = evidence(), [r["word"] for r in before if r["kind"] == "tried"], [w for w, _ in TRIED]
+    word = min(order, key=lambda w: (asked.count(w), done[w], order.index(w)))
+    print("Used today, from its record: " + ", ".join("%s %d" % x for x in done.items()))
+    return word, "Have you tried this? " + dict(TRIED)[word] + GO
+
+
+def back(text):
+    """AI4 has shown what it did. I say what I think of it and ask the next thing. An opinion about its work, never a trade."""
+    open_day()
+    P = [r for r in on(mine("pushed")) if r["kind"] in ("tried", "back")]
+    if not P or P[-1]["kind"] == "back" and P[-2:-1] and P[-2]["kind"] == "back":
+        raise SystemExit("REFUSED: first a question on the full hour, coach.py push clock. After it at most two answers of mine.")
+    if len(text.split()) < 12 or not text.strip().endswith("?"):
+        raise SystemExit("REFUSED: at least 12 words: what I think of what it did, what it left out, and a question at the end.")
+    if SIDES.search(text) or OPEN_ONE.search(text) or re.search(r"\d", text):
+        raise SystemExit("REFUSED: no side, no price, no number, no order and nothing about an open trade. I say what I see in its work, and I ask.")
+    message = "What I think: " + text.strip()
+    keep("pushed", kind="back", slot=0, word=P[-1]["word"], message=message)
+    print("Saved. Send exactly this:\n" + message)
+
+
+def led(plan, P):
+    """Was this plan named soon after a "have you tried this" or an answer of mine? Then the idea may have been mine, not AI4's (our partner, 30 Dec 2026)."""
+    return any(r["kind"] in ("tried", "back") and 0 <= (when(plan) - when(r)).total_seconds() <= FOLLOW * 60 for r in P)
 
 
 def open_day():
@@ -225,6 +285,10 @@ def used():
     ruled = {r["shape"] for r in R["passes"]}
     reached = {r["n"] for r in S_ if any(w["why"] == "go" and abs(w["price"] / r["go"] - 1) < .002 and w["t"] > r["t"] for w in R["wakes"] if w.get("price"))} | went | ruled
     rows += [("PLANS, the four numbers of the day", "%d named, %d reached their price, %d traded, %d with a rule named" % (len(S_), len(reached & {r["n"] for r in S_}), len(went & {r["n"] for r in S_}), len(ruled)), S_)]
+    P_ = [r for r in on(mine("pushed")) if r["kind"] != "lesson"]
+    mine_ = [r for r in S_ if led(r, P_)]
+    rows += [("WHOSE IDEA", "%d plans of its own, %d named within %d minutes after I asked or answered" % (len(S_) - len(mine_), len(mine_), FOLLOW), True),
+             ("messages from me today", "%d, for %d looks at the chart" % (len(P_), len(R["looks"])), len(P_) <= len(R["looks"]) / 2 or len(P_) < 6)]
     after = [r for r in R["waits"] if not S_ or r["t"] > S_[-1]["t"]]
     seen = [r["price"] for r in R["looks"] if after and r["t"] >= after[0]["t"][:16]]
     rows += [("NOTHINGS in a row since the last plan", "%d%s" % (len(after), ", while price moved over %.2f percent" % ((max(seen) / min(seen) - 1) * 100) if seen else ""), len(after) < 5)]
@@ -506,11 +570,14 @@ def report():
     names = dict(own="own view", trial="ideas on trial", tested="ideas in use")
     for k, v in per_trade().items():
         L.append("- %s: %s" % (names[k], "%d trades, %+.2f risks a trade%s" % (len(v), sum(x for x, _ in v) / len(v), few(len(v))) if v else "no trades"))
-    P_, T_ = [when(r) for r in mine("pushed") if r["kind"] in ("clock", "picture", "market", "agree")], record.read("trades")
+    P_, T_ = [when(r) for r in mine("pushed") if r["kind"] in ("clock", "picture", "market", "agree", "tried", "back")], record.read("trades")
     n_push = {r["n"] for r in T_ if r["what"] == "in" and any(0 <= (when(r) - p).total_seconds() <= FOLLOW * 60 for p in P_)}
     entry = {r["n"]: r.get("entry", "before the eyes") for r in T_ if r["what"] == "in"}
     X = closed_trades()
     mean = lambda v: "%d trades, %+.2f risks a trade%s" % (len(v), sum(v) / len(v), few(len(v))) if v else "no trades"
+    named = on(record.read("shapes"))
+    lead = sum(led(r, mine("pushed")) for r in named)
+    L += ["", "**Whose ideas were the plans?** %d named, %d of its own, %d within %d minutes after I asked or answered." % (len(named), len(named) - lead, lead, FOLLOW)]
     L += ["", "**Did the push help, and which way in was better?**", "", "- Within %d minutes of a question: %s" % (FOLLOW, mean([x[5] for x in X if x[1] in n_push])),
           "- All others: %s" % mean([x[5] for x in X if x[1] not in n_push])]
     L += ["- %s: %s" % (name, mean([x[5] for x in X if entry.get(x[1]) == k])) for k, name in (("early", "In before the break"), ("break", "In at the break"))]
@@ -557,7 +624,7 @@ def week():
 if __name__ == "__main__":
     a = sys.argv[1:]
     todo = dict(check=(checked, 0), counts=(lambda: print("\n".join("%d  %s" % x for x in enumerate(counts(), 1)) or "not enough calls yet: %d on each side are needed" % ENOUGH), 0),
-                ask=(ask, 2), think=(think, 2), answers=(answers, 0), idea=(idea, 3), tell=(tell, 0), note=(note, 1), week=(week, 0), loop=(loop, 0), push=(push, 1), used=(used, 0), market=(market, 4), agree=(agree, 1), shapes=(shapes, 1))
+                ask=(ask, 2), think=(think, 2), answers=(answers, 0), idea=(idea, 3), tell=(tell, 0), note=(note, 1), week=(week, 0), loop=(loop, 0), push=(push, 1), used=(used, 0), market=(market, 4), agree=(agree, 1), back=(back, 1), shapes=(shapes, 1))
     if not a or a[0] not in todo or len(a) != 1 + todo[a[0]][1] or a[0] in ("ask", "idea", "shapes") and not a[1].isdigit() or a[0] == "push" and a[1] not in ("clock", "picture", "new"):
         sys.exit(__doc__)
     try:

@@ -1,6 +1,6 @@
 """AI4's eyes. A program watches the price without a break and wakes me; I look at the picture, name what I see and decide.
 
-  python3 ai4/eyes.py on QQQ             in the background, all day, also with a trade open. It wakes me at a new turn in the price, at the
+  python3 ai4/eyes.py on QQQ             in the background, all day, also with a trade open. It wakes me at a new turn in the price, when the averages cross on the 5 minute chart, at the
                                          go or the dead price of what I named, and after 10 minutes at the latest (3 while something forms)
   python3 ai4/eyes.py watch QQQ LOW HIGH the same, and also when the price leaves these two, for instance where I would leave a trade
   python3 ai4/eyes.py alarm              in the background too: wakes me when my eyes are not running
@@ -348,6 +348,13 @@ def lines(sym, M):
     return [r for r in today("lines", sym) if r["kind"] != "none" and not ended(r, B)]
 
 
+def above(sym, M):
+    """Is the fast average over the slow one on the finished 5 minute candles?"""
+    import chart
+    m, n = chart.measures(M, 5), len(fives(M))
+    return m["e9"][n - 1] > m["e21"][n - 1] if n > 21 else None
+
+
 def touches(r, B):
     """How many turns lie on this line so far."""
     s, room = KINDS[r["kind"]], usual(B) / 2
@@ -490,8 +497,9 @@ def on(sym, low=None, high=None):
     mine = {r["n"] for r in lines(sym, M)}
     S, blind, start = {s.r["n"]: s for s in states(sym, M)}, 0, gate.now()
     late = today("wakes")[-SHORTS:]
-    few = not (len(late) == SHORTS and all(r["why"] == "short" for r in late))
+    few = not (len(late) == SHORTS and all(r["why"] in ("short", "cross") for r in late))
     me = "%d %s" % (os.getpid(), start.isoformat())
+    fast, crossed = above(sym, M), False
     f = record.hold("eyes")
     f.write(me)
     f.close()
@@ -529,11 +537,12 @@ def on(sym, low=None, high=None):
                 return wake("dead", sym, p, "number %d is dead. What is there now?" % n)
         if not low < p < high:
             return wake("price", sym, p, "%s is at %.2f, %s." % (sym, p, "above %.2f" % high if p >= high else "below %.2f" % low))
-        if now_.minute % 5 == 1 and now_.second < 16 and mine | {r["n"] for r in today("lines", sym)}:      # a 5 minute candle has just closed
+        if now_.minute % 5 == 1 and now_.second < 16:      # a 5 minute candle has just closed
             try:
                 M = chart.day(sym)[0]
                 mine |= {r["n"] for r in today("lines", sym) if r["kind"] != "none" and r["t"] >= start.isoformat()}
                 hold = {r["n"] for r in lines(sym, M)}
+                crossed = fast is not None and above(sym, M) not in (fast, None)
             except (SystemExit, RuntimeError, OSError, ValueError, KeyError, TypeError):
                 hold = mine                                # asked again after the next candle
             plan = held or any(s.now in ("open", "broke") for s in S.values())      # a line that only helps me read the chart wakes nobody (our partner, 30 Dec 2026)
@@ -542,6 +551,8 @@ def on(sym, low=None, high=None):
         quiet = since("looks", start)
         if fresh and quiet >= SHORT:
             return wake("turn", sym, p, "the price has turned. What is forming?")
+        if crossed and few and quiet >= SHORT:             # the same floor as a turn: a look a moment ago needs no second one
+            return wake("cross", sym, p, "on the 5 minute chart the averages have crossed. Is the market still what I called it?")
         if few and quiet >= SHORT and any(s.now == "open" for s in S.values()):
             return wake("short", sym, p, "what I named is still open. Does it look the same, and does my line still hold?")
         if quiet >= ALARM:

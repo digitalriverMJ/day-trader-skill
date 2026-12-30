@@ -24,11 +24,11 @@ class T(RD):
 class Mod:
     def __getattr__(self, k): return T if k == "datetime" else getattr(D, k)
 R.D = Mod(); G.now = lambda: clock[0].astimezone(D.timezone.utc); LEFT = [300]; G.minutes_left = lambda: LEFT[0]
-words = []
+words = []; GET, O.check.get = O.check.get, lambda **k: []
 for i in range(11):
     o = said(O.push, "clock"); words.append(O.mine("pushed")[-1]["word"]); again = said(O.push, "clock"); clock[0] += D.timedelta(minutes=30)
     if i == 0: ok("one question each half hour, not two", "Send exactly" in o and "had its question" in again)
-ok("all five come in turn, twice a day", all(words.count(w) >= 2 for w, _ in O.PUSH) and [w for w in words[:5]] == [w for w in words[5:10]])
+O.check.get = GET; fixed, tried_ = [w for w in words if w.isupper()], [w for w in words if w.islower()]; ok("a day: the five fixed ones once each, and six different things to try, by turns", sorted(fixed) == sorted(w for w, _ in O.PUSH) and len(set(tried_)) == 6 == len(tried_) and all(a.isupper() != b.isupper() for a, b in zip(words, words[1:])))
 ok("no direction, no trade and no number in any question", not any(O.VIEW.search(t.replace("the band", "")) or any(ch.isdigit() for ch in t) for t in [x for _, x in O.PUSH] + [O.AFTER, O.UNSEEN]))
 LEFT[0] = 30; ok("not in the last 30 minutes", "NOT NOW" in said(O.push, "clock")); LEFT[0] = None; ok("not when the market is shut", "NOT NOW" in said(O.push, "clock")); LEFT[0] = 300
 clock[0] = D.datetime(2027, 3, 3, 12, 0, tzinfo=G.NY)
@@ -55,7 +55,17 @@ ok("once an hour", "an hour" in said(O.market, "choppy", "flat,wide", "11", SEE)
 ok("AI4 reads for itself: type, setups, reason", "saved" in said(Y.market, "sideways", "flat,narrow", "3,1", WHY) and "REFUSED" in said(Y.market, "wild", "flat,wide", "1", WHY) and "12 words" in said(Y.market, "up", "vwap,open", "1", "it goes up"))
 ok("they differ: AI4 looks again and decides", "I read choppy, you read sideways" in said(O.agree, "1")); m = O.mine("pushed")[-1]["message"]; ok("one answer for each", "has its answer" in said(O.agree, "1"))
 said(Y.market, "choppy", "flat,wide", "3", WHY); ok("and then: we both read choppy", "we both read choppy" in said(O.agree, "2"))
-import lock as L; ok("the lock lets the talk through", L.unsaid(m, True) is None and L.unsaid(O.TALK, True) is None)
+O.check.get = lambda **k: []; O.evidence_ = O.evidence; O.evidence = lambda: {w: 1 for w, _ in O.TRIED} | {"averages": 0}
+clock[0] = D.datetime(2027, 3, 4, 10, 1, tzinfo=G.NY); ok("no answer before a question", "first a question" in said(O.back, "I like how you looked at it and I miss the slow average, what do you think?"))
+o = said(O.push, "clock"); ok("on the full hour: have you tried this, what was used least first", "Have you tried this? Have you watched the fast" in o and "how you would know" in o)
+ok("one question each half hour, not two", "has had its question" in said(O.push, "clock"))
+ok("the manager says what it thinks and asks on", "What I think" in said(O.back, "I like how you looked at the picture and I miss the slow average in it, what did it do?"))
+ok("never a side, a price, an order or the open trade", all("REFUSED" in said(O.back, "I looked at the picture for a while and I think that " + x + ", what do you think?") for x in ("you sell here", "price goes to 671", "you should do it", "your open trade is fine")))
+said(O.back, "I see that differently, the last push looked weaker to me than you say, where do you see it?"); ok("two answers, then a new question", "first a question" in said(O.back, "I see that differently, the last push looked weaker to me than you say, where is it?"))
+at = lambda k: dict(t=(clock[0] + D.timedelta(minutes=k)).isoformat()); ok("whose idea: within fifteen minutes after it, mine; later its own", O.led(at(5), O.mine("pushed")) and not O.led(at(16), O.mine("pushed")))
+clock[0] += D.timedelta(minutes=30); ok("on the half hour one of the five fixed ones", "Have you tried" not in said(O.push, "clock")); clock[0] += D.timedelta(minutes=30); ok("the next hour asks about something else", "Have you watched the fast" not in said(O.push, "clock") and O.mine("pushed")[-1]["kind"] == "tried")
+ok("the questions give no side and no number", not any(O.SIDES.search(t) or any(c.isdigit() for c in t) for _, t in O.TRIED)); ok("what AI4 used is counted", set(O.evidence_()) == {w for w, _ in O.TRIED})
+import lock as L; last = [r["message"] for r in O.mine("pushed")][-4:]; ok("the lock lets the questions and the answers through, and nothing of yesterday", all(L.unsaid(x, True) is None for x in last) and L.unsaid(m, True) is not None)
 ok("the lock lets exactly that message through, and no other", L.unsaid(O.mine("pushed")[-1]["message"], True) is None and L.unsaid(O.mine("pushed")[-1]["message"] + " Go!", True))
 ok("the lesson on shapes waits for the close", "NOT NOW" in said(O.shapes, "1")); LEFT[0] = None; O.keep("checked", day="x", faults=[], again=[]); o = [said(O.shapes, str(i)) for i in range(1, 12)]
 ok("then its ten questions, one by one", all("Send exactly" in x for x in o[:10]) and "REFUSED" in o[10]); ok("none of them says M or W, awake or missed", not any(w in " ".join(O.LESSON).lower().split() for w in ("m", "w", "awake", "missed", "asleep")))

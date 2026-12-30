@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)
 import record  # noqa: E402
 
-DECK, STEPS, EVERY, SOON = ("M", "M", "W", "W", "none", "none"), 5, 5, 30      # SOON: a shape named while its second peak still grows is right when it stands within so many minutes
+DECK, STEPS, EVERY, SOON = ("M", "M", "W", "W", "none", "none"), 5, 5, 10      # SOON: a shape named while its second peak still grows is right when it stands within so many minutes
 CLOSE = 5                                                  # percent of the height: how far a named price may be from the real one
 
 
@@ -133,7 +133,7 @@ def answer(kind, go, dead, text):
     if kind == "none":
         good = "missed" if open_ else "right"
     else:                                                  # while the second peak still grows its dead price can move on: only the middle is fixed
-        good = "right" if any(near(x) and abs(x[2] - dead) <= abs(x[1] - x[2]) * CLOSE / 100 for x in open_) or any(near(x) for x in soon) else "wrong prices" if any(x[0] == kind for x in open_) else "no shape"
+        good = "right" if any(near(x) and abs(x[2] - dead) <= abs(x[1] - x[2]) * CLOSE / 100 for x in open_) else "right, early" if any(near(x) for x in soon) else "wrong prices" if any(x[0] == kind for x in open_) else "no shape"
     record.add("steps", what="said", chart=d["n"], step=s + 1, kind=kind, go=go, dead=dead, text=text, mark=good)
     if s + 1 < STEPS:
         return print("saved. Next step: python3 ai4/steps.py")
@@ -144,14 +144,15 @@ def answer(kind, go, dead, text):
 
 
 def scores():
+    """Practice, never a claim of skill: six charts teach, they prove nothing."""
     R = record.read("steps")
     done = [c for c in R if c["what"] == "chart" and sum(r["what"] == "said" and r["chart"] == c["n"] for r in R) == STEPS]
     S = [r for r in R if r["what"] == "said" and r["chart"] in {c["n"] for c in done}]
     n = lambda *m: sum(r["mark"] in m for r in S)
     shapes = [c for c in done if c["shape"] != "none"]
-    found = sum(any(r["chart"] == c["n"] and r["kind"] == c["shape"] and r["mark"] == "right" for r in S) for c in shapes)
+    found = sum(any(r["chart"] == c["n"] and r["kind"] == c["shape"] and r["mark"].startswith("right") for r in S) for c in shapes)
     print("%d of %d charts done. Charts with a shape that I named rightly at some step: %d of %d" % (len(done), len(DECK), found, len(shapes)))
-    print("steps: %d. Right %d, missed a shape %d, wrong prices %d, named a shape that was none %d" % (len(S), n("right"), n("missed"), n("wrong prices"), n("no shape")))
+    print("steps: %d. Right %d, right while it still grew %d, missed a shape %d, wrong prices %d, named a shape that was none %d" % (len(S), n("right"), n("right, early"), n("missed"), n("wrong prices"), n("no shape")))
 
 
 if __name__ == "__main__":

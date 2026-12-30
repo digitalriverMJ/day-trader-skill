@@ -54,7 +54,16 @@ def look(open_=True):
     o = said(C.look, "QQQ")
     if open_: see()
     return o
-EYE = "price in the middle of the band, two peaks at nearly the same height and a rounder fall after the second one"
+EYE = "%s, two peaks at nearly the same height and a rounder fall after the second one"
+BASE = EYE
+def say_(*a):
+    """Tries the four places in the band; the program lets only true ones through."""
+    a = list(a)
+    for w in E.PLACES:
+        try: E.name(*a[:-1], BASE % w); return
+        except SystemExit as e:
+            if "price isn't" not in str(e): raise
+    raise SystemExit("no place fits")
 hm = lambda: clock[0].strftime("%H:%M")
 # ---- the picture first
 o = look(False); ok("the look shows no number before the picture is opened", "Open it" in o and "VWAP" not in o)
@@ -70,7 +79,7 @@ while True:
         s = 1 if t[-1][1] == "low" else -1; go = t[-2][2]; p = price("QQQ")
         dead = min(x * s for m, x in E.path(C.day("QQQ")[0]) if m >= t[-3][3]) * s
         said(E.noline, "QQQ", "no two highs make a line")
-        o = said(E.name, "1" if s < 0 else "2", "QQQ", "up" if s > 0 else "down", str(round(go, 2)), str(round(dead, 2)), ".40", ".80", EYE)
+        o = said(lambda *a: say_(*a), "1" if s < 0 else "2", "QQQ", "up" if s > 0 else "down", str(round(go, 2)), str(round(dead, 2)), ".40", ".80", EYE)
         if "Go" in o: named[R.read("shapes")[-1]["n"]] = (hm(), s, go, dead)
     for x in E.owed("QQQ"):
         said(E.leave, str(x.r["n"]), "5", "the break did not hold at all"); said(E.leave, str(x.r["n"]), "6", "price is too far away now")
@@ -87,11 +96,12 @@ for f in ("shapes", "passes", "trades", "wakes", "lines", "waits"):
     if os.path.exists(REC + "/%s.jsonl" % f): os.remove(REC + "/%s.jsonl" % f)
 def day2(cs):
     global M; M = [((base + D.timedelta(minutes=i)).astimezone(D.timezone.utc).replace(tzinfo=None).isoformat(), *b, 1000) for i, b in enumerate(cs)]
-flat_ = [(100., 100.05, 99.95, 100.)] * 60; day2(flat_ + [(100, 100.5, 100, 100.5), (100.5, 100.9, 100.4, 100.9)] + [(100.9, 101, 100.8, 100.9)] * 30); clock[0] = base + D.timedelta(minutes=55); END = base + D.timedelta(minutes=89)
-say = lambda *a: said(E.name, *a, ".40", ".80", EYE)
+flat_ = [(100., 100.05, 99.95, 100.), (100., 100.05, 99.95, 100.02)] * 30; day2(flat_ + [(100, 100.5, 100, 100.5), (100.5, 100.9, 100.4, 100.9)] + [(100.9, 101, 100.8, 100.9)] * 30); clock[0] = base + D.timedelta(minutes=55); END = base + D.timedelta(minutes=89)
+say = lambda *a: said(say_, *a, ".40", ".80", EYE)
 look(False); ok("naming without the opened picture: refused", "not opened" in say("5", "QQQ", "up", "100.40", "99.50")); see()
 ok("no line and no word about it: refused", "which line" in say("5", "QQQ", "up", "100.40", "99.50")); said(E.noline, "QQQ", "it only goes sideways so far")
-ok("no word about the band: refused", "in the band" in said(E.name, "5", "QQQ", "up", "100.40", "99.50", ".40", ".80", "two peaks at nearly the same height and a rounder fall"))
+ok("no word about the band: refused", "where does price stand" in said(E.name, "5", "QQQ", "up", "100.40", "99.50", ".40", ".80", "two peaks at nearly the same height and a rounder fall"))
+ok("a place in the band that isn't true: refused", "isn't above the band" in said(E.name, "5", "QQQ", "up", "100.40", "99.50", ".40", ".80", BASE % "above the band"))
 ok("an M that goes up: refused", "An M goes down" in say("1", "QQQ", "up", "100.40", "99.50")); ok("an M that isn't on the chart: refused", "not at a turn" in say("1", "QQQ", "down", "99.50", "100.40"))
 ok("a go price that is behind us: refused", "before the move" in say("5", "QQQ", "up", "99.80", "99.50")); ok("a setup that isn't on the list: refused", "number of a setup" in say("7", "QQQ", "up", "100.40", "99.50"))
 no = lambda x: (_ for _ in ()).throw(SystemExit("REFUSED: " + x)); fit = lambda side, stop: said(lambda: print(E.fit("QQQ", side, no, price("QQQ"), stop)[1]))

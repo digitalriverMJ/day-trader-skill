@@ -6,7 +6,8 @@
   python3 ai4/eyes.py alarm              in the background too: wakes me when my eyes are not running
   python3 ai4/eyes.py name K QQQ down GO DEAD STOP% TAKE% "what only the picture shows"
                                          K: 1 an M, 2 a W, 3 the edge of a range, 4 averages crossing, 5 a price of the day, 6 my own card.
-                                         The sentence also says where price stands in the band, and a line or a noline comes first.
+                                         The sentence also says where price stands: below the band, in the lower half of the band,
+                                         in the upper half of the band or above the band; the program checks it. A line or a noline comes first.
                                          GO: the price where I go in. DEAD: the price where it stops being what I named. Always before the move
   python3 ai4/eyes.py line QQQ KIND T1 T2   my own line, on the 5 minute candles, by the rule of lesson 12. KIND: rising (through two lows), falling (through two
                                          highs), support (flat, at the low of T1) or resistance (flat, at the high of T1); T2 another turn there. Every later
@@ -177,6 +178,22 @@ def looked(sym):
     return chart.fresh(sym)
 
 
+PLACES = {"below the band": (-9, 0), "in the lower half of the band": (0, .5), "in the upper half of the band": (.5, 1), "above the band": (1, 9)}
+
+
+def place(eye, M, no):
+    """Where price stands in the band, in fixed words, checked by the program on the biggest chart that has a band already."""
+    import chart
+    said = [w for w in PLACES if w in " ".join(eye.lower().split())]
+    if len(said) != 1:
+        no("where does price stand? One of these belongs into the sentence: %s." % "; ".join(PLACES))
+    size, band = next(((k, m["band"][-1]) for k in (5, 3, 1) for m in [chart.measures(M, k)] if m["band"][-1]), (0, None))
+    if band and band[1] > band[0]:
+        at_, (low, high) = (M[-1][4] - band[0]) / (band[1] - band[0]), PLACES[said[0]]
+        if not low - .1 <= at_ <= high + .1:
+            no("on the %d minute chart price isn't %s. Look again." % (size, said[0]))
+
+
 def name(k, sym, side, go, dead, stop, take, eye):
     import chart
     import facts
@@ -190,9 +207,8 @@ def name(k, sym, side, go, dead, stop, take, eye):
     if len(eye.split()) < 8:
         no("say in at least 8 words what only the picture shows, not the list of numbers.")
     look = looked(sym)
-    if "band" not in eye.lower():
-        no("where does price stand in the band? It belongs into the same sentence.")
     M = chart.day(sym)[0]
+    place(eye, M, no)
     if not lines(sym, M) and not any(r["kind"] == "none" and minute(look) - minute(r) <= FRESH for r in today("lines", sym)):
         no("which line? Draw it, eyes.py line, or say that there is none, eyes.py noline. Both count, but one of them comes before the plan.")
     if not gate.FLOOR[sym] <= stop <= gate.WIDEST[sym] or not 2 * stop - 1e-9 <= take <= 10:
@@ -489,8 +505,9 @@ def score():
                         s.feed(p)
                         res = ("failed" if s.now == "dead" else "full" if (p - r["go"]) * s.s >= height else "neither") if s.broke else "died" if s.now == "dead" else res
                 how = next((t["entry"] for t in today("trades") if t["what"] == "in" and t.get("shape") == r["n"]), "passed" if any(x["shape"] == r["n"] for x in today("passes")) else "no answer" if s.broke else "not traded")
-                record.add("ends", shape=r["n"], result=res, answer=how)
-                print("number %d, %s: %s; %s" % (r["n"], SETUPS[r["kind"]], res, how))
+                real = r["kind"] > 2 or any(x[0] == r["kind"] and abs(r["go"] / x[2] - 1) <= near(sym) / 100 for x in drawn(turns(sym, M).all, P))
+                record.add("ends", shape=r["n"], result=res, answer=how, real=real)      # named while it grew and never complete: it counts as one that was none (our partner, 30 Dec 2026)
+                print("number %d, %s: %s; %s%s" % (r["n"], SETUPS[r["kind"]], res, how, "" if real else "; it never became one: counted as a shape that was none"))
         if sym == "QQQ" and not any(True for _ in today("missed")):
             L = today("looks", sym)
             first = minute(L[0]) if L else 1440

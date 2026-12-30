@@ -29,7 +29,7 @@ for c in range(6):
         if s < 4: ok("  chart %d step %d: the answer isn't told yet" % (c + 1, s + 1), "Next step" in m and "right" not in m) if c == 0 else None
 S = [r for r in R.read("steps") if r["what"] == "said"]
 ok("nothing from after the step is on the picture or in the numbers", over); ok("the deck: two Ms, two Ws, two without", sorted(kinds) == ["M", "M", "W", "W", "none", "none"]); print("   order", kinds, "| named while it stood", late, "| while it grew", early)
-ok("who names what is there gets all right", all(r["mark"] == "right" for r in S)); ok("and finds all four", "4 of 4" in said(X.scores)); ok("six days, none twice", len({r["day"] for r in R.read("steps") if r["what"] == "chart"}) == 6)
+ok("who names what is there gets all right", all(r["mark"].startswith("right") for r in S)); ok("and finds all four", "4 of 4" in said(X.scores)); ok("six days, none twice", len({r["day"] for r in R.read("steps") if r["what"] == "chart"}) == 6)
 ok("those days never come back in the practice", all(r["day"] in P.used() for r in R.read("steps") if r["what"] == "chart")); ok("after six charts: the scores, no seventh", "6 of 6" in said(X.show))
 d = next(r for r in R.read("steps") if r["what"] == "chart" and r["shape"] == "M"); k = next(k for k in range(5) if any(x[0] == "M" for x in X.there(d["day"], d["first"] + k * 5)[0])); g = next(x for x in X.there(d["day"], d["first"] + k * 5)[0] if x[0] == "M")
 X.now = lambda: (d, k, []); mark = lambda *a: (said(X.answer, *a, SEE), R.read("steps")[-1]["mark"])[1]

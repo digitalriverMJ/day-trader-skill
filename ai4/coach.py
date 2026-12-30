@@ -67,7 +67,7 @@ EMPTY = ("Your record shows no open trade and no plan that waits. Look now, the 
          "If you name none: which one thing is missing, and at which place on the chart would it be there?")
 AGAIN, WAIT = 2, 6                                         # minutes between two of these; and how long an answer may take before I ask again (the owner, 30 Dec 2026, 14:57: "every 2 mins")
 VERSIONS = 5
-MORNING = ("Good morning. Get ready to trade. git pull, then python3 ai4/ready.py: what it calls missing you put right first. Then save, the guard and your alarm on, then read your last \"Tomorrow I change\". Then your set-up list, eyes.py ready: yesterday's prices first. "
+MORNING = ("Good morning. Get ready to trade. git pull, then ready.py: what it calls missing you put right first. Then save, the guard and your alarm on, then read your last \"Tomorrow I change\". Then your set-up list, eyes.py ready: yesterday's prices first. "
            "From the first picture on: the gap, the type of market, support and resistance, a trend line, the averages, the band, and your first plan with its two prices. "
            "Your first trade of the day waits for the whole list. \"None yet, because\" is a full answer. Tell me in one line when you are ready.")
 SETUP = {19: "Set-up check. ", 23: "Second set-up check. The averages have their candles now: read them again on one, three and five minutes, and the band with them. "}      # 09:42, before the first order can go out, and the half hour of 11:30; it replaces the question of that half hour

@@ -74,6 +74,9 @@ def given(at):
 
 def show():
     at = now()
+    import practice
+    if practice.left(at):
+        return print("Lesson %d, %s test: " % at[:2] + practice.left(at) + ". python3 ai4/practice.py")
     Q = test(at)
     if not Q:
         print("Lesson %d, %s, try %d: there is no test ready. Tell my manager." % at)
@@ -92,6 +95,9 @@ def show():
 
 def answer(k, text):
     at, k = now(), int(k)
+    import practice
+    if practice.left(at):
+        raise SystemExit("REFUSED: %s. python3 ai4/practice.py" % practice.left(at))
     Q = test(at)
     if not Q or not 1 <= k <= len(Q) or k in given(at):
         raise SystemExit("REFUSED: question %d isn't open, or it has its answer." % k)
@@ -164,6 +170,10 @@ def say(message):
     print("Saved. Send exactly this:\n" + message)
 
 
+def scored():
+    return {(r["lesson"], "%s %d" % (r["level"], r["go"])) for r in results() if r["what"] == "score"}
+
+
 def last():
     S = [r for r in results() if r["what"] == "score"]
     if not S:
@@ -220,7 +230,8 @@ if __name__ == "__main__":
         from check import COPY
         record.FOLDER = os.path.join(COPY, "ai4", "record")
     todo = {"answers": (answers, 0), "mark": (mark, 3), "done": (done, 0), "ask": (ask, 2), "reply": (reply, 3)} if boss else {"answer": (answer, 2)}
-    todo["scores"] = (lambda: print("\n".join(table())), 0)
+    import practice
+    todo["scores"] = (lambda: print("\n".join(table() + practice.table(scored()))), 0)
     try:
         if not a and not boss:
             show()

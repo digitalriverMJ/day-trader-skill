@@ -280,7 +280,8 @@ def report():
     L += ["- %s: %s right%s" % (k, pct(*share(v)), few(len(v))) for k, v in sorted(sure.items()) if k.startswith("sure") and " in the " not in k] or ["- no calls yet"]
     out = [k for k, v in sorted(sure.items()) if len(v) >= ENOUGH and share(v)[0] < len(v) / 2 - 1.645 * (len(v) / 4) ** .5 and k.startswith("in the ")]
     import exam
-    L += ["", "**The lessons: is it learning?**", ""] + exam.table()
+    import practice
+    L += ["", "**The lessons: is it learning?**", ""] + exam.table() + practice.table(exam.scored())
     L += ["", "**When should it stay out?**", ""] + (["- %s it is right clearly less than half the time: %s" % (k, pct(*share(sure[k]))) for k in out] or ["- No part of the day with %d calls or more is under half by more than luck." % ENOUGH])
     L += ["", "**The three scores, kept apart**", ""]
     names = dict(own="own view", trial="ideas on trial", tested="ideas in use")

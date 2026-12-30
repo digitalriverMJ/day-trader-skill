@@ -69,10 +69,25 @@ COPIES, NEAR, DRAWS = 20, 120, 20000                       # the same tickets on
 WEEK, TRIAL, ALIKE = 1, 20, .85                            # new ideas a week; trades on trial; as alike as this: the same idea again
 
 
+def stored(y):
+    """One year of minutes. The first time it comes from the manager's branch, where the desk put it; after that it lies in PRICES."""
+    path = os.path.join(PRICES, "%s-1min-%d.json" % (SYMBOL, y))
+    if not os.path.exists(path):
+        import gzip
+        import exam
+        packed = exam.of_manager("prices/%s-1min-%d.json.gz" % (SYMBOL, y), True)
+        if not packed:
+            raise SystemExit("NOT NOW: the old prices of %d can't be fetched. Tell my manager." % y)
+        os.makedirs(PRICES, exist_ok=True)
+        open(path + ".new", "wb").write(gzip.decompress(packed))
+        os.replace(path + ".new", path)
+    return json.load(open(path))
+
+
 def days(years):
     ny, out = ZoneInfo("America/New_York"), {}
     for y, since, until in years:
-        for b in json.load(open(os.path.join(PRICES, "%s-1min-%d.json" % (SYMBOL, y)))):
+        for b in stored(y):
             t = D.datetime.fromtimestamp(b[0], ny)
             m = t.hour * 60 + t.minute - 570
             if since and t.date() < since or until and t.date() >= until:

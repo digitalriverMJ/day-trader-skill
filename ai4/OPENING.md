@@ -15,7 +15,8 @@ same environment, so the same key reaches AI4's account from there, and their ow
 
 **The tests of the lessons.** Every lesson has three: easy, medium, hard. The files go in `manager/exams/` on the manager's private branch, never in this project
 (`ai4/exam.py` says how they are written), with a second set for a second try. The manager scores them. The next lesson opens by itself when all three are passed
-and the manager has saved. The first three tests are also marked by the desk and by the writer of the questions, without seeing the manager's marks. If they differ, the desk finds out why.
+and the manager has saved. Beside each test stands one hidden chart (`ai4/practice.py`), after three days of practice. `exams/sealed.json` on that branch
+holds the 180 days of the final exam: nothing may show them before. The old prices lie there too, in `prices/`; the programs fetch them once. The first three tests are also marked by the desk and by the writer of the questions, without seeing the manager's marks. If they differ, the desk finds out why.
 
 **Before AI4 starts** the fact checker takes its test in two parts, written by somebody who didn't write the checker: `python3 ai4/check/facts.py FILE`. After any change to `ai4/facts.py`, both parts again.
 

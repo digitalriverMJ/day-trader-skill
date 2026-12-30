@@ -35,9 +35,10 @@ def candles(day, cut, flip):
 def this_week():
     old = next((r for r in record.read("mirror") if r["what"] == "charts" and r["week"] == week()), None)
     if not old:
+        import practice
         import tests
-        years = list(tests.PRACTICE)
-        days = [d.isoformat() for y in random.sample(years, min(2, len(years))) for d, bars, _ in tests.days([y])]
+        years, out = list(tests.PRACTICE), practice.used()
+        days = [d.isoformat() for y in random.sample(years, min(2, len(years))) for d, bars, _ in tests.days([y]) if d.isoformat() not in out]
         L = [[d, random.randint(90, 300), f] for d in random.sample(days, CHARTS) for f in (0, 1)]
         random.shuffle(L)
         old = record.add("mirror", what="charts", week=week(), charts=L)

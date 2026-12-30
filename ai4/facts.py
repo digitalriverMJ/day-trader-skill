@@ -47,6 +47,9 @@ SAME = {"highest": "high", "lowest": "low", "opened": "open", "opening": "open",
         "entered": "filled", "made-money": "won", "correct": "right", "certain": "sure", "certainty": "sure"}
 N, T, P, D_ = r"(\d+(?:\.\d+)?)", r"T(\d\d:\d\d)", r"P(\d+(?:\.\d+)?)", r"(?: D(\d{4}-\d\d-\d\d))?"
 S, LINE = r"(?:(qqq|tqqq) )?", r"(vwap|(?:S[135] )?E(?:9|21)|\d+\.\d+)"
+CUT = re.compile(r";|,(?!\d)|\b(?:and|but|because|so|which|while)\b(?! far)")
+CHECKABLE = re.compile(r"\b(vwap|ema|rsi|bands?|average|highs?|lows?|stops?|stopped|trades?|calls?|ideas?|crossed|crossing|touch\w*|bounc\w*|test(?:ed|s)|reach\w*|"
+                       r"above|below|through|rose|rall\w+|fell|dropped|climbed|crash\w*|broke\w*|doubled|tripled|halved|filled|won|lost (?:money|dollars))\b")
 PART = {"morning": (0, 120), "midday": (120, 270), "afternoon": (270, 390)}      # minutes after 09:30: to 11:30, to 14:00, to 16:00
 
 
@@ -381,6 +384,8 @@ def words(text):
     s = " ".join(w for w in (SAME.get(w, w) for w in s.split()) if w not in GLUE)
     s = re.sub(r"\b(price|close|open)( price)+\b", r"\1", s)
     s = re.sub(r"^((?:t?qqq )?)(T\d\d:\d\d) (.*\d.*|price .*|above .*|below .*|crossed .*)$", r"\1\3 \2", s)      # "At 10:14 the price was ..."
+    s = re.sub(r"\b(high|low) sofar (T\d\d:\d\d) (\d\S*)", r"\1 \3 sofar \2", s)                                   # "The high so far at 10:14 was ..."
+    s = re.sub(r"^((?:t?qqq )?(?:(?:S[135] )?(?:E9|E21|rsi|(?:upper|lower) band)|vwap|volume|price|close)) (T\d\d:\d\d) (\d\S*)(?= D|$)", r"\1 \3 \2", s)
     return re.sub(r"\b(high|low) sofar (\d\S*)", r"\1 \2 sofar", s)
 
 
@@ -418,6 +423,26 @@ def whole(text, eye):
     return out if len(out) > 1 else None
 
 
+def beside(text, eye):
+    """The facts in a sentence that joins whole facts with a remark: "QQQ closed at 612.31 at 10:14, and buyers stepped in". Every part with
+    a number must be a whole fact and true. The remark must hold nothing that could be looked up. Otherwise None."""
+    facts, remark = [], False
+    for piece in CUT.split(text):
+        low = piece.lower().replace("\u2019", "'")
+        if not re.search(r"\w", low):
+            continue
+        if re.search(r"\d", low):
+            got = whole(piece, eye)
+            if not got:
+                return None
+            facts += got
+        elif TIMES.search(low) or CHECKABLE.search(low):
+            return None
+        else:
+            remark = True
+    return facts if facts and remark else None
+
+
 def judge(text, world=None):
     """One sentence: ("fact" or "opinion", the facts found in it). Raises Wrong when it may not be saved."""
     eye, low, short = Look(world or World()), text.lower().replace("\u2019", "'"), words(text)
@@ -429,6 +454,10 @@ def judge(text, world=None):
         got = whole(text, eye)
         if got:
             return "fact", got
+    if not strong and not SEEN.search(low):
+        got = beside(text, eye)
+        if got:
+            return "opinion", got                          # the facts in it are kept as facts, the sentence is my opinion
     found, rest = [], short
     for f, p in FORMS:                                     # every looked-up part inside a longer sentence must be true too
         for m in list(re.finditer(r"(?<!\S)(?:%s)(?!\S)" % p.pattern, rest)):
@@ -466,6 +495,8 @@ def judge(text, world=None):
         for v in past and re.findall(r"(?<!\S)(\d{2,4}\.\d\d)(?! dollars)(?!\S)", rest) or []:
             if not low * (1 - NEAR / 100) <= float(v) <= top * (1 + NEAR / 100):
                 raise Wrong("invented", "%s never traded at %s on %s" % (sym, v, date))
+    if found and not strong and any(CHECKABLE.search(x) and not re.search(r"\d", x) for x in CUT.split(low)):
+        raise Wrong("unclear", "beside a number it names something else that happened. Write that by itself, with its time")
     if strong or view and not left:
         return "opinion", found
     raise Wrong("unclear", "the program can't look this up. Write the fact by itself, the way `python3 ai4/facts.py` shows, or say that it is my guess")

@@ -6,6 +6,8 @@
   python3 ai4/gate.py notrade "why"      what stopped me from trading today; the manager is told
   python3 ai4/gate.py status
   python3 ai4/gate.py guard              runs all day by itself: closes everything 6 minutes before the close (15:54, or 12:54 on a short day)
+  python3 ai4/gate.py watch QQQ LOW HIGH  waits beside my work and wakes me when the price leaves these two prices. It only looks:
+                                         it is no signal, and it places nothing. A new watch ends the old one
   python3 ai4/gate.py flat               closes everything now
   python3 ai4/gate.py daily              after the close: the broker's trades against the record
   python3 ai4/gate.py owner              (a hook runs this) the owner's typed word: "start" allows trades; "stop" forbids
@@ -512,6 +514,44 @@ def guard():
         time.sleep(15)
 
 
+def last_price(sym):
+    r = urllib.request.Request("https://data.alpaca.markets/v2/stocks/%s/trades/latest?feed=iex" % sym, headers=account_lock.HDR)
+    with urllib.request.urlopen(r, timeout=15) as f:
+        return float(json.loads(f.read())["trade"]["p"])
+
+
+def watch(sym, low, high):
+    """Ends, and so wakes the window, when the price leaves low..high. It reads one price every 15 seconds and nothing else."""
+    low, high = float(low), float(high)
+    p = last_price(sym)
+    if not low < p < high:
+        raise SystemExit("REFUSED: %s is at %.2f. The first price must be below it, the second above it." % (sym, p))
+    me = "%d %s" % (os.getpid(), now().isoformat())
+    f = record.hold("watch")
+    f.write(me)
+    f.close()
+    path, blind = f.name, 0
+    print("watching %s from %.2f to %.2f, now %.2f" % (sym, low, high, p), flush=True)
+    while True:
+        time.sleep(15)
+        if open(path).read() != me:
+            print("a newer watch took over. Nothing to do.")
+            return
+        try:
+            left, p, blind = minutes_left(), last_price(sym), 0
+        except (RuntimeError, OSError, ValueError, KeyError, TypeError) as e:
+            blind += 1
+            if blind < 20:
+                continue
+            raise SystemExit("WAKE UP: no price for five minutes (%s). Look yourself." % repr(e)[:100])
+        if left is None or left <= LAST:
+            print("no new trade can open any more today. The watch ends.")
+            return
+        if not low < p < high:
+            print("WAKE UP: %s is at %.2f, %s. Look at the chart first: this is no signal." % (sym, p, "above %.2f" % high if p >= high else "below %.2f" % low))
+            return
+
+
 def fills_of(today):
     out, more = [], ""
     while True:                                            # the broker gives at most 100 at a time
@@ -623,6 +663,8 @@ if __name__ == "__main__":
         enter(*a[1:])
     elif a[:1] == ["out"] and len(a) == 3 and a[1].isdigit():
         leave(a[1], "by hand: " + a[2])
+    elif a[:1] == ["watch"] and len(a) == 4 and a[1] in SYMBOLS:
+        watch(*a[1:])
     elif a[:1] == ["notrade"] and len(a) == 2 and len(a[1].split()) >= 5:
         import facts
         record.add("notrade", why=a[1], **facts.checked(a[1], "notrade"))

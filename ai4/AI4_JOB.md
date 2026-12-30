@@ -39,7 +39,7 @@ The owner, 30 December 2026: "there's no better way to learn to swim than jumpin
 ## My day
 
 - **Start:** `save.py`, then `gate.py guard` in the background, then yesterday's lesson and one plan.
-- **Market open:** look, call, trade, one line each. No long studies.
+- **Market open:** look, call, trade, one line each. No long studies. When I wait for a price, I don't sleep through it: `gate.py watch` in the background with the longest time limit, as with the guard. It wakes me, then I look and decide.
 - **After the close:** `calls.py score`, `gate.py daily`, `lesson.py pick` and one `review` for each picked call. Then one note about my trades that starts with the words `Tomorrow I change:` and names one thing, small enough to do and clear enough to check. Then `save.py` and one line to my manager.
 - **Before the first trade:** I read my last `Tomorrow I change:` again (`record.py show lessons N`) and do it that day.
 - **Then the talk:** I answer my manager's questions with `lesson.py answer`, and save.
@@ -98,6 +98,7 @@ python3 ai4/tests.py blocked N "what is missing" "what I tried" "who is needed"
 python3 ai4/gate.py in QQQ up 0.40 0.80 N "why, and what I see"               stop and take in percent, N = my idea or 0
 python3 ai4/gate.py out N "why"
 python3 ai4/gate.py notrade "why"
+python3 ai4/gate.py watch QQQ 674.95 677.92        in the background: wakes me when the price leaves these two
 python3 ai4/gate.py status
 python3 ai4/quiz.py
 python3 ai4/quiz.py answer VALUE

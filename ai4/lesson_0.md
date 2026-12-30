@@ -12,10 +12,14 @@ Green means the close was higher than the open. Red means the close was lower th
 |---|---|
 | Thick part, bottom | The open, if the bar is green |
 | Thick part, top | The close, if the bar is green |
+| Thick part, top | The open, if the bar is red |
+| Thick part, bottom | The close, if the bar is red |
 | Top of the upper line | The high |
 | Bottom of the lower line | The low |
 | Green | It closed higher than it opened |
 | Red | It closed lower than it opened |
+
+If the close is the same as the open, the body is a line, and we call it neither green nor red.
 
 **Only closed bars are read.** The bar still forming can change its color, its thick part and its lines until its last second. Nothing is read from a bar that is still moving.
 
@@ -32,3 +36,4 @@ The live chart also shows VWAP, averages and a band. They are not to be read yet
 **Sources.** Broker pages on reading a candle, Reported: read through a search, not on the page itself. The same source as lesson 3.
 
 **The record.** The owner ordered this lesson at 00:36 New York time on 30 December 2026. Lessons 1, 2 and 3 ran before it existed. In that first run of the course it is read before lesson 4. In every later run it comes first, before lesson 1.
+Changed at 00:52 New York time on 30 December 2026, on the owner's order: the two rows for a red bar, and the line for a close that is the same as the open.

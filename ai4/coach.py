@@ -1,6 +1,7 @@
 """The manager as coach. It checks first, then brings counts and asks. Every number is written by this program, never by the manager.
   python3 ai4/coach.py push clock         in the day, once each half hour: the question of this half hour. The program picks it, never I
   python3 ai4/coach.py push picture       in the day, three times at most: only when the record shows a look without its picture opened, or no look for 15 minutes
+  python3 ai4/coach.py push new           after the consultant told me of a new version and I pulled it: tells AI4 to fetch it. Three times a day at most
   python3 ai4/coach.py used               at any time: which lessons AI4 used on the live chart today, and which not
   python3 ai4/coach.py shapes K           after the close: question K of the lesson on shapes
   python3 ai4/coach.py check              after the close, first: the record, the broker, and today's calls and trades counted again. Saved
@@ -44,6 +45,7 @@ PUSH = (("LOOK", "Open your newest picture. What is forming, and through which t
         ("PASS", "What did you leave since my last question, and which rule forbade it?"),
         ("IDEA", "What did the chart do today that none of your setups covers?"))       # the same five every day, in this order (the owner and our partner, 30 Dec 2026)
 AFTER = " And what has changed since your last answer? Save it first, then answer me with the numbers of what you saved. Nothing about a trade that is open."
+NEW = "There is a new version, on the owner's order. git pull, read what changed in ai4/eyes.py and in your job page, look at the live chart, and put your eyes and the alarm on again. Then tell me in one line what works and what refuses you. Your open trade is not part of this."
 UNSEEN = "Your eyes: the record shows a look without its picture opened, or no look for a while. Look now, the picture first, then put your eyes on again."
 EXTRA, IDLE, FOLLOW = 3, 15, 15                            # extra questions a day; minutes without a look; minutes after a question in which a trade counts as pushed
 LESSON = ("Open today's picture. Write every peak and low you see, in order, with its time and price.",
@@ -133,6 +135,10 @@ def push(kind):
             raise SystemExit("REFUSED: this half hour has had its question.")
         word, text = PUSH[slot % len(PUSH)]
         message = "%s: %s%s" % (word, text, AFTER)
+    elif kind == "new":
+        if sum(r["kind"] == "new" for r in before) >= EXTRA:
+            raise SystemExit("REFUSED: %d new versions a day. Tell the consultant." % EXTRA)
+        word, message = "new", NEW
     else:
         if sum(r["kind"] == "picture" for r in before) >= EXTRA:
             raise SystemExit("REFUSED: %d extra questions a day. Tell the consultant." % EXTRA)
@@ -490,7 +496,7 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     todo = dict(check=(checked, 0), counts=(lambda: print("\n".join("%d  %s" % x for x in enumerate(counts(), 1)) or "not enough calls yet: %d on each side are needed" % ENOUGH), 0),
                 ask=(ask, 2), think=(think, 2), answers=(answers, 0), idea=(idea, 3), tell=(tell, 0), note=(note, 1), week=(week, 0), loop=(loop, 0), push=(push, 1), used=(used, 0), shapes=(shapes, 1))
-    if not a or a[0] not in todo or len(a) != 1 + todo[a[0]][1] or a[0] in ("ask", "idea", "shapes") and not a[1].isdigit() or a[0] == "push" and a[1] not in ("clock", "picture"):
+    if not a or a[0] not in todo or len(a) != 1 + todo[a[0]][1] or a[0] in ("ask", "idea", "shapes") and not a[1].isdigit() or a[0] == "push" and a[1] not in ("clock", "picture", "new"):
         sys.exit(__doc__)
     try:
         todo[a[0]][0](*a[1:])

@@ -121,10 +121,10 @@ clock[0] += D.timedelta(minutes=2); ok("run more than half of the way: too late 
 ok("a quiet chart: awake after ten minutes", until("10 minutes without a look")); look(); ok("\"nothing\" is an answer", "saved" in said(E.nothing, "a close outside of this narrow range, up or down, then I look again"))
 HELD[1] = dict(symbol="QQQ", side="up", qty=1); ok("with a trade open the eyes stay on, and also at two prices of mine", "WAKE UP" in said(E.on, "QQQ", "100.85", "102")); look(); HELD.clear()
 # ---- lines
-def tri(lows): return [(p + .1, p + .3, p, p + .15) for p in lows]
+def tri(lows): return [(p + .05, p + .12, p, p + .08) for p in lows]
 five = [100, 99.5, 99, 99.4, 99.9, 100.3, 100.6, 100.4, 100.1, 100.5, 101, 101.4, 101.6, 101.8]; day2([c for p in five for c in tri([p] * 5)] + [c for p in (99, 98.9, 98.8, 98.7) for c in tri([p] * 5)]); clock[0] = base + D.timedelta(minutes=70); END = base + D.timedelta(minutes=89); look()
-ln = lambda *a: said(E.line, "QQQ", *a); o = ln("rising", "09:40", "10:10"); LN = len(R.read("lines")) - 1; ok("a rising line through two turn lows: saved", "rising, through" in o); ok("two points that are no turns: refused", "no turn" in ln("rising", "09:50", "10:20")); ok("a line across the candles or too near: refused", "REFUSED" in ln("falling", "09:30", "09:55"))
-ok("support needs three turns: refused with two", "three turns" in ln("support", "09:40", "10:10")); ok("\"there is no line\" is an answer", "saved" in said(E.noline, "QQQ", "no two highs make a falling line"))
+ln = lambda *a: said(E.line, "QQQ", *a); o = ln("rising", "09:40", "10:10"); LN = len(R.read("lines")) - 1; ok("a rising line through two turn lows: saved", "rising, through" in o); ok("two points that are no turns: refused", "no turn" in ln("rising", "10:00", "10:30")); ok("a line across the candles or too near: refused", "REFUSED" in ln("falling", "09:30", "09:55"))
+ok("support through two lows that are not at one height: refused", "same height" in ln("support", "09:40", "10:10")); ok("\"there is no line\" is an answer", "saved" in said(E.noline, "QQQ", "no two highs make a falling line"))
 keep = clock[0]; HELD.clear(); w = len(R.read("wakes")); until("OVER"); ok("without a plan my line wakes nobody", not any(x["why"] == "line" for x in R.read("wakes")[w:])); clock[0] = keep
 os.remove(REC + "/looks.jsonl"); os.remove(REC + "/wakes.jsonl"); look(); HELD[1] = dict(symbol="QQQ", side="up", qty=1)
 ok("a close beyond my line wakes me", until("beyond my line %d" % R.read("lines")[LN]["n"])); ok("  and it is gone from the next picture", not E.lines("QQQ", C.day("QQQ")[0]))

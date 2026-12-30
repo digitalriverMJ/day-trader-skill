@@ -304,8 +304,8 @@ def at(r, m):
 
 
 def ended(r, B):
-    """The minute of the candle that closed beyond the line, or None. A flat line is a zone: half a usual candle belongs to it."""
-    s, room = KINDS[r["kind"]], 0 if r["rise"] else usual(B) / 2
+    """The minute of the candle that closed beyond the line, or None. A line is a zone: half a usual candle belongs to it."""
+    s, room = KINDS[r["kind"]], usual(B) / 2
     return next((b[0] for b in B if b[0] > r["m2"] and (at(r, b[0]) - b[4]) * s > room), None)
 
 
@@ -321,32 +321,36 @@ def line(sym, kind, t1, t2):
     def no(x):
         raise SystemExit("REFUSED: %s Lesson 12 has the rule. \"There is no line\" is an answer, too: eyes.py noline" % x)
     look, (m1, m2) = looked(sym), (int(t[:2]) * 60 + int(t[3:]) for t in (t1, t2))
-    B = fives(chart.day(sym)[0])
+    M = chart.day(sym)[0]
+    B = fives(M)
     X, s, u = {b[0]: i for i, b in enumerate(B)}, KINDS[kind], usual(B)
     if m1 not in X or m2 not in X or m1 >= m2:
         no("the two times are not two finished 5 minute candles of today, the earlier one first.")
     i, j, tip = X[m1], X[m2], lambda k: B[k][3 if s > 0 else 2] * s
-    turn = lambda k: 2 <= k < len(B) - 2 and all(tip(k) < tip(n) for n in (k - 2, k - 1, k + 1, k + 2))
+    black = {t[3] // 5 * 5 for t in turns(sym, M).all if t[1] == ("low" if s > 0 else "high")}      # the turns that the picture joins count too
+    turn = lambda k: B[k][0] in black or 2 <= k < len(B) - 2 and all(tip(k) < tip(n) for n in (k - 2, k - 1, k + 1, k + 2))
     if not turn(j) or not (turn(i) or kind in ("rising", "falling") and tip(i) == min(tip(n) for n in range(j + 1))):
-        no("a point is no turn: its %s must stand out from the two candles on each side." % ("low" if s > 0 else "high"))
+        no("a point is no turn: its %s must stand out from the two candles on each side, or be a dot of the black line." % ("low" if s > 0 else "high"))
     p1, p2 = tip(i) * s, tip(j) * s
     if kind in ("rising", "falling"):
         rise = (p2 - p1) / (m2 - m1)
         if j - i < 6 or (p2 - p1) * s < 1.5 * u:
             no("the points are too near to each other, or the line is almost flat.")
-        if any((p1 + rise * (B[n][0] - m1)) * s - tip(n) > .005 for n in range(i + 1, j)):
-            no("a candle between the two points lies across the line.")
+        if any((p1 + rise * (B[n][0] - m1)) * s - tip(n) > u / 2 for n in range(i + 1, j)):      # messy lines count: half a usual candle of room, as with a flat line
+            no("a candle between the two points lies clearly across the line.")
     else:
         rise = 0
         same = [k for k in range(len(B)) if turn(k) and abs(tip(k) - tip(i)) <= u / 2]
-        if j not in same or len(same) < 3:
-            no("it takes three turns within half a usual candle; T1 and T2 are two of them.")
+        if j not in same:
+            no("the two turns are not at the same height: half a usual candle at most.")
         p1 = min(tip(k) for k in same) * s                 # at the outermost of them
     r = dict(kind=kind, symbol=sym, m1=m1, m2=m2, p1=round(p1, 4), rise=rise, look=look["n"])
     gone = ended(r, B)
     if gone:
         no("the candle of %s has closed beyond it: it is dead already." % clock(gone))
     r = record.add("lines", **r)
+    if not rise and len(same) < 3:
+        print("two touches so far: it is still being tested. The third one decides.")
     print("line %d: %s, through %s and %s. Now at %.2f. It wakes me only while I have a plan" % (r["n"], kind, t1, t2, at(r, B[-1][0])))
 
 

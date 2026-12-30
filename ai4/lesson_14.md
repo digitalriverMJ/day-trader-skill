@@ -42,7 +42,7 @@ The cost comes on top; it isn't inside the 100 dollars.
 The truth for a quiet hour lies between them, on a wild day perhaps beyond the first. I reckon with 0.02% until we know better.
 
 **4. The day.** 300 dollars are three full losses. But it is dollars that count, not the number: after losses of 100, 40 and 60 there are 100 left. A new trade may risk no more than what is left.
-**Open trades are taken off too.** 100 lost and two trades open with 100 at risk each: nothing is left. Three trades the same way with 100 each are the whole day in one single fall, for they fall together. My program takes off the full risk of every open trade and also counts what they are losing at the moment, so it is rather too careful than too bold. A win in between gives room again.
+**Open trades are taken off too.** 100 lost and two trades open with 100 at risk each: nothing is left. Three trades the same way with 100 each are the whole day in one single fall, for they fall together. My program takes off the full risk of every open trade and also counts what they are losing at the moment, so it is rather too careful than too bold. A win in between gives room again. **It counts from the start of the day:** after a win of 100 it would let me lose 400 from there, until the day stands at minus 300. The student asked this, and the page didn't say it. Until the owner has decided whether that stays so, I reckon with 300 from the best point of the day: that is never too much.
 
 ## Luck, exactly
 

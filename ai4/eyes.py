@@ -238,8 +238,8 @@ def name(k, sym, side, go, dead, stop, take, eye):
     place(eye, M, no)
     if not lines(sym, M) and not any(r["kind"] == "none" and minute(look) - minute(r) <= FRESH for r in today("lines", sym)):
         no("which line? Draw it, eyes.py line, or say that there is none, eyes.py noline. Both count, but one of them comes before the plan.")
-    if not gate.FLOOR[sym] <= stop <= gate.WIDEST[sym] or not 2 * stop - 1e-9 <= take <= 10:
-        no("on %s the stop must be %.2f to %d percent away, and the take at least twice as far." % (sym, gate.FLOOR[sym], gate.WIDEST[sym]))
+    if not gate.FLOOR[sym] <= stop <= gate.WIDEST[sym] or not stop - 1e-9 <= take <= 10:
+        no("on %s the stop must be %.2f to %d percent away, and the take at least as far." % (sym, gate.FLOOR[sym], gate.WIDEST[sym]))
     old = owed(sym, states(sym, M))
     if old:
         no("number %d reached its go price and has no answer yet. Trade it, or name the rule: python3 ai4/eyes.py pass %d RULE \"why\"" % (old[0].r["n"], old[0].r["n"]))

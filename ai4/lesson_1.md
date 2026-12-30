@@ -35,7 +35,7 @@ was wrong for the rest of the day: it never went lower. The same words worked on
 
 **Use it today**, after the close, on the finished day. Look at QQQ. Write how far it moved from high to low, in percent, and whether that was
 calm, middle or wild. Then find the first big move and write whether the rest of the day followed it.
-The live chart also shows VWAP, averages and a band. They are not to be read yet: they come in lessons 7 and 8.
+The live chart also shows VWAP, averages and a band. They are not to be read yet: they come in lessons 9 and 10.
 
 **Sources.** [1] Nasdaq, Methodology NDX. [2] Fund data pages, 2026. [3] ProShares, the TQQQ page. All three are Reported: read through a search,
 not on the page itself. [M] = Measured by the desk on one-minute prices of the whole market.

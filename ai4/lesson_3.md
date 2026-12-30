@@ -23,6 +23,8 @@ either way, and we tried three shapes. The more shapes are tried, the easier one
 found none that beat simply holding after costs [2]. One of 28 daily candle signals found them not generally profitable, but could not rule out that
 they help together with something else [3]. One other study did find some use in single daily candles [4].
 
+**An honest line about these numbers** (added 01:06 New York time on 30 December 2026, on the owner's order). They are counted from the close of the signal candle, a price nobody can still get once it is seen. The earliest real entry is the open of the next candle. Lesson 5 counts that way.
+
 ![lesson 3](lesson3.png)
 
 **The failing case (right).** The same candle twice: after a fall, a long lower wick, a green close. On 18 November 2025 (12:30) the price
@@ -31,7 +33,7 @@ A candle says what buyers and sellers did in those five minutes. What it is wort
 
 **Use it today**, after the close, on the finished day. Find one candle with a long wick on the closed 5-minute candles of QQQ. Write its four prices, what the shape is said to mean,
 and what happened 30 minutes later. Then find a second one like it that did the opposite, or write that there was none.
-The live chart also shows VWAP, averages and a band. They are not to be read yet: they come in lessons 7 and 8.
+The live chart also shows VWAP, averages and a band. They are not to be read yet: they come in lessons 9 and 10.
 
 **Sources.** [1] Broker pages on reading candles. [2] Duvinage, Mazza, Petitjean, 5-minute candles on the Dow 30. [3] Marshall, Young, Rose, daily
 candles, 1992 to 2002. [4] Lu and Shiu, 2016, single daily candles, 1974 to 2009. [2] and [3] were opened and checked by the second reviewer. [1] and [4] are Reported: read through a search. [M] = Measured by the desk, without costs.

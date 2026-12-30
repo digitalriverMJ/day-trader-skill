@@ -29,7 +29,7 @@ If the close is the same as the open, the body is a line, and we call it neither
 low at the tip of the lower line. Then point at a red one and say the same, with the open at the top and the close at the bottom.
 
 **Use it today**, after the close, on the finished day. Open QQQ's five-minute chart, point at three closed bars, and for each one say green or red, and say where the open, the close, the high and the low are. Nothing else.
-The live chart also shows VWAP, averages and a band. They are not to be read yet: they come in lessons 7 and 8.
+The live chart also shows VWAP, averages and a band. They are not to be read yet: they come in lessons 9 and 10.
 
 **Next.** Lesson 3 is the advanced candle lesson: what a shape is worth, and five small bars making one bigger one. Nothing here replaces it.
 
@@ -37,3 +37,4 @@ The live chart also shows VWAP, averages and a band. They are not to be read yet
 
 **The record.** The owner ordered this lesson at 00:36 New York time on 30 December 2026. Lessons 1, 2 and 3 ran before it existed. In that first run of the course it is read before lesson 4. In every later run it comes first, before lesson 1.
 Changed at 00:52 New York time on 30 December 2026, on the owner's order: the two rows for a red bar, and the line for a close that is the same as the open.
+Changed at 01:06, on the owner's order: the averages and the band now come in lessons 9 and 10.

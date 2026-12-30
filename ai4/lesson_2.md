@@ -33,7 +33,7 @@ more than 300 days lost money after fees, and the authors saw no learning [3]. I
 
 **Use it today**, after the close, on the finished day. Look at QQQ. Pick one time and write the full plan: in, stop, take, what you risk on one
 share, how often you must win. Then follow the candles after it and write which came first. You know the day already, so it is practice, no proof.
-The live chart also shows VWAP, averages and a band. They are not to be read yet: they come in lessons 7 and 8.
+The live chart also shows VWAP, averages and a band. They are not to be read yet: they come in lessons 9 and 10.
 
 **Sources.** [1] SEC, bulletin on short sales. [2] SEC, bulletin on order types. [3] Chague, De-Losso, Giovannetti, Day Trading for a Living?
 [4] Barber, Lee, Liu, Odean, day trading in Taiwan, 1992 to 2006. [3] and [4] were opened and checked by the second reviewer. [1] and [2] are Reported: read through a search. [M] = Measured by the desk, without costs.

@@ -81,7 +81,7 @@ def measures(M, size):
     return dict(B=B, vwap=[vwap[k] for k in sorted(vwap)], e9=L.ema(c, 9), e21=L.ema(c, 21), band=band, rsi=L.rsi(c))
 
 
-TAUGHT = dict(vwap=7, e9=7, e21=7, band=8)                 # the lesson that teaches each line. A practice chart before it has candles and volume only (the owner, 30 Dec 2026)
+TAUGHT = dict(vwap=9, e9=9, e21=9, band=10)                 # the lesson that teaches each line. A practice chart before it has candles and volume only (the owner, 30 Dec 2026)
 
 
 def picture(path, sym, M, first, lesson=99):

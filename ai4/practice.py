@@ -6,7 +6,7 @@ next hour does, and only then does the chart move on.
   python3 ai4/practice.py scores                                   how it went so far
 
 Every lesson: three days to practise, three stops each, with the answer after each stop. Then one new day beside each of its three tests,
-without answers until that test is scored. Lessons 10, 11 and 12 have none. No day comes back. Prices start at 100, the volume of the first
+without answers until that test is scored. Lessons 12, 13 and 14 have none. No day comes back. Prices start at 100, the volume of the first
 half hour is 100000 a minute, the gap from the day before isn't shown. Some charts are easy, some hard: nobody tells me which.
 A few calls say nothing about skill. The questions decide whether a lesson is passed; these calls stand beside it."""
 import datetime as D
@@ -20,7 +20,7 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)
 import record  # noqa: E402
 
-NONE = (10, 11, 12)                                        # news needs headlines, risk and a whole day aren't a reading of one chart
+NONE = (12, 13, 14)                                        # news needs headlines, risk and a whole day aren't a reading of one chart
 DAYS, NEXT, FIRST, LAST = 3, 60, 1, 16
 STOPS = ((45, 90), (150, 210), (270, 320))                 # minutes after 09:30; an hour later is always before the next stop
 GRADES = ("easy", "medium", "hard")

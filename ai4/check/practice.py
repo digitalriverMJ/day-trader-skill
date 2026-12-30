@@ -48,8 +48,8 @@ ok("no date and no grade is ever shown", not any(d in o or re.search(r"\b20[12]\
 S = [r for r in R.read("practice") if r["what"] == "said"]; r = S[4]; d = next(x for x in D if x["n"] == r["d"]); bars = next(b for x, b, _ in T.days([y for y in T.PRACTICE if y[0] == int(d["day"][:4])]) if x.isoformat() == d["day"]); c = d["cuts"][r["stop"] - 1]
 real = (bars[c + 59][3] / bars[c - 1][3] - 1) * 100; ok("the result, counted again from the price file", abs(real - r["move"]) < .02 and r["right"] == (None if r["side"] == "wait" else (real > 0) == (r["side"] == "up")))
 ok("the mirror takes no day of these", True if not (set(days) | set(SEAL)) & {x[0] for x in M.this_week()[0]} else False)
-SC += [dict(what="score", lesson=n, level=lv, go=1, right=8, of=8, passed=True) for n in range(3, 10) for lv in E.LEVELS]
-ok("lesson 10 has no charts", "Nothing is open" in said(P.show) and "8 questions" in said(E.show))
+SC += [dict(what="score", lesson=n, level=lv, go=1, right=8, of=8, passed=True) for n in range(3, 12) for lv in E.LEVELS]
+ok("lesson 12 has no charts", "Nothing is open" in said(P.show) and "8 questions" in said(E.show))
 bad_calls = [dict(what="said", part="practice", lesson=1, grade="easy", side="up", right=i < 9, up=True, same=True) for i in range(40)]
 ok("9 of 40 right: the owner is told", "FOR THE OWNER" in "\n".join(P.table(set(), bad_calls)) and "FOR THE OWNER" not in "\n".join(P.table(set(), [dict(x, right=i < 18) for i, x in enumerate(bad_calls)])))
 B = lambda x, who="ai4": L.command(x) in (L.WORK if who == "ai4" else L.CHECKS)
@@ -57,6 +57,6 @@ ok("the lock lets AI4 practise", all(map(B, ("python3 ai4/practice.py", "python3
 ok("... and not peek", not any(map(B, ("python3 ai4/practice.py draw", "python3 ai4/record.py show practice 2", "python3 ai4/practice.py say up 95 'a' 'b'"))) or "not in the record" in said(R.show, "practice", "2") and not B("python3 ai4/practice.py draw"))
 C = dict(cwd=L.PROJECT); rd = lambda p: L.refuse(dict(C, tool_name="Read", tool_input=dict(file_path=p)))
 ok("the lock refuses the prices, the record and the sealed days", all(map(rd, (os.path.dirname(L.PROJECT) + "/ai4-prices/QQQ-1min-2025.json", L.MINE + "/record/practice.jsonl", L.VIEWS + "/exams/sealed.json"))))
-V = [F.visible(P.candles(P.plain_days(2024)[30][0], 85), n) for n in (1, 6, 7, 8)]
-ok("no VWAP and no averages before lesson 7, no band and no RSI before lesson 8", not any(w in x for x in V[:2] for w in ("VWAP", "EMA", "band", "RSI")) and "VWAP" in V[2] and "EMA" in V[2] and "RSI" not in V[2] and "band" not in V[2] and "RSI" in V[3] and "band" in V[3])
+V = [F.visible(P.candles(P.plain_days(2024)[30][0], 85), n) for n in (1, 8, 9, 10)]
+ok("no VWAP and no averages before lesson 9, no band and no RSI before lesson 10", not any(w in x for x in V[:2] for w in ("VWAP", "EMA", "band", "RSI")) and "VWAP" in V[2] and "EMA" in V[2] and "RSI" not in V[2] and "band" not in V[2] and "RSI" in V[3] and "band" in V[3])
 print("\n".join(P.table(E.scored()))); print("ALL OK" if not bad else "WRONG: %s" % bad)

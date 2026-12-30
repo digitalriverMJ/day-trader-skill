@@ -91,19 +91,29 @@ def opened(look):
     return any(r["picture"] == look["picture"] for r in record.read("views"))
 
 
+def shut(sym, why):
+    """The gate of the picture refuses, and never silently: one line with the time, what was refused and why (our partner, 30 Dec 2026)."""
+    what = " ".join([os.path.basename(sys.argv[0])] + sys.argv[1:4])[:80]
+    try:
+        record.add("refused", gate="picture", symbol=sym, what=what, why=why)
+    except (Exception, SystemExit) as e:                   # a line that can't be written never opens the gate
+        print("the refusal could not be noted (%s)" % type(e).__name__)
+    raise SystemExit("REFUSED: " + why)
+
+
 def fresh(sym):
     """My last look at sym, or a stop: missing, over 5 minutes old, not opened, or not the picture that was drawn."""
     seen = [r for r in record.read("looks") if r["symbol"] == sym]
     if not seen or D.datetime.now(D.timezone.utc) - D.datetime.fromisoformat(seen[-1]["t"]) > D.timedelta(minutes=5):
-        raise SystemExit("REFUSED: look first. The last picture of %s is missing or over 5 minutes old." % sym)
+        shut(sym, "look first. The last picture of %s is missing or over 5 minutes old." % sym)
     if not opened(seen[-1]):
-        raise SystemExit("REFUSED: I have not opened the picture of look %d. The chart first, then the numbers: Read %s" % (seen[-1]["n"], os.path.join(record.FOLDER, "pictures", seen[-1]["picture"])))
+        shut(sym, "I have not opened the picture of look %d. The chart first, then the numbers: Read %s" % (seen[-1]["n"], os.path.join(record.FOLDER, "pictures", seen[-1]["picture"])))
     try:
         same = hashlib.sha256(open(os.path.join(record.FOLDER, "pictures", seen[-1]["picture"]), "rb").read()).hexdigest()
     except OSError:
         same = None
     if same != seen[-1]["fingerprint"]:
-        raise SystemExit("REFUSED: the picture is not the one that was drawn.")
+        shut(sym, "the picture is not the one that was drawn.")
     return seen[-1]
 
 

@@ -109,7 +109,7 @@ Each one is run as `python3 ai4/<name>`. Not every one may run alone; the exact 
 | `record.py show calls 12` | One line of the record |
 | `gate.py` | Opens and closes trades, checks the day |
 | `save.py` | Saves my record |
-| `ready.py` | Tries every step of the evening on this machine and lists what is missing. I run it before a lesson, and start only when it says READY and my manager's line has come back |
+| `ready.py` | Tries every step of the evening on this machine and lists what is missing. In the morning, before the open, it checks only what trading needs. I run it before a lesson, too, and start only when it says READY and my manager's line has come back |
 
 **The exact lines** (N, K = a number; one text holds about 1,500 characters; numbers in a text need their form, see `facts.py`):
 

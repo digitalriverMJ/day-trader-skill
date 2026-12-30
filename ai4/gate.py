@@ -322,9 +322,9 @@ def enter(sym, side, stop, take, idea, why):
         no("the guard is not running and could not be started, so nothing would close this trade at 15:54. Tell my manager.")
     look = [r for r in record.read("looks") if r["symbol"] == sym]
     if not look or now() - when(look[-1]) > D.timedelta(minutes=5):
-        no("look first. The last picture of %s is missing or over 5 minutes old." % sym)
+        chart.shut(sym, "look first. The last picture of %s is missing or over 5 minutes old." % sym)
     if not chart.opened(look[-1]):
-        no("I have not opened the picture of look %d. The chart first, then the numbers." % look[-1]["n"])
+        chart.shut(sym, "I have not opened the picture of look %d. The chart first, then the numbers." % look[-1]["n"])
     said = sorted(record.read("calls") + record.read("changes"), key=when)     # its latest view: the hourly call, or a change of mind after it (the owner, 30 Dec 2026)
     if not said or now() - when(said[-1]) > D.timedelta(minutes=60) or said[-1]["side"] != side:
         no("first my own call. My latest call or change must say %s and be less than an hour old." % side)

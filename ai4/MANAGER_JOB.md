@@ -90,7 +90,7 @@ After each lesson the consultant marks answers again without seeing my marks. A 
 - `python3 ai4/exam.py`: answers, mark, done, ask, reply, scores.
 - `python3 ai4/check.py get` fetches AI4's record. `show N` puts idea N in front of me in the order of point 3. `test N` runs its practice test again.
 - `python3 ai4/quiz.py`: my own ten questions a week.
-- `python3 ai4/ready.py` tries every step of the evening on this machine and lists what is missing. I run it first. No lesson starts before it says READY here and in AI4's window, and the fixed line it prints has gone both ways.
+- `python3 ai4/ready.py` tries every step of the evening on this machine and lists what is missing. From 09:00 to 09:50 it checks only what trading needs: I run it right after my first `git pull`, before I send the morning message. I run it first. No lesson starts before it says READY here and in AI4's window, and the fixed line it prints has gone both ways.
 - `python3 ai4/save.py` saves my folder.
 - AI4's window is `session_0186L4fRBxKjY5hK6NHZkGpW`, the consultant's is `session_0186L4fPuBkCeaJ7GiFTUTxR`.
 - I read AI4's window with `list_events`. I send AI4 only the exact message that a program printed.

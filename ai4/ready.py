@@ -1,5 +1,6 @@
 """Is this machine ready for a whole evening? It tries every step once, here, and lists everything that is missing at one time.
 It writes nothing into any record and sends nothing. No lesson starts before both windows show READY.
+On a weekday from 09:00 to 09:50 it asks only for what trading needs. What is missing is marked as trading or teaching.
   python3 ai4/ready.py"""
 import datetime as D
 import json
@@ -7,6 +8,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "trader-desk")]
@@ -164,26 +166,41 @@ def closed_box(who):
         b.close()
 
 
-STEPS = (("the programs", programs), ("the package that draws", drawing), ("the private record, reading and saving", private), ("the record is unbroken", unbroken),
-         ("the clock", clock), ("the broker's account", broker), ("room where the record is written", space), ("the consultant's clock", watched), ("the lock lets every step through", locked),
-         ("the lesson and its tests", tests_there))
+TRADING = (("the programs", programs), ("the package that draws", drawing), ("the private record, reading and saving", private), ("the record is unbroken", unbroken),
+           ("the clock", clock), ("the broker's account", broker), ("room where the record is written", space))
+TEACHING = (("the consultant's clock", watched), ("the lock lets every step through", locked), ("the lesson and its tests", tests_there))
 ONLY_AI4 = (("the old prices", prices), ("today's chart", picture), ("the closed box for ideas", closed_box))
 
 
+def morning(t=None):
+    """Before the open only what trading needs is asked: a lesson's clock must never stand in front of an open (our partner, 30 Dec 2026)."""
+    t = (t or D.datetime.now(D.timezone.utc)).astimezone(ZoneInfo("America/New_York"))
+    return t.weekday() < 5 and "09:00" <= t.strftime("%H:%M") < "09:50"
+
+
 def main():
-    who, missing = save.role(), 0
+    who, gone, early = save.role(), [], morning()
     if not who:
         sys.exit("NOT READY: this window is not in the account table.")
-    print("%s, %s" % (who, "REHEARSAL " + record.REHEARSAL if record.REHEARSAL else "the real lessons"))
-    for name, step in STEPS + (ONLY_AI4 if who == "ai4" else ()):
+    print("%s, %s" % (who, "before the open: only what trading needs" if early else "REHEARSAL " + record.REHEARSAL if record.REHEARSAL else "the real lessons"))
+    todo = [("trading",) + x for x in TRADING] + ([] if early else [("teaching",) + x for x in TEACHING + (ONLY_AI4 if who == "ai4" else ())])
+    for kind, name, step in todo:
         try:
             more = step(who)
             print("ok       " + name + (": " + more if more else ""))
         except (Exception, SystemExit) as e:               # one missing thing must not hide the next
-            missing += 1
-            print("MISSING  %s: %s" % (name, " ".join(str(e).split())[:300] or type(e).__name__))
-    print("READY. I send the other window exactly this, and begin only when the same line has come back:\n" + lock.HELLO if not missing else "NOT READY: %d missing. I start nothing. Tell %s." % (missing, "the consultant" if who == "manager" else "my manager"))
-    sys.exit(1 if missing else 0)
+            gone.append(kind)
+            print("MISSING  (%s) %s: %s" % (kind, name, " ".join(str(e).split())[:300] or type(e).__name__))
+    tell = "the consultant" if who == "manager" else "my manager"
+    if early:
+        print("READY TO TRADE." if not gone else "NOT READY FOR TRADING: %d missing. I put right what stands above, run this again, and tell %s at once." % (len(gone), tell))
+    elif not gone:
+        print("READY. I send the other window exactly this, and begin only when the same line has come back:\n" + lock.HELLO)
+    else:
+        t = gone.count("trading")
+        print("NOT READY FOR A LESSON: %d missing, %d of them for trading, %d only for teaching. I start no lesson. %s Tell %s." % (
+            len(gone), t, len(gone) - t, "Trading needs them too." if t else "This says nothing against trading.", tell))
+    sys.exit(1 if gone else 0)
 
 
 if __name__ == "__main__":

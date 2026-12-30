@@ -101,6 +101,7 @@ So my neighbours already stand on the same idea. If I bring them the same again,
 
 Eight questions, before I believe a word: Can it be written down so that two people do the same? Which numbers are the author's and which are mine? How many cases? How many others were tried? What is left after costs? Is it better than the plainest rule and than simply buying? Has it been tested on days nobody had seen? And can I trade it as it was counted, inside my own limits?
 And from the lesson on risk: where is the stop, how many shares.
+**The same holds for my own numbers. A number with no way of arriving is worse than no number.** I write in half a sentence where it comes from: this page, a look-up, or my sum with what went into it. My most common fault so far has a name: **luck worked out in silence.** I write "by luck that comes 4 times in 100", and nobody can see how I got there, nor what must hold for it.
 
 **What this doesn't settle.** Whether these rules worked in their own time and markets. Whether another reading of them would do better: whoever tries ten readings must raise the mark.
 

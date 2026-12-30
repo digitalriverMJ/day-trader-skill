@@ -16,6 +16,7 @@ trial: one share, one such idea at a time, 20 trades at most, and never when an 
 The owner's typed "approve N", "retry N" or "skip N" counts only for an idea that passed.
 The size is the program's, never mine: one share until 20 trades are closed and the machinery made no fault, then as many
 as lose about $50 at the stop. A fault puts it back to one share until the desk has fixed it.
+The day's $300 count from the best point the account stood at today, open trades included (the owner, 30 Dec 2026).
 The stop is at least 0.30% away (TQQQ 0.90%), the take at least twice the stop. A trade needs my own call the same way,
 less than an hour old. The stop and the take are held by the broker, so they work when this window sleeps."""
 import datetime as D
@@ -108,6 +109,22 @@ def not_ready():
         return "fault %d, on trade %d: %s" % min(bad)
     if len(out) < PRACTICE:
         return "%d of %d practice trades are closed" % (len(out), PRACTICE)
+
+
+def best_today(acct):
+    """The highest the account stood today, open trades included. The broker keeps it minute by minute, so it outlives this window."""
+    h = api("GET", "/account/portfolio/history?period=1D&timeframe=1Min") or {}
+    P = [(t, float(e)) for t, e in zip(h.get("timestamp") or [], h.get("equity") or []) if e]
+    P = [(t, e) for t, e in P if D.datetime.fromtimestamp(t, NY).date() == now().astimezone(NY).date()]
+    if not P or now().timestamp() - P[-1][0] > 1200:       # not known is not the same as no gain
+        raise LookupError("the broker shows no account values for the last 20 minutes")
+    return max([e for _, e in P] + [float(acct["equity"]), float(acct["last_equity"])])
+
+
+def to_stop(held):
+    """Dollars the open trades lose from here to their stops: at least the planned risk, more when one is ahead."""
+    at = {p["symbol"]: float(p["current_price"]) for p in api("GET", "/positions") or []} if held else {}
+    return sum(max(r["risk"], (at.get(r["symbol"], r["stop"]) - r["stop"]) * shares(r)) for r in held.values())
 
 
 def order(n):
@@ -247,12 +264,15 @@ def enter(sym, side, stop, take, idea, why):
     if risk > RISK:
         no("the risk is $%.2f, over $%d." % (risk, RISK))
     acct = api("GET", "/account")
-    day = float(acct["equity"]) - float(acct["last_equity"])
     if float(acct["buying_power"]) < 1.05 * qty * price:   # read live before every order
         no("the account can't carry %d shares: it has $%.0f of buying power left. Tell the manager." % (qty, float(acct["buying_power"])))
     held = running()
-    if day - sum(r["risk"] for r in held.values()) - risk < -DAY:
-        no("the day is at $%.2f, and the open stops with this one could pass the $%d loss limit." % (day, DAY))
+    try:
+        down, open_ = best_today(acct) - float(acct["equity"]), to_stop(held)
+    except (LookupError, RuntimeError, OSError, ValueError, TypeError) as e:
+        no("can't see the best point of the day (%s), so no new trade now." % repr(e)[:120])
+    if down + open_ + risk > DAY:
+        no("the day is $%.2f below its best point, the open stops could cost $%.2f and this trade $%.2f: together over the $%d limit." % (down, open_, risk, DAY))
 
     def last(rows):                                        # asked again while the file is held: two orders at once
         done = {r["trade"] for r in rows if r["what"] in ("out", "failed")}

@@ -4,7 +4,7 @@ rec=os.environ["AI4_RECORD"]; shutil.rmtree(rec,ignore_errors=True)
 sys.path.insert(0,"ai4"); import gate as G, record as R, calls as C, save as V
 V.role=lambda:'ai4'
 class B:
-    left=120; eq=100000; orders={}; pos={}; fills=[]; lose=False; n=0; dead=0; patch=True; naked=0; price=600.; nest=True; ghost=False; slow=False; lost=0; idx=0; bp=200000; part=0
+    left=120; eq=100000; orders={}; pos={}; fills=[]; lose=False; n=0; dead=0; patch=True; naked=0; price=600.; nest=True; ghost=False; slow=False; lost=0; idx=0; bp=200000; part=0; best=100000; old=60
 def fill(o,p,part=None):
     k=part or int(o["qty"])-int(o.get("filled_qty") or 0); o["filled_qty"]=str(int(o.get("filled_qty") or 0)+k); o["status"]="partially_filled" if part else "filled"; o["filled_avg_price"]=str(p); q=k if o["side"]=="buy" else -k
     if "-out-" in str(o.get("client_order_id")) and B.pos.get(o["symbol"],0)*q>=0: print("!!! A CLOSE OPENED THE OTHER WAY",o["client_order_id"])
@@ -26,6 +26,8 @@ def api(m,path,body=None):
         return o
     if path=="/clock": return dict(is_open=B.left is not None,next_close=(G.now()+D.timedelta(minutes=B.left or 999)).isoformat())
     if path=="/account": return dict(account_number="PA3Z6NPEH",equity=B.eq,last_equity=100000,buying_power=B.bp)
+    if "portfolio/history" in path:
+        n=int(G.now().timestamp()); return dict(timestamp=[n-90000,n-3600,n-B.old],equity=[999999,B.best,100000]) if B.best else dict(timestamp=[],equity=[])
     if m=="GET" and path=="/positions": return [dict(symbol=k,qty=v,current_price=str(B.price)) for k,v in B.pos.items()]
     if m=="DELETE" and path.startswith("/positions"): B.pos={}; return []
     if m=="POST":
@@ -80,6 +82,8 @@ t("idea that is not there",IN,"QQQ","up",".3",".6","7",W); t("SPY",IN,"SPY","up"
 look("QQQ",6000.); t("risk 120 dollars",IN,"QQQ","up","2","6","0",W); t("stop 2.1 percent",IN,"QQQ","up","2.1","6","0",W); look()
 B.left=30; t("30 min left",IN); B.left=None; t("market shut",IN); B.left=120
 B.eq=99701; t("day -299",IN); B.eq=100000
+B.best=100400; B.eq=100101; t("up 400, now up 101",IN); B.best=0; t("best point unseen",IN); B.best,B.old=100000,1300; t("values 21 minutes old",IN); B.best,B.old,B.eq=100000,60,100000
+B.pos={"QQQ":10}; H={1:dict(symbol="QQQ",side="up",qty=10,stop=598.,risk=20)}; B.price=620.; print("ahead by 220, planned risk 20: to the stop", G.to_stop(H)); B.price=599.; print("behind: never under the planned risk", G.to_stop(H)); B.price=600.; B.pos={}
 clock[0]+=D.timedelta(minutes=6); t("old picture",IN); look(); t("wrong account",lambda:(setattr(G.account_lock,"refuse",lambda *a,**k:"ACCOUNT LOCK: other"),IN())); G.account_lock.refuse=lambda *a,**k:None
 for k in (1,2,3,4): t("trade %d up"%k,IN)
 t("down against its call",IN,"QQQ","down",".3",".6","0",W); say_call("down"); t("other way",IN,"QQQ","down",".3",".6","0",W); look("TQQQ",80.); t("4th up on TQQQ",IN,"TQQQ","up",".9","1.8","0",W); t("TQQQ stop too close",IN,"TQQQ","up",".89","1.8","0",W); say_call("down"); t("TQQQ down",IN,"TQQQ","down",".9","1.8","0",W); say_call()

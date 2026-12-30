@@ -25,6 +25,8 @@
   python3 ai4/eyes.py ready              my set-up list for the morning: what is done, what is missing, and the prices of yesterday
   python3 ai4/eyes.py ready ITEM "words" one item of it, in my own words. ITEM: yesterday, gap, morning, market, levels, line, averages, band, plan.
                                          "none yet, because ..." is a full answer. The first trade of the day waits for the whole list and never comes before 10:00
+  python3 ai4/eyes.py aim N PRICE "place" right after naming number N: the place on the chart I aim at, or none: aim N none "why the distance is what it is".
+                                         It is only counted. It blocks no trade
   python3 ai4/eyes.py score              after the close: how each one ended, and the Ms and Ws of the day that I didn't name
 
 A turn: the price has come back DISTANCE percent from its last high or low. The program draws the turns and joins them. It never says what shape it is."""
@@ -257,11 +259,66 @@ def name(k, sym, side, go, dead, stop, take, eye):
         back = min(x * s for t, x in list(path(M)) + [(1440, p)] if t > T[mids[-1]][3])
         if min(go * s - back, (go - T[mids[-1] - 1][2]) * s) < .5 * (go - dead) * s:
             no("the two peaks or lows are too far apart: one of them reaches less than half of the height. Too early, or no shape.")
-    r = record.add("shapes", kind=k, symbol=sym, side=side, go=go, dead=dead, stop=stop, take=take, eye=eye, look=look["n"], price=p, **facts.checked(eye, "shape"))
+    try:
+        front = ahead(dict(side=side, go=go, stop=stop), sym, M)
+    except Exception as e:                                 # a count never stops a plan
+        front = dict(place=None, enough=None, fault=type(e).__name__)
+    r = record.add("shapes", ahead=front, kind=k, symbol=sym, side=side, go=go, dead=dead, stop=stop, take=take, eye=eye, look=look["n"], price=p, **facts.checked(eye, "shape"))
+    print("Now the place I aim at: eyes.py aim %d PRICE \"place\", or none. It is only counted" % r["n"])
     print("number %d: %s, %s. Go %.2f, dead %.2f, stop %.2f%%, take %.2f%%. My eyes now stand on both prices" % (r["n"], SETUPS[k], side, go, dead, stop, take))
     views = sorted(record.read("calls") + record.read("changes"), key=lambda x: x["t"])
     if not views or views[-1]["side"] != side or since("changes", when(views[-1])) > 45:
         print("BEFORE THE GO PRICE: my view is missing, old or says the other way, and the gate would refuse the trade. calls.py change now, while there is time")
+
+
+# ---- is there room? Counted, never a lock (the owner, 30 Dec 2026: "Count it first")
+SIDES_ = 20                                                # so many plans that reached their go price, with room and without, before anybody reads the count
+
+
+def ahead(r, sym, M):
+    """The nearest known place in front of a plan, found by the program, so that nobody can choose a far one."""
+    import chart
+    m, L = chart.measures(M, 5), []
+    y = before(sym)
+    first = [b for b in M if chart.local(b).hour * 60 + chart.local(b).minute < 600]
+    L += [("VWAP", m["vwap"][-1]), ("the high of the day", max(b[2] for b in M)), ("the low of the day", min(b[3] for b in M))]
+    L += [("yesterday's %s" % k, y[k]) for k in ("high", "low", "close")]
+    L += [("the first half hour's high", max(b[2] for b in first)), ("the first half hour's low", min(b[3] for b in first))] if first else []
+    L += [("my %s line" % x["kind"], at(x, fives(M)[-1][0])) for x in lines(sym, M)]
+    s = 1 if r["side"] == "up" else -1
+    L = [(round((p / r["go"] - 1) * 100 * s, 3), n, round(p, 2)) for n, p in L if (p / r["go"] - 1) * 100 * s > near(sym)]
+    if not L:
+        return dict(place=None, enough=None)
+    pct, n, p = min(L)
+    return dict(place=n, price=p, pct=pct, enough=pct >= 2 * r["stop"])
+
+
+def aim(n, price, text):
+    import facts
+    r = next((x for x in today("shapes") if x["n"] == int(n)), None)
+    if not r or any(x["shape"] == r["n"] for x in today("aims")):
+        raise SystemExit("REFUSED: a number that I named today, and once for each.")
+    if any(x.r["n"] == r["n"] and x.broke for x in states(r["symbol"])):
+        raise SystemExit("REFUSED: it has reached its go price. A place named afterwards counts for nothing. The trade itself is free.")
+    if len(text.split()) < 3:
+        raise SystemExit("REFUSED: which place on the chart, or why there is none, in a few words.")
+    p, s = None if price == "none" else float(price), 1 if r["side"] == "up" else -1
+    if p and (p - r["go"]) * s <= 0:
+        raise SystemExit("REFUSED: that place lies behind the go price.")
+    record.add("aims", shape=r["n"], price=p, enough=None if p is None else abs(p / r["go"] - 1) * 100 >= 2 * r["stop"], text=text, **facts.checked(text, "aim"))
+    print("saved. It is only counted, the trade is as free as before")
+
+
+def room():
+    """Over all days: what became of the plans with room and of those without. Every plan that reached its go price, traded or not, with its own stop and take."""
+    S = {r["n"]: r for r in record.read("shapes")}
+    E = [r for r in record.read("ends") if r.get("first") and r["shape"] in S]
+    A = {r["shape"]: r["enough"] for r in record.read("aims")}
+    for word, by in (("the place that the program finds nearest", lambda r: (S[r["shape"]].get("ahead") or {}).get("enough")), ("the place that I named", lambda r: A.get(r["shape"]))):
+        for w, v in (("enough room", True), ("not enough room", False), ("no place", None)):
+            X = [r for r in E if by(r) is v]
+            print("%s, %s: %d reached their go price, take first %d, stop first %d, neither %d" % (word, w, len(X), *(sum(r["first"] == k for r in X) for k in ("take", "stop", "neither"))))
+    print("nobody reads anything into this before %d on each side" % SIDES_)
 
 
 def nothing(text):
@@ -726,6 +783,14 @@ def score():
                     if m > minute(r) and res not in ("full", "failed"):
                         s.feed(p)
                         res = ("failed" if s.now == "dead" else "full" if (p - r["go"]) * s.s >= height else "neither") if s.broke else "died" if s.now == "dead" else res
+                first, live = None, State(r)               # with its own stop and take, traded or not
+                for m, p in P:
+                    if m > minute(r) and not first:
+                        live.feed(p)
+                        if live.broke:
+                            move = (p / r["go"] - 1) * 100 * s.s
+                            first = "stop" if move <= -r["stop"] else "take" if move >= r["take"] else None
+                first = first or ("neither" if s.broke else None)
                 small, after = abs(r["go"] / r["dead"] - 1) * 100 < gate.FLOOR[sym], None      # the owner, 30 Dec 2026: "Keep trading them", counted apart
                 if s.broke:                                # after its own dead price: on to the stop, or back over the go price? (our partner, 30 Dec 2026)
                     q, hurt, stop_ = State(r), False, r["go"] * (1 - s.s * r["stop"] / 100)
@@ -736,7 +801,7 @@ def score():
                             after = hurt and ("stop" if (stop_ - p) * s.s >= 0 else "back" if (p - r["go"]) * s.s > 0 else None)
                 how = next((t["entry"] for t in today("trades") if t["what"] == "in" and t.get("shape") == r["n"]), "passed" if any(x["shape"] == r["n"] for x in today("passes")) else "no answer" if s.broke else "not traded")
                 real = r["kind"] > 2 or any(x[0] == r["kind"] and abs(r["go"] / x[2] - 1) <= near(sym) / 100 for x in drawn(turns(sym, M).all, P))
-                record.add("ends", shape=r["n"], result=res, answer=how, real=real, small=small, after=after or None, tip=bool(tip.get(r["n"])))      # named while it grew and never complete: it counts as one that was none (our partner, 30 Dec 2026)
+                record.add("ends", shape=r["n"], result=res, answer=how, real=real, first=first, small=small, after=after or None, tip=bool(tip.get(r["n"])))      # named while it grew and never complete: it counts as one that was none (our partner, 30 Dec 2026)
                 print("number %d, %s: %s; %s%s" % (r["n"], SETUPS[r["kind"]], res, how, "" if real else "; it never became one: counted as a shape that was none"))
         if sym == "QQQ" and not any(True for _ in today("missed")):
             L = today("looks", sym)
@@ -751,6 +816,7 @@ def score():
         print("%s: %d named, %d reached their go price, %d right before their own dead price, %d wrong there; of those %d went on to the stop and %d came back" % (
             word, len(X), sum(r["result"] in ("full", "failed", "neither") for r in X), sum(r["result"] == "full" for r in X), sum(r["result"] == "failed" for r in X), sum(r.get("after") == "stop" for r in X), sum(r.get("after") == "back" for r in X)))
     print("plans whose dead price was touched only by the tip of a candle: %d" % sum(bool(r.get("tip")) for r in E_))
+    room()
     W, L = [r for r in today("wakes") if r["why"] != "nobody"], today("looks")
     slow = sum(not any(0 <= minute(x) - minute(w) <= 3 for x in L) for w in W)
     said = {r["look"] for f in ("shapes", "waits") for r in today(f)} | {r["look"] for r in today("trades") if r["what"] == "in"}
@@ -760,7 +826,7 @@ def score():
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    todo = dict(on=(on, 1), watch=(on, 3), alarm=(alarm, 0), name=(name, 8), nothing=(nothing, 1), market=(market, 4), line=(line, 4), noline=(noline, 2), score=(score, 0))
+    todo = dict(on=(on, 1), watch=(on, 3), alarm=(alarm, 0), name=(name, 8), nothing=(nothing, 1), aim=(aim, 3), market=(market, 4), line=(line, 4), noline=(noline, 2), score=(score, 0))
     todo["pass"] = (leave, 3)
     todo["ready"] = (ready, 2 if len(a) == 3 else 0)
     if a[:1] == ["line"] and (len(a) != 5 or a[2] not in KINDS):

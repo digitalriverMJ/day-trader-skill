@@ -33,7 +33,7 @@ def price(sym):
     o, h, lo, c = b[1:5]; return ((o, lo, h, c) if c >= o else (o, h, lo, c))[clock[0].second // 15]
 G.last_price = price; HELD = {}; G.running = lambda: dict(HELD); G.minutes_left = lambda: 390 - k() if k() < 390 else None
 F.checked = lambda text, where, world=None: dict(facts=[], opinions=1); F.blocked = lambda: None
-G.account_lock.refuse = lambda *a, **q: None; G.guarding = lambda: True; G.stopped = lambda: False; V.role = lambda: None; E.backup = lambda: None
+G.account_lock.refuse = lambda *a, **q: None; G.guarding = lambda: True; G.stopped = lambda: False; V.role = lambda: None; E.backup = lambda: None; E.before = lambda sym="QQQ": dict(high=690., low=660., close=675.)
 class Over(Exception): pass
 END = base + D.timedelta(minutes=SRC[-1][0])
 def sleep(s):
@@ -106,6 +106,8 @@ ok("an M that goes up: refused", "An M goes down" in say("1", "QQQ", "up", "100.
 ok("a go price that is behind us: refused", "before the move" in say("5", "QQQ", "up", "99.80", "99.50")); ok("a setup that isn't on the list: refused", "number of a setup" in say("7", "QQQ", "up", "100.40", "99.50"))
 no = lambda x: (_ for _ in ()).throw(SystemExit("REFUSED: " + x)); fit = lambda side, stop: said(lambda: print(E.fit("QQQ", side, no, price("QQQ"), stop)[1]))
 ok("a trade with nothing named: refused", "named beforehand" in fit("up", .5)); ok("a true one is saved", "number 1" in say("5", "QQQ", "up", "100.40", "99.50"))
+A_ = R.read("shapes")[-1]["ahead"]; ok("the program looks for the nearest place in front, or says there is none", "enough" in A_ and "fault" not in A_)
+ok("the place I aim at: behind the go price refused, else saved, once", "behind" in said(E.aim, "1", "100.10", "the high of the morning") and "saved" in said(E.aim, "1", "101.90", "the high of the morning") and "once" in said(E.aim, "1", "none", "no place above it"))
 ok("the other way: refused", "named beforehand" in fit("down", .5)); ok("in early with the stop at the dead price: allowed", fit("up", .5).strip() == "early"); ok("in early with another stop: refused", "dead price" in fit("up", .4))
 ok("a pass before it breaks: refused", "not waiting" in said(E.leave, "1", "5", "I would rather wait for more"))
 def until(word):

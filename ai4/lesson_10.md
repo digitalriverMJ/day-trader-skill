@@ -28,7 +28,7 @@ In at the next open, out after 30 minutes. The first signals are at 11:20 for th
 | The same, without divergence | 2,258 on 497 | 49.8 / 49.8 | 1,683 on 370 | 49.4 / 49.8 |
 | MACD cross: price goes on | 1,323 on 488 | 51.2 / 49.7 | 994 on 355 | 50.3 / 49.8 |
 
-**None passed.** We asked for 3.5 times luck, as in lesson 9. The largest was 2.7 times, in one half only.
+**None passed.** We asked for 3.5 times luck, as in lesson 9. The looks on this page, in each half: the eight rows above, the four neighbours of 70 and 30, quiet with and without the band, the tag after a squeeze and without one, the tag with the RSI beyond 70 or 30, the way back to the middle, and the trade with its mirror. The largest was 2.7 times, in one half only.
 At RSI 70 in the first half price turned LESS often than any candle: 45.1 against 49.4. That looks as if overbought were strong and not tired, but it is below our mark, and in the second half it was gone. So neither the rule nor its opposite.
 Reaching 70 and coming back from it are one move seen twice. I never add them as two reasons.
 

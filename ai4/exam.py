@@ -14,7 +14,8 @@ Both:     python3 ai4/exam.py scores                   every test so far: is it 
 A failed test is never taken again: the next try has new questions. Not enough new questions: it waits.
 A test is a file manager/exams/lesson_1_easy_1.json (the last number is the try), a list of {"q": question, "key": answer,
 "line": the words of the course lesson that the answer comes from, copied exactly (or a list of them),
-"kind": "number", "time" (05:30), "choice" (a word of the question) or "words", "room": how far off a number may be, "picture": a file beside it}."""
+"kind": "number", "time" (05:30), "choice" (a word of the question) or "words", "room": how far off a number may be, "picture": a file beside it}.
+A question that divides (percent of the open) accepts any sensible divisor: "room" must be wide enough for the open and the high."""
 import hashlib
 import json
 import os
@@ -96,6 +97,15 @@ def sheet(at, read=None):
 def code(n, read=None):
     """One short code for a lesson and its six tests with their keys."""
     return hashlib.sha256("".join(sheet((n, v, k), read) for v in LEVELS for k in (1, 2)).encode()).hexdigest()[:12]
+
+
+
+def parts(n, read=None):
+    """What the code is made of, so that anybody can take the same files and count again."""
+    fp = lambda x: hashlib.sha256((x or "").encode()).hexdigest()[:16]
+    P = {"lesson_%d.md" % n: fp(open(record.course(n)).read())}
+    P.update({"lesson_%d_%s_%d.json" % (n, v, k): fp((read or of_manager)("exams/lesson_%d_%s_%d.json" % (n, v, k))) for v in LEVELS for k in (1, 2)})
+    return P
 
 
 def pinned(n):

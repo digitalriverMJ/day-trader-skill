@@ -45,5 +45,6 @@ ok("all three passed, or after the evening: quiet", not any("MOVES" in x for x i
 C = lambda a=(), r=(), s=(): S.closing(Z, "abc", 1, list(a), list(r), list(s))
 three = [x for l in exam.LEVELS for x in marks(1, l, t=T(4, 17))]
 ok("the evening in one line: whole, never begun, cut short with the place", [C(r=three, s=[T(4, 17)])["how"], C(s=[T(4, 9)])["how"]] == ["WHOLE", "NEVER BEGAN"]
-   and (lambda x: x["how"] == "CUT SHORT" and x["passed"] == ["easy"] and x["unfinished"] == ["lesson 1, medium, try 1: 3 answers, no score"] and x["code"] == "abc")(C(answered(1, "easy", T(4, 16, 20)) + answered(1, "medium", T(4, 17), 3), marks(1, "easy"), [T(4, 17, 5)])))
+   and (lambda x: x["how"] == "CUT SHORT" and x["passed"] == ["easy"] and x["unfinished"] == ["lesson 1, medium, try 1: 3 answers, no score"] and x["code"] == "abc" and x["alarms"] == [])(C(answered(1, "easy", T(4, 16, 20)) + answered(1, "medium", T(4, 17), 3), marks(1, "easy"), [T(4, 17, 5)])))
+ok("the clock's alarm stands in the row", S.closing(Z, "abc", 1, [], [], [], [dict(t=T(4, 17).isoformat(), said=["x"]), dict(t=T(3, 17).isoformat(), said=["old"])])["alarms"] == [dict(t=T(4, 17).isoformat(), said=["x"])])
 print("ALL OK" if not bad else "WRONG: %s" % bad)

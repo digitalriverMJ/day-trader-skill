@@ -23,6 +23,7 @@ from cost import NY  # noqa: E402
 
 PRIVATE = os.environ.get("AI4_PRIVATE") or save.PRIVATE
 BRANCH = {"ai4": "ai4-record", "manager": "ai4-manager", "consultant": "main"}
+ALARMS = os.path.join(PRIVATE, "consultant", "alarms.jsonl")   # every time the clock saw silence
 LATE, STILL, MINE_LATE = 45, 30, 600                                  # minutes of the school day, 09:00 to 19:00 on weekdays
 
 
@@ -83,7 +84,7 @@ def compare(results, lesson, text):
     return mine, [k for k in want if mine[k] != theirs[k]]
 
 
-def closing(school, code, lesson, answers, results, saves):
+def closing(school, code, lesson, answers, results, saves, alarms=(), files=None):
     """The row about the evening. Nobody may read half an evening as a whole one."""
     inside = lambda t: school[0] <= t <= school[1]
     at = lambda r: D.datetime.fromisoformat(r["t"])
@@ -96,7 +97,7 @@ def closing(school, code, lesson, answers, results, saves):
     S = [x for x in saves if inside(x)]
     how = "WHOLE" if P == list(exam.LEVELS) else "NEVER BEGAN" if not S else "CUT SHORT"
     return dict(how=how, lesson=lesson, code=code, passed=P, unfinished=["lesson %d, %s, try %d: %d answers, no score" % (*k, n) for k, n in begun.items()],
-                last_save=max(S).isoformat() if S else None, began=school[0].isoformat(), until=school[1].isoformat())
+                alarms=[dict(t=r["t"], said=r["said"]) for r in alarms if inside(at(r))], files=files, last_save=max(S).isoformat() if S else None, began=school[0].isoformat(), until=school[1].isoformat())
 
 
 def worked(a, b):
@@ -159,7 +160,7 @@ if __name__ == "__main__":
             if bad:
                 sys.exit("REFUSED: no sound test: " + ", ".join(bad))
             t = D.datetime.now(D.timezone.utc).replace(microsecond=0)
-            sys.exit(print(json.dumps({"lesson": n, "code": exam.code(n, read), "from": t.isoformat(), "until": (t + D.timedelta(minutes=int(a[2]))).isoformat()})))
+            sys.exit(print(json.dumps({"lesson": n, "code": exam.code(n, read), "files": exam.parts(n, read), "from": t.isoformat(), "until": (t + D.timedelta(minutes=int(a[2]))).isoformat()})))
         save.PRIVATE = PRIVATE
         fetch()
         E, A = rows("manager", record.folder("manager") + "/exams.jsonl"), rows("ai4", record.folder("ai4") + "/exam.jsonl")
@@ -176,7 +177,8 @@ if __name__ == "__main__":
             w = json.loads(exam.of_manager("watch.json") or "{}")
             if not w:
                 sys.exit("REFUSED: no evening was opened.")
-            row = closing(tuple(D.datetime.fromisoformat(w[k]) for k in ("from", "until")), w["code"], w["lesson"], A, E, saves("ai4") + saves("manager"))
+            row = closing(tuple(D.datetime.fromisoformat(w[k]) for k in ("from", "until")), w["code"], w["lesson"], A, E, saves("ai4") + saves("manager"),
+                          [json.loads(x) for x in open(ALARMS)] if os.path.exists(ALARMS) else [], w.get("files"))
             path = os.path.join(PRIVATE, "consultant", "evenings.jsonl")
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "a") as f:
@@ -187,6 +189,10 @@ if __name__ == "__main__":
             school = tuple(D.datetime.fromisoformat(w[k]) for k in ("from", "until")) if w else None
             S = silent(D.datetime.now(D.timezone.utc), saves("ai4"), saves("manager"), A, E, rows("consultant", "consultant/marks.jsonl"),
                        lambda t: len(exam.test(t) or [0] * 8), school)
+            if S:
+                os.makedirs(os.path.dirname(ALARMS), exist_ok=True)
+                with open(ALARMS, "a") as f:
+                    f.write(json.dumps(dict(t=D.datetime.now(D.timezone.utc).isoformat(timespec="seconds"), said=S)) + "\n")
             print("\n".join(S) or "NOBODY IS SILENT")
             sys.exit(1 if S else 0)
     except save.Stop as e:

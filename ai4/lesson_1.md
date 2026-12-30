@@ -5,7 +5,8 @@ companies [1]. The biggest weigh most: the ten largest are close to half of it [
 TQQQ aims at three times the Nasdaq-100's move **of one day**, before fees [3]. Over more days it is not three times.
 Example: QQQ +1%, then -1%. QQQ ends 0.01% lower. TQQQ is up 3%, then down 3%, and ends 0.09% lower, nine times as much.
 
-**When.** 09:30 to 16:00 New York time. QQQ on 867 full days, January 2023 to June 2026 [M]:
+**When.** 09:30 to 16:00 New York time. QQQ on 867 full days, January 2023 to June 2026 [M].
+"Middle" and "normal" mean: half of the days had more and half had less.
 
 | What | Number |
 |---|---|
@@ -14,13 +15,13 @@ Example: QQQ +1%, then -1%. QQQ ends 0.01% lower. TQQQ is up 3%, then down 3%, a
 | The wildest tenth of days | over 2.29% |
 | Of the day's volume: first half hour, last half hour | 14% and 14% |
 | Of the day's volume: a half hour around 13:00 | about 5% |
-| High to low in the first half hour | 0.61% |
-| High to low in a half hour around 13:00 | about 0.30% |
+| High to low in a normal first half hour | 0.55% |
+| High to low in a normal half hour around 13:00 | about 0.26% |
 | Opened more than 1% away from the last close | 15 days in 100 |
 | Closed above its open | 55 days in 100 |
 
-**What it means.** The first and last half hour are busy, the middle is slow. A move of 0.3% is a whole normal
-half hour at 13:00, and only half of a normal first half hour.
+**What it means.** The first and last half hour are busy, the middle is slow. A move of 0.3% is a little
+more than a normal half hour at 13:00, and about half of a normal first half hour.
 Overnight the price can jump and no stop helps, because no trade happens in between. That is one reason we close everything each day.
 55 up days in 100 were in years when the market rose. It is no signal for tomorrow.
 

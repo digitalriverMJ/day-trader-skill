@@ -38,6 +38,7 @@ for lesson in (1, 2):
         for s in range(3):
             seen.append(said(P.show)); o = said(P.say, "down", "70", SEE, NO); assert o.startswith("saved") and "%" not in o and "right" not in o, o
         ok("   silent until it is scored", (lesson, lv) != (1, "easy") or "| beside the tests | 0 |" in "\n".join(P.table(E.scored())))
+        E.pinned = lambda n: None                          # the agreed code has its own test in learn.py
         ok("   then the questions open", "8 questions" in said(E.show) and "saved" in said(E.answer, "1", "1"))
         SC.append(dict(what="score", lesson=lesson, level=lv, go=1, right=8, of=8, passed=True))
 D = [r for r in R.read("practice") if r["what"] == "day"]; days = [d["day"] for d in D]

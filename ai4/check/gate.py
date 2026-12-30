@@ -58,7 +58,7 @@ def api(m,path,body=None):
     if "FILL" in path: return B.fills
     raise Exception(path)
 G.api=api; G.time.sleep=lambda s:None; guard=[True]; G.guarding=lambda:guard[0]; G.account_lock.refuse=lambda *a,**k:None
-import eyes; OPEN=[True]; G.chart.opened=lambda r:OPEN[0]; FIT=eyes.fit; eyes.fit=lambda *a:(dict(n=1),"break")      # the shapes have their own test, eyes.py
+import eyes; G.SECOND="free"; eyes.under=lambda *a:None; OPEN=[True]; G.chart.opened=lambda r:OPEN[0]; FIT=eyes.fit; eyes.fit=lambda *a:(dict(n=1),"break")      # the shapes have their own test, eyes.py
 clock=[D.datetime(2026,12,30,16,0,tzinfo=D.timezone.utc)]; G.now=lambda:clock[0]; class_=R.D
 class F(D.datetime):
     @classmethod

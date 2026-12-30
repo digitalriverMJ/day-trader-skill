@@ -17,9 +17,11 @@
   python3 ai4/eyes.py nothing "what I am waiting for, and what would change my mind"
   python3 ai4/eyes.py pass N RULE "why"  what I named reached its go price and a rule forbids the trade. The program checks that it is true:
                                          1 the time of day, 2 three trades open the same way, 3 open the other way, 4 the money of the day,
-                                         5 it is dead, or price is back before the go price, 6 price has run more than half of the way, 7 new trades are stopped
-  python3 ai4/eyes.py market up|down|sideways|choppy 1,4 "why, which lesson, and what does not fit"
-                                         what type of market it is now, and the setups that fit it. My opinion first, then my manager's
+                                         5 it is dead, or price is back before the go price, 6 price has run more than half of the way, 7 new trades are stopped,
+                                         8 it is the same bet as a trade that I hold
+  python3 ai4/eyes.py market KIND FACT,FACT 1,4 "why, which lesson, and what does not fit"
+                                         what type of market it is now: up, down, sideways or choppy, with the two facts that make it true (the program checks them),
+                                         and the setups that fit it, or 0 for none. My manager has saved theirs before and shows it to me afterwards
   python3 ai4/eyes.py score              after the close: how each one ended, and the Ms and Ws of the day that I didn't name
 
 A turn: the price has come back DISTANCE percent from its last high or low. The program draws the turns and joins them. It never says what shape it is."""
@@ -39,7 +41,8 @@ ALARM, SHORT, SHORTS = 10, 3, 3                            # minutes; minutes wh
 FRESH = 60                                                 # minutes for which "there is no line" holds
 SETUPS = {1: "an M", 2: "a W", 3: "the edge of a range", 4: "averages crossing", 5: "a price of the day", 6: "my own card"}
 RULES = {1: "the time of day", 2: "three trades are open the same way", 3: "a trade the other way is open", 4: "the money of the day",
-         5: "it is dead, or price is back before the go price", 6: "price has run more than half of the way", 7: "new trades are stopped"}
+         5: "it is dead, or price is back before the go price", 6: "price has run more than half of the way", 7: "new trades are stopped",
+         8: "it is the same bet as a trade that I hold"}
 
 
 def far(sym):
@@ -199,6 +202,7 @@ def place(eye, M, no):
 
 def name(k, sym, side, go, dead, stop, take, eye):
     import chart
+    from calls import when
     import facts
     import gate
 
@@ -235,6 +239,9 @@ def name(k, sym, side, go, dead, stop, take, eye):
             no("the two peaks or lows are too far apart: one of them reaches less than half of the height. Too early, or no shape.")
     r = record.add("shapes", kind=k, symbol=sym, side=side, go=go, dead=dead, stop=stop, take=take, eye=eye, look=look["n"], price=p, **facts.checked(eye, "shape"))
     print("number %d: %s, %s. Go %.2f, dead %.2f, stop %.2f%%, take %.2f%%. My eyes now stand on both prices" % (r["n"], SETUPS[k], side, go, dead, stop, take))
+    views = sorted(record.read("calls") + record.read("changes"), key=lambda x: x["t"])
+    if not views or views[-1]["side"] != side or since("changes", when(views[-1])) > 45:
+        print("BEFORE THE GO PRICE: my view is missing, old or says the other way, and the gate would refuse the trade. calls.py change now, while there is time")
 
 
 def nothing(text):
@@ -246,20 +253,25 @@ def nothing(text):
     print("saved, for look %d" % look["n"])
 
 
-MARKETS = ("up", "down", "sideways", "choppy")
+READS = 8                                                  # a day: four fixed talks, two more, and two second looks
 
 
-def market(kind, fits, why):
+def market(kind, two, fits, why):
     """My opinion of the market, before my manager says anything."""
     import facts
-    fits = sorted({int(x) for x in fits.split(",")})
-    if kind not in MARKETS or not set(fits) <= set(SETUPS):
-        raise SystemExit("REFUSED: up, down, sideways or choppy, and the numbers of the setups that fit, 1 to 6.")
+    fits = sorted({int(x) for x in fits.split(",")} - {0})
+    if not set(fits) <= set(SETUPS):
+        raise SystemExit("REFUSED: the numbers of the setups that fit, 1 to 6, or 0: none does, and the reason says why.")
+    if len(today("markets")) >= READS:
+        raise SystemExit("REFUSED: %d readings of the market a day." % READS)
     if len(why.split()) < 12:
         raise SystemExit("REFUSED: at least 12 words: what the picture shows, which lesson helps, and which setup doesn't fit today.")
     look = looked("QQQ")
-    r = record.add("markets", symbol="QQQ", kind=kind, fits=fits, why=why, look=look["n"], **facts.checked(why, "market"))
-    print("market %d saved: %s. What fits: %s" % (r["n"], kind, ", ".join(SETUPS[k] for k in fits)))
+    two = typed(kind, two)
+    r = record.add("markets", symbol="QQQ", kind=kind, two=two, fits=fits, why=why, look=look["n"], **facts.checked(why, "market"))
+    print("market %d saved: %s. What fits: %s" % (r["n"], kind, ", ".join(SETUPS[k] for k in fits) or "none"))
+    if fits:
+        print("That is a debt: the next plan I name is one of these, or I save a new reading")
 
 
 def true(rule, s):
@@ -280,6 +292,8 @@ def true(rule, s):
         return s.now == "dead" or (last_price(sym) - s.r["go"]) * s.s < 0
     if rule == 6:
         return (last_price(sym) - s.half) * s.s >= 0
+    if rule == 8:
+        return gate.SECOND != "free" and any(r["side"] == side for r in held)
     return bool(facts.blocked() or gate.account_lock.refuse() or not gate.guarding() or gate.stopped())
 
 
@@ -332,6 +346,62 @@ def lines(sym, M):
     """My lines of today that still hold."""
     B = fives(M)
     return [r for r in today("lines", sym) if r["kind"] != "none" and not ended(r, B)]
+
+
+def touches(r, B):
+    """How many turns lie on this line so far."""
+    s, room = KINDS[r["kind"]], usual(B) / 2
+    tip = lambda k: B[k][3 if s > 0 else 2] * s
+    turn = lambda k: all(tip(k) < tip(n) for n in range(max(0, k - 2), min(len(B), k + 3)) if n != k)
+    spots = {r["m1"], r["m2"]} | {B[k][0] for k in range(len(B)) if B[k][0] >= r["m1"] and turn(k) and abs(tip(k) - at(r, B[k][0]) * s) <= room}
+    return len(spots)
+
+
+def under(sym, shape):
+    """The line that this trade leans on: the nearest one that holds, not further from the go price than one usual candle. [its number, its touches], or None."""
+    import chart
+    M = chart.day(sym)[0]
+    B = fives(M)
+    L = [(abs(at(r, B[-1][0]) - shape["go"]), r) for r in lines(sym, M)] if B else []
+    L = [x for x in L if x[0] <= usual(B)]
+    if not L:
+        return None
+    r = min(L, key=lambda x: x[0])[1]
+    return [r["n"], touches(r, B)]
+
+
+# ---- the type of market, checked by the program
+TYPES = dict(up=("vwap", "averages", "turns", "open"), down=("vwap", "averages", "turns", "open"), sideways=("flat", "crossed", "mixed", "narrow"), choppy=("flat", "crossed", "mixed", "wide"))
+FACTS = dict(vwap="price against VWAP", averages="EMA 9 against EMA 21 on 5 minutes", turns="the last two highs and the last two lows step the same way", open="price against the open of the day",
+             flat="the last hour moved less than a third of its own range", crossed="in the last hour at least three candles changed the side of VWAP", mixed="highs and lows don't step the same way",
+             narrow="the range of the last hour is under four usual candles", wide="the range of the last hour is four usual candles or more")
+
+
+def holds(kind, sym="QQQ"):
+    """Which facts say so right now. Fixed on 30 Dec 2026 before any result, for every day the same."""
+    import chart
+    M = chart.day(sym)[0]
+    m, B, s = chart.measures(M, 5), fives(M), -1 if kind == "down" else 1
+    p, hour, T = M[-1][4], B[-12:], turns(sym, M).all
+    step = [
+        (x[-1][2] - x[-2][2]) if len(x) > 1 else 0 for x in ([t for t in T if t[1] == k] for k in ("high", "low"))]
+    size = max(b[2] for b in hour) - min(b[3] for b in hour)
+    side = [b[4] > v for b, v in zip(m["B"], m["vwap"])][-13:]
+    ok = dict(vwap=(p - m["vwap"][-1]) * s > 0, averages=(m["e9"][-1] - m["e21"][-1]) * s > 0, turns=all(x * s > 0 for x in step), open=(p - M[0][1]) * s > 0,
+              flat=abs(hour[-1][4] - hour[0][1]) < size / 3, crossed=sum(a != b for a, b in zip(side, side[1:])) >= 3, mixed=not (all(x > 0 for x in step) or all(x < 0 for x in step)),
+              narrow=size < 4 * usual(B), wide=size >= 4 * usual(B))
+    return {f for f in TYPES[kind] if ok[f]}
+
+
+def typed(kind, two):
+    """The type of market is named like a shape: with the two facts that make it true, and the program looks (our partner, 30 Dec 2026)."""
+    two = two.split(",")
+    if kind not in TYPES or len(set(two)) != 2 or not set(two) <= set(TYPES[kind]):
+        raise SystemExit("REFUSED: a type and two of its facts. " + "; ".join("%s: %s" % (k, ", ".join(v)) for k, v in TYPES.items()) + ".\n" + "\n".join("%s: %s" % x for x in FACTS.items()))
+    wrong = [f for f in two if f not in holds(kind)]
+    if wrong:
+        raise SystemExit("REFUSED: not true right now for \"%s\": %s. Look again, or name another fact or type." % (kind, "; ".join("%s (%s)" % (f, FACTS[f]) for f in wrong)))
+    return two
 
 
 def line(sym, kind, t1, t2):
@@ -548,7 +618,7 @@ def score():
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    todo = dict(on=(on, 1), watch=(on, 3), alarm=(alarm, 0), name=(name, 8), nothing=(nothing, 1), market=(market, 3), line=(line, 4), noline=(noline, 2), score=(score, 0))
+    todo = dict(on=(on, 1), watch=(on, 3), alarm=(alarm, 0), name=(name, 8), nothing=(nothing, 1), market=(market, 4), line=(line, 4), noline=(noline, 2), score=(score, 0))
     todo["pass"] = (leave, 3)
     if a[:1] == ["line"] and (len(a) != 5 or a[2] not in KINDS):
         sys.exit(__doc__)

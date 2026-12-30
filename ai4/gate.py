@@ -42,6 +42,7 @@ from chart import NY, SYMBOLS  # noqa: E402
 PRACTICE, DAYS, MONEY = 20, 10, 50                         # trades with one share, on at least so many different days; after them, dollars lost at the stop
 FLOOR = dict(QQQ=.30, TQQQ=.90)                            # percent: closer than this, chance and costs decide the trade
 WIDEST = dict(QQQ=2, TQQQ=3)                               # percent: the widest stop. On QQQ the same as in tests.py
+SECOND = "stop"                                            # a second trade the same way while one is open. "stop": none, temporary, until the owner decides (30 Dec 2026). "reason": only with what makes it a different idea
 RISK, DAY, SAME, LAST, FLAT = 100, 100, 3, 30, 6           # dollars, dollars, trades one way, minutes before the close
 
 
@@ -233,6 +234,17 @@ def shelf(idea, sym, no):
     return "trial"
 
 
+def same_bet(held, why):
+    """Is this the bet that I hold already? One idea is traded once."""
+    if not held or SECOND == "free":
+        return None
+    if SECOND == "stop":
+        return "a trade the same way is open. For now there is no second one beside it (temporary, until the owner decides). Name rule 8."
+    m = re.search(r"different idea:\s*(.+)", why, re.I | re.S)
+    if not m or len(m[1].split()) < 8:
+        return "a trade the same way is open. The same idea is not traded twice. Is it another one? Then end the reason with \"Different idea: \" and at least 8 words on what makes it different. Else name rule 8."
+
+
 def enter(sym, side, stop, take, idea, why):
     def no(x):
         raise SystemExit("REFUSED: " + x)
@@ -275,6 +287,11 @@ def enter(sym, side, stop, take, idea, why):
         no("the last call says I don't know. There is nothing to trade on.")
     import eyes
     shape, entry = eyes.fit(sym, side, no, look[-1]["price"], stop)
+    try:
+        on_line = eyes.under(sym, shape)
+    except Exception as e:                                 # a remark for the evening never stops a trade
+        on_line = None
+        print("which line it leans on could not be read (%s)" % type(e).__name__)
     words = facts.checked(why, "trade")
     settle()
     price, s = look[-1]["price"], 1 if side == "up" else -1
@@ -295,10 +312,13 @@ def enter(sym, side, stop, take, idea, why):
         live = [r for r in rows if r["what"] == "in" and r["n"] not in done]
         if sum(r["side"] == side for r in live) >= SAME:
             no("%d trades are already open the same way." % SAME)
+        bad = same_bet(sum(r["side"] == side for r in live), why)
+        if bad:
+            no(bad)
         if any(r["symbol"] == sym and r["side"] != side for r in live):
             no("%s is open the other way. Close that one first." % sym)
     n = record.add("trades", last, what="in", symbol=sym, side=side, stop=round(price * (1 - s * stop / 100), 2),
-                   practice=bool(small), qty=qty, **{said[-1].get("kind", "call"): said[-1]["n"]}, take=round(price * (1 + s * take / 100), 2), away=[stop, take], risk=round(risk, 2), price=price, idea=idea, book=book, shape=shape["n"], entry=entry, why=why, look=look[-1]["n"], **words)
+                   practice=bool(small), qty=qty, **{said[-1].get("kind", "call"): said[-1]["n"]}, take=round(price * (1 + s * take / 100), 2), away=[stop, take], risk=round(risk, 2), price=price, idea=idea, book=book, shape=shape["n"], entry=entry, line=on_line, why=why, look=look[-1]["n"], **words)
     try:
         api("POST", "/orders", dict(symbol=sym, qty=str(qty), side="buy" if s > 0 else "sell", type="market", time_in_force="day",
                                     client_order_id="ai4-%d" % n["n"], order_class="bracket",
@@ -313,6 +333,8 @@ def enter(sym, side, stop, take, idea, why):
         return
     print("trade %d: %s %s, %d share%s, stop %.2f, take %.2f, risk about $%.2f%s" % (
         n["n"], sym, side, qty, "" if qty == 1 else "s", r["stop"], r["take"], r["risk"], " (one share: %s)" % small if small else ""))
+    if on_line and on_line[1] < 3:
+        print("it leans on my line %d, which is unconfirmed: %d touches. That stands in the record" % tuple(on_line))
 
 
 def no_stop_left(n):

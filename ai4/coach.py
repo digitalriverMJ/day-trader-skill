@@ -2,8 +2,8 @@
   python3 ai4/coach.py push clock         in the day, once each half hour: the question of this half hour. The program picks it, never I
   python3 ai4/coach.py push picture       in the day, three times at most: only when the record shows a look without its picture opened, or no look for 15 minutes
   python3 ai4/coach.py push new           after the consultant told me of a new version and I pulled it: tells AI4 to fetch it. Three times a day at most
-  python3 ai4/coach.py market KIND K "why"      in the day: my own reading of today's picture, saved before AI4 speaks, and then the questions for AI4. KIND: up, down,
-                                          sideways, choppy. K: the lesson that helps. At most once an hour, five a day
+  python3 ai4/coach.py market KIND FACT,FACT K "why"  in the day: my own reading of today's picture, saved before AI4 speaks, and then the questions for AI4. KIND: up, down,
+                                          sideways, choppy. K: the lesson that helps. FACTs: the two that make it true, the program checks them. At most once an hour, six a day
   python3 ai4/coach.py agree N            after AI4's market N: the program lays both readings side by side and writes the answer
   python3 ai4/coach.py used               at any time: which lessons AI4 used on the live chart today, and which not
   python3 ai4/coach.py shapes K           after the close: question K of the lesson on shapes
@@ -158,11 +158,10 @@ def push(kind):
     print("Saved. Send exactly this:\n" + message)
 
 
-TALK = ("Market talk. Draw your lines, then show me what is happening today. What type of market is it: up, down, sideways or choppy? What is your own opinion, and why? "
+TALK = ("Market talk. Draw your lines, then show me what is happening today. What type of market is it: up, down, sideways or choppy? What is your own opinion, and which two facts make it true? "
         "Which setups fit this market, and which don't: the averages, the band, an M or a W, the edge of a range, your own card? Which lesson helps us here? "
         "Which good trade could come next, and what do you wait for? Save it with eyes.py market and name it with eyes.py name. Nothing about a trade that is open.")
-KINDS = ("up", "down", "sideways", "choppy")
-TALKS, PAUSE = 5, 60                                       # a day; minutes between two
+TALKS, PAUSE = 6, 60                                       # a day; minutes between two
 SIDES = re.compile(r"\b(buy|sell|bought|sold|long|short|enter|exit|get in|get out|go in|stop|target|take)\b", re.I)
 
 
@@ -172,15 +171,17 @@ def open_day():
         raise SystemExit("NOT NOW: this belongs to the trading day, 09:50 until 30 minutes before the close.")
 
 
-def market(kind, lesson, why):
+def market(kind, two, lesson, why):
     """My own reading comes first and is saved: two readers are worth something only when they read apart (our partner, 30 Dec 2026)."""
     open_day()
     said = [r for r in on(mine("pushed")) if r["kind"] == "market"]
     if len(said) >= TALKS or said and (gate.now() - when(said[-1])).total_seconds() < PAUSE * 60:
         raise SystemExit("REFUSED: at most one market talk an hour, %d a day." % TALKS)
-    if kind not in KINDS or not lesson.isdigit() or int(lesson) > 18 or len(why.split()) < 8 or SIDES.search(why) or re.search(r"\d", why):
-        raise SystemExit("REFUSED: up, down, sideways or choppy; a lesson from 0 to 18; what I see and why in at least 8 words, with no price, no number and nothing about a trade.")
-    keep("pushed", kind="market", slot=0, word=kind, lesson=int(lesson), why=why.strip(), message=TALK)
+    import eyes
+    if not lesson.isdigit() or int(lesson) > 18 or len(why.split()) < 8 or SIDES.search(why) or re.search(r"\d", why):
+        raise SystemExit("REFUSED: a lesson from 0 to 18; what I see and why in at least 8 words, with no price, no number and nothing about a trade.")
+    two = eyes.typed(kind, two)
+    keep("pushed", kind="market", slot=0, word=kind, two=two, lesson=int(lesson), why=why.strip(), message=TALK)
     print("My reading is saved. Send exactly this:\n" + TALK)
 
 
@@ -220,6 +221,19 @@ def used():
             ("lesson 10, the band", "%d words" % words("band", "bollinger"), words("band", "bollinger")),
             ("lesson 11, Ms and Ws named", "%d" % n(1, 2), n(1, 2)), ("other setups named", "%d" % n(3, 4, 5, 6), n(3, 4, 5, 6)),
             ("said what it waits for", "%d" % len(R["waits"]), R["waits"] or R["shapes"])]
+    S_, went = R["shapes"], {r.get("shape") for r in R["trades"] if r["what"] == "in"}
+    ruled = {r["shape"] for r in R["passes"]}
+    reached = {r["n"] for r in S_ if any(w["why"] == "go" and abs(w["price"] / r["go"] - 1) < .002 and w["t"] > r["t"] for w in R["wakes"] if w.get("price"))} | went | ruled
+    rows += [("PLANS, the four numbers of the day", "%d named, %d reached their price, %d traded, %d with a rule named" % (len(S_), len(reached & {r["n"] for r in S_}), len(went & {r["n"] for r in S_}), len(ruled)), S_)]
+    after = [r for r in R["waits"] if not S_ or r["t"] > S_[-1]["t"]]
+    seen = [r["price"] for r in R["looks"] if after and r["t"] >= after[0]["t"][:16]]
+    rows += [("NOTHINGS in a row since the last plan", "%d%s" % (len(after), ", while price moved over %.2f percent" % ((max(seen) / min(seen) - 1) * 100) if seen else ""), len(after) < 5)]
+    M_, talks = on(record.read("markets")), [r for r in on(mine("pushed")) if r["kind"] == "agree"]
+    if M_:
+        paid = [r for r in S_ if r["t"] > M_[-1]["t"] and r["kind"] in M_[-1]["fits"]]
+        rows += [("market read as %s, setups that fit" % M_[-1]["kind"], "%d named since" % len(paid) if M_[-1]["fits"] else "none, by its own reason", paid or not M_[-1]["fits"])]
+    if talks:
+        rows += [("market talks", "%d, we differed %d times" % (len(talks), sum(not r["same"] for r in talks)), True)]
     print("From AI4's last save. NOT USED stands beside what it learned and left out today.")
     print("\n".join("- %s: %s%s" % (a, b, "" if c else "   NOT USED") for a, b, c in rows))
 
@@ -543,7 +557,7 @@ def week():
 if __name__ == "__main__":
     a = sys.argv[1:]
     todo = dict(check=(checked, 0), counts=(lambda: print("\n".join("%d  %s" % x for x in enumerate(counts(), 1)) or "not enough calls yet: %d on each side are needed" % ENOUGH), 0),
-                ask=(ask, 2), think=(think, 2), answers=(answers, 0), idea=(idea, 3), tell=(tell, 0), note=(note, 1), week=(week, 0), loop=(loop, 0), push=(push, 1), used=(used, 0), market=(market, 3), agree=(agree, 1), shapes=(shapes, 1))
+                ask=(ask, 2), think=(think, 2), answers=(answers, 0), idea=(idea, 3), tell=(tell, 0), note=(note, 1), week=(week, 0), loop=(loop, 0), push=(push, 1), used=(used, 0), market=(market, 4), agree=(agree, 1), shapes=(shapes, 1))
     if not a or a[0] not in todo or len(a) != 1 + todo[a[0]][1] or a[0] in ("ask", "idea", "shapes") and not a[1].isdigit() or a[0] == "push" and a[1] not in ("clock", "picture", "new"):
         sys.exit(__doc__)
     try:

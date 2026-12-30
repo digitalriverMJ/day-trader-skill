@@ -19,7 +19,7 @@ volume. One loud minute can be nothing at all on 5 minutes. So look at the big p
 | Very big green candle | 160 | 58.1 in 100 |
 
 The first two shapes did nothing: the same as any candle. The last looks good, but with only 160 cases luck alone moves such a number by about 4
-either way, and we tried three shapes. **It is a question for a test, not a signal.** A study of 83 candle rules on 5-minute candles of the 30 Dow stocks
+either way, and we tried three shapes. The more shapes are tried, the easier one of them looks good by luck. **It is a question for a test, not a signal.** A study of 83 candle rules on 5-minute candles of the 30 Dow stocks
 found none that beat simply holding after costs [2]. One of 28 daily candle signals found them not generally profitable, but could not rule out that
 they help together with something else [3]. One other study did find some use in single daily candles [4].
 

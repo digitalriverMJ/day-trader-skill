@@ -12,7 +12,7 @@ Example: QQQ +1%, then -1%. QQQ ends 0.01% lower. TQQQ is up 3%, then down 3%, a
 |---|---|
 | High to low on a middle day | 1.24% of the price |
 | The calmest tenth of days | under 0.73% |
-| The wildest tenth of days | over 2.29% |
+| The wildest tenth of days | over 2.27% |
 | Of the day's volume: first half hour, last half hour | 14% and 14% |
 | Of the day's volume: a half hour around 13:00 | about 5% |
 | High to low in a normal first half hour | 0.55% |

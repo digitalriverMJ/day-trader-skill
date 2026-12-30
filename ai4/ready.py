@@ -2,6 +2,8 @@
 It writes nothing into any record and sends nothing. No lesson starts before both windows show READY.
   python3 ai4/ready.py"""
 import datetime as D
+import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -20,6 +22,7 @@ AI4 = ("chart.py QQQ", "lesson.py learned 'a b'", "lesson.py used 1 QQQ 'a b'", 
        "practice.py say wait 50 'a b' 'c d'", "practice.py learned 'a b'", "practice.py scores", "exam.py", "exam.py answer 1 'a b'", "exam.py scores", "facts.py 'a b'", "cost.py", "save.py")
 MANAGER = ("coach.py check", "coach.py counts", "coach.py answers", "coach.py tell", "coach.py note 'a b'", "check.py get", "exam.py answers", "exam.py mark 1 right 'a b'", "exam.py done",
            "exam.py ask 1 'a b?'", "exam.py reply 1 understood 'a b'", "exam.py scores", "cost.py", "save.py")
+ROOM, SCHOOL = 500, 60                                     # megabytes that must be free; minutes the clock must still watch
 
 
 def need(true, missing):
@@ -32,7 +35,7 @@ def programs(who):
     git = lambda *a: save.git(record.PROJECT, *a)
     branch = lock.PULL.split()[-1]
     need(git("rev-parse", "HEAD").strip() == git("ls-remote", "origin", "refs/heads/" + branch).split()[0], "not the newest programs. Run: " + lock.PULL)
-    need(not git("status", "--porcelain", "--untracked-files=no").strip(), "a program was changed by hand")
+    need(not git("status", "--porcelain", "--untracked-files=no").strip(), "a program or a lesson was changed by hand")
 
 
 def drawing(who):
@@ -49,6 +52,9 @@ def private(who):
     save.get(save.PRIVATE, branch)
     save.git(save.PRIVATE, "fetch", "--quiet", "origin", "refs/heads/" + branch)
     n = save.git(save.PRIVATE, "rev-list", "--count", "HEAD..FETCH_HEAD").strip()
+    if who == "manager":                                   # AI4 gets the tests from GitHub, the manager marks with his own copy
+        gone = save.git(save.PRIVATE, "diff", "--name-only", "FETCH_HEAD", "--", "manager").split()
+        need(not [x for x in gone if "/exams/" in x], "my tests are not the ones on GitHub that AI4 gets: %s" % ", ".join(x for x in gone if "/exams/" in x))
     need(n == "0", "%s newer saves lie on GitHub. Run: python3 ai4/save.py" % n)
     save.git(save.PRIVATE, "push", "--dry-run", "--quiet", "origin", "refs/heads/%s:refs/heads/%s" % (branch, branch))
 
@@ -85,6 +91,7 @@ def broker(who):
 def money(who):
     left = (lock.MANAGER if who == "manager" else cost.WORK) - cost.spent()
     need(left >= LEFT[who], "only $%.2f is left today, a lesson needs $%.2f" % (max(0, left), LEFT[who]))
+    return "$%.2f left now" % left
 
 
 def locked(who):
@@ -93,7 +100,7 @@ def locked(who):
     W = lock.listed("windows")
     no = [(c, call("Bash", command="python3 ai4/" + c)) for c in (MANAGER if who == "manager" else AI4)]
     no += [("a line to " + n, call(lock.SEND, session_id=i, message=m)) for n, i, m in (
-        [("the consultant", lock.listed("consultant"), "AI4's easy test is scored and saved, see line 3")] if who == "manager" else [("the manager", W["manager"], "The easy test is answered and saved.")])]
+        [("AI4", W["ai4"], lock.HELLO), ("the consultant", lock.listed("consultant"), "AI4's easy test is scored and saved, see line 3")] if who == "manager" else [("the manager", W["manager"], lock.HELLO), ("the manager", W["manager"], "The easy test is answered and saved.")])]
     if who == "manager":
         no.append(("AI4's window", call(lock.EVENTS, session_id=W["ai4"], limit=20)))
     else:
@@ -114,6 +121,29 @@ def tests_there(who):
     gone = ["%s, try %d" % (v, k) for v in exam.LEVELS for k in (1, 2) if not exam.test((n, v, k))]
     need(not gone, "lesson %d has no sound test: %s. Tell the consultant" % (n, "; ".join(gone)))
     need(exam.of_manager("exams/sealed.json"), "the list of the sealed days can't be read")
+    all_ = "".join(exam.sheet((n, v, k)) for v in exam.LEVELS for k in (1, 2))
+    return "same in both windows: " + hashlib.sha256(all_.encode()).hexdigest()[:12]
+
+
+def watched(who):
+    """The consultant's clock looks while the lesson runs. He writes until when, after he has set it."""
+    import exam
+    w = json.loads(exam.of_manager("watch.json") or "{}")
+    now = D.datetime.now(D.timezone.utc)
+    need(w and D.datetime.fromisoformat(w["from"]) <= now and now + D.timedelta(minutes=SCHOOL) <= D.datetime.fromisoformat(w["until"]),
+         "nobody would notice if we stopped: the consultant's clock isn't set for the next %d minutes" % SCHOOL)
+
+
+def space(who):
+    """Really written, because the machine's own count of free space can be wrong."""
+    try:
+        with tempfile.TemporaryFile(dir=save.PRIVATE) as f:
+            for _ in range(ROOM):
+                f.write(b"1" * (1 << 20))
+            f.flush()
+            os.fsync(f.fileno())
+    except OSError as e:
+        raise SystemExit("less than %d megabytes are free where the record is written (%s)" % (ROOM, e))
 
 
 def prices(who):
@@ -127,9 +157,12 @@ def picture(who):
     import chart
     import facts
     M, first = chart.day("QQQ")
+    at = chart.local(M[0]).date()
+    need(at == record.day(), "the prices are from %s, today is %s" % (at, record.day()))
     with tempfile.TemporaryDirectory() as d:
         chart.picture(os.path.join(d, "x.png"), "QQQ", M, first)
     facts.panel("QQQ", M)
+    return "prices of %s, %d minutes" % (at, len(M))
 
 
 def closed_box(who):
@@ -142,7 +175,7 @@ def closed_box(who):
 
 
 STEPS = (("the programs", programs), ("the package that draws", drawing), ("the private record, reading and saving", private), ("the record is unbroken", unbroken),
-         ("the clock", clock), ("the broker's account", broker), ("money for a lesson", money), ("the lock lets every step through", locked),
+         ("the clock", clock), ("the broker's account", broker), ("money for a lesson, mine only", money), ("room where the record is written", space), ("the consultant's clock", watched), ("the lock lets every step through", locked),
          ("the lesson and its tests", tests_there))
 ONLY_AI4 = (("the old prices", prices), ("today's chart", picture), ("the closed box for ideas", closed_box))
 
@@ -154,12 +187,12 @@ def main():
     print("%s, %s" % (who, "REHEARSAL " + record.REHEARSAL if record.REHEARSAL else "the real lessons"))
     for name, step in STEPS + (ONLY_AI4 if who == "ai4" else ()):
         try:
-            step(who)
-            print("ok       " + name)
+            more = step(who)
+            print("ok       " + name + (": " + more if more else ""))
         except (Exception, SystemExit) as e:               # one missing thing must not hide the next
             missing += 1
             print("MISSING  %s: %s" % (name, " ".join(str(e).split())[:300] or type(e).__name__))
-    print("READY" if not missing else "NOT READY: %d missing. I start nothing. Tell %s." % (missing, "the consultant" if who == "manager" else "my manager"))
+    print("READY. I send the other window exactly this, and begin only when the same line has come back:\n" + lock.HELLO if not missing else "NOT READY: %d missing. I start nothing. Tell %s." % (missing, "the consultant" if who == "manager" else "my manager"))
     sys.exit(1 if missing else 0)
 
 

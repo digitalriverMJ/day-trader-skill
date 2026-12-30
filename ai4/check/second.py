@@ -3,6 +3,7 @@ import contextlib, datetime as D, io, sys
 sys.path[:0] = ["ai4", "trader-desk"]
 import exam, second as S
 bad = []
+X, Y = dict(kind="words", key="k"), "The first move is not the day."
 def ok(n, x): print("%-78s %s" % (n, "ok" if x else "WRONG")); x or bad.append(n)
 def stops(f, *a):
     try: f(*a); return False
@@ -19,7 +20,7 @@ ok("lesson 4: every wrong one and at most three more", W <= set(P) and len(W) <=
 ok("lesson 4: the same ones each time", P == S.picked(four, 4))
 ok("lesson 4: other scores, other three", len({str([x for x in S.picked([dict(r, seal=r["seal"] + str(i)) for r in marks(4, "easy")], 4)]) for i in range(20)}) > 5)
 ok("a lesson without a score: nothing to mark", S.picked(one, 2) == [])
-Q = [dict(q="q", key="key", line="a line of the lesson")] * 8; o = io.StringIO()
+Q = [dict(q="q", key="key", kind="words", line="a line of the lesson")] * 8; o = io.StringIO()
 with contextlib.redirect_stdout(o): S.sheet(one, sum((answered(1, l, T(4, 16)) for l in exam.LEVELS), []), 1, lambda at: Q)
 ok("the sheet shows key and line, and not the manager's marks", o.getvalue().count("key: key") == 24 and not any(w in o.getvalue().lower() for w in ("right", "wrong", "true", "false")))
 names = ["%s%d.%d" % x for x in S.picked(one, 1)]; allr = " ".join(n + "=right" for n in names)
@@ -35,5 +36,10 @@ ok("half answered: quiet", go(T(4, 18, 40), a=full[:4], **base) == [])
 ok("answered at 18:50, scored nowhere: the night doesn't count", go(T(4, 19, 40), a=answered(1, "easy", T(4, 18, 50)), **base) == []); ok("  the next morning it does", "not scored" in go(T(5, 9, 50), a=answered(1, "easy", T(4, 18, 50)))[0])
 r = marks(1, "easy", t=T(4, 17)); ok("I didn't mark again for a day and more: seen", "CONSULTANT" in go(T(5, 18, 40), [T(5, 16, 10)], [T(5, 16, 30)], r=r)[0])
 ok("I did: quiet", go(T(5, 18, 40), [T(5, 16, 10)], [T(5, 16, 30)], r=r, m=[dict(lesson=1, marks={"easy1.%d" % k: True for k in range(1, 9)})]) == [])
-ok("a sheet without a line of the lesson is no test", exam.unsound([dict(line="this is not in the lesson"), dict(), dict(line="The first move is not the day.")], 1) == [1, 2])
+ok("a sheet without a line of the lesson is no test", exam.unsound([dict(X, line="this is not in the lesson"), X, dict(X, line=Y)], 1) == [1, 2])
+ok("a key that isn't the kind it says is no test", exam.unsound([dict(line=Y, kind=k, key=v) for k, v in (("number", "05:30"), ("time", "530"), ("choice", "14"), ("sum", "1"), ("time", "05:30"), ("number", "-2.03"), ("choice", "calm"))], 1) == [1, 2, 3, 4])
+Z = (T(4, 16, 10), T(4, 19)); run = lambda now, ai4=(), r=(): S.silent(now, list(ai4), [], [], list(r), [], size, Z)
+ok("the evening never begins: seen after half an hour", run(T(4, 16, 39)) == [] and "NEVER BEGAN" in run(T(4, 16, 45))[0])
+ok("it stops in the middle: seen", run(T(4, 17, 5), [T(4, 16, 40)]) == [] and "NOTHING MOVES" in run(T(4, 17, 15), [T(4, 16, 40)])[0])
+ok("all three passed, or after the evening: quiet", not any("MOVES" in x for x in run(T(4, 18), [T(4, 16, 40)], [x for l in exam.LEVELS for x in marks(1, l, t=T(4, 17))]) + run(T(4, 19, 40), [T(4, 16, 40)])))
 print("ALL OK" if not bad else "WRONG: %s" % bad)

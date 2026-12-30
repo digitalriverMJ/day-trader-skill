@@ -19,7 +19,7 @@ ok("ten minutes missing in the middle: refused, with the place", "10 minutes are
 ok("the end missing: refused", "missing" in (stops(C.whole, "QQQ", "x", B[:300], 389) or "") and stops(C.whole, "QQQ", "x", B[:300], 299) is None)
 C.close_of = lambda d: 210
 ok("a short day: whole until 13:00, the few prices after it are cut off", len(C.whole("QQQ", "x", B[:215] + B[300:302], 389)) == 210)
-q = dict(kind="number", key="05:30"); ok("a time as an answer", [E.by_program(q, x) for x in ("05:30", "at 5:30", "06:30", "05:30 to 14:00", "530")] == [True, True, False, False, False])
+q = dict(kind="time", key="05:30"); ok("a time as an answer", [E.by_program(q, x) for x in ("05:30", "at 5:30", "06:30", "05:30 to 14:00", "530")] == [True, True, False, False, False])
 R.PRIVATE = tempfile.mkdtemp(); R.FOLDER = R.PRIVATE + "/ai4/record"; os.makedirs(R.PRIVATE + "/ai4/rehearsal_1/record"); E.of_manager = lambda p, b=False: "[]" if "sealed" in p else None
 open(R.PRIVATE + "/ai4/rehearsal_1/record/practice.jsonl", "w").write('{"what": "day", "day": "2024-03-05"}\n')
 ok("a day of the rehearsal never comes back in the real lessons", P.used() == {"2024-03-05"})

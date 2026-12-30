@@ -14,12 +14,13 @@ import sys
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)
 import exam  # noqa: E402
+import record  # noqa: E402
 import save  # noqa: E402
 from cost import NY  # noqa: E402
 
 PRIVATE = os.environ.get("AI4_PRIVATE") or save.PRIVATE
 BRANCH = {"ai4": "ai4-record", "manager": "ai4-manager", "consultant": "main"}
-LATE, MINE_LATE = 45, 600                                  # minutes of the school day, 09:00 to 19:00 on weekdays
+LATE, STILL, MINE_LATE = 45, 30, 600                                  # minutes of the school day, 09:00 to 19:00 on weekdays
 
 
 def fetch():
@@ -91,11 +92,18 @@ def worked(a, b):
     return n
 
 
-def silent(now, ai4, manager, answers, results, mine, size):
-    """Who should have acted and didn't. ai4, manager: the moments of their saves. size(at): how many questions a test has."""
+def silent(now, ai4, manager, answers, results, mine, size, school=None):
+    """Who should have acted and didn't. school: (from, until) of the evening that runs now. ai4, manager: the moments of their saves. size(at): how many questions a test has."""
     now, out = now.astimezone(NY), []
     close = now.replace(hour=16, minute=0, second=0, microsecond=0)
     at = lambda r: D.datetime.fromisoformat(r["t"])
+    if school and school[0] <= now <= school[1]:            # nobody has to have begun anything: silence itself is the sign
+        moves = [x for x in ai4 + manager if x >= school[0]]
+        since = max(moves + [school[0]])
+        over = {r["level"] for r in results if r["what"] == "score" and r["passed"] and at(r) >= school[0]} >= set(exam.LEVELS)
+        if not over and (now - since).total_seconds() / 60 > STILL:
+            out.append("NOTHING MOVES: the last save of the evening was at %s. Look into both windows; their money may be used up" % since.astimezone(NY).strftime("%H:%M") if moves else
+                       "THE EVENING NEVER BEGAN: no save since %s" % since.astimezone(NY).strftime("%H:%M"))
     if now.weekday() < 5:
         if now.hour >= 18 and not any(x >= close.replace(hour=9) for x in ai4):
             out.append("AI4 IS SILENT: nothing saved today (right only when the market was closed)")
@@ -125,7 +133,7 @@ if __name__ == "__main__":
     try:
         save.PRIVATE = PRIVATE
         fetch()
-        E, A = rows("manager", "manager/record/exams.jsonl"), rows("ai4", "ai4/record/exam.jsonl")
+        E, A = rows("manager", record.folder("manager") + "/exams.jsonl"), rows("ai4", record.folder("ai4") + "/exam.jsonl")
         if a[0] == "sheet":
             sheet(E, A, int(a[1]), exam.test)
         elif a[0] == "mark":
@@ -136,8 +144,10 @@ if __name__ == "__main__":
                 f.write(json.dumps(dict(lesson=int(a[1]), marks=marks, differ=differ, t=D.datetime.now(D.timezone.utc).isoformat(timespec="seconds"))) + "\n")
             print("saved in %s. Commit and push it.\n%s" % (path, "WE DIFFER ON: " + " ".join(differ) if differ else "The manager and I agree on all %d." % len(marks)))
         else:
+            w = json.loads(exam.of_manager("watch.json") or "{}")
+            school = tuple(D.datetime.fromisoformat(w[k]) for k in ("from", "until")) if w else None
             S = silent(D.datetime.now(D.timezone.utc), saves("ai4"), saves("manager"), A, E, rows("consultant", "consultant/marks.jsonl"),
-                       lambda t: len(exam.test(t) or [0] * 8))
+                       lambda t: len(exam.test(t) or [0] * 8), school)
             print("\n".join(S) or "NOBODY IS SILENT")
             sys.exit(1 if S else 0)
     except save.Stop as e:

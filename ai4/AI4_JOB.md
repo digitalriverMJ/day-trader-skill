@@ -49,7 +49,7 @@ Each one is run as `python3 ai4/<name>`. Run alone, it says how to use it.
 | `gate.py` | Opens and closes trades, checks the day |
 | `cost.py` | What I have used today |
 | `save.py` | Saves my record |
-| `ready.py` | Tries every step of the evening on this machine and lists what is missing. I run it before a lesson, and start only when it says READY |
+| `ready.py` | Tries every step of the evening on this machine and lists what is missing. I run it before a lesson, and start only when it says READY and my manager's line has come back |
 
 I write no file by hand except the rules of an idea, in `day-trader-desk-files/ai4/ideas/`, beside this project.
 I look into another window with `list_events`: at most 40 events at a time. Their rules are in `trader-desk/*_cards/` and `research/cards/`.

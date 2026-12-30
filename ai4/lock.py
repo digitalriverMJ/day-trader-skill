@@ -51,6 +51,7 @@ EVENTS = "mcp__claude-code-remote__list_events"
 PULL = "git pull origin claude/tender-ride-ld9ud0"
 INSTALL = "python3 -m pip install matplotlib==3.11.2"        # the charts are drawn with it; this one line and no other
 SEND = "mcp__claude-code-remote__send_message"
+HELLO = "I am here and ready. Did this reach you? Then answer me."     # before a lesson both send it and wait for the other's
 ATTACH = "mcp__claude-code-remote__add_repo"
 
 
@@ -99,6 +100,8 @@ def command(text):
 def unsaid(text, exact):
     """Why this message may not go. The manager sends AI4 only what coach.py saved today (exact), so nothing while the market is open.
     Between them, and from the manager to the consultant, words without numbers are free too; numbers go through the record."""
+    if text.strip() == HELLO:
+        return None
     if exact:
         import coach
         ok = [r["message"] for f in ("asked", "told") for r in coach.on(coach.mine(f))]

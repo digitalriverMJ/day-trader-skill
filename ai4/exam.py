@@ -14,7 +14,8 @@ Both:     python3 ai4/exam.py scores                   every test so far: is it 
 A failed test is never taken again: the next try has new questions. Not enough new questions: it waits.
 A test is a file manager/exams/lesson_1_easy_1.json (the last number is the try), a list of {"q": question, "key": answer,
 "line": the words of the course lesson that the answer comes from, copied exactly (or a list of them),
-"kind": "number", "choice" or "words", "room": how far off a number may be, "picture": a file beside it}."""
+"kind": "number", "time" (05:30), "choice" (a word of the question) or "words", "room": how far off a number may be, "picture": a file beside it}."""
+import hashlib
 import json
 import os
 import re
@@ -28,7 +29,7 @@ import save  # noqa: E402
 
 LEVELS = ("easy", "medium", "hard")
 QUESTIONS = 3
-HOW = dict(number=" [one number or one time, nothing else]", choice=" [the word or words of the choice, nothing else]", words=" [in my own words]")
+HOW = dict(number=" [one number, nothing else]", time=" [one time like 09:15, nothing else]", choice=" [the word or words of the choice, nothing else]", words=" [in my own words]")
 GIVEN = re.compile(r"\b(the (right )?answer (is|was)|should have (been|said)|correct answer|buy|sell|you should|next trade)\b", re.I)
 
 
@@ -74,13 +75,21 @@ def test(at):
 
 
 def unsound(Q, lesson):
-    """The questions whose answer doesn't name a real line of the lesson."""
+    """The questions whose answer doesn't name a real line of the lesson, or whose key isn't the kind it says."""
     flat = lambda x: " ".join(x.replace("*", "").split())
     path = record.course(lesson)
     text = flat(open(path).read()) if os.path.exists(path) else ""
     lines = [q.get("line") or [] for q in Q]
     lines = [[x] if isinstance(x, str) else x for x in lines]
-    return [k for k, L in enumerate(lines, 1) if not L or any(len(flat(x)) < 12 or flat(x) not in text for x in L)]
+    shape = dict(number=r"-?\d+(\.\d+)?", time=r"([01]\d|2[0-3]):[0-5]\d", choice=r"(?!-?[\d.:]+$).+", words=r"(?s).+")
+    odd = lambda q: not re.fullmatch(shape.get(q.get("kind"), r"(?!)"), str(q.get("key", "")))
+    return [k for k, L in enumerate(lines, 1) if odd(Q[k - 1]) or not L or any(len(flat(x)) < 12 or flat(x) not in text for x in L)]
+
+
+def sheet(at):
+    """The fingerprint of the lesson and of this test with its key. AI4 saves it with every answer, and the manager marks only when his is the same."""
+    text, path = of_manager("exams/lesson_%d_%s_%d.json" % tuple(at)), record.course(at[0])
+    return hashlib.sha256((open(path).read() + "\n" + (text or "")).encode()).hexdigest()[:16]
 
 
 def given(at):
@@ -116,7 +125,7 @@ def answer(k, text):
     Q = test(at)
     if not Q or not 1 <= k <= len(Q) or k in given(at):
         raise SystemExit("REFUSED: question %d isn't open, or it has its answer." % k)
-    record.add("exam", lesson=at[0], level=at[1], go=at[2], k=k, text=text)
+    record.add("exam", lesson=at[0], level=at[1], go=at[2], k=k, text=text, sheet=sheet(at))
     left = len(Q) - len(given(at))
     print("saved. %s" % ("%d to go" % left if left else "That was the last one. Now save.py, then tell my manager."))
 
@@ -130,10 +139,10 @@ def by_program(q, text):
     """True, False, or None when a person has to read it."""
     if q["kind"] == "choice":
         return text.strip(" .\"'").lower() == str(q["key"]).lower()
+    if q["kind"] == "time":
+        T = re.findall(r"\b(\d{1,2}):(\d\d)\b", text)
+        return len(T) == 1 and "%02d:%s" % (int(T[0][0]), T[0][1]) == str(q["key"])
     if q["kind"] == "number":
-        if ":" in str(q["key"]):                           # a time of day
-            T = re.findall(r"\b(\d{1,2}):(\d\d)\b", text)
-            return len(T) == 1 and "%02d:%s" % (int(T[0][0]), T[0][1]) == str(q["key"])
         N = re.findall(r"-?\d+(?:\.\d+)?", text.replace(",", ""))
         return len(N) == 1 and abs(float(N[0]) - float(q["key"])) <= float(q.get("room", 0)) + 1e-9
     return None
@@ -150,6 +159,9 @@ def answers():
     Q, A = test(at), given(at)
     if not Q or len(A) < len(Q):
         raise SystemExit("Lesson %d, %s, try %d: " % at + ("%d of %d answered. Nothing to mark yet." % (len(A), len(Q)) if Q else "there is no test. Tell the consultant."))
+    other = [k for k in A if A[k].get("sheet") != sheet(at)]
+    if other:
+        raise SystemExit("NOT MARKED: AI4 answered question %s from another version of the lesson or the test than mine. Tell the consultant." % ", ".join(map(str, other)))
     M = marks(at)
     for k, q in enumerate(Q, 1):
         auto = by_program(q, A[k]["text"])

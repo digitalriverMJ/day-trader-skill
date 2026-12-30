@@ -50,6 +50,22 @@ def open_(d):
     B, m = DAYS[d], R.randint(30, 380); p, t = c2(B[m][4]), F.clock(m)
     return R.choice([lambda: "It held because buyers stepped in at price %s at %s" % (p, t), lambda: "Several traders were caught out", lambda: "It rose because the news was good", lambda: "The high so far was %s at %s, which shows that buyers are strong" % (c2(max(B[k][2] for k in range(m + 1))), t), lambda: "Sellers gave up near the average line",
         lambda: "I think it goes to %s tomorrow" % p, lambda: "The move was fuelled by short covering", lambda: "Big funds bought the dip twice", lambda: "It looks like %s will hold as a floor" % p])()
+def other(d, lie):
+    """Other words for the same things. lie: the same sentence with a wrong number or a wrong event."""
+    B, m = DAYS[d], R.randint(30, 380); t = F.clock(m); b = B[m]; j = m + R.randint(3, 9)
+    off = lambda x: c2(x * (1 + R.choice((-1, 1)) * R.uniform(.004, .02))) if lie else c2(x)
+    m2 = R.randint(5, m - 10); mv = (b[4] / B[m2][4] - 1) * 100; mv2 = abs(mv) + (.9 if lie else 0); w = R.choice(("slipped", "slid", "lost", "shed") if mv < 0 else ("added", "rallied", "jumped", "popped"))
+    n = R.randint(1, 12); T = [y for y in REC["trades"] if y["n"] == n or y.get("trade") == n]; i, f, o = T; why = o["why"][:7]
+    end = why if not lie else R.choice([x for x in ("stop", "take", "by hand") if x != why]); P = c2(o["price"]); side = i["side"] if not lie else dict(up="down", down="up")[i["side"]]; long = dict(up="long", down="short")
+    E = dict(stop=["stopped at %s", "was stopped out at %s", "got out at the stop, %s", "hit its stop at %s"], take=["took the take at %s", "got out at its take, %s", "hit the take at %s"])
+    out = R.choice(E.get(end, ["was closed by hand at %s", "got out by hand at %s"])) % P
+    r = R.choice(REC["scores"]); c = REC["calls"][r["call"] - 1]; cs = c["side"] if not lie else dict(up="down", down="up")[c["side"]]
+    return R.choice([lambda: "The %s was %s" % (R.choice(("opening print", "first print", "opening price", "first trade")), off(B[0][1])), lambda: "The %s was %s" % (R.choice(("last print", "closing print", "final print")), off(B[389][4])),
+        lambda: "QQQ %s the day at %s" % (R.choice(("finished", "ended", "settled")), off(B[389][4])), lambda: "It started the day at %s" % off(B[0][1]), lambda: "The %s %s closed at %s" % (t, R.choice(("bar", "candle", "1-minute candle")), off(b[4])),
+        lambda: "The bar at %s closed at %s" % (t, off(b[4])), lambda: "The %s bar's %s was %s" % (t, *R.choice((("high", off(b[2])), ("low", off(b[3])), ("open", off(b[1]))))), lambda: "HOD was %s" % off(max(x[2] for x in B.values())), lambda: "It bottomed at %s" % off(min(x[3] for x in B.values())),
+        lambda: "QQQ %s %.2f%% between %s and %s" % (w, mv2, F.clock(m2), t), lambda: "Vol at %s was %d" % (t, b[5] * (3 if lie else 1)), lambda: "Trade %d %s" % (n, out), lambda: "Trade %d filled at %s and %s" % (n, c2(f["fill"]), out),
+        lambda: "Trade %d was %s %d shares from %s" % (n, long[i["side"]], i["qty"] + (3 if lie else 0), c2(f["fill"])), lambda: "Trade %d was %s from %s" % (n, long[side], c2(f["fill"])), lambda: "Trade %d got out at %s" % (n, off(o["price"])),
+        lambda: "Call %d went %s and was %s" % (c["n"], cs, r["result"]), lambda: "Call %d went %s %.2f%% at %d%% sure and was %s" % (c["n"], cs, c["pct"], c["sure"], r["result"])])()
 def verdict(text, d):
     try: k, f = F.judge(F.sentences(text)[0], W(d)); return k
     except F.Wrong as e: return "refused:" + e.kind
@@ -58,7 +74,7 @@ if __name__ == "__main__":
         rows = [json.loads(x) for x in open(sys.argv[1])]
         for y in {int(r["date"][:4]) for r in rows} - {2025}: load(y)
         S = [(r["part"], r["date"], r["text"]) for r in rows]
-    else: S = [(k, d, f(d)) for k, f in (("true", true), ("invented", invented), ("open", open_)) for d in (R.choice(full) for _ in range(2500))]
+    else: S = [(k, d, f(d)) for k, f in (("true", true), ("invented", invented), ("open", open_), ("true", lambda d: other(d, False)), ("invented", lambda d: other(d, True))) for d in (R.choice(full) for _ in range(1500))]
     C, odd = collections.defaultdict(collections.Counter), collections.defaultdict(list)
     for k, d, s in S:
         v = verdict(s, d); C[k][v] += 1

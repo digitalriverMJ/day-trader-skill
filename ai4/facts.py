@@ -49,8 +49,19 @@ N, T, P, D_ = r"(\d+(?:\.\d+)?)", r"T(\d\d:\d\d)", r"P(\d+(?:\.\d+)?)", r"(?: D(
 S, LINE = r"(?:(qqq|tqqq) )?", r"(vwap|(?:S[135] )?E(?:9|21)|\d+\.\d+)"
 CUT = re.compile(r";|,(?!\d)|\b(?:and|but|because|so|which|while)\b(?! far)")
 CHECKABLE = re.compile(r"\b(vwap|ema|rsi|bands?|average|highs?|lows?|stops?|stopped|trades?|calls?|ideas?|crossed|crossing|touch\w*|bounc\w*|test(?:ed|s)|reach\w*|"
-                       r"above|below|through|rose|rall\w+|fell|dropped|climbed|crash\w*|broke\w*|doubled|tripled|halved|filled|won|lost (?:money|dollars))\b")
+                       r"above|below|through|rose|rall\w+|fell|dropped|climbed|crash\w*|broke\w*|doubled|tripled|halved|filled|won|lost (?:money|dollars)|peaked|topped|bottomed|slid|slipped|sank|jumped|popped|exited|opened|prints?|printed)\b")
 PART = {"morning": (0, 120), "midday": (120, 270), "afternoon": (270, 390)}      # minutes after 09:30: to 11:30, to 14:00, to 16:00
+
+
+HOW = (("trade", "trade 3 was up, filled at 612.40, hit its stop, closed at 610.55"), ("call", "call 12 was up, 80% sure, and right"), ("idea", "idea 2 failed"),
+       ("vwap", "VWAP 611.20 at 10:14, or: price above VWAP at 10:14"), ("ema", "5 min EMA 9 611.80 at 10:14"), ("rsi", "5 min RSI 61 at 10:14"), ("band", "5 min upper band 613.10 at 10:14"),
+       ("vol", "volume 120000 at 10:14"), ("%", "rose 0.40% from 10:14 to 11:02"), ("percent", "fell 0.20% since the open at 10:14"), ("high", "QQQ high 612.40 at 10:14"), ("low", "QQQ low 608.10 at 14:05"),
+       ("clos", "close 612.31 at 10:14"), ("open", "open 610.05"), ("", "price 612.40 at 10:14"))
+
+
+def how(text):
+    """The right way to write the kind of fact that this sentence seems to hold."""
+    return next(form for word, form in HOW if word in text.lower())
 
 
 class Wrong(Exception):
@@ -173,6 +184,13 @@ class Look:
         self.soft(live, m, lambda: close_to(float(v), B[m][4], v))
         return "%s closed the minute %s at %.2f on %s" % (sym, clock(m), B[m][4], date)
 
+    def bar(self, sym, which, v, t, date):
+        sym, date, B, live = self.day(sym, date)
+        m = self.at(t, B)
+        real = B[m][dict(open=1, high=2, low=3, close=4)[which]]
+        self.soft(live, m, lambda: close_to(float(v), real, v))
+        return "%s candle of the minute %s: %s %.2f on %s" % (sym, t, which, real, date)
+
     def starts(self, sym, v, date):
         sym, date, B, _ = self.day(sym, date)
         if 0 not in B:
@@ -267,8 +285,19 @@ class Look:
         def must(x, what):
             if not x:
                 raise Wrong("invented", "the record does not show that trade %s %s" % (n, what))
-        for w in attributes(said, r"up|down|qqq|tqqq|open|(?:filled|close|stop|take|risk|won|lost) " + N + r"(?: dollars)?|(?:hit )?(?:stop|take)"):
+        for w in attributes(said, r"up|down|qqq|tqqq|open|(?:filled|close|stop|take|risk|won|lost) " + N + r"(?: dollars)?|(?:hit )?(?:stop|take)|out(?:stop|take|hand)(?: " + N + r")?|\d+ shares"):
             k, _, v = w.replace(" dollars", "").replace("hit ", "").partition(" ")
+            if v == "shares":
+                must(r.get("qty") == int(k), "had %s shares" % k)
+                own.append(w)
+                continue
+            if k[:3] == "out":                             # "stopped at 610.55": it ended that way, and at that price
+                must(out and (out["why"] == k[3:] or k == "outhand" and out["why"].startswith("by hand")), "ended " + ("by hand" if k == "outhand" else "at its " + k[3:]))
+                if v:
+                    must(out["price"], "has a known closing price")
+                    close_to(float(v), out["price"], v)
+                own.append(("closed by hand" if k == "outhand" else "ended at its " + k[3:]) + (" at " + v if v else ""))
+                continue
             if k in ("up", "down"):
                 must(r["side"] == k, "was " + k)
             elif k in ("qqq", "tqqq"):
@@ -352,6 +381,7 @@ def named(line):
 
 
 FORMS = [(getattr(Look, f), re.compile(p)) for f, p in (
+    ("bar", S + r"bar (open|high|low|close) " + N + " " + T + D_),
     ("extreme", S + r"(high|low) " + N + r"(?: (sofar))?(?: " + T + ")?" + D_), ("level", S + r"(vwap|(?:S[135] )?E(?:9|21)) " + N + " " + T + D_),
     ("rsi", S + r"(?:S([135]) )?rsi " + N + " " + T + D_), ("band", S + r"(?:S([135]) )?(upper|lower) band " + N + " " + T + D_),
     ("cross", S + r"(?:price )?crossed (above|below) " + LINE + " " + T + D_), ("side", S + r"(?:price |close )?(above|below) " + LINE + " " + T + D_),
@@ -361,7 +391,21 @@ FORMS = [(getattr(Look, f), re.compile(p)) for f, p in (
     ("count", N + " " + N + r" calls (?:" + P + r" sure )?right(?: (morning|midday|afternoon))?"),
     ("fact", r"F(\d+)(?: L(\d+))?"), ("idea", r"I(\d+) (passed|failed|dropped)"))]
 OWN = [(getattr(Look, f), re.compile(p)) for f, p in (("trade", r"TR(\d+) (.+)"), ("call", r"CA(\d+) (.+)"))]
-OPEN_END = re.compile(r"(TR|CA)(\d+)((?: (?:qqq|tqqq|open|dollars|sure|right|wrong|unclear|unresolved|up|down|hit|stop|take|filled|close|risk|won|lost|P?\d+(?:\.\d+)?))*)")
+OPEN_END = re.compile(r"(TR|CA)(\d+)((?: (?:qqq|tqqq|open|dollars|sure|right|wrong|unclear|unresolved|up|down|hit|stop|take|filled|close|risk|won|lost|shares|outstop|outtake|outhand|P?\d+(?:\.\d+)?))*)")
+# Other words for the same thing (the owner, 29 Dec 2026). Only names; what they claim is looked up like everything else.
+ALIKE = [(re.compile(a), b) for a, b in (
+    (r"\b(?:opening|first|open) (?:print|price|trade)\b|\b(?:started|began|kicked off) (?:the )?(?:day|session)\b", " open "),
+    (r"\b(?:last|closing|final) print\b|\b(?:closing|final) price\b|\b(?:finished|ended|settled|wrapped up) (?:the )?(?:day|session)\b|\bsettled(?= at\b)", " close "),
+    (r"\bhod\b|\b(?:topped out|peaked)(?= at\b)", " high "), (r"\blod\b|\bbottomed(?: out)?(?= at\b)", " low "), (r"\bvol\b", " volume "),
+    (r"\b(?:slipped|slid|sank|shed|lost)(?=\s+P\d)", " fell "), (r"\b(?:rallied|jumped|popped|advanced|added)(?=\s+P\d)", " rose "),
+    (r"\b(?:candle|bar)(?:'s)?(?!\w)", " bar "), (r"\bbar\s+(?:(?:at|of|from)\s+)?(T\d\d:\d\d)", r" \1 bar "),
+    (r"(T\d\d:\d\d)\s+(?:S1\s+)?bar\s+(?:finished|ended|settled|closed|close)\b", r" \1 bar close "))]
+ENDED = [(re.compile(a), b) for a, b in (                  # only in a sentence about a trade of the record
+    (r"\b(?:(?:was |got )?stopped(?: out)?|(?:got|was|went|came) out (?:at|on|by) (?:the|its|my) stop|exited (?:at|on) (?:the|its|my) stop|hit (?:the|its|my) stop(?= at \d))(?: at)?\b", " outstop "),
+    (r"\b(?:took (?:the|its|my) (?:take|profit)|(?:got|was|went|came) out (?:at|on|by) (?:the|its|my) take|exited (?:at|on) (?:the|its|my) take|hit (?:the|its|my) take(?= at \d))(?: at| for)?\b", " outtake "),
+    (r"\b(?:(?:was |got )?closed|(?:got|was) out|exited) by hand(?: at)?\b", " outhand "),
+    (r"\b(?:(?:got|was|came) out|exited)(?= at \d)", " closed "), (r"\b(\d+) shares? (?:from|at)(?= \d)", r" \1 shares filled "),
+    (r"\b(long|short|up|down) from(?= \d)", r" \1 filled "), (r"\bshare\b", " shares "))]
 
 
 def words(text):
@@ -377,6 +421,10 @@ def words(text):
     s = re.sub(r"\baverage price\b", " vwap ", s)
     for k, v in (("trade", "TR"), ("call", "CA"), ("look", "L"), ("idea", "I"), ("fact", "F"), ("lesson", "LE")):
         s = re.sub(r"\b%s\s*#?(\d+)\b" % k, r" %s\1 " % v, s)
+    for a, b in ALIKE + (ENDED if " TR" in s else []):
+        s = a.sub(b, s)
+    if " CA" in s:
+        s = re.sub(r"\bwent (?=up\b|down\b|long\b|short\b)", " ", s)
     s = re.sub(r"\bso far\b|\buntil then\b", " sofar ", s)
     s = re.sub(r"\bmade a new (high|low)\b", r" new \1 ", s)
     s = re.sub(r"\bdollars?\b", " dollars ", s)
@@ -384,8 +432,9 @@ def words(text):
     s = " ".join(w for w in (SAME.get(w, w) for w in s.split()) if w not in GLUE)
     s = re.sub(r"\b(price|close|open)( price)+\b", r"\1", s)
     s = re.sub(r"^((?:t?qqq )?)(T\d\d:\d\d) (.*\d.*|price .*|above .*|below .*|crossed .*)$", r"\1\3 \2", s)      # "At 10:14 the price was ..."
+    s = re.sub(r"^((?:t?qqq )?)(T\d\d:\d\d) (bar (?:open|high|low|close) \d\S*)", r"\1\3 \2", s)
     s = re.sub(r"\b(high|low) sofar (T\d\d:\d\d) (\d\S*)", r"\1 \3 sofar \2", s)                                   # "The high so far at 10:14 was ..."
-    s = re.sub(r"^((?:t?qqq )?(?:(?:S[135] )?(?:E9|E21|rsi|(?:upper|lower) band)|vwap|volume|price|close)) (T\d\d:\d\d) (\d\S*)(?= D|$)", r"\1 \3 \2", s)
+    s = re.sub(r"^((?:t?qqq )?(?:(?:S[135] )?(?:E9|E21|rsi|(?:upper|lower) band)|vwap|volume|price|close|bar (?:open|high|low|close))) (T\d\d:\d\d) (\d\S*)(?= D|$)", r"\1 \3 \2", s)
     return re.sub(r"\b(high|low) sofar (\d\S*)", r"\1 \2 sofar", s)
 
 
@@ -458,10 +507,17 @@ def judge(text, world=None):
         got = beside(text, eye)
         if got:
             return "opinion", got                          # the facts in it are kept as facts, the sentence is my opinion
+    if not strong and re.search(r"(?<!\S)bar(?!\S)", short) and (re.search(r"(?<!\S)S[35](?!\S)", short) or not re.search(r"(?<!\S)T\d\d:\d\d", short)) and not SEEN.search(low):
+        raise Wrong("unclear", "I look up candles of one minute, by their time. Write it like this: close 612.31 at 10:14")
     found, rest = [], short
     for f, p in FORMS:                                     # every looked-up part inside a longer sentence must be true too
         for m in list(re.finditer(r"(?<!\S)(?:%s)(?!\S)" % p.pattern, rest)):
-            found.append(f(eye, *m.groups()))
+            try:
+                found.append(f(eye, *m.groups()))
+            except Wrong as e:                             # a time stands elsewhere in the sentence: it may belong to this number
+                if " T" not in " " + m[0] and re.search(r"(?<!\S)T\d\d:\d\d", short) and f is not Look.count:
+                    raise Wrong("unclear", "I can't tell which time belongs to which number. Write the fact by itself, like this: %s" % how(text))
+                raise e
             rest = rest.replace(m[0], " | ", 1)
     for m in list(OPEN_END.finditer(rest)):
         name = "trades" if m[1] == "TR" else "calls"
@@ -490,16 +546,16 @@ def judge(text, world=None):
     if re.search(r"(?<!\S)T\d\d:\d\d", rest):              # words it can't read, but a price that never traded that day is made up
         other = re.search(r"D(\d{4}-\d\d-\d\d)", rest)
         sym, date, B, _ = eye.day("tqqq" if "tqqq" in rest else None, other and other[1])
-        top, low = max(b[2] for b in B.values()), min(b[3] for b in B.values())
+        top, floor = max(b[2] for b in B.values()), min(b[3] for b in B.values())
         past = any(0 <= minute(x) <= max(B) for x in re.findall(r"(?<!\S)T(\d\d:\d\d)", rest))      # a price expected later is a plan
         for v in past and re.findall(r"(?<!\S)(\d{2,4}\.\d\d)(?! dollars)(?!\S)", rest) or []:
-            if not low * (1 - NEAR / 100) <= float(v) <= top * (1 + NEAR / 100):
+            if not floor * (1 - NEAR / 100) <= float(v) <= top * (1 + NEAR / 100):
                 raise Wrong("invented", "%s never traded at %s on %s" % (sym, v, date))
     if found and not strong and any(CHECKABLE.search(x) and not re.search(r"\d", x) for x in CUT.split(low)):
         raise Wrong("unclear", "beside a number it names something else that happened. Write that by itself, with its time")
     if strong or view and not left:
         return "opinion", found
-    raise Wrong("unclear", "the program can't look this up. Write the fact by itself, the way `python3 ai4/facts.py` shows, or say that it is my guess")
+    raise Wrong("unclear", "the program can't read this. Write the fact by itself, like this: %s. Or say that it is my guess" % how(text))
 
 
 def sentences(text):

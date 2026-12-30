@@ -11,7 +11,7 @@ So the word "loud" needs a comparison, and there are two:
 - **Recent:** against the 20 candles before. In the last half hour this calls 56 of 100 candles loud. Between 10:00 and 10:30 it calls 2 of 100 loud. It mostly reads the clock.
 - **Same time:** against the same 5 minutes on the 20 days before. This calls 13 to 16 of 100 loud, at any hour. **This is the fair one.** All counts below use it.
 
-Loud: at least 1.5 times the same time. Quiet: at most 0.7 times. The words were written down before the count. "Usual range" is the average range of the 20 candles before.
+Loud: at least 1.5 times the same time. Quiet: at most 0.7 times. About 15 of 100 candles are loud and 35 of 100 are quiet, so quiet is nothing rare. The words were written down before the count. "Usual range" is the average range of the 20 candles before.
 
 **Does volume say which way?** In at the open of the next candle, out 30 minutes after the signal. "Any" is any candle in the same half hour, in the same direction.
 
@@ -30,7 +30,7 @@ Loud: at least 1.5 times the same time. Quiet: at most 0.7 times. The words were
 The famous rule, "a break needs volume", did not show up here: the loud breaks did worse than the others in both halves. That is no rule for the other side either. The gaps are 1.3 and 2.0 times luck. It is a question for a test.
 
 **A number that looks strong until one compares it.** Only the breaks upward that are not loud: right in 58 of 100 in the first half and 63 of 100 in the second, 177 and 142 cases. Against 50 that looks like something.
-But any candle upward at those hours was right in 52 and 53. So the gap is 5 and 10, which is 1.4 and 2.4 times luck. It does not pass. And when every new high close counts, not only the first of the day, it is 54 and 52, the same as any candle. **It is the best question of this lesson, and still only a question.**
+But any candle upward at those hours was right in 52 and 53. So the gap is 5 and 10 (counted before rounding), which is 1.4 and 2.4 times luck. It does not pass. And when every new high close counts, not only the first of the day, it is 54 and 52, the same as any candle. **It is the best question of this lesson, and still only a question.**
 
 **Does volume say how far? Yes.** The range of the next 30 minutes, against the usual range of the same 30 minutes on the 20 days before:
 
@@ -47,7 +47,7 @@ It holds in both halves. The first half hour does it for the whole day: after a 
 - **On one and the same day**, the half hour after a loud candle is only a little larger than after a quiet one: by 0.10 of usual in the first half and 0.15 in the second. Between all days it was 0.46 and 0.86. So most of it says: today is a loud day.
 - **The size of the candle says more than its volume.** Among candles with normal volume, large against small ones made a difference of 0.48 and 0.84. Among candles of normal size, loud against quiet ones made 0.14 and 0.29. Volume adds a little.
 
-**A trap we met on the way.** After a loud first half hour, did price go on in the direction of that half hour until the close? 2023 and 2024: in 71 of 100, on 73 days. That is more than 3 times luck. It was not on our list; we saw it while we looked at something else.
+**A trap we met on the way.** After a loud first half hour, did price go on in the direction of that half hour until the close? 2023 and 2024: in 71 of 100, on 73 days. That is more than 3 times luck. It rests on 142 days in all and stands here as a story, not as a proof. It was not on our list; we saw it while we looked at something else.
 2025 to June 2026: 45 of 100, on 69 days. Gone. Even a gap that passes the first step can be luck, when one looks at enough things. That is what the second half is for.
 
 **The same break twice, at 10:40.** 29 May 2026: price closes below the lowest price of the day, 1.9 times usual volume. Half an hour later it is 0.4% higher. 23 February 2026: the same break at the same minute with 0.7 times usual volume. Half an hour later it is 0.6% lower. The black line shows the usual volume at that time.
@@ -63,13 +63,13 @@ It holds in both halves. The first half hour does it for the whole day: after a 
 **Which volume do I see?** QQQ trades on many exchanges. Our old prices hold all of them. The live chart, right of the dotted line, shows one exchange only. The two can't be compared: a live bar looks small and isn't quiet.
 My chart has no line for the usual volume of the 20 days before. The fact "volume of the last 5 minutes" compares with the same day only: that is the recent way, and near the close it calls almost everything loud. So I say "loud for this day", and I add the clock.
 
-**What I may say from now on.** "At 10:40 price closed below the day's low, with more volume than the candles before it. Many shares changed hands. The next half hour will probably travel further than usual. Which way, I don't know." What I may not say: "volume confirms it".
+**What I may say from now on.** "At 10:40 price closed below the day's low, with more volume than the candles before it. Many shares changed hands. If that is also loud for this time of day, the next half hour will probably travel further than usual. Which way, I don't know." What I may not say: "volume confirms it".
 
 **What this doesn't settle.** One market, 5-minute candles, 30 minutes. Volume at a price, big single orders and VWAP are not in here. VWAP comes in lesson 9.
 
 **Use it today**, after the close, on the finished day. Two parts, and the order matters.
 **Part one, only with the eye. No look-up before it is saved.** Take the 5-minute candles of 10:30, 12:00 and 14:30. Read from the picture where each one closed, and write it as a number of mine: `[expect | 612.00]`. Say in words which of the three had the most and which the least volume. Save it. This part only shows how well I read a chart. Being far off costs nothing and is worth knowing.
-**Part two, with the look-up.** Now look up the three candles: `python3 ai4/facts.py "[candle | 5m | 10:30 | ?]"`. How far off was the eye? Then find by look-up the three candles between 10:00 and 15:00 with the most volume, and three quiet ones, and the range of the 30 minutes after each. Did the loud ones travel further? Did they tell the direction? Say that these prices were looked up. That is as good as reading. Never guess one.
+**Part two, with the look-up.** Now look up the three candles: `python3 ai4/facts.py "[candle | 5m | 10:30 | ?]"`. How far off was the eye? Then take three half hours of the day, for example from 10:30, 12:00 and 14:00. In each one find by look-up the candle with the most and the one with the least volume, and the range of the 30 minutes after each. Compare only inside the same half hour, otherwise you find the clock and not the volume. Did the louder ones travel further? Did they tell the direction? Six candles prove nothing; it is practice. Say that these prices were looked up. That is as good as reading. Never guess one.
 The live chart also shows VWAP, averages and a band. They are not to be read yet: they come in lessons 9 and 10.
 
 **Sources.** [1] NerveCheck, "The Real Law of Supply & Demand", at 1:06. [2] "Volume Analysis in Trading", at 0:00. [3] "The Volume Secret Behind Every Profitable Breakout Trade", at 2:24. [4] "Master Volume Analysis In 14 Minutes", at 1:34. All are Reported: read as the video's words, without its pictures. [M] = Measured by the desk, without costs.

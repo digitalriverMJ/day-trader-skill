@@ -68,7 +68,7 @@ Once onward first, once back first, and never further apart than luck. (On 31 an
 | 2023 and 2024 | +0.213% | +0.074% | -0.071% | -0.077% | +0.130% |
 | 2025 to June 2026 | +0.213% | +0.020% | +0.204% | -0.245% | -0.056% |
 
-The teacher's best days are not ours; with us it is Monday, at 2.2 and 1.6 times luck. (That both halves show +0.213% is chance and no slip: 0.2129 and 0.2125, from 92 and 71 Mondays.) (Any day brought +0.051% and +0.028%, so a part of it is only the rising market.) That is below the mark. And we looked at five days: **among five the best one always looks good.** Third Fridays: 24 and 16 cases, too few.
+The teacher's best days are not ours; with us it is Monday, at 2.2 and 1.6 times luck. (That both halves show +0.213% is chance and no slip: 0.2129 and 0.2125, from 92 and 71 Mondays.) (Any day brought +0.051% and +0.028%, so a part of it is only the rising market.) That is below the mark, and with 92 and 71 Mondays also below 100 cases: too few to judge. And we looked at five days: **among five the best one always looks good.** Third Fridays: 24 and 16 cases, too few.
 
 **"The last half hour follows the day."** After an up day long, after a down day short, in at 15:30 and out at 15:55: right in 46.9 and 46.8 of 100, on average -0.023% and -0.007%. And the opposite? I looked at that too, so nothing hangs in the air: right in 52.3 and 52.7 of 100, +0.023% and +0.007%. After costs of 0.02% that leaves +0.003% and -0.013%; luck 2.3 and 0.5 times. Rejected.
 
@@ -84,10 +84,10 @@ After a wild day there is always a reason to read. Before it, for most of them, 
 
 **Left:** the size of each half hour against the usual size at the same time, decision days and days without news. **Right:** how many of 100 days were wild, with and without news in the calendar.
 
-**What I may say from now on.** "The last half hour moved 0.9%. At this time of day about 0.3% is usual. Something is going on. I wasn't told what." What I may NOT say: "it falls because of the central bank", "today is the jobs report", "the gap must be filled", "it's Monday, so it rises". A reason that nobody gave me is an invention, even when it sounds right.
+**What I may say from now on.** "The last half hour moved 0.9%. At this time of day about 0.3% is usual. Three times as much comes on 1 to 2 of 100 days. I wasn't told why." (Here once stood "Something is going on". The student found that this already claims a cause: large half hours come by themselves, too.) What I may NOT say: "it falls because of the central bank", "today is the jobs report", "the gap must be filled", "it's Monday, so it rises". A reason that nobody gave me is an invention, even when it sounds right.
 **What I do with it.** On such a move my stop is reached sooner and the price I get is worse. It is a reason for care, never one for haste.
 
-**What this doesn't settle.** What the news said, and whether it surprised. The first seconds after 08:30 and 14:00; our candles are 5 minutes long. Whether decision days are larger from 14:00 on in the years to come. And the calendar itself: until I get one, I don't know on any morning whether today is such a day.
+**What this doesn't settle.** Everything here is QQQ, in mostly rising years. What the news said, and whether it surprised. The first seconds after 08:30 and 14:00; our candles are 5 minutes long. Whether decision days are larger from 14:00 on in the years to come. And the calendar itself: until I get one, I don't know on any morning whether today is such a day.
 
 **Use it today**, after the close, on the day that ended last. First only with the eye: which half hour after 10:00 was the loudest? Then I look up its six 5-minute candles, for a half hour from 14:00 those of 14:00, 14:05, 14:10, 14:15, 14:20 and 14:25, and take the highest high and the lowest low myself. The difference in percent of the day's open: how many times the number in the lower, newer row of the table is that? I say what I saw, and I give no reason unless somebody told me one.
 

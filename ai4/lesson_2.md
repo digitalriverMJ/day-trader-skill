@@ -13,7 +13,7 @@ when it goes down and lose when it goes up [1]. A price can fall no lower than z
 With 0.07 lost on the way in and 0.07 on the way out, a loss is 2.24 and a win 4.06: now you need 36 in 100. The smaller the
 stop, the more the costs weigh.
 
-**What a rule without an idea gives** [M]. Buy QQQ every day at 10:00, stop 0.3%, take 0.6%, 867 days, January 2023 to June 2026, prices in whole cents:
+**What a rule without an idea gives** [M]. Buy QQQ every day at 10:00, stop 0.3%, take 0.6%, 867 days, January 2023 to June 2026:
 252 reached the take, 502 the stop, 113 neither by 15:54. Of the trades that ended at one of the two, 33 in 100 won. That is just the 1 in 3
 that gives zero, and costs still come off. **A stop and a take don't make money. Only being right more often than the price of the bet does.**
 

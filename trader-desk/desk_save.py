@@ -56,6 +56,21 @@ def check_files():
     return len(changed)
 
 
+def take_in():
+    """Someone else may have saved to the same branch. Take that in first, then push. Never force."""
+    git("fetch", "--quiet", "origin", "refs/heads/" + BRANCH)
+    new = [x.split("\t") for x in git("diff", "--no-renames", "--name-status", "HEAD...FETCH_HEAD").splitlines()]
+    for x in new:
+        if not x[-1].strip('"').startswith(FOLDER + "/") or x[0] == "D":
+            raise Stop("on the branch %s was %s. Nothing is taken in" % (x[-1], "removed" if x[0] == "D" else "saved outside the record folder"))
+    try:
+        git("merge", "--quiet", "--no-edit", "FETCH_HEAD")
+    except Stop:
+        if os.path.exists(os.path.join(lock.PRIVATE, ".git", "MERGE_HEAD")):
+            git("merge", "--abort")
+        raise Stop("the same note was changed in two places. Nothing is lost, both versions stay. Tell the consultant")
+
+
 def save():
     if not os.path.exists(lock.PRIVATE):
         git("clone", "--quiet", "--single-branch", "--branch", BRANCH, URL, lock.PRIVATE, where=lock.PROJECT)
@@ -65,6 +80,7 @@ def save():
         now = dt.datetime.now(ZoneInfo("America/New_York")).strftime("%d %b %Y %H:%M ET")
         git("add", "--", FOLDER)
         git("commit", "--quiet", "-m", "Desk record, %s" % now)
+    take_in()
     git("push", "--quiet", "origin", "refs/heads/%s:refs/heads/%s" % (BRANCH, BRANCH))
     mine, there = git("rev-parse", "HEAD").strip(), git("ls-remote", "origin", "refs/heads/" + BRANCH).split()[0]
     if mine != there:

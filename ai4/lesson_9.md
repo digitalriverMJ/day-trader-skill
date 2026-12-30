@@ -10,7 +10,7 @@ On my chart all three start fresh at 09:30. In the first hour or two they rest o
 
 **What the teachers say.** Price above the average is an uptrend [4]. Wait for "the first pullback to the VWAP" and go in there [5]. A line acts like a floor. One teacher warns: "we're not entering just because the two lines cross" [6]. And another doesn't like to buy the pullback to VWAP, "because sometimes it'll fail" [7].
 
-**The exact words**, written down before the count. The side: at every full and half hour, the last close above or below VWAP. All three: at every full and half hour from 11:30 to 15:30, the last close beyond both EMAs, the 9 beyond the 21, and each EMA beyond its own value 3 candles before. "At the hour" means the candle that ENDS at the hour: for 11:30 the one that begins at 11:25, not the one that begins at 11:30. The cross: the 9 changes its side of the 21. Lost or won back: the first close beyond VWAP after 6 closes in a row on the other side. The pullback: 6 closes in a row on one side, then a candle that touches the line and closes on the old side again.
+**The exact words**, written down before the count. The side: at every full and half hour from 11:30 to 15:30, the last close above or below VWAP. All three: at every full and half hour from 11:30 to 15:30, the last close beyond both EMAs, the 9 beyond the 21, and each EMA beyond its own value 3 candles before. "At the hour" means the candle that ENDS at the hour: for 11:30 the one that begins at 11:25, not the one that begins at 11:30. The cross: the 9 changes its side of the 21. Lost or won back: the first close beyond VWAP after 6 closes in a row on the other side. The pullback: 6 closes in a row on one side, then a candle that touches the line and closes on the old side again.
 In at the next open, out after 30 minutes. "Any" is any candle in the same half hour and direction. QQQ, 5 minutes, 867 days [M].
 **Luck is counted by days.** Ten signals on one day are not ten cases: they share the same day. So the table shows the days too.
 
@@ -29,19 +29,22 @@ The pullback to VWAP is the nicest example: 53.9 in the first half, 46.7 in the 
 
 **Is the famous number special?** We asked the same with other lines:
 
-| Pullback to | 2023 and 2024 | 2025 to June 2026 |
-|---|---|---|
-| EMA 21 | 49.9 | 51.0 |
-| EMA 15 | 50.3 | 52.2 |
-| EMA 30 | 53.8 | 50.1 |
-| VWAP | 53.9 | 46.7 |
-| The plain average of the day, without volume | 54.1 | 48.9 |
-| VWAP moved up by 0.5% | 46.5 | 46.1 |
-| VWAP moved down by 0.5% | 50.7 | 50.0 |
+| Pullback to | 2023 and 2024: times | right / any | 2025 to June 2026: times | right / any |
+|---|---|---|---|---|
+| EMA 21 | 1,368 | 49.9 / 50.4 | 1,097 | 51.0 / 50.0 |
+| EMA 15 | 1,689 | 50.3 / 50.3 | 1,266 | 52.2 / 50.1 |
+| EMA 30 | 1,233 | 53.8 / 50.2 | 902 | 50.1 / 49.9 |
+| VWAP | 726 | 53.9 / 50.3 | 503 | 46.7 / 49.9 |
+| VWAP, only the first pullback of the day | 293 | 55.6 / 50.3 | 209 | 49.3 / 50.0 |
+| The plain average of the day, without volume | 878 | 54.1 / 50.4 | 589 | 48.9 / 50.0 |
+| VWAP moved up by 0.5% | 286 | 46.5 / 48.3 | 245 | 46.1 / 49.0 |
+| VWAP moved down by 0.5% | 288 | 50.7 / 51.6 | 188 | 50.0 / 50.4 |
 
+The teacher speaks of the FIRST pullback to VWAP. We counted it by itself: 55.6, then 49.3. The same story.
+VWAP moved up looks weak in both halves, but any candle in those hours and that direction was below 50 too, and the gap is less than one time luck. That is why "any" must stand beside every number.
 No number is special. VWAP and the plain average of the day behave nearly the same: the volume in it changed nothing for this question. That doesn't make VWAP useless. Large buyers measure their work against it, so it is a fair word for "today's average price".
 
-**The rubber band.** "Far from VWAP must come back." Far: the distance, as a share of the day's range so far, is larger than on 18 of the 20 days before at the same time. Did price move towards VWAP in the next 30 minutes? 47.0 of 100 in the first half, any 49.2; 52.4 in the second, any 49.9. And it touched VWAP within those 30 minutes in only 3 or 4 of 100. Far away stays far away for a while. There is no rubber band.
+**The rubber band.** "Far from VWAP must come back." Far: the distance, as a share of the day's range so far, is larger than on 18 of the 20 days before at the same time. Did price move towards VWAP in the next 30 minutes? 47.0 of 100 in the first half, any 49.2; 52.4 in the second, any 49.9. And it touched VWAP within those 30 minutes in only 3 or 4 of 100. Far away stays far away for a while. In half an hour there is no rubber band.
 
 **A whole trade.** In at every cross of 9 and 21, out at the opposite cross, or at 15:50 if none comes. From 11:15 on, about two or three crosses a day. The last cross taken is the one of the 15:40 candle; in the table above the last signal is 15:25, because it needs 30 minutes more. So this one has more cases.
 
@@ -50,7 +53,7 @@ No number is special. VWAP and the plain average of the day behave nearly the sa
 | 2023 and 2024 | 1,073 on 427 | 35 in 100 | 0.32% | 0.16% | -0.008% |
 | 2025 to June 2026 | 832 on 324 | 36 in 100 | 0.33% | 0.18% | -0.021% |
 
-Two of three trades lose, a few long ones win, and it all comes out a little below zero.
+The average win and loss are before costs, the last column is after. Two of three trades lose, a few long ones win, and it all comes out a little below zero.
 
 **The trap: a table that nobody can trade.** We split the same trades by how they ended:
 
@@ -73,7 +76,7 @@ Two of three trades lose, a few long ones win, and it all comes out a little bel
 **What this doesn't settle.** 5-minute candles, 30 minutes or until the opposite cross, averages that start at 09:30. Averages that run over many days, the 50 and the 200 on daily candles, and VWAP that starts at another point are not in here. Each needs its own words and its own count.
 
 **Use it today**, after the close, on the finished day. Two parts, and the order matters.
-**Part one, only with the eye. No look-up before it is saved.** If you can, take a day you haven't worked on. Choose three 5-minute candles between 11:15 and 15:00 that you have never looked up and that don't lie beside a price from the printed list (high, low, open, last). For each one say from the picture: is price above or below VWAP, and is the 9 above or below the 21? Then read VWAP at one of them as a number of mine: `[expect | 11:40 | 612.00]`. Save it.
+**Part one, only with the eye. No look-up before it is saved.** My chart shows only the day that ended last. The list it prints shows VWAP and both EMAs as they stood at the END of that day, so late candles are half given away. Choose three 5-minute candles between 11:15 and 13:00 that you have never looked up and that don't lie beside a price from the printed list. If you knew one already, say so. For each one say from the picture: is price above or below VWAP, and is the 9 above or below the 21? Then read VWAP at one of them, before 12:00, as a number of mine: `[expect | 11:40 | 612.00]`. Save it.
 **Part two, with the look-up.** Check them: `python3 ai4/facts.py "[vwap | 11:40 | ?]"` and `"[ema 9 | 5m | 11:40 | ?]"`. Find one cross of 9 and 21 on the chart. What had price done before it, and what in the 30 minutes after? How much of the move was over at the cross? One example proves nothing; it is practice in seeing the lag. Say which numbers you looked up. Never guess one.
 The live chart also shows a band and the RSI. They are not to be read yet: they come in lesson 10.
 

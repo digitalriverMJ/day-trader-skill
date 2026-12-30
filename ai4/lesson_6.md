@@ -58,7 +58,7 @@ The shooting star too: with the stop its wins were about twice its losses, and i
 **What this doesn't settle.** We counted single shapes, 30 minutes, 5-minute candles, one market. A shape together with something from later lessons may still help. That needs its own test, with its words written down first.
 
 **Use it today**, after the close, on the finished day. Find two shapes of lesson 5 that are the same, at two different places of the day. For each: the exact prices, where it stood, the next open, and the price 30 minutes later. Then say which one you would have believed more, and whether that helped.
-If you cannot read a price from the chart, write "I cannot read it". Never guess one.
+Read the prices from the chart. What you cannot read, look up: `python3 ai4/facts.py "[candle | 5m | 10:45 | ?]"` gives one finished candle, also with 1m or 3m. Say which ones you looked up. That is as good as reading. Never guess one.
 The live chart also shows VWAP, averages and a band. They are not to be read yet: they come in lessons 9 and 10.
 
 **Sources.** [1] WarrenFX, five patterns, at 4:55. [2] TradingLab, "Candlestick Patterns Don't Work", at 9:04. [3] Andrew Mitchem, why patterns fail, at 2:29. [4] Data Trader, candlestick guide, at 10:38. All are Reported: read as the video's words, without its pictures. [M] = Measured by the desk, without costs.

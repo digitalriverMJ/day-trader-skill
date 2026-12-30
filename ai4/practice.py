@@ -102,7 +102,9 @@ def world(M):
         def candles(self, sym, date):
             return dict(enumerate(M)) if (sym, date) == ("QQQ", "2001-01-02") else {}
 
-    return Old()
+    old = Old()
+    old.chart = "old chart %d %.2f" % (len(M), sum(b[4] for b in M))      # two old charts have the same made-up date
+    return old
 
 
 def rows_of(R, lesson, part):

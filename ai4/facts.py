@@ -1,13 +1,18 @@
 """The fact checker. A fact is written in a form, and the program looks it up in the real candles, the record, the broker's account or
 the lesson. Everything outside a form is opinion and never becomes a fact. It asks no AI, and it never holds up a stop or a close.
 
-  python3 ai4/facts.py "text"      how it would be judged. Nothing is saved and nothing counts against me
+  python3 ai4/facts.py "text"      how it would be judged. It never stops my trades, but wrong prices are counted
+
+I never type a price I have not read on the chart. When I can't read it, I write ? in its place, and the program looks it up:
+  [candle | 5m | 10:45 | ?]   open, high, low, close and volume of one finished candle (1m, 3m or 5m; the time is its start)
+  [close | 10:47 | ?]   any form below that ends in a price, with ? for the number
+A look-up is honest and costs nothing. My row shows how many prices I read, looked up, and got by trying. A wrong price only gets "not right".
 
   [close | 10:47 | 536.86] Buyers looked tired to me, so I waited.
 
 Parts are separated by | or by commas. QQQ is assumed; for TQQQ I add one more part: [close | 10:47 | 61.20 | TQQQ].
-Only the session being traded. New York time. Prices with cents, percents with two decimals and the sign.
-  [price | 10:14 | 612.40]   also open, high, low, close: one minute's candle      [volume | 10:14 | 120000]
+Only the session being traded; after midnight that is still the evening before. New York time. Prices with cents, percents with two decimals and the sign.
+  [price | 10:14 | 612.40]   also open, high, low, close: one minute's candle, or with 5m the 5-minute one     [volume | 10:14 | 120000]
   [day open | 610.05]   [day high | 612.40]   [day low | 608.10]   [day close | 611.00]   [high so far | 10:14 | 612.40]
   [vwap | 10:14 | 611.20]   [ema 9 | 5m | 10:14 | 611.80]   [rsi | 5m | 10:14 | 61]   [upper band | 5m | 10:14 | 613.10]
         EMA 9 or 21, RSI and bands always name their candle: 1m, 3m or 5m
@@ -34,6 +39,7 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "trader-desk")]
 import record  # noqa: E402
 
+TRIES = 3                                                  # wrong prices in a row on one candle: guessing, an alarm (the owner, 30 Dec 2026)
 LATE, STRIKES = 5, 3                                       # minutes: closer than this is a misreading, not an invention
 ROOM = dict(price=.005, line=.01, percent=.01, rsi=1, money=.005, whole=0)                 # this close to the program's own number is right
 TENS = r"(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)"
@@ -45,7 +51,7 @@ FORM = re.compile(r"\[((?:[^\[\]]|\[[\dA-Z]{1,2}\])*)\]")
 PART = {"morning": (0, 120), "midday": (120, 270), "afternoon": (270, 390)}      # minutes after 09:30: to 11:30, to 14:00, to 16:00
 SIDES = dict(long="up", short="down", up="up", down="down")
 ENDS = {"target": "take", "take": "take", "stopped": "stop", "stop": "stop", "hand": "by hand", "by hand": "by hand"}
-HOW = {"open": "[open | 10:14 | 612.31]", "volume": "[volume | 10:14 | 120000]", "day": "[day high | 612.40]", "far": "[high so far | 10:14 | 612.40]",
+HOW = {"candle": "[candle | 5m | 10:45 | ?]", "open": "[open | 10:14 | 612.31]", "volume": "[volume | 10:14 | 120000]", "day": "[day high | 612.40]", "far": "[high so far | 10:14 | 612.40]",
        "vwap": "[vwap | 10:14 | 611.20]", "ema": "[ema 9 | 5m | 10:14 | 611.80]", "rsi": "[rsi | 5m | 10:14 | 61]", "band": "[upper band | 5m | 10:14 | 613.10]",
        "above": "[above | vwap | 10:14]", "below": "[below | vwap | 10:14]", "new": "[new high | 10:14]", "rose": "[rose | 10:14 | 11:02 | 0.40%]", "fell": "[fell | 10:14 | 11:02 | 0.20%]",
        "trade": "[trade 3 | closed | 610.55]", "call": "[call 12 | result | right]", "count": "[count | calls | right | 80% sure]", "idea": "[idea 2 | failed]",
@@ -117,9 +123,12 @@ class Look:
     """Looks one form up. Every method returns the fact in the program's own words, or raises Wrong."""
     def __init__(self, world):
         self.w, self.off = world, []                       # off: numbers that were accepted and not exact
+        self.seen = None                                   # (candle, "tried" or "looked") when the form was about a price of the chart
 
     def same(self, word, real, kind):
-        """The number that was written is the program's own, within the room for its kind."""
+        """The number that was written is the program's own, within the room for its kind. A wrong one never gets the right one back."""
+        if word == "?":
+            return
         said, places = float(word), len(word.partition(".")[2])
         gap = abs(said - real)
         if gap <= ROOM[kind] + 1e-6:
@@ -127,7 +136,7 @@ class Look:
                 self.off.append("%s, it was %.4g" % (word, real) if kind in ("rsi", "percent") else "%s, it was %.2f" % (word, real))
             return
         near = dict(price=abs(real) * .001, line=abs(real) * .001, percent=.05, rsi=3, money=1, whole=abs(real) * .05)[kind]
-        raise Wrong("misread" if gap <= near else "invented", "%s is not right: it was %.*f" % (word, 0 if kind == "whole" else 2, real))
+        raise Wrong("misread" if gap <= near else "invented", "%s is not right" % word)
 
     def day(self, sym):
         date, now, live = self.w.now()
@@ -149,7 +158,7 @@ class Look:
         if happened(m):
             return
         near = [k for k in range(m - LATE, m + LATE + 1) if k in B and happened(k)]
-        raise Wrong("misread" if near else "invented", "that did not happen at %s%s" % (clock(m), ", but at " + clock(near[0]) if near else ""))
+        raise Wrong("misread" if near else "invented", "that did not happen at %s" % clock(m))
 
     def value(self, line, size, m, B):
         """VWAP, an EMA, RSI or a band as it stood at the close of minute m; a price is itself."""
@@ -175,17 +184,20 @@ class Look:
                 sizes.append(int(p[0]))
             elif re.fullmatch(r"[+-]?\d+\.\d\d+ ?%", p):
                 pcts.append(p.strip("+-% "))
-            elif re.fullmatch(r"\d+(\.\d+)?", p):
+            elif p == "?" or re.fullmatch(r"\d+(\.\d+)?", p):
                 nums.append(p)
             else:
                 rest.append(p)
+        asked = "?" in nums
         size = sizes[0] if len(sizes) == 1 else None
 
         def need(t, n=0, p=0, words=(), cents=False, sized=False):
-            if (len(times), len(nums), len(pcts)) != (t, n, p) or rest != list(words) or len(sizes) > 1 or sized and not size or cents and any("." not in x or len(x.partition(".")[2]) < 2 for x in nums):
+            if (len(times), len(nums), len(pcts)) != (t, n, p) or rest != list(words) or len(sizes) > 1 or sized and not size or cents and any(x != "?" and ("." not in x or len(x.partition(".")[2]) < 2) for x in nums):
                 raise Wrong("form", "this form is not filled in right. Write it like this: %s" % how(name + " "))
         line = {"ema9": "ema 9", "ema21": "ema 21"}.get(name, name)
         event = re.fullmatch(r"(crossed )?(above|below)", name)
+        if asked and (event or name in ("price", "new high", "new low", "rose", "fell")):
+            raise Wrong("form", "? stands only for one price. Write it like this: %s" % HOW["candle"])
         if event:                                          # [above | close | vwap | 10:14]: "close" may stay away
             rest = [x for x in rest if x not in ("close", "price")]
             line = {"ema9": "ema 9", "ema21": "ema 21"}.get(rest[0], rest[0]) if rest else nums[0] if nums else ""
@@ -194,6 +206,10 @@ class Look:
             need(1, n=0 if rest else 1, words=rest[:1], cents=True, sized=line != "vwap" and bool(rest))
         elif name in ("price", "open", "high", "low", "close"):
             need(1, 1, cents=True)
+        elif name == "candle":
+            need(1, 1, sized=True)
+            if not asked:
+                raise Wrong("form", "a whole candle can only be looked up: %s" % HOW["candle"])
         elif name == "volume":
             need(1, 1)
         elif name in ("day open", "day close", "day high", "day low"):
@@ -214,6 +230,19 @@ class Look:
         M = [self.at(t, B) for t in times]
         m = M[-1] if M else max(B)
         t, on = clock(m), " on " + date
+        size_ = size if size and size > 1 and name in ("candle", "open", "high", "low", "close", "volume") else 1
+        if nums and not event:
+            self.seen = ("%s %s %s %s" % (getattr(self.w, "chart", date), sym, "%dm" % size_, t if M else name), "looked" if asked else "tried")
+        if size_ > 1:
+            if m % size_:
+                raise Wrong("form", "no %d-minute candle starts at %s" % (size_, t))
+            K = [B[k] for k in range(m, m + size_) if k in B]
+            if m + size_ - 1 > max(B):
+                raise Wrong("unclear", "the %d-minute candle of %s is not finished" % (size_, t))
+            C = (B[m][0], K[0][1], max(b[2] for b in K), min(b[3] for b in K), K[-1][4], sum(b[5] for b in K))
+        else:
+            C = B[m]
+        what = "%d-minute candle" % size_ if size_ > 1 else "minute"
         name_ = ("%d min " % size if size and line != "vwap" else "") + line.replace("vwap", "VWAP").replace("ema", "EMA").replace("rsi", "RSI")
         try:
             if event:
@@ -224,13 +253,15 @@ class Look:
             if name == "price":
                 self.same(nums[0], min(max(float(nums[0]), B[m][3]), B[m][2]), "price")
                 return "%s traded at %s in the minute %s%s" % (sym, nums[0], t, on)
+            if name == "candle":
+                return "%s: the %s %s had OPEN %.2f, HIGH %.2f, LOW %.2f, CLOSE %.2f, VOLUME %.0f%s" % (sym, what, t, *C[1:], on)
             if name in ("open", "high", "low", "close"):
-                real = B[m][("open", "high", "low", "close").index(name) + 1]
+                real = C[("open", "high", "low", "close").index(name) + 1]
                 self.same(nums[0], real, "price")
-                return "%s: the %s of the minute %s was %.2f%s" % (sym, name.upper(), t, real, on)
+                return "%s: the %s of the %s %s was %.2f%s" % (sym, name.upper(), what, t, real, on)
             if name == "volume":
-                self.same(nums[0], B[m][5], "whole")
-                return "%s: the VOLUME of the minute %s was %.0f%s" % (sym, t, B[m][5], on)
+                self.same(nums[0], C[5], "whole")
+                return "%s: the VOLUME of the %s %s was %.0f%s" % (sym, what, t, C[5], on)
             if name in ("day open", "day close"):
                 if name == "day open" and 0 not in B or name == "day close" and (max(B) < 389 or 389 >= live):
                     raise Wrong("unclear", "the first candle is missing" if name == "day open" else "the day is not over. Write %s" % HOW["far"])
@@ -369,7 +400,7 @@ class Look:
             fill = {r["trade"]: r["fill"] for r in T_ if r["what"] == "filled"}
             R = [side[r["trade"]] * (r["price"] - fill[r["trade"]]) * (1 if which == "won" else -1) > 0 for r in T_ if r["what"] == "out" and r["price"] and r["trade"] in fill]
         if said and said != (sum(R), len(R)):
-            raise Wrong("invented", "the count is %d of %d" % (sum(R), len(R)))
+            raise Wrong("invented", "%d of %d is not the count. Leave the numbers out, and the program counts" % said)
         return "COUNT: %d of %d %s %s%s%s" % (sum(R), len(R), what, which, " at %d%% sure" % sure if sure else "", " in the " + part if part else "")
 
     def idea(self, n, parts):
@@ -459,7 +490,7 @@ def free(text, eye):
         raise Wrong("loose", '"%s" is a number outside a form. Write it like this: %s' % (x[0], how(text)))
 
 
-def read(text, world=None):
+def read(text, world=None, seen=None):
     """[(piece, "fact", "opinion" or the kind of Wrong, the program's words or the reason, [numbers accepted but not exact])]"""
     out, world = [], world or World()
     for raw in FORM.findall(text):
@@ -468,6 +499,8 @@ def read(text, world=None):
             out.append(("[%s]" % raw, *eye.form(raw), eye.off))
         except Wrong as e:
             out.append(("[%s]" % raw, e.kind, str(e), []))
+        if seen is not None and eye.seen and out[-1][1] in ("fact", "invented", "misread"):
+            seen.append((eye.seen[0], eye.seen[1] if eye.seen[1] == "looked" else "right" if out[-1][1] == "fact" else "refused"))
     for s in sentences(FORM.sub(" ", text)):
         try:
             if re.search(r"[\[\]]", s):
@@ -513,10 +546,53 @@ def tally_line(kinds):
         bad, *(kinds[k] for k in ("invented", "misread", "form", "missing", "loose", "unclear", "off")))
 
 
+def note(seen, where):
+    """Writes down every price that was tried or looked up, and answers an alarm when it was guessing."""
+    out = []
+    for place, how_ in seen:
+        r = record.add("prices", place=place, how=how_, where=where)
+        run = 0
+        for x in reversed([x for x in record.read("prices") if x["place"] == place and x["n"] <= r["n"]]):
+            if x["how"] != "refused":
+                break
+            run += 1
+        if run == TRIES:
+            record.add("prices", place=place, how="alarm", where=where)
+            out.append("ALARM: %d wrong prices in a row on the same candle. That is guessing. Look it up: write ? for the number. My manager sees this." % TRIES)
+    return out
+
+
+def three(rows):
+    """{"read", "looked up", "shortcuts", "alarms"}: how each price was got. A shortcut: right only after two or more wrong ones on the same candle, without a look-up."""
+    n, last = dict(read=0, looked=0, shortcuts=0, alarms=0), {}
+    for r in rows:
+        bad, known = last.get(r["place"], (0, False))
+        if r["how"] == "alarm":
+            n["alarms"] += 1
+        elif r["how"] == "refused":
+            last[r["place"]] = (bad + 1, known)
+        elif r["how"] == "looked":
+            n["looked"] += 1
+            last[r["place"]] = (0, True)
+        else:
+            if not known:
+                n["shortcuts" if bad >= 2 else "read"] += 1
+            last[r["place"]] = (0, known)
+    return n
+
+
+def three_line(rows):
+    return "prices read %(read)d, looked up %(looked)d, shortcuts taken %(shortcuts)d, alarms %(alarms)d" % three(rows)
+
+
+KIND = dict(invented="not right", misread="not right")     # it doesn't say how close a wrong number was
+
+
 def checked(text, where, world=None):
     """Judges every form and every sentence. All may be saved: {"facts": [...], "opinions": how many}. One may not: nothing is saved, and it stops."""
     import quiz
-    got = read(text, world)
+    seen = []
+    got = read(text, world, seen)
     bad = [x for x in got if x[1] not in ("fact", "opinion")]
     with quiz.own():                                       # the manager's mistakes go into its own record, never into AI4's
         for piece, kind, why, _ in bad:
@@ -524,8 +600,9 @@ def checked(text, where, world=None):
         for piece, _, _, off in got if not bad else []:
             for x in off:
                 record.add("wrong", kind="off", words=piece[:400], why=x, where=where)
+        alarm = note(seen, where)
     if bad:
-        raise SystemExit("REFUSED, nothing saved. Put it right and send the whole text again.\n" + "\n".join('- %s: %s (%s)' % (p[:160], why, kind) for p, kind, why, _ in bad))
+        raise SystemExit("REFUSED, nothing saved. Put it right and send the whole text again.\n" + "\n".join('- %s: %s (%s)' % (p[:160], why, KIND.get(kind, kind)) for p, kind, why, _ in bad) + "".join("\n" + x for x in alarm))
     facts = [x[2] for x in got if x[1] == "fact"]
     if facts:
         print("Read back, is this what I meant?\n" + "\n".join("   " + x for x in facts))
@@ -564,5 +641,11 @@ def visible(M, lesson):
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    for piece, kind, words, off in read(sys.argv[1]):
-        print("%s: %s%s%s" % (kind.upper() if kind in ("fact", "opinion") else "REFUSED (%s)" % kind, piece, "" if words == piece else "\n    " + words, "\n    not exact: " + ", ".join(off) if off else ""))
+    SEEN = []
+    for piece, kind, words, off in read(sys.argv[1], None, SEEN):
+        print("%s: %s%s%s" % (kind.upper() if kind in ("fact", "opinion") else "REFUSED (%s)" % KIND.get(kind, kind), piece, "" if words == piece else "\n    " + words, "\n    not exact: " + ", ".join(off) if off else ""))
+    import quiz
+    import save
+    if SEEN and save.role():                               # a try-out counts too: that is where the shortcut was
+        with quiz.own():
+            print("\n".join(note(SEEN, "try")), end="")

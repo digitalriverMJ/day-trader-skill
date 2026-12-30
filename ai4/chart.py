@@ -2,7 +2,7 @@
 
   python3 ai4/chart.py [QQQ|TQQQ]
 
-One picture: the whole day, then 5, 3 and 1 minute candles, with VWAP, EMA 9 and 21, Bollinger bands and volume.
+One picture: the whole day in 5 minute candles across the top, below it the whole day in 1 minute, then 3 and 1 minute candles, with VWAP, EMA 9 and 21, Bollinger bands and volume.
 Then a numbered list of facts from the same candles, each with its time. Right of the dotted line the prices are the free live feed (one exchange); left of it, the
 whole market. The picture is saved in the record with its time and fingerprint: a call needs one under 5 minutes old."""
 import datetime as D
@@ -88,13 +88,14 @@ def picture(path, sym, M, first, lesson=99):
     import live_chart as L
     plt = L.plt
     fig = plt.figure(figsize=(16, 13), dpi=100)
-    grid = fig.add_gridspec(4, 2, height_ratios=(5, 1, 5, 1), hspace=.22, wspace=.1)
-    for k, (size, last, name) in enumerate(((1, 390, "whole day, 1 minute"), (5, 78, "5 minutes, whole day"),
+    grid = fig.add_gridspec(4, 3, height_ratios=(6, 1, 5, 1), hspace=.2, wspace=.16)
+    for k, (size, last, name) in enumerate(((5, 78, "5 minutes, whole day"), (1, 390, "whole day, 1 minute"),
                                             (3, 60, "3 minutes, last 3 hours"), (1, 90, "1 minute, last 90 minutes"))):
+        row, col_ = (0, slice(None)) if not k else (2, k - 1)          # the 5 minute candles are the ones the lessons read: they get the width
         m = measures(M, size)
         cut = max(0, len(m["B"]) - last)
-        ax = fig.add_subplot(grid[k // 2 * 2, k % 2])
-        av = fig.add_subplot(grid[k // 2 * 2 + 1, k % 2], sharex=ax)
+        ax = fig.add_subplot(grid[row, col_])
+        av = fig.add_subplot(grid[row + 1, col_], sharex=ax)
         B = m["B"]
         for i in range(cut, len(B)):
             _, o, h, lo, c, v = B[i]
@@ -112,12 +113,14 @@ def picture(path, sym, M, first, lesson=99):
         live = next((i for i in X if B[i][0] >= first), None)
         if live is not None:
             ax.axvline(live - .5, color="grey", ls=":", lw=1)
-        T = [i for i in X if local(B[i]).minute % (15 if last == 90 else 30) == 0]
+        T = [i for i in X if local(B[i]).minute % (15 if last in (78, 90) else 60 if last == 390 else 30) == 0]
         av.set_xticks(T)
-        av.set_xticklabels([local(B[i]).strftime("%H:%M") for i in T], fontsize=7, rotation=45)
+        av.set_xticklabels([local(B[i]).strftime("%H:%M") for i in T], fontsize=9 if not k else 7, rotation=45 if k else 0)
         ax.tick_params(labelbottom=False)
         for a in (ax, av):
             a.yaxis.tick_right(), a.grid(alpha=.25)
+        ax.yaxis.set_major_locator(plt.MaxNLocator(18 if not k else 12))
+        ax.tick_params(axis="y", labelsize=10 if not k else 8)
         ax.set_title(name, fontsize=10, loc="left")
         if not k and ax.get_legend_handles_labels()[0]:
             ax.legend(fontsize=8, loc="best")

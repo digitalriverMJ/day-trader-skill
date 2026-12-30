@@ -83,6 +83,7 @@ def checked():
     keep("checked", day=today().isoformat(), faults=bad + more, again=again)
     print("CHECKED AND SAVED. " + ("FAULTS:\n- " + "\n- ".join(bad + more) if bad + more else "Broker and record agree. %d calls counted again." % len(again)))
     print("AI4's forms today: " + (facts.tally_line(slips) if slips else "none refused, none off"))
+    print("AI4's " + facts.three_line(facts.today_rows("prices") if not bad else []))
 
 
 def ready():

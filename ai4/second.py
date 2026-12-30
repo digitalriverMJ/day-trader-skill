@@ -17,6 +17,7 @@ import sys
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)
 import exam  # noqa: E402
+import facts  # noqa: E402
 import record  # noqa: E402
 import save  # noqa: E402
 from lock import NY  # noqa: E402
@@ -85,7 +86,7 @@ def compare(results, lesson, text):
     return mine, [k for k in want if mine[k] != theirs[k]]
 
 
-def closing(school, code, lesson, answers, results, saves, alarms=(), files=None):
+def closing(school, code, lesson, answers, results, saves, alarms=(), files=None, prices=()):
     """The row about the evening. Nobody may read half an evening as a whole one."""
     inside = lambda t: school[0] <= t <= school[1]
     at = lambda r: D.datetime.fromisoformat(r["t"])
@@ -98,7 +99,7 @@ def closing(school, code, lesson, answers, results, saves, alarms=(), files=None
     S = [x for x in saves if inside(x)]
     how = "WHOLE" if P == list(exam.LEVELS) else "NEVER BEGAN" if not S else "CUT SHORT"
     return dict(how=how, lesson=lesson, code=code, passed=P, unfinished=["lesson %d, %s, try %d: %d answers, no score" % (*k, n) for k, n in begun.items()],
-                alarms=[dict(t=r["t"], said=r["said"]) for r in alarms if inside(at(r))], files=files, last_save=max(S).isoformat() if S else None, began=school[0].isoformat(), until=school[1].isoformat())
+                alarms=[dict(t=r["t"], said=r["said"]) for r in alarms if inside(at(r))], files=files, prices=facts.three([r for r in prices if inside(at(r))]), last_save=max(S).isoformat() if S else None, began=school[0].isoformat(), until=school[1].isoformat())
 
 
 def worked(a, b):
@@ -179,7 +180,7 @@ if __name__ == "__main__":
             if not w:
                 sys.exit("REFUSED: no evening was opened.")
             row = closing(tuple(D.datetime.fromisoformat(w[k]) for k in ("from", "until")), w["code"], w["lesson"], A, E, saves("ai4") + saves("manager"),
-                          [json.loads(x) for x in open(ALARMS)] if os.path.exists(ALARMS) else [], w.get("files"))
+                          [json.loads(x) for x in open(ALARMS)] if os.path.exists(ALARMS) else [], w.get("files"), rows("ai4", record.folder("ai4") + "/prices.jsonl"))
             path = os.path.join(PRIVATE, "consultant", "evenings.jsonl")
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "a") as f:

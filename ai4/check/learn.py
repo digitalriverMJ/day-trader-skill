@@ -44,7 +44,7 @@ ok("a good call is saved with its facts", "call 1 saved" in CALL() and R.read("c
 hi = max(cand("QQQ", "2026-12-30").items(), key=lambda x: x[1][2] if x[0] <= 90 else 0); H = "%.2f" % hi[1][2]
 clock[0] += D.timedelta(minutes=70); look(); near = "%.2f" % (hi[1][2] * 1.0006)
 o = CALL("QQQ", "up", ".2", "70", "1", "7", "slow day", "[high so far | 11:00 | %s] I like how it holds up there" % near)
-ok("a number slightly wrong in a call: refused, counted, trading goes on", "misread" in o and len(R.read("calls")) == 1 and F.blocked() is None)
+ok("a number slightly wrong in a call: refused, counted, trading goes on", "not right" in o and "misread" not in o and len(R.read("calls")) == 1 and F.blocked() is None)
 for _ in range(2): CALL("QQQ", "up", ".2", "70", "1", "7", "slow day", "[high so far | 11:00 | %s] I like how it holds up there" % near)
 ok("three in one day: no new trades", "3 numbers" in (F.blocked() or "")); shutil.copy(REC + "/wrong.jsonl", W + "/w"); os.remove(REC + "/wrong.jsonl")
 o = said(Q.write, "note", "[price | 10:14 | 900.00] It bounced there and I sold with a nice gain")

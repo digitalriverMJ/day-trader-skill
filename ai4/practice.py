@@ -166,9 +166,9 @@ def show():
     path = os.path.join(record.FOLDER, "pictures", "old_%d_%d.png" % (d["n"], s + 1))
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if not os.path.exists(path):
-        chart.picture(path, "OLD CHART", M, "2001-01-03")
+        chart.picture(path, "OLD CHART", M, "2001-01-03", at[0])
     print("LESSON %d, %s. Stop %d of %d: %s" % (at[0], "practice" if part == "practice" else "the chart beside the test, no answers until it is scored", s + 1, len(STOPS), path))
-    print("\n".join("%d  %s" % x for x in enumerate(facts.panel("OLD", M)[0], 1)))
+    print(facts.visible(M, at[0]))
 
 
 def result(day, cut):

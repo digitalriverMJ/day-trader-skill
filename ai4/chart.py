@@ -81,7 +81,10 @@ def measures(M, size):
     return dict(B=B, vwap=[vwap[k] for k in sorted(vwap)], e9=L.ema(c, 9), e21=L.ema(c, 21), band=band, rsi=L.rsi(c))
 
 
-def picture(path, sym, M, first):
+TAUGHT = dict(vwap=7, e9=7, e21=7, band=8)                 # the lesson that teaches each line. A practice chart before it has candles and volume only (the owner, 30 Dec 2026)
+
+
+def picture(path, sym, M, first, lesson=99):
     import live_chart as L
     plt = L.plt
     fig = plt.figure(figsize=(16, 13), dpi=100)
@@ -101,8 +104,10 @@ def picture(path, sym, M, first):
             av.bar(i, v / 1000, color=col, width=.7, alpha=.35 if B[i][0] >= first else .9)
         X = range(cut, len(B))
         for key, col, lab in (("vwap", "#8b2fc9", "VWAP"), ("e9", "#f08c00", "EMA 9"), ("e21", "#3b63f0", "EMA 21")):
+            if lesson < TAUGHT[key]:
+                continue
             ax.plot(X, m[key][cut:], color=col, lw=1, label=lab)
-        Y = [i for i in X if m["band"][i]]
+        Y = [i for i in X if m["band"][i] and lesson >= TAUGHT["band"]]
         ax.fill_between(Y, [m["band"][i][0] for i in Y], [m["band"][i][1] for i in Y], color="#dcebfb", alpha=.6, zorder=0)
         live = next((i for i in X if B[i][0] >= first), None)
         if live is not None:
@@ -114,7 +119,7 @@ def picture(path, sym, M, first):
         for a in (ax, av):
             a.yaxis.tick_right(), a.grid(alpha=.25)
         ax.set_title(name, fontsize=10, loc="left")
-        if not k:
+        if not k and ax.get_legend_handles_labels()[0]:
             ax.legend(fontsize=8, loc="best")
     fig.suptitle("%s %.2f at %s New York. Right of the dotted line: live, one exchange, last candle still forming"
                  % (sym, M[-1][4], local(M[-1]).strftime("%a %d %b %H:%M")), fontsize=12, y=.92)

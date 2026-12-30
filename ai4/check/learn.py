@@ -148,6 +148,7 @@ K.week = lambda t=None: "2026-99"
 for i in range(10): said(K.answer, "1")
 A = [r for r in R.read("quiz") if r["what"] == "answer" and r["week"] == "2026-99"]; ok("an answer to what never happened is called made up", all(r["mark"] == "made up" for r in A if r["trap"]))
 # mirror
+import exam as EX; EX.now = lambda: (4, "easy", 1)
 M.week = lambda: "2026-98"; L_, _ = M.this_week(); a, b = [x for x in L_ if x[0] == L_[0][0]]; X, Y = M.candles(*a), M.candles(*b)
 ok("upside down: the same chart, every candle mirrored", len(X) == len(Y) and all(abs(p[4] + q[4] - 200) < 1e-9 and abs(p[2] + q[3] - 200) < 1e-9 for p, q in zip(X, Y))); ok("no answer without looking", "REFUSED" in said(M.say, "up", "60")); o = said(M.show); ok("a chart without its date", "chart 1 of 6" in o and a[0] not in o)
 def six(read):

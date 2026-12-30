@@ -50,13 +50,15 @@ def show():
     if len(done) == len(L):
         return print("this week's charts are done")
     import chart
+    import exam
     import facts
+    lesson = exam.now()[0]
     M = candles(*L[len(done)])
     path = os.path.join(record.FOLDER, "pictures", "mirror_%s_%d.png" % (week(), len(done) + 1))
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if not os.path.exists(path):
-        chart.picture(path, "OLD CHART", M, "2001-01-03")
-    print("chart %d of %d: %s\n%s" % (len(done) + 1, len(L), path, "\n".join("%d  %s" % x for x in enumerate(facts.panel("OLD", M)[0], 1))))
+        chart.picture(path, "OLD CHART", M, "2001-01-03", lesson)
+    print("chart %d of %d: %s\n%s" % (len(done) + 1, len(L), path, facts.visible(M, lesson)))
 
 
 def say(side, sure):

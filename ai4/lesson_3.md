@@ -31,6 +31,7 @@ A candle says what buyers and sellers did in those five minutes. What it is wort
 
 **Use it today**, after the close, on the finished day. Find one candle with a long wick on the closed 5-minute candles of QQQ. Write its four prices, what the shape is said to mean,
 and what happened 30 minutes later. Then find a second one like it that did the opposite, or write that there was none.
+The live chart also shows VWAP, averages and a band. They are not to be read yet: they come in lessons 7 and 8.
 
 **Sources.** [1] Broker pages on reading candles. [2] Duvinage, Mazza, Petitjean, 5-minute candles on the Dow 30. [3] Marshall, Young, Rose, daily
 candles, 1992 to 2002. [4] Lu and Shiu, 2016, single daily candles, 1974 to 2009. [2] and [3] were opened and checked by the second reviewer. [1] and [4] are Reported: read through a search. [M] = Measured by the desk, without costs.

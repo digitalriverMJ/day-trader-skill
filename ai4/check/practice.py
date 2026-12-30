@@ -57,4 +57,6 @@ ok("the lock lets AI4 practise", all(map(B, ("python3 ai4/practice.py", "python3
 ok("... and not peek", not any(map(B, ("python3 ai4/practice.py draw", "python3 ai4/record.py show practice 2", "python3 ai4/practice.py say up 95 'a' 'b'"))) or "not in the record" in said(R.show, "practice", "2") and not B("python3 ai4/practice.py draw"))
 C = dict(cwd=L.PROJECT); rd = lambda p: L.refuse(dict(C, tool_name="Read", tool_input=dict(file_path=p)))
 ok("the lock refuses the prices, the record and the sealed days", all(map(rd, (os.path.dirname(L.PROJECT) + "/ai4-prices/QQQ-1min-2025.json", L.MINE + "/record/practice.jsonl", L.VIEWS + "/exams/sealed.json"))))
+V = [F.visible(P.candles(P.plain_days(2024)[30][0], 85), n) for n in (1, 6, 7, 8)]
+ok("no VWAP and no averages before lesson 7, no band and no RSI before lesson 8", not any(w in x for x in V[:2] for w in ("VWAP", "EMA", "band", "RSI")) and "VWAP" in V[2] and "EMA" in V[2] and "RSI" not in V[2] and "band" not in V[2] and "RSI" in V[3] and "band" in V[3])
 print("\n".join(P.table(E.scored()))); print("ALL OK" if not bad else "WRONG: %s" % bad)

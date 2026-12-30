@@ -1,5 +1,7 @@
 # Lesson 1: the market
 
+**Read first:** `ai4/lesson_0.md`, what a candle is.
+
 **What we trade.** QQQ is a fund that follows the Nasdaq-100: about 100 of the largest companies on the Nasdaq exchange, no financial
 companies [1]. The biggest weigh most: the ten largest are close to half of it [2]. So QQQ moves when they move.
 TQQQ aims at three times the Nasdaq-100's move **of one day**, before fees [3]. Over more days it is not three times.
@@ -33,6 +35,7 @@ was wrong for the rest of the day: it never went lower. The same words worked on
 
 **Use it today**, after the close, on the finished day. Look at QQQ. Write how far it moved from high to low, in percent, and whether that was
 calm, middle or wild. Then find the first big move and write whether the rest of the day followed it.
+The live chart also shows VWAP, averages and a band. They are not to be read yet: they come in lessons 7 and 8.
 
 **Sources.** [1] Nasdaq, Methodology NDX. [2] Fund data pages, 2026. [3] ProShares, the TQQQ page. All three are Reported: read through a search,
 not on the page itself. [M] = Measured by the desk on one-minute prices of the whole market.

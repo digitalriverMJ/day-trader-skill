@@ -555,6 +555,12 @@ def panel(sym, M):
     return F, round(move(back(60)[4]), 4)
 
 
+def visible(M, lesson):
+    """The facts beside an old chart, without the numbers of lines that this lesson doesn't know yet. The place numbers stay."""
+    late = {"VWAP": 7, "EMA": 7, "bands": 8, "RSI": 8}
+    return "\n".join("%d  %s" % (i, x) for i, x in enumerate(panel("OLD", M)[0], 1) if all(w not in x or lesson >= n for w, n in late.items()))
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit(__doc__)

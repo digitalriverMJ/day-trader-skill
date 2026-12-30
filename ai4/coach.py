@@ -1,6 +1,8 @@
 """The manager as coach. It checks first, then brings counts and asks. Every number is written by this program, never by the manager.
   python3 ai4/coach.py push clock         in the day, once each half hour: the question of this half hour. The program picks it, never I. On the full hour it is
-                                          "have you tried this?", about what AI4 has used least; on the half hour one of the five fixed ones
+                                          "have you tried this?", about what AI4 has used least; on the half hour one of the five fixed ones.
+                                          Once the question loop has passed its trial (loop.py) it is the round instead: six questions and one that pushes. 13:00 and
+                                          14:30 belong to the market talk. After the close, checked: first the trial rounds, then the evening's questions, one at a time
   python3 ai4/coach.py push morning       before 09:50: get ready, here is your list. Once a day. At 10:01 and 11:31 push clock is the check of that list:
                                           the program reads the record and names what is missing
   python3 ai4/coach.py push picture       in the day, three times at most: only when the record shows a look without its picture opened, or no look for 15 minutes
@@ -36,6 +38,7 @@ sys.path.insert(0, HERE)
 import check  # noqa: E402  (it points the record at the manager's copy of AI4's)
 import facts  # noqa: E402
 import gate  # noqa: E402
+import loop as rounds  # noqa: E402  (loop here is the evening's learning loop)
 import mirror  # noqa: E402
 import quiz  # noqa: E402
 import record  # noqa: E402
@@ -158,14 +161,22 @@ def push(kind):
         keep("pushed", kind=kind, slot=0, word="morning", message=MORNING)
         print("Saved. Send exactly this:\n" + MORNING)
         return
+    if kind == "clock" and left is None and t.strftime("%H:%M") >= "16:00":
+        return evening()
     if left is None or left <= gate.LAST or t.strftime("%H:%M") < "09:50":
         raise SystemExit("NOT NOW: the push runs from 09:50 until 30 minutes before the close.")
     slot, before = (t.hour * 60 + t.minute) // 30, on(mine("pushed"))
     if kind == "clock":
-        if any(r["kind"] in ("clock", "tried", "setup") and r["slot"] == slot for r in before):
+        ever, A = mine("pushed"), record.read("lessons")
+        going = rounds.on(ever, A)
+        if any(r["kind"] in ("clock", "tried", "setup", "round") and r["slot"] == slot for r in before) and not (going and news(before)):
             raise SystemExit("REFUSED: this half hour has had its question.")
-        if slot in SETUP:
+        if slot in SETUP and not any(r["kind"] == "setup" and r["slot"] == slot for r in before):
             word, message, kind = "setup", setup(slot), "setup"
+        elif going and slot in MARKET:
+            raise SystemExit("NOT NOW: this half hour belongs to the market talk, coach.py market.")
+        elif going:
+            word, message, kind = *the_round(ever, before, A), "round"
         elif slot % 2:
             word, text = PUSH[slot % len(PUSH)]
             message = "%s: %s%s" % (word, text, AFTER)
@@ -195,6 +206,7 @@ def push(kind):
 TALK = ("Market talk. Draw your lines, then show me what is happening today. What type of market is it: up, down, sideways or choppy? What is your own opinion, and which two facts make it true? "
         "Which setups fit this market, and which don't: the averages, the band, an M or a W, the edge of a range, your own card? Which lesson helps us here? "
         "Which good trade could come next, and what do you wait for? Save it with eyes.py market and name it with eyes.py name. Nothing about a trade that is open.")
+MARKET = (26, 29)                                          # the half hours of 13:00 and 14:30: the market talk takes the place of the round
 TALKS, PAUSE = 6, 60                                       # a day; minutes between two
 SIDES = re.compile(r"\b(buy|sell|bought|sold|long|short|enter|exit|get in|get out|go in|stop|target|take)\b", re.I)
 
@@ -262,24 +274,91 @@ def tried(before):
     return word, "Have you tried this? " + dict(TRIED)[word] + GO
 
 
+def news(before):
+    """Something new on the chart since the last round: a line, a price that a plan waited for, a closed trade. Then one more round, never within 15 minutes of the last."""
+    R = [r for r in before if r["kind"] in ("round", "setup", "market")]
+    if not R or (gate.now() - when(R[-1])).total_seconds() < rounds.APART * 60 or check.get(broker=False):
+        return False
+    later = lambda f: [r for r in on(record.read(f)) if when(r) > when(R[-1])]
+    return any(r["kind"] != "none" for r in later("lines")) or any(r["why"] == "go" for r in later("wakes")) or any(r["what"] == "out" for r in later("trades"))
+
+
+def the_round(ever, before, A):
+    """The round of this half hour: the program says what the record knows already and asks what it can't know."""
+    bad = check.get(broker=False)
+    if bad:
+        raise SystemExit("REFUSED: the record has a fault, tell the consultant: " + "; ".join(bad))
+    import eyes
+    T = on(record.read("trades"))
+    into, gone = {r["shape"]: r["n"] for r in T if r["what"] == "in" and r.get("shape")}, {r.get("trade") for r in T if r["what"] in ("out", "failed")}
+    word, used_ = rounds.pick(ever, A, today(), before), evidence()
+    last = rounds.last_plan(eyes.states("QQQ"), {r["shape"] for r in on(record.read("passes"))}, set(into), {s for s, n in into.items() if n not in gone})
+    return word, rounds.message(word, last, min(used_, key=used_.get))
+
+
+def prepared():
+    """The living plans side by side, by the program's five marks: (number of the best, its sentence, all numbers)."""
+    import chart
+    import eyes
+    S = [s for s in eyes.states("QQQ") if s.now == "open" and not s.broke and not eyes.answered(s.r["n"])]
+    if len(S) < 2:
+        return None, "", []
+    M = chart.day("QQQ")[0]
+    ways = [("up" if m["e9"][-1] > m["e21"][-1] else "down") for m in (chart.measures(M, k) for k in (5, 3, 1))]
+    aims = {r["shape"]: r for r in on(record.read("aims"))}
+    A = [r for r in on(record.read("lessons")) if r.get("round")]
+    return *rounds.best([(s.r["n"], rounds.marks(s.r, aims.get(s.r["n"]) or s.r.get("ahead"), ways, A[-1] if A else None)) for s in S]), [s.r["n"] for s in S]
+
+
+def evening():
+    """After the close: first the trial of the loop on charts that are finished, then the slow questions, the last of them always the same."""
+    ready()
+    P, A = mine("pushed"), record.read("lessons")
+    done, middle = rounds.tried(P, A)
+    if middle is None:
+        Q = [x for x in rounds.pairs(P, A) if x[0]["kind"] == "trial"]
+        if Q and not Q[-1][1]:
+            raise SystemExit("NOT NOW: the last trial round has no answer in the record yet.")
+        word = rounds.pick(P, A, today(), [])
+        message = rounds.message(word, head=rounds.TRY[0 if done < rounds.ROUNDS // 2 else 1])
+        keep("pushed", kind="trial", slot=rounds.TRIAL, word=word, message=message)
+        print("Trial round %d of %d. Send exactly this at once, the time counts from now:\n%s" % (done + 1, rounds.ROUNDS, message))
+        return
+    print("The trial of the round: %.1f minutes in the middle of the last %d, the bar is %.1f. %s" % (middle, rounds.COUNTED, rounds.BAR, "It goes live" if middle <= rounds.BAR else "It does NOT go live; tell the consultant"))
+    said = [r["word"] for r in on(P) if r["kind"] == "evening"]
+    if rounds.LAST[0] in said:
+        raise SystemExit("NOT NOW: the evening has had its questions.")
+    n = {w: sum(r["word"] == w for r in P if r["kind"] == "evening") for w, _ in rounds.EVENING}
+    word = rounds.LAST[0] if len(said) >= rounds.A_NIGHT else min((w for w, _ in rounds.EVENING if w not in said), key=n.get)
+    message = "Evening question. %s Answer with lesson.py answer, save, and tell me the line. \"I looked and found nothing new\" is a full answer." % dict((*rounds.EVENING, rounds.LAST))[word]
+    keep("pushed", kind="evening", slot=len(said), word=word, message=message)
+    print("Saved. Send exactly this:\n" + message)
+
+
 def back(text):
     """AI4 has shown what it did. I say what I think of it and ask the next thing. An opinion about its work, never a trade."""
     open_day()
-    P = [r for r in on(mine("pushed")) if r["kind"] in ("tried", "setup", "back")]
-    if not P or P[-1]["kind"] == "back" and P[-2:-1] and P[-2]["kind"] == "back":
-        raise SystemExit("REFUSED: first a question on the full hour, coach.py push clock. After it at most two answers of mine.")
+    P = [r for r in on(mine("pushed")) if r["kind"] in ("tried", "setup", "round", "back")]
+    if not P or P[-1]["kind"] == "back" and P[-2:-1] and P[-2]["kind"] in ("back", "round"):
+        raise SystemExit("REFUSED: first a question on the full hour, coach.py push clock. After it at most two answers of mine, after a round one.")
     if len(text.split()) < 12 or not text.strip().endswith("?"):
         raise SystemExit("REFUSED: at least 12 words: what I think of what it did, what it left out, and a question at the end.")
     if SIDES.search(text) or OPEN_ONE.search(text) or re.search(r"\d", text):
         raise SystemExit("REFUSED: no side, no price, no number, no order and nothing about an open trade. I say what I see in its work, and I ask.")
-    message = "What I think: " + text.strip()
-    keep("pushed", kind="back", slot=0, word=P[-1]["word"], message=message)
+    first, more = "", {}
+    if P[-1]["kind"] == "round":
+        if check.get(broker=False) or not rounds.pairs([P[-1]], record.read("lessons"))[0][1]:
+            raise SystemExit("REFUSED: the answer to this round isn't in the record yet. Look again in a few minutes before I call it missing.")
+        n, first, plans = prepared()
+        more = dict(best=n, plans=plans) if n else {}
+    message = first + "What I think: " + text.strip()
+    keep("pushed", kind="back", slot=0, word=P[-1]["word"], message=message, **more)
     print("Saved. Send exactly this:\n" + message)
 
 
 def led(plan, P):
     """Was this plan named soon after a "have you tried this" or an answer of mine? Then the idea may have been mine, not AI4's (our partner, 30 Dec 2026)."""
-    return any(r["kind"] in ("tried", "back") and 0 <= (when(plan) - when(r)).total_seconds() <= FOLLOW * 60 for r in P)
+    return any(r["kind"] in ("tried", "round", "back") and 0 <= (when(plan) - when(r)).total_seconds() <= FOLLOW * 60 for r in P)
 
 
 def open_day():
@@ -349,6 +428,10 @@ def used():
     mine_ = [r for r in S_ if led(r, P_)]
     rows += [("WHOSE IDEA", "%d plans of its own, %d named within %d minutes after I asked or answered" % (len(S_) - len(mine_), len(mine_), FOLLOW), True),
              ("messages from me today", "%d, for %d looks at the chart" % (len(P_), len(R["looks"])), len(P_) <= len(R["looks"]) / 2 or len(P_) < 6)]
+    rows += rounds.rows([r for r in P_ if r["kind"] in ("round", "back")], on(record.read("lessons")), R["trades"])
+    three = lambda x: all(re.search(r"(?i)\b%s[- ]?m" % k, x) for k in "531")
+    rows += [("plans that name all three charts", "%d of %d" % (sum(three(r["eye"]) for r in S_), len(S_)), not S_ or any(three(r["eye"]) for r in S_)),
+             ("trades that say what the 1m chart did", "%d of %d" % (sum(bool(re.search(r"(?i)\b1[- ]?m", r["why"])) for r in R["trades"] if r["what"] == "in"), sum(r["what"] == "in" for r in R["trades"])), True)]
     turned, out = [r for r in R["trades"] if r["what"] == "in" and r.get("turned")], {r["trade"] for r in R["trades"] if r["what"] == "out"}
     rows += [("CLOSED AND TURNED ROUND", "%d times%s. Counted apart from fresh trades" % (len(turned), ": " + ", ".join("trade %d after trade %d%s" % (r["n"], r["turned"], "" if r["n"] in out else ", open") for r in turned) if turned else ""), True)]
     after = [r for r in R["waits"] if not S_ or r["t"] > S_[-1]["t"]]
@@ -632,7 +715,7 @@ def report():
     names = dict(own="own view", trial="ideas on trial", tested="ideas in use")
     for k, v in per_trade().items():
         L.append("- %s: %s" % (names[k], "%d trades, %+.2f risks a trade%s" % (len(v), sum(x for x, _ in v) / len(v), few(len(v))) if v else "no trades"))
-    P_, T_ = [when(r) for r in mine("pushed") if r["kind"] in ("clock", "picture", "market", "agree", "tried", "back")], record.read("trades")
+    P_, T_ = [when(r) for r in mine("pushed") if r["kind"] in ("clock", "picture", "market", "agree", "tried", "round", "back")], record.read("trades")
     n_push = {r["n"] for r in T_ if r["what"] == "in" and any(0 <= (when(r) - p).total_seconds() <= FOLLOW * 60 for p in P_)}
     entry = {r["n"]: r.get("entry", "before the eyes") for r in T_ if r["what"] == "in"}
     X = closed_trades()
@@ -640,6 +723,7 @@ def report():
     named = on(record.read("shapes"))
     lead = sum(led(r, mine("pushed")) for r in named)
     L += ["", "**Whose ideas were the plans?** %d named, %d of its own, %d within %d minutes after I asked or answered." % (len(named), len(named) - lead, lead, FOLLOW)]
+    L += ["", "**The questions of the loop, one by one**", ""] + rounds.table(mine("pushed"), record.read("lessons"))
     L += ["", "**Did the push help, and which way in was better?**", "", "- Within %d minutes of a question: %s" % (FOLLOW, mean([x[5] for x in X if x[1] in n_push])),
           "- All others: %s" % mean([x[5] for x in X if x[1] not in n_push])]
     L += ["- %s: %s" % (name, mean([x[5] for x in X if entry.get(x[1]) == k])) for k, name in (("early", "In before the break"), ("break", "In at the break"))]

@@ -7,6 +7,7 @@
            move (I followed the last move)  against (I ignored the fact against me)  misread  toosure  market (wrong kind)
            news  chance (nothing: it was luck)  right (the call was right)
   python3 ai4/lesson.py answer "my answer to my manager's question"
+           a round of my manager's (loop.py) is one text: "Round. LAST PLAN: ... DONE: ... CHARTS: 5m: ... 3m: ... 1m: ... INDICATORS: ... LEARNED: ... NEXT: ... PUSH: ..."
   python3 ai4/lesson.py note "anything I want to keep"
 
 "used" needs a picture taken after the lesson, on the same day. A lesson that wasn't used doesn't count."""
@@ -90,7 +91,13 @@ def review(n, word, sure, text):
 def write(what, text):
     if what == "answer":
         long_enough(text)
-    r = record.add("lessons", what=what, text=text, **facts.checked(text, what))
+    more, got = {}, facts.checked(text, what)
+    if what == "answer":
+        import gate
+        import loop
+        if loop.parts(text):
+            more = loop.judge(text, gate.minutes_left() is not None)
+    r = record.add("lessons", what=what, text=text, **more, **got)
     print("%s saved, line %d: %d facts found, %d sentences as opinion" % (what, r["n"], len(r["facts"]), r["opinions"]))
 
 

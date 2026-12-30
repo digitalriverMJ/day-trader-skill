@@ -212,6 +212,8 @@ def numbers():
         print("\n".join(eyes.prices(r["symbol"], day(r["symbol"])[0])))
     except (RuntimeError, OSError, ValueError, KeyError, IndexError):
         pass
+    import loop
+    print("trend or not, from the turns: " + loop.steps(r["line"] and [(None, x[0], x[1]) for x in r["line"]])["words"])
     print("The candles right of the dotted line can still change, their volume most of all: it is a guess from one exchange. I decide on finished candles and on the live price")
 
 

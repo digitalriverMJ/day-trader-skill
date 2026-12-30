@@ -817,6 +817,8 @@ def score():
             word, len(X), sum(r["result"] in ("full", "failed", "neither") for r in X), sum(r["result"] == "full" for r in X), sum(r["result"] == "failed" for r in X), sum(r.get("after") == "stop" for r in X), sum(r.get("after") == "back" for r in X)))
     print("plans whose dead price was touched only by the tip of a candle: %d" % sum(bool(r.get("tip")) for r in E_))
     room()
+    import loop
+    loop.score(chart.day("QQQ")[0])
     W, L = [r for r in today("wakes") if r["why"] != "nobody"], today("looks")
     slow = sum(not any(0 <= minute(x) - minute(w) <= 3 for x in L) for w in W)
     said = {r["look"] for f in ("shapes", "waits") for r in today(f)} | {r["look"] for r in today("trades") if r["what"] == "in"}

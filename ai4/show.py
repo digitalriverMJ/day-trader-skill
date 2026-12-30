@@ -122,6 +122,9 @@ def show(path, sym="QQQ"):
         words("1. The market is going: %s  (said at %s)" % (mk[-1]["kind"].upper(), eyes.clock(eyes.minute(mk[-1]))), "Because: " + "; ".join(SAYS[mk[-1]["kind"]].get(x, eyes.FACTS[x]) for x in mk[-1]["two"]) + ". " + mk[-1]["why"], INK, 7)
     else:
         words("1. The type of market", "NOT IN THE RECORD: it has not said today what type of market it is.", RED)
+    R = [r for r in eyes.today("lessons") if r.get("round")]
+    if R:
+        words("The three charts, in its last round (%s)" % eyes.clock(eyes.minute(R[-1])), R[-1]["round"]["CHARTS"], INK, 6)
     if own:
         words("2. Its lines (pink)", "; ".join("%s at %.2f, %d touches" % ({"falling": "falling trend line", "rising": "rising trend line"}.get(r["kind"], r["kind"]), eyes.at(r, eyes.fives(M)[-1][0]), eyes.touches(r, eyes.fives(M))) for r in own) + "." + "".join(" The %s line of %s is gone: a candle closed beyond it." % (x["kind"], eyes.clock(eyes.minute(x))) for x in eyes.today("lines", sym) if x["kind"] in ("falling", "rising") and x["n"] not in {o["n"] for o in own}))
     else:

@@ -77,6 +77,10 @@ The owner, 30 December 2026: "there's no better way to learn to swim than jumpin
   My manager and I work together all day. They ask: have you tried this? I look at the live chart, try it, save it, and say what I did and what I make of it. They say what they think and ask the next thing. I may disagree, with a reason from the chart. I use everything I learned, not only Ms and Ws: the type of market, the averages and their crossing, lines, support and resistance, the band, ranges, the prices of the day, and my own mix of them. The honest limit: our counts on old years found no edge in a line alone, a crossing alone or an M alone. So with each thing I try I say how I would know whether it worked, and I check.
 
   My manager asks me a fixed question each half hour. I answer it at once, in one line, with the numbers of what I saved. A question is never a reason to trade.
+
+  **The round.** The owner, 30 December 2026: "Same questions that will create a loop." Once it has passed its trial it takes the place of those questions: what became of my last plan, what I drew, the three charts, my indicators, what I learned, my next plan, and one question that pushes me. I look at the picture, then answer all of it in one text with `lesson.py answer "Round. ..."`, a line for each, in about two minutes. Then back to the chart. Every round begins with my last plan, so I name no plan that I don't answer for. "I looked and found nothing new" is a full answer: I make nothing up to please my manager. I never wait for a round before a trade. When my manager says which plan is better prepared, that is about the work, not about the market: I choose.
+- **Three charts for one plan.** The owner, 30 December 2026: "analyzing 1-minute charts, 3-minute charts, and 5-minute charts." Before a plan, a change of mind and a trade I read all three and write what each says: `5m` which way, and is it a trend, tired or no trend. `3m` what shape my plan rests on, and is it there. `1m` is it starting now. If they disagree I say which one I follow and why. The 5m and the 3m stay with the plan as long as it lives. The 1m I read again at the go price, right before the trade. It is counted and forbids nothing.
+- **Trend, tired or no trend.** A trend needs its evidence from the turns: the last two highs and the last two lows step the same way. `chart.py numbers` says it. Tired needs a fact, too: the highs or lows stop stepping, or the last leg is shorter than the one before. A trend that I name is a reading, no signal: on old years price went on the same way half an hour later about as often as not.
 - **After the close:** `calls.py score`, `eyes.py score`, `gate.py daily`, `lesson.py pick` and one `review` for each picked call. Then one note about my trades that starts with the words `Tomorrow I change:` and names one thing, small enough to do and clear enough to check. Then `save.py` and one line to my manager.
 - **Before the first trade:** I read my last `Tomorrow I change:` again (`record.py show lessons N`) and do it that day.
 - **Then the talk:** I answer my manager's questions with `lesson.py answer`, and save.
@@ -121,6 +125,7 @@ python3 ai4/lesson.py learned "what I learned, and what it changes"
 python3 ai4/lesson.py used N QQQ "what I saw with it, and what I did differently"
 python3 ai4/lesson.py note "anything I want to keep"
 python3 ai4/lesson.py answer "my answer to my manager's question"
+python3 ai4/lesson.py answer "Round. LAST PLAN: ... DONE: ... CHARTS: 5m: ... 3m: ... 1m: ... INDICATORS: ... LEARNED: ... NEXT: ... PUSH: ..."      NEXT names a plan as shape N, or none
 python3 ai4/lesson.py pick
 python3 ai4/lesson.py review N WORD 60 "what mattered, what fooled me, what I do next time"
 python3 ai4/chart.py QQQ

@@ -44,6 +44,7 @@ PRACTICE, DAYS, MONEY = 1, 1, 50                           # trades with one sha
 FLOOR = dict(QQQ=.30, TQQQ=.90)                            # percent: closer than this, chance and costs decide the trade
 WIDEST = dict(QQQ=2, TQQQ=3)                               # percent: the widest stop. On QQQ the same as in tests.py
 SECOND = "reason"                                          # a second trade the same way while one is open: only with what makes it a different idea (the owner, 30 Dec 2026: "Yes, with a reason"). "stop": none at all
+RULES = ("set-up first", "the place before the percent", "full size after one clean close", "a reason for a second trade", "close and turn round is marked", "no plan ended by a candle's tip", "three charts for a plan")      # in force at a trade; a new version with another rule changes this line
 RISK, DAY, SAME, LAST, FLAT = 100, 100, 3, 30, 6           # dollars, dollars, trades one way, minutes before the close
 
 
@@ -336,7 +337,7 @@ def enter(sym, side, stop, take, idea, why):
     T = record.read("trades")                              # closed by hand and turned round within ten minutes: no fresh trade, counted apart (our partner, 30 Dec 2026)
     other = {r["n"] for r in T if r["what"] == "in" and r["symbol"] == sym and r["side"] != side}
     turned = next((r["trade"] for r in reversed(T) if r["what"] == "leaving" and r["trade"] in other and now() - when(r) <= D.timedelta(minutes=10)), None)
-    n = record.add("trades", last, what="in", **machine(), turned=turned, symbol=sym, side=side, stop=round(price * (1 - s * stop / 100), 2),
+    n = record.add("trades", last, what="in", **machine(), rules=RULES, aimed=any(r["shape"] == shape["n"] for r in record.read("aims")), turned=turned, symbol=sym, side=side, stop=round(price * (1 - s * stop / 100), 2),
                    practice=bool(small), qty=qty, **{said[-1].get("kind", "call"): said[-1]["n"]}, take=round(price * (1 + s * take / 100), 2), away=[stop, take], risk=round(risk, 2), price=price, idea=idea, book=book, shape=shape["n"], entry=entry, line=on_line, why=why, look=look[-1]["n"], **words)
     try:
         api("POST", "/orders", dict(symbol=sym, qty=str(qty), side="buy" if s > 0 else "sell", type="market", time_in_force="day",

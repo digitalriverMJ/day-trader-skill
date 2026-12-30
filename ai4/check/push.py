@@ -38,9 +38,14 @@ def look(seen=True):
 look(); clock[0] += D.timedelta(minutes=5); ok("the last look is fresh and opened: no extra question", "REFUSED" in said(O.push, "picture"))
 clock[0] += D.timedelta(minutes=11); ok("no look for 15 minutes: the extra question goes", "Send exactly" in said(O.push, "picture"))
 look(False); ok("a look a moment old is not a fault yet", "REFUSED" in said(O.push, "picture")); clock[0] += D.timedelta(minutes=3); ok("a picture that stays shut: it goes", "Send exactly" in said(O.push, "picture"))
-said(O.push, "picture"); ok("a new version goes through the manager", "git pull" in said(O.push, "new"))
+keep_h = O.hanging; O.hanging = lambda: True; keep_t = clock[0]
+look(); clock[0] += D.timedelta(minutes=1); ok("a plan without an answer a minute after the look: not yet", "REFUSED" in said(O.push, "picture"))
+clock[0] += D.timedelta(minutes=3); ok("a plan without an answer, minutes later: its own question goes", O.HANGING in said(O.push, "picture")); O.hanging = keep_h
+ok("  and that question says nothing about side, price or trade", not O.SIDES.search(O.HANGING))
+ok("no plan at all: nothing hangs", O.hanging() is False)
+ok("a new version goes through the manager", "git pull" in said(O.push, "new"))
 ok("three a day, not four", "3 extra" in said(O.push, "picture")); FAULT.append("x is broken"); ok("a broken record is named", "x is broken" in said(O.used)); FAULT.clear()
-o = said(O.used); ok("lessons that lie idle stand there as NOT USED", o.count("NOT USED") >= 6 and "1 of 2" in o)
+o = said(O.used); ok("lessons that lie idle stand there as NOT USED", o.count("NOT USED") >= 6 and "2 of 3" in o)
 R.add("lines", kind="falling", symbol="QQQ"); R.add("shapes", kind=1, symbol="QQQ", side="down", go=600., dead=602., take=.6, eye="two peaks at the upper band"); o = said(O.used); ok("and no more once they are used", all("NOT USED" not in x for x in o.splitlines() if "lines" in x or "Ms and Ws" in x or "the band" in x))
 import eyes as Y, chart as C_, facts as F_
 C_.fresh = Y.looked = lambda s: dict(n=1); F_.checked = lambda t, w, world=None: {}; WHY = "every push is given back at once and the averages lie flat, lesson nine helps, crossings fail"

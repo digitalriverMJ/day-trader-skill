@@ -5,7 +5,7 @@
                                           14:30 belong to the market talk. After the close, checked: first the trial rounds, then the evening's questions, one at a time
   python3 ai4/coach.py push morning       before 09:50: get ready, here is your list. Once a day. At 10:01 and 11:31 push clock is the check of that list:
                                           the program reads the record and names what is missing
-  python3 ai4/coach.py push picture       in the day, three times at most: only when the record shows a look without its picture opened, or no look for 15 minutes
+  python3 ai4/coach.py push picture       in the day, three times at most: only when the record shows a look without its picture opened, no look for 15 minutes, or a plan that reached its price without an answer
   python3 ai4/coach.py push new           after the consultant told me of a new version and I pulled it: tells AI4 to fetch it. Five times a day at most
   python3 ai4/coach.py market KIND FACT,FACT K "why"  in the day: my own reading of today's picture, saved before AI4 speaks, and then the questions for AI4. KIND: up, down,
                                           sideways, choppy. K: the lesson that helps. FACTs: the two that make it true, the program checks them. At most once an hour, six a day
@@ -59,6 +59,7 @@ PUSH = (("LOOK", "Open your newest picture. What is forming, and through which t
 AFTER = " And what has changed since your last answer? Save it first, then answer me with the numbers of what you saved. Nothing about a trade that is open."
 NEW = "There is a new version, on the owner's order. git pull, read your job page and the first lines of ai4/eyes.py again, look at the live chart, and put your eyes and the alarm on again: the old ones end by themselves, so stop nothing. Then tell me in one line what works and what refuses you. Your open trade is not part of this."
 UNSEEN = "Your eyes: the record shows a look without its picture opened, or no look for a while. Look now, the picture first, then put your eyes on again."
+HANGING = "Your plans: the record shows a plan that reached its price and has no answer. Look now, the picture first. Say what became of every plan you named, answer the one that reached its price as your rules ask, then put your eyes on again."
 VERSIONS = 5
 MORNING = ("Good morning. Get ready to trade. git pull, save, the guard and your alarm on, then read your last \"Tomorrow I change\". Then your set-up list, eyes.py ready: yesterday's prices first. "
            "From the first picture on: the gap, the type of market, support and resistance, a trend line, the averages, the band, and your first plan with its two prices. "
@@ -152,6 +153,16 @@ def ready():
         raise SystemExit("REFUSED: check first, today: python3 ai4/coach.py check")
 
 
+def hanging():
+    """Is there a plan of AI4's that reached its price and has neither a trade nor a rule? The manager had no question for that between two full hours (30 Dec 2026)."""
+    import chart
+    import eyes
+    try:
+        return any(eyes.owed(sym) for sym in {r["symbol"] for r in on(record.read("shapes"))} & set(chart.SYMBOLS))
+    except (SystemExit, RuntimeError, OSError, ValueError, KeyError, TypeError):
+        return False                                       # no prices: then the clock's question has to do
+
+
 def push(kind):
     """The manager's push in the day. The words are fixed, the program picks which: neither the question nor its moment can be a hint."""
     left, t = gate.minutes_left(), gate.now().astimezone(gate.NY)
@@ -196,9 +207,10 @@ def push(kind):
         import chart
         L = on(record.read("looks"))
         old = lambda r: (gate.now() - when(r)).total_seconds() / 60
-        if L and old(L[-1]) < IDLE and not (old(L[-1]) >= 2 and not chart.opened(L[-1])):
-            raise SystemExit("REFUSED: the last saved look is fresh and its picture was opened.")
-        word, message = "picture", UNSEEN
+        shut = not L or old(L[-1]) >= IDLE or old(L[-1]) >= 2 and not chart.opened(L[-1])
+        if not shut and not (old(L[-1]) >= 3 and hanging()):
+            raise SystemExit("REFUSED: the last saved look is fresh, its picture was opened, and no plan that reached its price is without an answer.")
+        word, message = "picture", UNSEEN if shut else HANGING
     keep("pushed", kind=kind, slot=slot, word=word, message=message)
     print("Saved. Send exactly this:\n" + message)
 

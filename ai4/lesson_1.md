@@ -6,7 +6,7 @@ TQQQ aims at three times the Nasdaq-100's move **of one day**, before fees [3]. 
 Example: QQQ +1%, then -1%. QQQ ends 0.01% lower. TQQQ is up 3%, then down 3%, and ends 0.09% lower, nine times as much.
 
 **When.** 09:30 to 16:00 New York time. QQQ on 867 full days, January 2023 to June 2026 [M].
-"Middle" and "normal" mean: half of the days had more and half had less.
+"Middle" and "normal" mean: half of them were bigger and half were smaller.
 
 | What | Number |
 |---|---|

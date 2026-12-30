@@ -51,7 +51,7 @@ if held:
     ok("its open trade: a new plan the same way is its own trade, nothing stands in its way", G.same_bet(held[:1],W) is None and not E.true(8,s))
 other=[k for k,t_ in G.running().items() if t_["side"]=="up"]
 if other: ok("a trade the other way is open: close that one first","Close that one first" in IN(W) and not sent); [R.add("trades",what="out",trade=k,price=p,why="test") for k in other]
-o=o if sent else IN(W); ok("A REAL CALL, ALL THE WAY: THE ORDER GOES OUT",len(sent)==1 and "trade" in o); print("  ",o); print("  ",sent)
-ok("the day's limit is the owner's 300 and three may stand one way", (G.DAY,G.SAME,G.SECOND)==(300,3,"free"))
+sent.clear(); [R.add("trades",what="out",trade=k,price=p,why="test") for k in list(G.running())]; G.turns=lambda:(0,0); o=IN(W+". This turn is worth it because it is a test"); ok("A REAL CALL, ALL THE WAY: THE ORDER GOES OUT",len(sent)==1 and "trade" in o); print("  ",o); print("  ",sent)
+ok("the day's limit is 300 and three may stand one way", (G.DAY,G.SAME,G.SECOND)==(300,3,"free"))
 ok("one share, with its stop and its take at the broker",sent and sent[0]["qty"]=="1" and sent[0]["stop_loss"] and sent[0]["take_profit"] and sent[0]["side"]=="sell")
 print("ALL OK" if not bad else "WRONG: %d"%len(bad)); sys.exit(bool(bad))

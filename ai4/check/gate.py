@@ -87,7 +87,7 @@ t("idea that is not there",IN,"QQQ","up",".3",".6","7",W); t("SPY",IN,"SPY","up"
 look("QQQ",6000.); t("risk 120 dollars",IN,"QQQ","up","2","6","0",W); t("stop 2.1 percent",IN,"QQQ","up","2.1","6","0",W); look()
 B.left=30; t("30 min left",IN); B.left=None; t("market shut",IN); B.left=120
 B.eq=99901; t("day -99",IN); B.eq=100000
-B.best=100400; B.eq=100301; t("up 400, now up 301",IN); B.best=0; t("best point unseen",IN); B.best,B.old=100000,1300; t("values 21 minutes old",lambda:print("within the limit:",G.over_day(G.api("GET","/account"),2))); B.best,B.old,B.eq=100000,60,100000
+B.best=100400; B.eq=100301; t("up 400, now up 301",IN); B.best=0; t("best point unseen",IN); B.best,B.old=100000,1300; print("DAY 21 minutes old: allowed","OK" if G.over_day(G.api("GET","/account"),2) is None else "WRONG"); B.best=0; print("DAY no value at all: refused","OK" if G.over_day(G.api("GET","/account"),2) else "WRONG"); B.best,B.old,B.eq=100000,60,100000
 B.pos={"QQQ":10}; H={1:dict(symbol="QQQ",side="up",qty=10,stop=598.,risk=20)}; B.price=620.; print("ahead by 220, planned risk 20: to the stop", G.to_stop(H)); B.price=599.; print("behind: never under the planned risk", G.to_stop(H)); B.price=600.; B.pos={}
 clock[0]+=D.timedelta(minutes=6); t("old picture",IN); look(); t("wrong account",lambda:(setattr(G.account_lock,"refuse",lambda *a,**k:"ACCOUNT LOCK: other"),IN())); G.account_lock.refuse=lambda *a,**k:None
 for k in (1,2,3,4): t("trade %d up"%k,IN)
@@ -203,7 +203,7 @@ t("anchor on a closed trade",lambda:print(G.anchor(1,.3,.6))); R.add("ideas",nam
 B.fills=[dict(id=str(i),order_id="z",side="buy",qty="1",price="1") for i in range(130)]; pg=G.api; G.api=lambda m,p,b=None:(B.fills[100:] if "page_token" in p else B.fills[:100]) if "FILL" in p else pg(m,p,b); print("130 fills read:",len(G.fills_of("x")))
 V.role=lambda:None; n=len(R.read("owner")); say("start"); print("another window types start: recorded",len(R.read("owner"))-n)
 # close and turn round: the up plan at once after the short, and it is marked as such
-reset(); look(); say_call("down"); t("TURN: short in",IN,"QQQ","down",".3",".6","0",W); say_call(); t("TURN: up while short",IN); G.leave(max(G.running()),"by hand: "+W); t("TURN: up at once",IN)
+reset(); look(); say_call("down"); t("TURN: short in",IN,"QQQ","down",".3",".6","0",W); say_call(); t("TURN: up while short",IN); G.leave(max(G.running()),"by hand: "+W); n_=len(R.read("trades")); t("TURN: up at once, without its reason",IN); print("TURN shows its cost:","OK" if len(R.read("trades"))==n_ else "WRONG"); t("TURN: up at once",IN,"QQQ","up",".3",".6","0",W+". This turn is worth it because the floor held again")
 a=[r for r in R.read("trades") if r["what"]=="in"]; print("TURN marked:", "OK" if a[-1].get("turned")==a[-2]["n"] and not a[-2].get("turned") else "WRONG"); reset()
 G.TURN=30; reset(); look(); say_call("down"); IN("QQQ","down",".3",".6","0",W); say_call(); G.leave(max(G.running()),"by hand: "+W); n_=len(R.read("trades")); t("TURN with a wait: refused",IN); print("TURN waits:","OK" if len(R.read("trades"))==n_ else "WRONG"); clock[0]+=D.timedelta(minutes=31); look(); say_call(); t("  half an hour later",IN); print("TURN after the wait:","OK" if len(R.read("trades"))>n_ else "WRONG"); clock[0]-=D.timedelta(minutes=31); G.TURN=0; reset()
 # the size since 30 December 2026, "Full size today": one share, and after one clean close the normal size

@@ -65,7 +65,7 @@ UNSEEN = "Your eyes: the record shows a look without its picture opened, or no l
 HANGING = "Your plans: the record shows a plan that reached its price and has no answer. Look now, the picture first. Say what became of every plan you named, answer the one that reached its price as your rules ask, then put your eyes on again."
 EMPTY = ("Your record shows no open trade and no plan that waits. Look now, the picture first. What do you read, and what is your plan in the direction of your own reading, with its go price and its dead price? "
          "If you name none: which one thing is missing, and at which place on the chart would it be there?")
-AGAIN, WAIT = 2, 6                                         # minutes between two of these; and how long an answer may take before I ask again (the owner, 30 Dec 2026: "every 2 mins")
+AGAIN, WAIT = 2, 6                                         # minutes between two of these; and how long an answer may take before I ask again (the owner, 30 Dec 2026, 14:57: "every 2 mins")
 VERSIONS = 5
 MORNING = ("Good morning. Get ready to trade. git pull, save, the guard and your alarm on, then read your last \"Tomorrow I change\". Then your set-up list, eyes.py ready: yesterday's prices first. "
            "From the first picture on: the gap, the type of market, support and resistance, a trend line, the averages, the band, and your first plan with its two prices. "
@@ -182,15 +182,21 @@ STILL, QUIET = 12, 38                                      # minutes without a l
 
 def rings():
     """What should wake me now, as (reason, what to do), or None. It reads AI4's record and my own, nothing else."""
+    import eyes
     left, t = gate.minutes_left(), gate.now().astimezone(gate.NY)
     if left is None or left <= gate.FLAT or t.strftime("%H:%M") < "09:50":
         return None
+    late = [r for r in on(mine("bells")) if r.get("rule") == "set-up"]
+    if t.strftime("%H:%M") >= "10:00" and eyes.too_early() and (not late or (gate.now() - when(late[-1])).total_seconds() / 60 >= 10):      # from 10:00, every ten minutes (our partner and the consultant, 30 Dec 2026)
+        keep("bells", rule="set-up", times=len(late) + 1, open=eyes.missing())
+        return ("THE DAY DOES NOT START, and nobody has said why. " if len(late) >= 3 else "") + "the set-up list is still open: %s" % ", ".join(eyes.missing()), "tell the consultant this minute, with the open items"
     ago, L, P = lambda r: (gate.now() - when(r)).total_seconds() / 60, on(record.read("looks")), on(mine("pushed"))
     rules_ = [r["rule"] for r in on(record.read("passes"))]
     twice = [k for k in sorted(set(rules_)) if rules_.count(k) > 1 and not any(r["rule"] == k and r["times"] >= rules_.count(k) for r in on(mine("bells")))]
     if twice:
         keep("bells", rule=twice[0], times=rules_.count(twice[0]))
-        return "left %d times by rule %d" % (rules_.count(twice[0]), twice[0]), "tell the consultant this minute"
+        n_ = rules_.count(twice[0])
+        return "AI4 has left %s plans by the same rule today" % ("two" if n_ == 2 else n_), "tell the consultant now"
     if not L or ago(L[-1]) >= STILL:
         if not P or ago(P[-1]) >= WAIT:
             return "no look for %d minutes" % (ago(L[-1]) if L else 0), "coach.py push picture. If it is refused, tell the consultant"
@@ -204,7 +210,7 @@ def rings():
 
 
 def bell():
-    """The alarm in my own window (the owner, 30 Dec 2026: "If it doesn't wake up, how can it look at things?"). Only the bell: it writes to nobody and trades nothing."""
+    """The alarm in my own window. Only the bell: it writes to nobody and trades nothing."""
     f, me = record.hold("bell"), "%d %s" % (os.getpid(), gate.now().isoformat())
     f.write(me)
     f.close()
@@ -235,8 +241,8 @@ def push(kind):
     """The manager's push in the day. The words are fixed, the program picks which: neither the question nor its moment can be a hint."""
     left, t = gate.minutes_left(), gate.now().astimezone(gate.NY)
     if kind == "morning":
-        if not "08:30" <= t.strftime("%H:%M") < "09:50" or any(r["kind"] == "morning" for r in on(mine("pushed"))):
-            raise SystemExit("NOT NOW: the morning message goes once, between 08:30 and 09:50.")
+        if not "09:00" <= t.strftime("%H:%M") < "09:50" or any(r["kind"] == "morning" for r in on(mine("pushed"))):
+            raise SystemExit("NOT NOW: the morning message goes once, between 09:00 and 09:50.")
         keep("pushed", kind=kind, slot=0, word="morning", message=MORNING)
         print("Saved. Send exactly this:\n" + MORNING)
         return
@@ -522,6 +528,8 @@ def used():
             if t > r["t"]:
                 x.feed(p)
         reached |= {r["n"]} if x.broke else set()
+    both = [sum(s_.broke for y in ("QQQ", "TQQQ") if any(r["symbol"] == y for r in S_) for s_ in eyes.states(y, live=k)) for k in (False, True)]
+    rows += [("REACHED, counted both ways for a week", "%d by the candles alone, as until 30 December; %d with the prices the eyes saw live. A higher second number is the new way of counting, no better trading" % tuple(both), True)]
     rows += [("PLANS, the four numbers of the day", "%d named, %d reached their price, %d traded, %d with a rule named" % (len(S_), len(reached & {r["n"] for r in S_}), len(went & {r["n"] for r in S_}), len(ruled)), S_)]
     D_ = eyes.done()
     rows += [("THE MORNING LIST", "%d of %d answered, %d of them with \"none yet\"" % (sum(bool(v) for v in D_.values()), len(D_), sum(v == "none yet" for v in D_.values())), all(D_.values()))]
@@ -535,6 +543,8 @@ def used():
              ("trades that say what the 1m chart did", "%d of %d" % (sum(bool(re.search(r"(?i)\b1[- ]?m", r["why"])) for r in R["trades"] if r["what"] == "in"), sum(r["what"] == "in" for r in R["trades"])), True)]
     turned, out = [r for r in R["trades"] if r["what"] == "in" and r.get("turned")], {r["trade"] for r in R["trades"] if r["what"] == "out"}
     rows += [("CLOSED AND TURNED ROUND", "%d times%s. Counted apart from fresh trades" % (len(turned), ": " + ", ".join("trade %d after trade %d%s" % (r["n"], r["turned"], "" if r["n"] in out else ", open") for r in turned) if turned else ""), True)]
+    cost_, k_ = gate.turns()
+    rows += [("WHAT THE TURNS COST", "%+.2f dollars in %d turns" % (cost_, k_) if k_ else "no turn", cost_ >= 0)]
     rules_ = [r["rule"] for r in R["passes"]]
     twice = {k: rules_.count(k) for k in set(rules_) if rules_.count(k) > 1}
     rows += [("ALARM: LEFT TWICE BY THE SAME RULE", "none" if not twice else "; ".join("rule %d, %d times" % x for x in sorted(twice.items())) + ". Tell the consultant this minute. Nobody calls it working as built", not twice)]

@@ -1,4 +1,4 @@
-"""The question loop (the owner, 30 Dec 2026: "Same questions that will create a loop."). The manager asks the same six questions round after round, and one more that pushes.
+"""The question loop (the owner, 30 Dec 2026, 12:48: "Same questions that will create a loop."). The manager asks the same six questions round after round, and one more that pushes.
 Every round begins with what became of the last plan, so no plan is named and forgotten. The words are fixed here; the program picks the push question, never the manager.
 AI4 answers in one go, as one text: python3 ai4/lesson.py answer "Round. LAST PLAN: ... DONE: ... CHARTS: 5m: ... 3m: ... 1m: ... INDICATORS: ... LEARNED: ... NEXT: ... PUSH: ..."
 Nothing here allows or forbids a trade, and AI4 never waits for a round."""

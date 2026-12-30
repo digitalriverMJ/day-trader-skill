@@ -27,7 +27,7 @@ R.D = Mod(); G.now = lambda: clock[0].astimezone(D.timezone.utc); G.minutes_left
 def go(m): clock[0] += D.timedelta(minutes=m)
 TURNS = [(0, "high", 677.9, 0), (0, "low", 673., 0), (0, "high", 675.5, 0), (0, "low", 670.5, 0)]
 class Tt: all = TURNS
-M = [((D.datetime(2027, 3, 3, 9, 30, tzinfo=G.NY) + D.timedelta(minutes=i)).astimezone(D.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 676 - i * .02, 676.01 - i * .02, 675.9 - i * .02, 675.98 - i * .02, 1000) for i in range(390)]
+M = [((D.datetime(2027, 3, 3, 9, 30, tzinfo=G.NY) + D.timedelta(minutes=i)).astimezone(D.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S+00:00'), 676 - i * .02, 676.01 - i * .02, 675.9 - i * .02, 675.98 - i * .02, 1000) for i in range(390)]
 C.day = lambda s="QQQ", now=None: ([b for b in M if C.local(b) <= clock[0]], None); Y.turns = lambda s, m: Tt
 F.checked = lambda t, w, world=None: dict(facts=[], opinions=1); F.World = lambda *a: None; F.read = lambda t, w=None, s=None: []
 WORD = ["trend"]

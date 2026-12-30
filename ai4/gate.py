@@ -15,7 +15,7 @@ An idea in use (passed its test, and the owner typed "approve N") is traded at t
 trial: one share, one such idea at a time, 20 trades at most, and never when an idea in use has a signal in the same hour.
 The owner's typed "approve N", "retry N" or "skip N" counts only for an idea that passed.
 The size is the program's, never mine: one share until the first trade was opened and closed without a fault
-of the machinery (the owner, 30 Dec 2026: "Full size today"), then as many
+of the machinery (the owner, 30 Dec 2026, 12:27: "Full size today"), then as many
 as lose about $85 at the stop, so that a worse fill stays under $100. A fault puts it back to one share until the desk has fixed it.
 The day's $300 (it was $100 for a part of 30 Dec 2026) count from the best point the account stood at today, open trades included (the owner, 30 Dec 2026).
 The stop is at least 0.30% away (TQQQ 0.90%), the take at least as far as the stop. A trade needs my own call the same way,
@@ -40,10 +40,10 @@ from calls import when  # noqa: E402
 import chart  # noqa: E402
 from chart import NY, SYMBOLS  # noqa: E402
 
-PRACTICE, DAYS, MONEY = 1, 1, 85                           # trades with one share, on at least so many different days; after them, dollars lost at the stop. It was 20 and 10 (the owner, 30 Dec 2026: "Full size today")
+PRACTICE, DAYS, MONEY = 1, 1, 85                           # trades with one share, on at least so many different days; after them, dollars lost at the stop. It was 20 and 10 (the owner, 30 Dec 2026, 12:27: "Full size today"). The 85 is our number, under the 100 a trade
 FLOOR = dict(QQQ=.30, TQQQ=.90)                            # percent: closer than this, chance and costs decide the trade
 WIDEST = dict(QQQ=2, TQQQ=3)                               # percent: the widest stop. On QQQ the same as in tests.py
-SECOND = "free"                                            # each plan is its own trade, also beside an open one the same way, up to SAME (the owner, 30 Dec 2026: "If it finds a new trade, it must be able to take a new trade"). "reason": only a different idea. "stop": none at all
+SECOND = "free"                                            # each plan is its own trade, also beside an open one the same way, up to SAME (the owner, 30 Dec 2026, 14:39: "If it finds a new trade, it must be able to take a new trade"; how many at once is our number). "reason": only a different idea. "stop": none at all
 RULES = ("set-up first", "the place before the percent", "full size after one clean close", "each plan its own trade", "close and turn round is marked", "no plan ended by a candle's tip", "three charts for a plan")      # in force at a trade; a new version with another rule changes this line
 TURN = 0                                                   # minutes without a trade the other way after I closed one by hand. 0: off. 30 waits for the owner's yes
 RISK, DAY, SAME, LAST, FLAT = 100, 300, 3, 30, 6           # dollars, dollars, trades one way, minutes before the close
@@ -322,7 +322,7 @@ def enter(sym, side, stop, take, idea, why):
     small = not_ready() or book == "trial" and "idea %d is on trial" % idea
     qty = 1 if small else max(1, int(MONEY / (price * stop / 100)))
     risk = qty * price * stop / 100
-    if risk > RISK:
+    if risk > RISK:                                        # a fence for the day somebody raises MONEY, no safety check: at 85 it can't fire. The check on the real fill is in anchor()
         no("the risk is $%.2f, over $%d." % (risk, RISK))
     acct = api("GET", "/account")
     if float(acct["buying_power"]) < 1.05 * qty * price:   # read live before every order
@@ -347,7 +347,10 @@ def enter(sym, side, stop, take, idea, why):
     if left_:
         no("I closed trade %d by hand less than %d minutes ago. Closing and turning at once lost money in every year that was tested. I look, I name plans, and I wait." % (left_[-1]["trade"], TURN))
     turned = next((r["trade"] for r in reversed(T) if r["what"] == "leaving" and r["trade"] in other and now() - when(r) <= D.timedelta(minutes=10)), None)
-    n = record.add("trades", last, what="in", **machine(), rules=RULES, aimed=any(r["shape"] == shape["n"] for r in record.read("aims")), turned=turned, symbol=sym, side=side, stop=round(price * (1 - s * stop / 100), 2),
+    cost, times = turns()
+    if turned and "this turn is worth it because" not in why.lower():
+        no("this is a turn. The turns of today have cost %+.2f dollars so far, %d of them, with the one I just closed. If it is worth it all the same, I write in the reason: \"This turn is worth it because ...\"" % (cost, times + 1))
+    n = record.add("trades", last, what="in", cost=cost if turned else None, **machine(), rules=RULES, aimed=any(r["shape"] == shape["n"] for r in record.read("aims")), turned=turned, symbol=sym, side=side, stop=round(price * (1 - s * stop / 100), 2),
                    practice=bool(small), tiny=bool(shape.get("tiny")), qty=qty, **{said[-1].get("kind", "call"): said[-1]["n"]}, take=round(price * (1 + s * take / 100), 2), away=[stop, take], risk=round(risk, 2), price=price, idea=idea, book=book, shape=shape["n"], entry=entry, line=on_line, why=why, look=look[-1]["n"], **words)
     try:
         api("POST", "/orders", dict(symbol=sym, qty=str(qty), side="buy" if s > 0 else "sell", type="market", time_in_force="day",
@@ -442,6 +445,17 @@ def past(p, stop, up):
     if (p - q) * (1 if up else -1) < .02:
         raise RuntimeError("price stands too near the stop to move the take")
     return round(q, 2)
+
+
+def turns():
+    """(what the turns of today brought in dollars, how many turns): the trades I closed by hand and turned round from, and one that I closed in the last ten minutes, which would be the next.
+    Counted, never a lock (our partner and the consultant, 30 Dec 2026)."""
+    T = [r for r in record.read("trades") if record.day(when(r)) == record.day()]
+    ins, fills, outs = ({r[k]: r for r in T if r["what"] == w} for w, k in (("in", "n"), ("filled", "trade"), ("out", "trade")))
+    from_ = {r["turned"] for r in ins.values() if r.get("turned")}
+    new = {r["trade"] for r in T if r["what"] == "leaving" and now() - when(r) <= D.timedelta(minutes=10)}
+    won = lambda i: (1 if ins[i]["side"] == "up" else -1) * (outs[i]["price"] - fills[i]["fill"]) * ins[i]["qty"]
+    return round(sum(won(i) for i in from_ | new if i in ins and i in fills and i in outs and outs[i]["price"]), 2), len(from_)
 
 
 def leave(n, why):

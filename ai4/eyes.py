@@ -42,7 +42,7 @@ sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "trader-desk")]
 import record  # noqa: E402
 
 DISTANCE = .20                                             # percent of QQQ, three times that on TQQQ. Chosen on 30 Dec 2026 by the number of turns a day on old years, before any result. It doesn't move
-SMALL = .5                                                 # a small M or W: turns of half that size. The owner, 30 Dec 2026: "Say both. Let it practice on both." Half, fixed before any result, and it doesn't move. Its own count
+SMALL = .5                                                 # a small M or W: turns of half that size. The owner, 30 Dec 2026, 13:12: "Say both. Let it practice on both." Half, fixed before any result, and it doesn't move. Its own count
 MARGIN = .05                                               # percent of the price: how far a named price may be from the real one. Fixed on the same day
 ALARM, SHORT, SHORTS = 10, 3, 3                            # minutes; minutes while something forms; so many short ones in a row, then the long one again
 FRESH = 60                                                 # minutes for which "there is no line" holds
@@ -61,7 +61,7 @@ ITEMS = dict(yesterday="yesterday's high, low and close: where does price stand 
              levels="support and resistance (eyes.py line)", line="a trend line, or that there is none (eyes.py line or noline)",
              averages="VWAP and the averages: where does price stand to them? The averages on 5 minutes say little before 11:15",
              band="the Bollinger lines, as soon as they are there", plan="the first plan with its go and its dead price (eyes.py name)")
-SINCE = D.date(2026, 12, 31)                               # the owner, 30 Dec 2026: "Yes, set-up first". It counts from the next day on
+SINCE = D.date(2026, 12, 31)                               # the owner, 30 Dec 2026, 12:10: "Yes, set-up first". It counts from the next day on
 
 
 def far(sym):
@@ -161,12 +161,12 @@ class State:
         return "go" if first else None
 
 
-def states(sym, M=None, until=None):
+def states(sym, M=None, until=None, live=True):
     """The named ones of today with where they stand now, by the candles since they were named."""
     import chart
     R = today("shapes", sym)
     P = [(m, p, i % 4 == 3) for i, (m, p) in enumerate(path(M or chart.day(sym)[0]))] if R else []
-    P += [(minute(x), x["price"], True) for f in ("wakes", "looks") for x in today(f, sym) if x.get("price")] if R else []      # what the eyes saw live
+    P += [(minute(x), x["price"], True) for f in ("wakes", "looks") for x in today(f, sym) if x.get("price")] if R and live else []      # what the eyes saw live. live=False: the count as it was until 30 Dec 2026
     P = [x for x in P if until is None or x[0] < until]
     P.sort(key=lambda x: x[0])
     out = []
@@ -329,7 +329,7 @@ def name(k, sym, side, go, dead, stop, take, eye):
         print("BEFORE THE GO PRICE: my view is missing, old or says the other way, and the gate would refuse the trade. calls.py change now, while there is time")
 
 
-# ---- is there room? Counted, never a lock (the owner, 30 Dec 2026: "Count it first")
+# ---- is there room? Counted, never a lock (the owner, 30 Dec 2026, 12:25: "Count it first")
 SIDES_ = 20                                                # so many plans that reached their go price, with room and without, before anybody reads the count
 
 
@@ -881,7 +881,7 @@ def score():
                             first = "stop" if move <= -r["stop"] else "take" if move >= r["take"] else None
                 first = first or ("neither" if s.broke else None)
                 won = None if not first else -1.0 if first == "stop" else r["take"] / r["stop"] if first == "take" else (P[-1][1] / r["go"] - 1) * 100 * s.s / r["stop"]      # in units of its own risk
-                small, after = abs(r["go"] / r["dead"] - 1) * 100 < gate.FLOOR[sym], None      # the owner, 30 Dec 2026: "Keep trading them", counted apart
+                small, after = abs(r["go"] / r["dead"] - 1) * 100 < gate.FLOOR[sym], None      # the owner, 30 Dec 2026, 12:01: "Keep trading them", counted apart
                 if s.broke:                                # after its own dead price: on to the stop, or back over the go price? (our partner, 30 Dec 2026)
                     q, hurt, stop_ = State(r), False, r["go"] * (1 - s.s * r["stop"] / 100)
                     for m, p in P:

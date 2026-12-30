@@ -18,7 +18,7 @@ import gate  # noqa: E402
 import save  # noqa: E402
 import tests  # noqa: E402
 
-FILES = ("looks", "calls", "changes", "scores", "ideas", "started", "results", "opened", "runs", "peeks", "views", "lines", "wakes", "shapes", "waits", "passes", "ends", "missed", "markets", "steps", "trades", "notrade", "daily", "owner", "lessons", "wrong", "blocked", "quiz", "mirror", "exam", "practice")
+FILES = ("ready", "aims", "looks", "calls", "changes", "scores", "ideas", "started", "results", "opened", "runs", "peeks", "views", "lines", "wakes", "shapes", "waits", "passes", "ends", "missed", "markets", "steps", "trades", "notrade", "daily", "owner", "lessons", "wrong", "blocked", "quiz", "mirror", "exam", "practice")
 SEEN = os.path.join(save.PRIVATE, "manager", "record", "seen.jsonl")
 
 

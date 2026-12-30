@@ -32,7 +32,7 @@ RULES_OF_OTHERS = [os.path.join(PROJECT, x) for x in (
 RUNNERS = [os.path.join(PROJECT, "research", x) for x in ("free_shadow_live.py", "gated_free_shadow_live.py", "original_cards_live.py", "ema_cards_live.py")]
 LEVELS = ("easy", "medium", "hard")
 CHECKS = {("check.py", "get"), ("check.py", "test"), ("check.py", "show"), ("quiz.py", ""), ("quiz.py", "answer")} | {
-    ("coach.py", x) for x in ("counts", "ask", "answers", "idea", "tell", "week")} | {("exam.py", x) for x in ("answers", "mark", "done", "ask", "reply", "scores")}
+    ("coach.py", x) for x in ("counts", "ask", "think", "answers", "idea", "tell", "week")} | {("exam.py", x) for x in ("answers", "mark", "done", "ask", "reply", "scores")}
 NUM, WORDS, SYM, SIDE = r"\d{1,4}", r"[^-/\s][^\0]{0,1500}", r"QQQ|TQQQ", r"up|down"
 PCT, RULES, SURE = r"\d{0,2}\.?\d{1,4}", r"[\w./-]{1,200}\.py", r"[5-9]\d"
 FORMS = {("gate.py", "in"): (SYM, SIDE, PCT, PCT, NUM, WORDS), ("gate.py", "out"): (NUM, WORDS), ("gate.py", "notrade"): (WORDS,),
@@ -43,7 +43,7 @@ FORMS = {("gate.py", "in"): (SYM, SIDE, PCT, PCT, NUM, WORDS), ("gate.py", "out"
          ("tests.py", "blocked"): (NUM, WORDS, WORDS, WORDS), ("tests.py", "clear"): (NUM, WORDS), ("mirror.py", "say"): (SIDE, SURE), ("practice.py", "say"): ("up|down|wait", SURE, WORDS, WORDS), ("practice.py", "learned"): (WORDS,), ("practice.py", "trade"): (SIDE, PCT, PCT, WORDS, WORDS), ("practice.py", "stay"): (r"[1-9]\d{0,2}", WORDS), ("practice.py", "out"): (WORDS,),
          ("quiz.py", "answer"): (r"[a-z]{2,7}|\d{1,4}(?:\.\d{1,4})?",), ("record.py", "show"): (r"[a-z]{5,7}", NUM),
          ("exam.py", "answer"): (NUM, r"[^\0]{1,1500}"), ("exam.py", "mark"): (NUM, "right|wrong", WORDS), ("exam.py", "ask"): (NUM, WORDS),
-         ("exam.py", "reply"): (NUM, "understood|not", WORDS), ("coach.py", "ask"): (NUM, WORDS), ("coach.py", "idea"): (NUM, "ok|no", WORDS), ("coach.py", "note"): (WORDS,)}     # what may follow; else nothing may
+         ("exam.py", "reply"): (NUM, "understood|not", WORDS), ("coach.py", "ask"): (NUM, WORDS), ("coach.py", "think"): (r"[a-z]{3,8}", WORDS), ("coach.py", "idea"): (NUM, "ok|no", WORDS), ("coach.py", "note"): (WORDS,)}     # what may follow; else nothing may
 CHECKED = {("save.py", ""), ("coach.py", "check"), ("coach.py", "note"), ("facts.py", ""), ("ready.py", "")}
 COPY, VIEWS = os.path.join(os.path.dirname(PROJECT), "ai4-copy"), os.path.join(os.path.dirname(MINE), "manager")
 NIGHT = ("2026-12-29T21:00", "2026-12-30T09:00")           # one night only, New York time: "you do all the learning tonight" (the owner, 29 Dec 2026)
@@ -106,7 +106,7 @@ def unsaid(text, exact):
         return None
     if exact:
         import coach
-        ok = [r["message"] for f in ("asked", "told") for r in coach.on(coach.mine(f))]
+        ok = [r["message"] for f in ("asked", "told", "thoughts") for r in coach.on(coach.mine(f))]
         return None if text.strip() in ok else "To AI4 I send only the exact message that coach.py or exam.py printed today."
     if re.search(r"\d", re.sub(r"(?i)\bAI4(?:'s)?\b|\b(call|trade|idea|lesson|look|save|line|fault)s? \d+\b", "", text)):
         return "Numbers go through the record, not through a message: save it, and write which line it is."
@@ -136,8 +136,9 @@ def refuse(call, now=None, who="ai4"):
         elif tool in ("Read", "Write", "Edit"):
             path = os.path.realpath(os.path.join(call["cwd"], args["file_path"]))
             inside = lambda *f: any(path.startswith(x + os.sep) for x in f)
+            rules = (inside(*RULES_OF_OTHERS) and path.endswith(".json") and not re.search("learner|major|opt-walls|shorts-jm|stock-", os.path.basename(path))) or path in RUNNERS
             if boss:
-                if tool == "Read" and (inside(COPY, VIEWS) or os.path.dirname(path) == HERE):
+                if tool == "Read" and (inside(COPY, VIEWS) or os.path.dirname(path) == HERE or rules):
                     return None
                 return no % "The manager reads the programs and AI4's saved record. It writes only with coach.py, through the fact checker."
             if tool == "Read":
@@ -146,7 +147,7 @@ def refuse(call, now=None, who="ai4"):
                     return no % ("Lesson %s opens when the lesson before it has passed its easy, medium and hard test. The marker opens it, then I pull." % lesson[1])
                 if inside(NOTES, IDEAS, PICTURES) or os.path.dirname(path) == HERE:
                     return None
-                if not ((inside(*RULES_OF_OTHERS) and path.endswith(".json") and not re.search("learner|major|opt-walls|shorts-jm|stock-", os.path.basename(path))) or path in RUNNERS):
+                if not rules:
                     return no % "AI4 reads its own files, and the rules of windows 1, 2, 3 and 6."
             elif not (inside(IDEAS) and path.endswith(".py")):
                 return no % "AI4 writes only rules (.py) in its ideas folder. A note is saved with lesson.py note, through the fact checker."

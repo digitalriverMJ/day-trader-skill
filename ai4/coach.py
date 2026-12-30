@@ -3,6 +3,8 @@
   python3 ai4/coach.py counts             the counts there are enough calls for, each with its number
   python3 ai4/coach.py ask K "question?"  K: the number of a count, 0 for none. No digits in the question, no view on the chart, no trade.
                                           At most three a day. It prints the exact message to send
+  python3 ai4/coach.py think WORD "text"  the ideas talk after the close: one question or one variation of mine for a strategy. WORD says which kind:
+                                          who, when, why, opposite, combine, simpler, change, new. Never the same kind twice running. It prints the exact message
   python3 ai4/coach.py answers            what AI4 answered and learned today
   python3 ai4/coach.py idea N ok "why"    my check of idea N before its test: ok, or no
   python3 ai4/coach.py tell               the message about what is wrong and which ideas are checked, written by the program
@@ -29,6 +31,9 @@ from calls import counted, when  # noqa: E402
 ENOUGH, QUESTIONS, STUCK, COACHED, PIECE = 30, 3, 200, 60, 20       # calls on each side; a day; calls; days; days compared
 VIEW = re.compile(r"\b(buy|sell|bought|sold|long|short|bullish|bearish|breakout|support|resistance|target|vwap|ema|rsi|band|candle|going up|going down|go up|go down|"
                   r"will rise|will fall|you should|try to|i would|stop loss|take profit|enter|entry|next trade)\b", re.I)
+THINK, MOVES = ("who", "when", "why", "opposite", "combine", "simpler", "change", "new"), 12       # the owner, 30 Dec 2026: the two come up with ideas together
+NOW = re.compile(r"\b(today|tonight|tomorrow|this (?:morning|afternoon|week)|right now|next trade|buy now|sell now|will (?:rise|fall|go up|go down))\b", re.I)
+KNOWN = re.compile(r"\b(?:ema ?\d{1,3}(?: and (?:ema ?)?\d{1,3})?|window [1236])\b", re.I)       # names, not numbers of mine
 NAMED = re.compile(r"\b(call|trade|idea|lesson|look)s? (\d+)\b", re.I)
 
 
@@ -138,6 +143,24 @@ def ask(k, text):
     plain(text)
     message = ("From the record: %s. " % L[int(k) - 1] if int(k) else "") + text.strip()
     keep("asked", count=int(k), message=message)
+    print("Saved. Send exactly this:\n" + message)
+
+
+def think(word, text):
+    """One move of the ideas talk. The manager may ask and may suggest; AI4 chooses and writes the card. Talk is free, a test is counted."""
+    ready()
+    said = on(mine("thoughts"))
+    if stopped():
+        raise SystemExit("REFUSED: the coaching has ended (%s). The checking goes on." % stopped())
+    if len(said) >= MOVES:
+        raise SystemExit("REFUSED: %d moves in an evening. Now AI4 chooses." % MOVES)
+    if word not in THINK or said and said[-1]["word"] == word:
+        raise SystemExit("REFUSED: another kind than the last one, one of: " + ", ".join(THINK))
+    if not 8 <= len(text.split()) <= 90 or NOW.search(text):
+        raise SystemExit("REFUSED: 8 to 90 words about a strategy, nothing about today's market and no trade.")
+    plain(KNOWN.sub("", text))
+    message = "Ideas talk, %s: %s" % (word, text.strip())
+    keep("thoughts", word=word, message=message)
     print("Saved. Send exactly this:\n" + message)
 
 
@@ -331,7 +354,7 @@ def week():
 if __name__ == "__main__":
     a = sys.argv[1:]
     todo = dict(check=(checked, 0), counts=(lambda: print("\n".join("%d  %s" % x for x in enumerate(counts(), 1)) or "not enough calls yet: %d on each side are needed" % ENOUGH), 0),
-                ask=(ask, 2), answers=(answers, 0), idea=(idea, 3), tell=(tell, 0), note=(note, 1), week=(week, 0))
+                ask=(ask, 2), think=(think, 2), answers=(answers, 0), idea=(idea, 3), tell=(tell, 0), note=(note, 1), week=(week, 0))
     if not a or a[0] not in todo or len(a) != 1 + todo[a[0]][1] or a[0] in ("ask", "idea") and not a[1].isdigit():
         sys.exit(__doc__)
     try:

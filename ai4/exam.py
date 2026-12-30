@@ -28,11 +28,14 @@ import save  # noqa: E402
 
 LEVELS = ("easy", "medium", "hard")
 QUESTIONS = 3
+HOW = dict(number=" [one number or one time, nothing else]", choice=" [the word or words of the choice, nothing else]", words=" [in my own words]")
 GIVEN = re.compile(r"\b(the (right )?answer (is|was)|should have (been|said)|correct answer|buy|sell|you should|next trade)\b", re.I)
 
 
 def of_manager(path, binary=False):
     """A file of the manager's folder. AI4's window reads it from the manager's branch, where AI4 can't write or look by itself."""
+    if record.REHEARSAL and not path.startswith(("exams/sealed", "prices/")):
+        path = record.REHEARSAL + "/" + path
     if save.role() == "manager":
         p = os.path.join(save.PRIVATE, "manager", path)
         return open(p, "rb" if binary else "r").read() if os.path.exists(p) else None
@@ -73,7 +76,7 @@ def test(at):
 def unsound(Q, lesson):
     """The questions whose answer doesn't name a real line of the lesson."""
     flat = lambda x: " ".join(x.replace("*", "").split())
-    path = os.path.join(HERE, "lesson_%d.md" % lesson)
+    path = record.course(lesson)
     text = flat(open(path).read()) if os.path.exists(path) else ""
     lines = [q.get("line") or [] for q in Q]
     lines = [[x] if isinstance(x, str) else x for x in lines]
@@ -96,7 +99,7 @@ def show():
     mine = given(at)
     print("LESSON %d, %s test, try %d. %d questions." % (*at, len(Q)))
     for k, q in enumerate(Q, 1):
-        print("%d%s  %s" % (k, " (answered)" if k in mine else "", q["q"]))
+        print("%d%s  %s%s" % (k, " (answered)" if k in mine else "", q["q"], HOW[q["kind"]]))
         if q.get("picture") and re.fullmatch(r"[\w-]+\.png", q["picture"]):
             path = os.path.join(record.FOLDER, "pictures", "exam_%d_%s_%d_%s" % (*at, q["picture"]))
             if not os.path.exists(path):
@@ -128,6 +131,9 @@ def by_program(q, text):
     if q["kind"] == "choice":
         return text.strip(" .\"'").lower() == str(q["key"]).lower()
     if q["kind"] == "number":
+        if ":" in str(q["key"]):                           # a time of day
+            T = re.findall(r"\b(\d{1,2}):(\d\d)\b", text)
+            return len(T) == 1 and "%02d:%s" % (int(T[0][0]), T[0][1]) == str(q["key"])
         N = re.findall(r"-?\d+(?:\.\d+)?", text.replace(",", ""))
         return len(N) == 1 and abs(float(N[0]) - float(q["key"])) <= float(q.get("room", 0)) + 1e-9
     return None
@@ -196,8 +202,8 @@ def last():
 def ask(k, text):
     at, k = last(), int(k)
     rows, A = [r for r in results() if (r["lesson"], r["level"], r["go"]) == at], given(at)
-    if k not in A or sum(r["what"] == "asked" for r in rows) >= QUESTIONS:
-        raise SystemExit("REFUSED: a question of the last test, and at most %d for a test." % QUESTIONS)
+    if k not in A or k in [r["k"] for r in rows if r["what"] == "asked"] or sum(r["what"] == "asked" for r in rows) >= QUESTIONS:
+        raise SystemExit("REFUSED: a question of the last test, each one once, and at most %d for a test." % QUESTIONS)
     if not text.strip().endswith("?") or GIVEN.search(text) or re.search(r"\d", text) or len(text.split()) > 60:
         raise SystemExit("REFUSED: one question, at most 60 words, without numbers of my own, and without giving the answer away or advice to trade.")
     keep(what="asked", lesson=at[0], level=at[1], go=at[2], k=k, text=text)
@@ -239,8 +245,7 @@ def table(rows=None):
 if __name__ == "__main__":
     a, boss = sys.argv[1:], save.role() == "manager"
     if boss:
-        from check import COPY
-        record.FOLDER = os.path.join(COPY, "ai4", "record")
+        import check  # noqa: F401  (it points the record at the manager's copy of AI4's)
     todo = {"answers": (answers, 0), "mark": (mark, 3), "done": (done, 0), "ask": (ask, 2), "reply": (reply, 3)} if boss else {"answer": (answer, 2)}
     import practice
     todo["scores"] = (lambda: print("\n".join(table() + practice.table(scored()))), 0)

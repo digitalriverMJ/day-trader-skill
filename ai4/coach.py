@@ -9,7 +9,6 @@
   python3 ai4/coach.py note "text"        a note of my own, through the fact checker
   python3 ai4/coach.py week               the board and the weekly report, for the consultant and the owner
 After each of them save.py."""
-import datetime as D
 import os
 import random
 import re
@@ -26,7 +25,6 @@ import record  # noqa: E402
 import save  # noqa: E402
 import tests  # noqa: E402
 from calls import counted, when  # noqa: E402
-from chart import NY  # noqa: E402
 
 ENOUGH, QUESTIONS, STUCK, COACHED, PIECE = 30, 3, 200, 60, 20       # calls on each side; a day; calls; days; days compared
 VIEW = re.compile(r"\b(buy|sell|bought|sold|long|short|bullish|bearish|breakout|support|resistance|target|vwap|ema|rsi|band|candle|going up|going down|go up|go down|"
@@ -45,11 +43,11 @@ def keep(name, **row):
 
 
 def today():
-    return D.datetime.now(NY).date()
+    return record.day()
 
 
 def on(rows, day=None):
-    return [r for r in rows if when(r).astimezone(NY).date() == (day or today())]
+    return [r for r in rows if record.day(when(r)) == (day or today())]
 
 
 def plain(text):
@@ -242,7 +240,7 @@ def growth():
     days = sorted({r["day"] for r in record.read("daily")})
     if len(days) < COACHED:
         return None
-    day = lambda r: when(r).astimezone(NY).date().isoformat()
+    day = lambda r: record.day(when(r)).isoformat()
     C, L, S = record.read("calls"), record.read("lessons"), {r["call"]: r["result"] for r in counted()}
     late, seen, again = [r for r in L if r["what"] == "review" and r["mistake"] != "right"], [], {}
     for r in late:                                         # the same mistake as in one of the five reviews before

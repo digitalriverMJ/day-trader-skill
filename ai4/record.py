@@ -9,9 +9,31 @@ import json
 import os
 import sys
 import tempfile
+from zoneinfo import ZoneInfo
 
-PROJECT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
-FOLDER = os.environ.get("AI4_RECORD") or os.path.join(os.path.dirname(PROJECT), "day-trader-desk-files", "ai4", "record")
+HERE = os.path.dirname(os.path.realpath(__file__))
+PROJECT = os.path.dirname(HERE)
+PRIVATE = os.path.join(os.path.dirname(PROJECT), "day-trader-desk-files")
+# "rehearsal_1" while the whole evening is played with a made-up lesson: records, tests and scores then go into a folder of that name.
+REHEARSAL = json.load(open(os.path.join(HERE, "allowed.json"))).get("rehearsal")
+
+
+def folder(root):
+    """Where the record of AI4 (root .../ai4) or of its manager (root .../manager) lies now."""
+    return os.path.join(root, *([REHEARSAL] if REHEARSAL else []), "record")
+
+
+FOLDER = os.environ.get("AI4_RECORD") or folder(os.path.join(PRIVATE, "ai4"))
+
+
+def course(n):
+    """The file of course lesson n; in a rehearsal the made-up one."""
+    return os.path.join(HERE, (REHEARSAL + "_" if REHEARSAL else "") + "lesson_%d.md" % int(n))
+
+
+def day(t=None):
+    """The school day a moment belongs to, in New York: the night until 06:00 still belongs to the evening before it."""
+    return ((t or D.datetime.now(D.timezone.utc)).astimezone(ZoneInfo("America/New_York")).replace(tzinfo=None) - D.timedelta(hours=6)).date()
 
 
 def hold(name):
@@ -44,10 +66,15 @@ def read(name):
     return rows
 
 
+def connected():
+    """Before anything is written: a picture in an empty folder would block the first save."""
+    if "AI4_RECORD" not in os.environ and not os.path.isdir(os.path.join(PRIVATE, ".git")):
+        raise SystemExit("The private record is not connected yet. Run python3 ai4/save.py first.")
+
+
 def add(name, check=None, /, **row):
     """Add one line. `check(rows)` runs while the file is held, so two calls at once cannot both pass it."""
-    if "AI4_RECORD" not in os.environ and not os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(FOLDER)), ".git")):
-        raise SystemExit("The private record is not connected yet. Run python3 ai4/save.py first.")
+    connected()
     os.makedirs(FOLDER, exist_ok=True)
     with hold(name) as turn:
         fcntl.flock(turn, fcntl.LOCK_EX)

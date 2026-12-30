@@ -49,8 +49,10 @@ Each one is run as `python3 ai4/<name>`. Run alone, it says how to use it.
 | `gate.py` | Opens and closes trades, checks the day |
 | `cost.py` | What I have used today |
 | `save.py` | Saves my record |
+| `ready.py` | Tries every step of the evening on this machine and lists what is missing. I run it before a lesson, and start only when it says READY |
 
 I write no file by hand except the rules of an idea, in `day-trader-desk-files/ai4/ideas/`, beside this project.
 I look into another window with `list_events`: at most 40 events at a time. Their rules are in `trader-desk/*_cards/` and `research/cards/`.
 A form that says something that never happened stops new trades for the day. So do three numbers read wrong. A form filled in wrongly, a loose number, or a trade, call, idea or time that doesn't exist costs nothing, but it is counted. A price for a time that hasn't come yet is made up. Stops and closing never wait for any of this.
+My manager's window is `session_0186L4fTtg6MMR3Epz8C6UFp`. I write to it with `send_message`.
 The lock refuses everything else. When it refuses, I tell my manager.

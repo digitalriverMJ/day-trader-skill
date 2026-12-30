@@ -10,6 +10,7 @@ without answers until that test is scored. Lessons 10, 11 and 12 have none. No d
 half hour is 100000 a minute, the gap from the day before isn't shown. Some charts are easy, some hard: nobody tells me which.
 A few calls say nothing about skill. The questions decide whether a lesson is passed; these calls stand beside it."""
 import datetime as D
+import glob
 import json
 import os
 import random
@@ -29,6 +30,8 @@ NAMED = """2016-06-24 2016-06-27 2016-11-09 2018-02-05 2018-02-06 2018-02-09 201
 2021-11-26 2022-01-24 2022-02-24 2022-05-05 2022-06-13 2022-09-13 2022-10-13 2022-11-10 2023-03-13 2023-05-25 2024-08-05 2024-11-06
 2024-12-18 2025-01-27 2025-04-03 2025-04-04 2025-04-07 2025-04-08 2025-04-09 2025-04-10 2025-05-12""".split()
 MANY, LUCK = 30, .05
+if record.REHEARSAL:                                       # each step once: it tests the evening, not the reading of charts
+    DAYS, STOPS = 1, STOPS[:1]
 
 
 def plain_days(year):
@@ -58,8 +61,12 @@ def used():
     sealed = exam.of_manager("exams/sealed.json")
     if not sealed:
         raise SystemExit("NOT NOW: the list of the sealed days can't be read. Tell my manager.")
-    return set(json.loads(sealed)) | {r["day"] for r in record.read("practice") if r["what"] == "day"} | {
-        x[0] for r in record.read("mirror") if r["what"] == "charts" for x in r["charts"]}
+    rows = {n: record.read(n) for n in ("practice", "mirror")}
+    for n in rows:                                         # a day of a rehearsal never comes back in the real lessons, and the other way round
+        for p in glob.glob(os.path.join(record.PRIVATE, "ai4", "**", "record", n + ".jsonl"), recursive=True):
+            rows[n] += [json.loads(x) for x in open(p)]
+    return set(json.loads(sealed)) | {r["day"] for r in rows["practice"] if r["what"] == "day"} | {
+        x[0] for r in rows["mirror"] if r["what"] == "charts" for x in r["charts"]}
 
 
 def draw(want):

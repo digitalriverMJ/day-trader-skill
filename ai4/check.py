@@ -11,10 +11,10 @@ import sys
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 COPY = os.path.join(os.path.dirname(os.path.dirname(HERE)), "ai4-copy")
-os.environ["AI4_RECORD"] = os.path.join(COPY, "ai4", "record")
 sys.path.insert(0, HERE)
-import gate  # noqa: E402
 import record  # noqa: E402
+os.environ["AI4_RECORD"] = record.FOLDER = record.folder(os.path.join(COPY, "ai4"))
+import gate  # noqa: E402
 import save  # noqa: E402
 import tests  # noqa: E402
 
@@ -77,7 +77,7 @@ def get(broker=True):
 
 
 def day_of(r):
-    return D.datetime.fromisoformat(r["t"]).astimezone(gate.NY).date().isoformat()
+    return record.day(D.datetime.fromisoformat(r["t"])).isoformat()
 
 
 def show(n):

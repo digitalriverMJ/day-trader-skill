@@ -8,6 +8,9 @@ import os
 import sys
 from zoneinfo import ZoneInfo
 
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import record  # noqa: E402
+
 NY = ZoneInfo("America/New_York")
 FILES = "/root/.claude/projects/*/**/*.jsonl"
 PRICE = dict(input_tokens=4, cache_read_input_tokens=.2, output_tokens=20, ephemeral_1h_input_tokens=8, ephemeral_5m_input_tokens=5)
@@ -16,8 +19,8 @@ WORK, TRADE = 6.5, 8.0                                      # AI4's share of the
 
 
 def spent(files=None, now=None):
-    today = (now or D.datetime.now(NY)).astimezone(NY).date()
-    start = D.datetime(today.year, today.month, today.day, tzinfo=NY)
+    today = record.day(now)
+    start = D.datetime(today.year, today.month, today.day, 6, tzinfo=NY)
     seen, paths = {}, glob.glob(files or FILES, recursive=True)
     if not paths:                                          # nothing to count is not the same as nothing used
         raise RuntimeError("the cost can't be counted: no session files found")

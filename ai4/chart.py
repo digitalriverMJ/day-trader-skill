@@ -17,6 +17,7 @@ import record  # noqa: E402
 
 NY = ZoneInfo("America/New_York")
 SYMBOLS = ("QQQ", "TQQQ")
+HOLES = 3
 
 
 def local(b):
@@ -27,14 +28,38 @@ def day(sym, now=None):
     """This day's one-minute candles from 09:30, and the first minute that is live feed."""
     import live_chart as L
     now = now or D.datetime.now(D.timezone.utc)
-    start = now.astimezone(NY).replace(hour=9, minute=30, second=0, microsecond=0)
+    d = record.day(now)                                    # after midnight still the day before
+    start = D.datetime(d.year, d.month, d.day, 9, 30, tzinfo=NY)
     if now < start + D.timedelta(minutes=20):
         raise SystemExit("No picture before 09:50: the whole market's prices come 16 minutes late.")
     B, first = L.candles(sym, int((now - start) / L.MIN) + 1, now)
     B = [b for b in B if start <= local(b) < start + D.timedelta(minutes=390)]
     if not B:
         raise SystemExit("No candles for today: is the market open?")
-    return B, first
+    late = [b for b in B if b[0] >= first]                 # the live end: one exchange, it may skip a minute
+    return whole(sym, d.isoformat(), [b for b in B if b[0] < first], min(389, int((now - start) / L.MIN) - 17)) + late, first
+
+
+def close_of(date):
+    """Minutes from 09:30 to that day's close, by the broker's calendar: 390, or 210 on a short day."""
+    from gate import api
+    C = api("GET", "/calendar?start=%s&end=%s" % (date, date)) or []
+    h, m = C[0]["close"].split(":") if C and C[0]["date"] == date else ("9", "30")
+    return int(h) * 60 + int(m) - 570
+
+
+def whole(sym, date, B, last):
+    """The candles, or a stop when minutes are missing up to minute `last`. Too few prices look like a quiet day, so nobody would notice.
+    The market does pause now and then: up to HOLES single minutes may be missing."""
+    at = lambda b: local(b).hour * 60 + local(b).minute - 570
+    gone = lambda end: sorted(set(range(end + 1)) - {at(b) for b in B})
+    if B and len(gone(last)) > HOLES:
+        end = close_of(date)                               # a short day has nearly no prices after its close
+        B, G = [b for b in B if at(b) < end], gone(min(last, end - 1))
+        if len(G) > HOLES:
+            raise SystemExit("NOT NOW: the prices of %s for %s have holes: %d minutes are missing, the first at %02d:%02d. Tell my manager." % (
+                sym, date, len(G), *divmod(G[0] + 570, 60)))
+    return B
 
 
 def measures(M, size):
@@ -100,6 +125,7 @@ def picture(path, sym, M, first):
 def look(sym="QQQ"):
     if sym not in SYMBOLS:
         raise SystemExit("QQQ and TQQQ only.")
+    record.connected()
     M, first = day(sym)
     folder = os.path.join(record.FOLDER, "pictures")
     os.makedirs(folder, exist_ok=True)

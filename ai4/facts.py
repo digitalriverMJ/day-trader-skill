@@ -82,15 +82,15 @@ class World:
     def now(self):
         """(today, minutes after 09:30, first minute whose price is still the free live feed)"""
         from chart import NY
-        t = D.datetime.now(NY)
-        m = t.hour * 60 + t.minute - 570
-        return t.date().isoformat(), m, m - 16
+        today = record.day()                               # after midnight it is still the evening of that day
+        m = int((D.datetime.now(NY) - D.datetime(today.year, today.month, today.day, 9, 30, tzinfo=NY)).total_seconds() // 60)
+        return today.isoformat(), m, m - 16
 
     def candles(self, sym, date):
         """{minute after 09:30: (time, open, high, low, close, volume)}, in the form chart.py uses."""
         if (sym, date) not in self.kept:
             import live_chart as L
-            from chart import NY, day, local
+            from chart import NY, day, local, whole
             today, m, _ = self.now()
             if date == today and m < 407:
                 B = day(sym)[0]
@@ -98,6 +98,8 @@ class World:
                 a = D.datetime.fromisoformat(date + "T09:30").replace(tzinfo=NY).astimezone(D.timezone.utc)
                 B = [(b["t"][:16], b["o"], b["h"], b["l"], b["c"], b["v"]) for b in
                      L.get(sym, "bars", feed="sip", timeframe="1Min", limit=1000, start=L.z(a), end=L.z(a + L.MIN * 389))]
+            if not (date == today and m < 407):
+                B = whole(sym, date, B, 389)
             self.kept[sym, date] = {local(b).hour * 60 + local(b).minute - 570: b for b in B}
         return self.kept[sym, date]
 
@@ -414,7 +416,7 @@ class Look:
         words = clean(p[2]).strip("\"'").strip() if source else ""
         if len(words.split()) < 4:
             raise Wrong("form", "a quote names its page and has at least 4 words. Write it like this: %s" % HOW["quote"])
-        path = os.path.join(HERE, "lesson_%s.md" % int(source[1]) if source[1] else "AI4_JOB.md")
+        path = record.course(source[1]) if source[1] else os.path.join(HERE, "AI4_JOB.md")
         if not os.path.exists(path):
             raise Wrong("form", "there is no lesson %s" % source[1])
         if not re.search(r"(?<![\w.])%s(?!\w|%%|\.\d)" % re.escape(words), clean(open(path).read())):
@@ -483,9 +485,7 @@ def sentences(text):
 
 def today_rows(name, world=None):
     from calls import when
-    from chart import NY
-    day = D.datetime.now(NY).date()
-    return [r for r in record.read(name) if when(r).astimezone(NY).date() == day]
+    return [r for r in record.read(name) if record.day(when(r)) == record.day()]
 
 
 def blocked():
@@ -501,10 +501,9 @@ def blocked():
 def tally():
     """[(day, {kind: how many})]: what was refused, and what was accepted but not exact ("off"), per day."""
     from calls import when
-    from chart import NY
     days = collections.defaultdict(collections.Counter)
     for r in record.read("wrong"):
-        days[when(r).astimezone(NY).date().isoformat()][r["kind"]] += 1
+        days[record.day(when(r)).isoformat()][r["kind"]] += 1
     return sorted(days.items())
 
 

@@ -19,7 +19,7 @@ FORMS = {"side": "Which way was call %d, up or down?", "sure": "How sure was cal
 
 
 def boss_folder():
-    return os.path.join(save.PRIVATE, "manager", "record")
+    return record.folder(os.path.join(save.PRIVATE, "manager"))
 
 
 class own:
@@ -116,8 +116,7 @@ def line(done):
 
 if __name__ == "__main__":
     if save.role() == "manager":
-        from check import COPY
-        record.FOLDER = os.path.join(COPY, "ai4", "record")
+        import check  # noqa: F401  (it points the record at the manager's copy of AI4's)
     a = sys.argv[1:]
     if not a:
         ask()

@@ -10,7 +10,6 @@
   python3 ai4/lesson.py note "anything I want to keep"
 
 "used" needs a picture taken after the lesson, on the same day. A lesson that wasn't used doesn't count."""
-import datetime as D
 import os
 import random
 import sys
@@ -20,7 +19,6 @@ sys.path.insert(0, HERE)
 import facts  # noqa: E402
 import record  # noqa: E402
 from calls import when  # noqa: E402
-from chart import NY  # noqa: E402
 
 WORDS = ("move", "against", "misread", "toosure", "market", "news", "chance", "right")
 
@@ -37,9 +35,9 @@ def learned(text):
 
 
 def used(n, sym, text):
-    today = D.datetime.now(D.timezone.utc).astimezone(NY).date()
+    today = record.day()
     row = next((r for r in record.read("lessons") if r["n"] == int(n) and r["what"] == "learned"), None)
-    if not row or when(row).astimezone(NY).date() != today:
+    if not row or record.day(when(row)) != today:
         raise SystemExit("REFUSED: there is no lesson %s from today." % n)
     look = [r for r in record.read("looks") if r["symbol"] == sym and when(r) >= when(row)]
     if not look:

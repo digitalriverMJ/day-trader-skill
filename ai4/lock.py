@@ -14,12 +14,13 @@ import sys
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)
+import record  # noqa: E402
 PROJECT = os.path.dirname(HERE)
 MINE = os.path.join(os.path.dirname(PROJECT), "day-trader-desk-files", "ai4")
-NOTES, IDEAS, PICTURES = (os.path.join(MINE, x) for x in ("notes", "ideas", os.path.join("record", "pictures")))
+NOTES, IDEAS, PICTURES = (os.path.join(MINE, x) for x in ("notes", "ideas", os.path.join(record.folder(""), "pictures")))
 FREE = ("ToolSearch", "ReadNotifications", "AskUserQuestion", "WrapUp")                # not TaskStop: it could stop the guard
 ALWAYS = {("gate.py", x) for x in ("out", "flat", "status", "daily", "notrade", "guard")} | {
-    ("calls.py", "show"), ("tests.py", "show"), ("tests.py", "dead"), ("tests.py", "blocked"), ("cost.py", ""), ("save.py", ""), ("lesson.py", "note"), ("facts.py", "")}
+    ("calls.py", "show"), ("tests.py", "show"), ("tests.py", "dead"), ("tests.py", "blocked"), ("cost.py", ""), ("save.py", ""), ("lesson.py", "note"), ("facts.py", ""), ("ready.py", "")}
 LOOKS = {("chart.py", ""), ("chart.py", "QQQ"), ("chart.py", "TQQQ"), ("calls.py", "call"), ("gate.py", "in"), ("mirror.py", ""), ("mirror.py", "say"), ("tests.py", "now")}
 WORK = {("tests.py", x) for x in ("idea", "run", "final", "drop", "clear")} | {("calls.py", "score"), ("record.py", ""), ("record.py", "show"), ("quiz.py", ""), ("quiz.py", "answer"), ("exam.py", ""), ("exam.py", "answer"), ("exam.py", "scores"), ("practice.py", ""), ("practice.py", "say"), ("practice.py", "learned"), ("practice.py", "scores")} | {
     ("lesson.py", x) for x in ("learned", "used", "pick", "review", "answer")}
@@ -42,12 +43,13 @@ FORMS = {("gate.py", "in"): (SYM, SIDE, PCT, PCT, NUM, WORDS), ("gate.py", "out"
          ("quiz.py", "answer"): (r"[a-z]{2,7}|\d{1,4}(?:\.\d{1,4})?",), ("record.py", "show"): (r"[a-z]{5,7}", NUM),
          ("exam.py", "answer"): (NUM, r"[^\0]{1,1500}"), ("exam.py", "mark"): (NUM, "right|wrong", WORDS), ("exam.py", "ask"): (NUM, WORDS),
          ("exam.py", "reply"): (NUM, "understood|not", WORDS), ("coach.py", "ask"): (NUM, WORDS), ("coach.py", "idea"): (NUM, "ok|no", WORDS), ("coach.py", "note"): (WORDS,)}     # what may follow; else nothing may
-CHECKED = {("save.py", ""), ("cost.py", ""), ("coach.py", "check"), ("coach.py", "note"), ("facts.py", "")}
+CHECKED = {("save.py", ""), ("cost.py", ""), ("coach.py", "check"), ("coach.py", "note"), ("facts.py", ""), ("ready.py", "")}
 COPY, VIEWS = os.path.join(os.path.dirname(PROJECT), "ai4-copy"), os.path.join(os.path.dirname(MINE), "manager")
 NIGHT = ("2026-12-29T21:00", "2026-12-30T09:00")           # one night only, New York time: "you do all the learning tonight" (the owner, 29 Dec 2026)
 MANAGER = 2.0                                              # the manager's share of the $10
 EVENTS = "mcp__claude-code-remote__list_events"
 PULL = "git pull origin claude/tender-ride-ld9ud0"
+INSTALL = "python3 -m pip install matplotlib==3.11.2"        # the charts are drawn with it; this one line and no other
 SEND = "mcp__claude-code-remote__send_message"
 ATTACH = "mcp__claude-code-remote__add_repo"
 
@@ -101,7 +103,7 @@ def unsaid(text, exact):
         import coach
         ok = [r["message"] for f in ("asked", "told") for r in coach.on(coach.mine(f))]
         return None if text.strip() in ok else "To AI4 I send only the exact message that coach.py or exam.py printed today."
-    if re.search(r"\d", re.sub(r"(?i)\b(call|trade|idea|lesson|look|save|line|fault)s? \d+\b", "", text)):
+    if re.search(r"\d", re.sub(r"(?i)\bAI4(?:'s)?\b|\b(call|trade|idea|lesson|look|save|line|fault)s? \d+\b", "", text)):
         return "Numbers go through the record, not through a message: save it, and write which line it is."
     return None
 
@@ -118,7 +120,7 @@ def refuse(call, now=None, used=None, who="ai4"):
             return None                                    # the private repository its record is saved in; no other one
         peek, what, want = None, "work", None                          # lessons, notes and ideas count as work
         if tool == "Bash":
-            if args["command"] == PULL and os.path.realpath(call["cwd"]) == PROJECT:
+            if args["command"] in (PULL, INSTALL) and os.path.realpath(call["cwd"]) == PROJECT:
                 return None
             want = command(args["command"])
             if not want or os.path.realpath(call["cwd"]) != PROJECT:
@@ -161,7 +163,6 @@ def refuse(call, now=None, used=None, who="ai4"):
                 return no % "AI4 may look at windows 1, 2, 3 and 6 only."
             if not 1 <= int(args.get("limit") or 20) <= 40 or not args.get("kinds") or not set(args["kinds"]) <= {"assistant", "user", "result"}:
                 return no % "Ask for at most 40 events, with kinds assistant, user or result. More costs too much."
-            import record
             if (now or D.datetime.now(cost.NY)).astimezone(cost.NY).strftime("%H:%M") < "15:30":
                 return no % "Their trades can be read from 15:30, when no call and no trade of today can follow them."
             peek = args["session_id"]

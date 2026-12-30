@@ -70,6 +70,8 @@ def listed(name):
         passed, n = listed("passed"), 1
         while passed.get(str(n), [])[:3] == list(LEVELS):    # in this order, none skipped
             n += 1
+        if n == 17 and len({r["d"] for r in record.read("practice") if r["what"] == "said" and r.get("now", 0) >= 384}) >= 40:
+            n = 18                                         # lesson 17 has no test: its forty simulated days are the work
         return n
     return json.load(open(os.path.join(HERE, "allowed.json")))[name]
 

@@ -14,7 +14,7 @@
   python3 ai4/tests.py blocked N "what is missing" "what I tried" "who is needed"      N = the idea, 0 = me
   python3 ai4/tests.py clear N "how it was solved"
 
-One new idea a week at most. Every number in FILE.py other than 0, 1 and -1 needs a mark at the end of its line: "# lesson 4"
+One new idea a week at most; in the last week of 2026 five, the cards the owner ordered. Every number in FILE.py other than 0, 1 and -1 needs a mark at the end of its line: "# lesson 4"
 (a line of my own saved lessons) or "# my guess". Guessing is allowed, hiding it isn't.
 
 FILE.py holds decide(bars, position, before). It is called once a minute with what is known at that minute:
@@ -34,6 +34,7 @@ What a practice pass needs, all of it:
   days nearby. A rule that only rides a rising market, or one that always does the same thing, beats nothing here
   and a chance of luck under 5 percent divided by the number of ideas so far. The chance is counted by redrawing whole
   days from the idea's own trades 20,000 times, not from a formula.
+The days I traded myself in lesson 17 are left out: a rule must not be tested on what it was made from.
 A rule built on round prices can fail here for the wrong reason, because the prices are scaled.
 A pass is a filter, not proof. Only live paper trades decide."""
 import ast
@@ -66,6 +67,7 @@ LAST_IN, FLAT = 360, 384                                   # 15:30 and 15:54
 DAYS, PER_DOLLAR, LUCK, BEST = 100, 1.20, .05, 5           # what a practice pass needs
 FEW = 30                                                   # trades in the hidden half year: enough to see a disaster only
 COPIES, NEAR, DRAWS = 20, 120, 20000                       # the same tickets on other days; days either side; redraws
+ORDERED = ((2026, 53), 5)                                  # the owner, 30 Dec 2026: strategies, with cards I build myself. This week only, five
 WEEK, TRIAL, ALIKE = 1, 20, .85                            # new ideas a week; trades on trial; as alike as this: the same idea again
 
 
@@ -149,7 +151,8 @@ def play(source, years, copy=False, given=None, entries=None):
                         raise RuntimeError("answer not understood, or a stop not between %.2f and %d, or a take under twice the stop: %s" % (FLOOR[SYMBOL], WIDEST[SYMBOL], str(want)[:200]))
     finally:
         box.close()
-    return trades, table
+    seen = set() if given else {r["day"] for r in record.read("practice") if r["what"] == "day" and r["lesson"] >= 17}
+    return [t for t in trades if t["day"].isoformat() not in seen], table      # a rule is not tested on the days I traded myself (lesson 17)
 
 
 def gain(pos, price):
@@ -257,8 +260,9 @@ def idea(path, name, guess, base):
         if any(r["code"] == code for r in rows):
             raise SystemExit("REFUSED: these exact rules are already idea %d." % next(r["n"] for r in rows if r["code"] == code))
         week = lambda t: t.isocalendar()[:2]
-        if not copied and sum(week(D.datetime.fromisoformat(r["t"])) == week(D.datetime.now(D.timezone.utc)) and not yardstick(r) for r in rows) >= WEEK:
-            raise SystemExit("REFUSED: one new idea a week. This week has its idea. Learn from what you have.")
+        if not copied and sum(week(D.datetime.fromisoformat(r["t"])) == week(D.datetime.now(D.timezone.utc)) and not yardstick(r) for r in rows) >= (
+                ORDERED[1] if week(D.datetime.now(D.timezone.utc)) == ORDERED[0] else WEEK):
+            raise SystemExit("REFUSED: no more new ideas this week. Learn from what you have.")
     r = record.add("ideas", room, name=name, guess=guess, base=base, unlike=unlike, code=code, source=source, **said)
     print("idea %d saved. Ideas since day one: %d" % (r["n"], r["n"]))
 

@@ -72,7 +72,13 @@ ok("a rule with a number without a mark: refused with its line", "REFUSED: these
 G1 = "def decide(b, p, y):\n    if len(b) == 30:  # my guess\n        return {'side': 1 if b[-1][3] > b[0][0] else -1, 'stop': .5, 'take': 1.5}  # my guess\n    return None\n"
 ok("a mark with a lesson that isn't there: refused", "REFUSED" in save(G1.replace("# my guess\n        ", "# lesson 99\n        ")))
 ok("a number in a remark: refused", "REFUSED" in save(G1.replace("    return None", "    # won 70 of 90\n    return None")))
-ok("the idea is saved", "saved" in save(G1)); ok("a second one in the same week: refused", "one new idea a week" in save("def decide(b, p, y):\n    return None\n"))
+NORMAL, T.ORDERED = T.ORDERED, (None, 0)
+ok("the idea is saved", "saved" in save(G1)); ok("a second one in the same week: refused", "no more new ideas this week" in save("def decide(b, p, y):\n    return None\n"))
+real = R.read; T.ORDERED = (T.D.datetime.now(D.timezone.utc).isocalendar()[:2], NORMAL[1]); add, R.add = R.add, lambda book, room=None, **k: (room and room(R.read(book)), dict(n=0))[1]
+for had, want in ((4, True), (5, False)):
+    R.read = lambda name: [dict(r, name="z%d" % i, source="x%d" % i, code="x%d" % i) for i, r in enumerate(real("ideas") * had)] if name == "ideas" else real(name)
+    ok("the week the owner ordered five: with %d saved, one more is %s" % (had, "taken" if want else "refused"), ("no more new ideas" not in save("def decide(b, p, y):\n    return None\n")) == want)
+R.read, R.add, T.ORDERED = real, add, (None, 0)
 T.verdicts = lambda: {}; ok("no test before the manager's check", "REFUSED: my manager checks" in said(T.go, 1, False)); T.verdicts = lambda: {1: (True, "x")}
 # trial
 sh = lambda n: G.shelf(n, "QQQ", lambda w: (_ for _ in ()).throw(SystemExit("REFUSED " + w)))

@@ -44,6 +44,7 @@ FORMS = {("gate.py", "in"): (SYM, SIDE, PCT, PCT, NUM, WORDS), ("gate.py", "out"
          ("exam.py", "reply"): (NUM, "understood|not", WORDS), ("coach.py", "ask"): (NUM, WORDS), ("coach.py", "idea"): (NUM, "ok|no", WORDS), ("coach.py", "note"): (WORDS,)}     # what may follow; else nothing may
 CHECKED = {("save.py", ""), ("cost.py", ""), ("coach.py", "check"), ("coach.py", "note"), ("facts.py", "")}
 COPY, VIEWS = os.path.join(os.path.dirname(PROJECT), "ai4-copy"), os.path.join(os.path.dirname(MINE), "manager")
+NIGHT = ("2026-12-29T21:00", "2026-12-30T09:00")           # one night only, New York time: "you do all the learning tonight" (the owner, 29 Dec 2026)
 MANAGER = 2.0                                              # the manager's share of the $10
 EVENTS = "mcp__claude-code-remote__list_events"
 PULL = "git pull origin claude/tender-ride-ld9ud0"
@@ -167,7 +168,7 @@ def refuse(call, now=None, used=None, who="ai4"):
         else:
             return no % ("%s is not on the list." % tool)
         t = (now or D.datetime.now(cost.NY)).astimezone(cost.NY)
-        if t.weekday() > 4 or not 9 <= t.hour < 19:
+        if (t.weekday() > 4 or not 9 <= t.hour < 19) and not NIGHT[0] <= t.strftime("%Y-%m-%dT%H:%M") < NIGHT[1]:
             return no % "It is outside 09:00 to 19:00 New York on a weekday."
         used = cost.spent() if used is None else used
         if used >= (MANAGER if boss else cost.TRADE if what == "look" else cost.WORK):

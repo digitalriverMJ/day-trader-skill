@@ -42,7 +42,7 @@ from chart import NY, SYMBOLS  # noqa: E402
 PRACTICE, DAYS, MONEY = 20, 10, 50                         # trades with one share, on at least so many different days; after them, dollars lost at the stop
 FLOOR = dict(QQQ=.30, TQQQ=.90)                            # percent: closer than this, chance and costs decide the trade
 WIDEST = dict(QQQ=2, TQQQ=3)                               # percent: the widest stop. On QQQ the same as in tests.py
-SECOND = "stop"                                            # a second trade the same way while one is open. "stop": none, temporary, until the owner decides (30 Dec 2026). "reason": only with what makes it a different idea
+SECOND = "reason"                                          # a second trade the same way while one is open: only with what makes it a different idea (the owner, 30 Dec 2026: "Yes, with a reason"). "stop": none at all
 RISK, DAY, SAME, LAST, FLAT = 100, 100, 3, 30, 6           # dollars, dollars, trades one way, minutes before the close
 
 

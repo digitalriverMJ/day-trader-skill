@@ -47,7 +47,7 @@ if not fresh: ok("an old view: refused, and it says so","less than an hour old" 
 if not fresh: R.add("changes",kind="change",symbol="QQQ",side="down",pct=.25,sure=60,why="test",market="test",uses=[1],against=1,look=r["n"],price=p,hour=0,left=200,facts=[],opinions=1)
 held=[k for k,t_ in G.running().items() if t_["side"]=="down"]; print("   open the same way in this record:",held)
 if held:
-    ok("its open trade: no second one beside it, and rule 8 is named", G.SECOND!="stop" or "rule 8" in IN(W)); ok("rule 8 is true then",E.true(8,s))
+    ok("its open trade: the same bet again is refused, and rule 8 is named", "ule 8" in IN(W)); ok("rule 8 is true then",E.true(8,s))
     G.SECOND="reason"; ok("with \"reason\": without a different idea refused","Different idea" in IN(W)); ok("nothing went out so far",not sent)
     o=IN(W+". Different idea: the first was a break of the morning low, this one is a failed bounce at the slow average"); ok("with what makes it different: IN","trade" in o and len(sent)==1); print("  ",o)
     sent.clear(); [R.add("trades",what="out",trade=k,price=p,why="test") for k in list(G.running())]; G.SECOND="stop"

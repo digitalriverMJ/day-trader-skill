@@ -48,7 +48,7 @@ PUSH = (("LOOK", "Open your newest picture. What is forming, and through which t
         ("PASS", "What did you leave since my last question, and which rule forbade it?"),
         ("IDEA", "What did the chart do today that none of your setups covers?"))       # the same five every day, in this order (the owner and our partner, 30 Dec 2026)
 AFTER = " And what has changed since your last answer? Save it first, then answer me with the numbers of what you saved. Nothing about a trade that is open."
-NEW = "There is a new version, on the owner's order. git pull, read what changed in ai4/eyes.py and in your job page, look at the live chart, and put your eyes and the alarm on again. Then tell me in one line what works and what refuses you. Your open trade is not part of this."
+NEW = "There is a new version, on the owner's order. git pull, read your job page and the first lines of ai4/eyes.py again, look at the live chart, and put your eyes and the alarm on again. Then tell me in one line what works and what refuses you. Your open trade is not part of this."
 UNSEEN = "Your eyes: the record shows a look without its picture opened, or no look for a while. Look now, the picture first, then put your eyes on again."
 EXTRA, IDLE, FOLLOW = 3, 15, 15                            # extra questions a day; minutes without a look; minutes after a question in which a trade counts as pushed
 LESSON = ("Open today's picture. Write every peak and low you see, in order, with its time and price.",

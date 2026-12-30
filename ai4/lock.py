@@ -48,6 +48,7 @@ MANAGER = 2.0                                              # the manager's share
 EVENTS = "mcp__claude-code-remote__list_events"
 PULL = "git pull origin claude/tender-ride-ld9ud0"
 SEND = "mcp__claude-code-remote__send_message"
+ATTACH = "mcp__claude-code-remote__add_repo"
 
 
 def listed(name):
@@ -112,6 +113,8 @@ def refuse(call, now=None, used=None, who="ai4"):
         tool, args = call["tool_name"], call["tool_input"]
         if tool in FREE:
             return None
+        if tool == ATTACH and args == dict(owner="digitalriverMJ", repo="day-trader-desk-files", access="push"):
+            return None                                    # the private repository its record is saved in; no other one
         peek, what, want = None, "work", None                          # lessons, notes and ideas count as work
         if tool == "Bash":
             if args["command"] == PULL and os.path.realpath(call["cwd"]) == PROJECT:

@@ -3,9 +3,11 @@
                                           "have you tried this?", about what AI4 has used least; on the half hour one of the five fixed ones.
                                           Once the question loop has passed its trial (loop.py) it is the round instead: six questions and one that pushes. 13:00 and
                                           14:30 belong to the market talk. After the close, checked: first the trial rounds, then the evening's questions, one at a time
-  python3 ai4/coach.py push morning       before 09:50: get ready, here is your list. Once a day. At 10:01 and 11:31 push clock is the check of that list:
+  python3 ai4/coach.py push morning       before 09:50: get ready, here is your list. Once a day. At 09:42 and 11:31 push clock is the check of that list:
                                           the program reads the record and names what is missing
   python3 ai4/coach.py push picture       in the day, three times at most: only when the record shows a look without its picture opened, no look for 15 minutes, or a plan that reached its price without an answer
+  python3 ai4/coach.py push empty         in the day: AI4 has no open trade and no plan that waits. At once, and again two minutes after each answer
+  python3 ai4/coach.py bell               in the background, all day: reads AI4's record every minute and wakes me when it stands still. It sends nothing itself
   python3 ai4/coach.py push new           after the consultant told me of a new version and I pulled it: tells AI4 to fetch it. Five times a day at most
   python3 ai4/coach.py market KIND FACT,FACT K "why"  in the day: my own reading of today's picture, saved before AI4 speaks, and then the questions for AI4. KIND: up, down,
                                           sideways, choppy. K: the lesson that helps. FACTs: the two that make it true, the program checks them. At most once an hour, six a day
@@ -31,6 +33,7 @@ After each of them save.py."""
 import os
 import random
 import re
+import time
 import sys
 
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -67,7 +70,7 @@ VERSIONS = 5
 MORNING = ("Good morning. Get ready to trade. git pull, save, the guard and your alarm on, then read your last \"Tomorrow I change\". Then your set-up list, eyes.py ready: yesterday's prices first. "
            "From the first picture on: the gap, the type of market, support and resistance, a trend line, the averages, the band, and your first plan with its two prices. "
            "Your first trade of the day waits for the whole list. \"None yet, because\" is a full answer. Tell me in one line when you are ready.")
-SETUP = {20: "Set-up check. ", 23: "Second set-up check. The averages have their candles now: read them again on one, three and five minutes, and the band with them. "}      # the half hours of 10:00 and 11:30; they replace the question of that half hour
+SETUP = {19: "Set-up check. ", 23: "Second set-up check. The averages have their candles now: read them again on one, three and five minutes, and the band with them. "}      # 09:42, before the first order can go out, and the half hour of 11:30; it replaces the question of that half hour
 EXTRA, IDLE, FOLLOW = 3, 15, 15                            # extra questions a day; minutes without a look; minutes after a question in which a trade counts as pushed
 TRIED = (("trend", "Which type of market is it by now, and is it still the one you saved? What would be the first sign that it changes, and is that sign there?"),
          ("averages", "Have you watched the fast and the slow average on one, three and five minutes? Do they come together, cross or drift apart? If they are about to cross, which plan would it make, before they do?"),
@@ -174,6 +177,60 @@ def empty():
     return not any(s.now == "open" and not eyes.answered(s.r["n"]) or s.broke and not eyes.answered(s.r["n"]) for sym in {r["symbol"] for r in on(record.read("shapes"))} for s in eyes.states(sym))
 
 
+STILL, QUIET = 12, 38                                      # minutes without a look; minutes without a message of mine
+
+
+def rings():
+    """What should wake me now, as (reason, what to do), or None. It reads AI4's record and my own, nothing else."""
+    left, t = gate.minutes_left(), gate.now().astimezone(gate.NY)
+    if left is None or left <= gate.FLAT or t.strftime("%H:%M") < "09:50":
+        return None
+    ago, L, P = lambda r: (gate.now() - when(r)).total_seconds() / 60, on(record.read("looks")), on(mine("pushed"))
+    rules_ = [r["rule"] for r in on(record.read("passes"))]
+    twice = [k for k in sorted(set(rules_)) if rules_.count(k) > 1 and not any(r["rule"] == k and r["times"] >= rules_.count(k) for r in on(mine("bells")))]
+    if twice:
+        keep("bells", rule=twice[0], times=rules_.count(twice[0]))
+        return "left %d times by rule %d" % (rules_.count(twice[0]), twice[0]), "tell the consultant this minute"
+    if not L or ago(L[-1]) >= STILL:
+        if not P or ago(P[-1]) >= WAIT:
+            return "no look for %d minutes" % (ago(L[-1]) if L else 0), "coach.py push picture. If it is refused, tell the consultant"
+    if left > gate.LAST and hanging() and ago(L[-1]) >= 3 and (not P or ago(P[-1]) >= WAIT):
+        return "a plan reached its price and has no answer", "coach.py push picture"
+    if left > gate.LAST and empty():
+        busy = bool(P) and not any(when(r) > when(P[-1]) for f in ("shapes", "markets", "waits", "passes", "trades") for r in on(record.read(f)))
+        if not P or ago(P[-1]) >= (WAIT if busy else AGAIN):
+            return "no open trade and no plan that waits", "coach.py push empty"
+    return None
+
+
+def bell():
+    """The alarm in my own window (the owner, 30 Dec 2026: "If it doesn't wake up, how can it look at things?"). Only the bell: it writes to nobody and trades nothing."""
+    f, me = record.hold("bell"), "%d %s" % (os.getpid(), gate.now().isoformat())
+    f.write(me)
+    f.close()
+    print("the bell is on", flush=True)
+    blind = 0
+    while True:
+        if open(f.name).read() != me:
+            print("a newer bell took over. Nothing to do.")
+            return
+        try:
+            left = gate.minutes_left()
+            if left is None and gate.now().astimezone(gate.NY).strftime("%H:%M") >= "16:00":
+                print("the day is over. The bell is off.")
+                return
+            check.get(broker=False)
+            x, blind = rings(), 0
+        except (SystemExit, save.Stop, RuntimeError, OSError, ValueError, KeyError, TypeError) as e:
+            x, blind = None, blind + 1
+            if blind >= 5:
+                x = "five minutes without a readable record (%s)" % repr(e)[:80], "tell the consultant"
+        if x:
+            print("WAKE UP: %s. Do this: %s. Then put the bell on again." % x, flush=True)
+            return
+        time.sleep(60)
+
+
 def push(kind):
     """The manager's push in the day. The words are fixed, the program picks which: neither the question nor its moment can be a hint."""
     left, t = gate.minutes_left(), gate.now().astimezone(gate.NY)
@@ -185,7 +242,7 @@ def push(kind):
         return
     if kind == "clock" and left is None and t.strftime("%H:%M") >= "16:00":
         return evening()
-    if left is None or left <= gate.LAST or t.strftime("%H:%M") < "09:50":
+    if left is None or left <= gate.LAST or t.strftime("%H:%M") < ("09:42" if kind == "clock" else "09:50"):
         raise SystemExit("NOT NOW: the push runs from 09:50 until 30 minutes before the close.")
     slot, before = (t.hour * 60 + t.minute) // 30, on(mine("pushed"))
     if kind == "clock":
@@ -297,7 +354,7 @@ def setup(slot):
     S = eyes.done()
     gone, none = [k for k, v in S.items() if not v], [k for k, v in S.items() if v == "none yet"]
     return SETUP[slot] + ("Your record shows the whole list." if not gone else "Missing in your record: %s. Do them now, on the live chart, then tell me." % ", ".join(gone)) + (
-        " You wrote \"none yet\" for: %s. Look again: is it there now?" % ", ".join(none) if none else "") + " And which plan is waiting now? Nothing about a trade that is open."
+        " You wrote \"none yet\" for: %s. Look again: is it there now?" % ", ".join(none) if none else "") + " And which plan is waiting now? Nothing about a trade that is open." + ("" if slot != 19 else " Until ten to ten I may only read and plan; so use the time.")
 
 
 def tried(before):
@@ -823,8 +880,8 @@ def week():
 if __name__ == "__main__":
     a = sys.argv[1:]
     todo = dict(check=(checked, 0), counts=(lambda: print("\n".join("%d  %s" % x for x in enumerate(counts(), 1)) or "not enough calls yet: %d on each side are needed" % ENOUGH), 0),
-                ask=(ask, 2), think=(think, 2), answers=(answers, 0), idea=(idea, 3), tell=(tell, 0), note=(note, 1), week=(week, 0), loop=(loop, 0), push=(push, 1), used=(used, 0), chart=(chart_, 0), thinking=(thinking, 1), market=(market, 4), agree=(agree, 1), back=(back, 1), shapes=(shapes, 1))
-    if not a or a[0] not in todo or len(a) != 1 + todo[a[0]][1] or a[0] in ("ask", "idea", "shapes") and not a[1].isdigit() or a[0] == "push" and a[1] not in ("clock", "picture", "new", "morning"):
+                ask=(ask, 2), think=(think, 2), answers=(answers, 0), idea=(idea, 3), tell=(tell, 0), note=(note, 1), week=(week, 0), loop=(loop, 0), push=(push, 1), used=(used, 0), bell=(bell, 0), chart=(chart_, 0), thinking=(thinking, 1), market=(market, 4), agree=(agree, 1), back=(back, 1), shapes=(shapes, 1))
+    if not a or a[0] not in todo or len(a) != 1 + todo[a[0]][1] or a[0] in ("ask", "idea", "shapes") and not a[1].isdigit() or a[0] == "push" and a[1] not in ("clock", "picture", "new", "morning", "empty"):
         sys.exit(__doc__)
     try:
         todo[a[0]][0](*a[1:])

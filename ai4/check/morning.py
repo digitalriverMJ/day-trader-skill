@@ -38,7 +38,7 @@ ok("a line in words only doesn't count", "REFUSED" in said(E.ready, "levels", "t
 for k in ("gap", "morning", "averages", "band"): said(E.ready, k, "none yet, because the candles for it are not there")
 for k in ("market", "levels", "plan"): said(E.ready, k, "none yet, because the chart shows me nothing clear")
 ok("only the line is missing", E.missing() == ["line"]); R.add("lines", kind="none", symbol="QQQ", why="x"); ok("a line in the record counts by itself: the list is complete", E.missing() == [] and E.too_early() is None and "complete" in said(E.ready))
-import coach as O; R.FOLDER = REC; O.mine = lambda f: []; O.check.get = lambda **k: []; m = O.setup(20); ok("the check at 10:01 names what still stands on none yet", "whole list" in m and "none yet" in m and "market" in m)
+import coach as O; R.FOLDER = REC; O.mine = lambda f: []; O.check.get = lambda **k: []; m = O.setup(19); ok("the check at 09:42 names what still stands on none yet", "whole list" in m and "none yet" in m and "market" in m)
 ok("no number and no side in the messages", not any(c.isdigit() for c in O.MORNING + m) and not O.SIDES.search(O.MORNING))
 clock[0] = RD(2027, 3, 4, 11, 0, tzinfo=NY); ok("the next day starts with an empty list", len(E.missing()) == 9 and "Missing" in E.too_early())
 R.add("trades", what="in", symbol="QQQ", side="up", shape=None); ok("after the first trade there is no lock", E.too_early() is None)

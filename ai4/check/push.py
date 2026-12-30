@@ -25,10 +25,11 @@ class Mod:
     def __getattr__(self, k): return T if k == "datetime" else getattr(D, k)
 R.D = Mod(); G.now = lambda: clock[0].astimezone(D.timezone.utc); LEFT = [300]; G.minutes_left = lambda: LEFT[0]
 words = []; GET, O.check.get = O.check.get, lambda **k: []
+clock[0] -= D.timedelta(minutes=18)                  # 09:43: the list is checked before the first order can go out
 for i in range(11):
     o = said(O.push, "clock"); words.append(O.mine("pushed")[-1]["word"]); again = said(O.push, "clock"); clock[0] += D.timedelta(minutes=30)
     if i == 0: ok("one question each half hour, not two", "Send exactly" in o and "had its question" in again)
-O.check.get = GET; fixed, tried_ = [w for w in words if w.isupper()], [w for w in words if w.islower()]; ok("a day: the check of the list at 10:01 and 11:31, then fixed ones and things to try by turns, none twice", words[0] == words[3] == "setup" and set(fixed) <= {w for w, _ in O.PUSH} and len(set(fixed)) == len(fixed) and len(set(tried_) - {"setup"}) == len(tried_) - 2 and all(a.isupper() != b.isupper() for a, b in zip(words[4:], words[5:])))
+clock[0] += D.timedelta(minutes=18); O.check.get = GET; fixed, tried_ = [w for w in words if w.isupper()], [w for w in words if w.islower()]; ok("a day: the check of the list at 09:42 and 11:31, then fixed ones and things to try by turns, none twice", words[0] == words[4] == "setup" and set(fixed) <= {w for w, _ in O.PUSH} and len(set(fixed)) == len(fixed) and len(set(tried_) - {"setup"}) == len(tried_) - 2 and all(a.isupper() != b.isupper() for a, b in zip(words[5:], words[6:])))
 ok("no direction, no trade and no number in any question", not any(O.VIEW.search(t.replace("the band", "")) or any(ch.isdigit() for ch in t) for t in [x for _, x in O.PUSH] + [O.AFTER, O.UNSEEN]))
 LEFT[0] = 30; ok("not in the last 30 minutes", "NOT NOW" in said(O.push, "clock")); LEFT[0] = None; ok("not when the market is shut", "NOT NOW" in said(O.push, "clock")); LEFT[0] = 300
 clock[0] = D.datetime(2027, 3, 3, 12, 0, tzinfo=G.NY)
@@ -49,6 +50,13 @@ ok("  with neither it goes at once", O.EMPTY in said(O.push, "empty")); clock[0]
 R.add("waits", why="x"); clock[0] += D.timedelta(minutes=1); ok("  AI4 has answered and still has none: again after two minutes", O.EMPTY in said(O.push, "empty"))
 clock[0] += D.timedelta(minutes=6); ok("  no answer for six minutes: again", O.EMPTY in said(O.push, "empty"))
 ok("  it names no side and has no number", not O.SIDES.search(O.EMPTY) and not any(c.isdigit() for c in O.EMPTY)); O.gate.running = run_; clock[0] = keep_c
+e_, h_, r0 = O.empty, O.hanging, O.gate.running; O.empty = lambda: False; O.hanging = lambda: False; keep_c = clock[0]; clock[0] = D.datetime(2027, 3, 10, 12, 0, tzinfo=G.NY)
+look(); ok("the bell: a fresh look, a plan that waits: silent", O.rings() is None)
+O.empty = lambda: True; clock[0] += D.timedelta(minutes=7); ok("  no trade and no plan: it rings and names the message", "push empty" in O.rings()[1])
+said(O.push, "empty"); ok("  just asked: silent", O.rings() is None); clock[0] += D.timedelta(minutes=1); R.add("waits", why="x"); clock[0] += D.timedelta(minutes=1); ok("  answered, still none, two minutes on: again", "push empty" in O.rings()[1])
+O.empty = lambda: False; clock[0] += D.timedelta(minutes=13); ok("  no look for twelve minutes: it rings", "no look" in O.rings()[0])
+look(); R.add("passes", shape=9, rule=3, why="x"); ok("  left once by a rule: silent", O.rings() is None); R.add("passes", shape=9, rule=3, why="x"); ok("  twice by the same rule: rings once, not again", "rule 3" in O.rings()[0] and O.rings() is None)
+O.empty, O.hanging, O.gate.running = e_, h_, r0; clock[0] = keep_c
 ok("a new version goes through the manager", "git pull" in said(O.push, "new"))
 ok("three a day, not four", "3 extra" in said(O.push, "picture")); FAULT.append("x is broken"); ok("a broken record is named", "x is broken" in said(O.used)); FAULT.clear()
 o = said(O.used); ok("lessons that lie idle stand there as NOT USED", o.count("NOT USED") >= 6 and "2 of 3" in o)

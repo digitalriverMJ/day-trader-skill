@@ -19,6 +19,7 @@ import record  # noqa: E402
 NY = ZoneInfo("America/New_York")
 SYMBOLS = ("QQQ", "TQQQ")
 HOLES = 3
+EARLY = 6                                                  # minutes after the open until the first picture (the set-up must stand before 09:50: the owner and our partner, 30 Dec 2026)
 
 
 def local(b):
@@ -31,8 +32,8 @@ def day(sym, now=None):
     now = now or D.datetime.now(D.timezone.utc)
     d = record.day(now)                                    # after midnight still the day before
     start = D.datetime(d.year, d.month, d.day, 9, 30, tzinfo=NY)
-    if now < start + D.timedelta(minutes=20):
-        raise SystemExit("No picture before 09:50: the whole market's prices come 16 minutes late.")
+    if now < start + D.timedelta(minutes=EARLY):           # until 09:46 every candle is one exchange's: good enough to read and to plan, and no order goes out before 09:50
+        raise SystemExit("No picture before 09:%d: there is nothing to see yet." % (30 + EARLY))
     B, first = L.candles(sym, int((now - start) / L.MIN) + 1, now)
     B = [b for b in B if start <= local(b) < start + D.timedelta(minutes=390)]
     if not B:

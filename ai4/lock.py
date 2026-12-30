@@ -3,25 +3,25 @@ A window that is not in the table of account_lock.py is refused too: it may only
 The network adds the broker key to anything this window sends, so this file is the only thing between AI4 and the broker.
 .claude/settings.json runs it before every tool the two windows use: exit 2 = refused. A new line here needs the owner's yes.
 
-The manager reads AI4's saved record. AI4 writes only the rules of its ideas; every other word of both is saved by a program that checks its facts. It cannot touch its programs or its record by hand, and has no free shell.
-After the cost limits it keeps only what closes, reports and saves."""
+The manager reads AI4's saved record. AI4 writes only the rules of its ideas; every other word of both is saved by a program that checks its facts. It cannot touch its programs or its record by hand, and has no free shell."""
 import datetime as D
 import json
 import os
 import re
 import shlex
 import sys
+from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)
-import cost  # noqa: E402
 import record  # noqa: E402
 PROJECT = os.path.dirname(HERE)
+NY = ZoneInfo("America/New_York")
 MINE = os.path.join(os.path.dirname(PROJECT), "day-trader-desk-files", "ai4")
 NOTES, IDEAS, PICTURES = (os.path.join(MINE, x) for x in ("notes", "ideas", os.path.join(record.folder(""), "pictures")))
 FREE = ("ToolSearch", "ReadNotifications", "AskUserQuestion", "WrapUp")                # not TaskStop: it could stop the guard
 ALWAYS = {("gate.py", x) for x in ("out", "flat", "status", "daily", "notrade", "guard")} | {
-    ("calls.py", "show"), ("tests.py", "show"), ("tests.py", "dead"), ("tests.py", "blocked"), ("cost.py", ""), ("save.py", ""), ("lesson.py", "note"), ("facts.py", ""), ("ready.py", "")}
+    ("calls.py", "show"), ("tests.py", "show"), ("tests.py", "dead"), ("tests.py", "blocked"), ("save.py", ""), ("lesson.py", "note"), ("facts.py", ""), ("ready.py", "")}
 LOOKS = {("chart.py", ""), ("chart.py", "QQQ"), ("chart.py", "TQQQ"), ("calls.py", "call"), ("gate.py", "in"), ("mirror.py", ""), ("mirror.py", "say"), ("tests.py", "now")}
 WORK = {("tests.py", x) for x in ("idea", "run", "final", "drop", "clear")} | {("calls.py", "score"), ("record.py", ""), ("record.py", "show"), ("quiz.py", ""), ("quiz.py", "answer"), ("exam.py", ""), ("exam.py", "answer"), ("exam.py", "scores"), ("practice.py", ""), ("practice.py", "say"), ("practice.py", "learned"), ("practice.py", "scores")} | {
     ("lesson.py", x) for x in ("learned", "used", "pick", "review", "answer")}
@@ -44,10 +44,9 @@ FORMS = {("gate.py", "in"): (SYM, SIDE, PCT, PCT, NUM, WORDS), ("gate.py", "out"
          ("quiz.py", "answer"): (r"[a-z]{2,7}|\d{1,4}(?:\.\d{1,4})?",), ("record.py", "show"): (r"[a-z]{5,7}", NUM),
          ("exam.py", "answer"): (NUM, r"[^\0]{1,1500}"), ("exam.py", "mark"): (NUM, "right|wrong", WORDS), ("exam.py", "ask"): (NUM, WORDS),
          ("exam.py", "reply"): (NUM, "understood|not", WORDS), ("coach.py", "ask"): (NUM, WORDS), ("coach.py", "idea"): (NUM, "ok|no", WORDS), ("coach.py", "note"): (WORDS,)}     # what may follow; else nothing may
-CHECKED = {("save.py", ""), ("cost.py", ""), ("coach.py", "check"), ("coach.py", "note"), ("facts.py", ""), ("ready.py", "")}
+CHECKED = {("save.py", ""), ("coach.py", "check"), ("coach.py", "note"), ("facts.py", ""), ("ready.py", "")}
 COPY, VIEWS = os.path.join(os.path.dirname(PROJECT), "ai4-copy"), os.path.join(os.path.dirname(MINE), "manager")
 NIGHT = ("2026-12-29T21:00", "2026-12-30T09:00")           # one night only, New York time: "you do all the learning tonight" (the owner, 29 Dec 2026)
-MANAGER = 25.0 if cost.LONG else 2.0                       # the manager's share of a day; more in this one night (see cost.py)
 EVENTS = "mcp__claude-code-remote__list_events"
 PULL = "git pull origin claude/tender-ride-ld9ud0"
 INSTALL = "python3 -m pip install matplotlib==3.11.2"        # the charts are drawn with it; this one line and no other
@@ -112,17 +111,16 @@ def unsaid(text, exact):
     return None
 
 
-def refuse(call, now=None, used=None, who="ai4"):
+def refuse(call, now=None, who="ai4"):
     boss = who == "manager"
     no = "AI4 LOCK: refused. %s Do not look for another way; tell " + ("the consultant." if boss else "your manager.")
     try:
-        import cost
         tool, args = call["tool_name"], call["tool_input"]
         if tool in FREE:
             return None
         if tool == ATTACH and args == dict(owner="digitalriverMJ", repo="day-trader-desk-files", access="push"):
             return None                                    # the private repository its record is saved in; no other one
-        peek, what, want = None, "work", None                          # lessons, notes and ideas count as work
+        peek = None
         if tool == "Bash":
             if args["command"] in (PULL, INSTALL) and os.path.realpath(call["cwd"]) == PROJECT:
                 return None
@@ -131,8 +129,7 @@ def refuse(call, now=None, used=None, who="ai4"):
                 return no % "One plain command at a time, from the project folder, with the words its own help shows: python3 ai4/<program>.py"
             if want in (CHECKED if boss else ALWAYS):
                 return None
-            what = "work" if want in (CHECKS if boss else WORK) else "look" if want in LOOKS and not boss else None
-            if not what:
+            if want not in (CHECKS if boss else WORK | LOOKS):
                 return no % ("%s %s is not on the list." % want)
         elif tool in ("Read", "Write", "Edit"):
             path = os.path.realpath(os.path.join(call["cwd"], args["file_path"]))
@@ -166,18 +163,15 @@ def refuse(call, now=None, used=None, who="ai4"):
             if args.get("session_id") not in others():
                 return no % "AI4 may look at windows 1, 2, 3 and 6 only."
             if not 1 <= int(args.get("limit") or 20) <= 40 or not args.get("kinds") or not set(args["kinds"]) <= {"assistant", "user", "result"}:
-                return no % "Ask for at most 40 events, with kinds assistant, user or result. More costs too much."
-            if (now or D.datetime.now(cost.NY)).astimezone(cost.NY).strftime("%H:%M") < "15:30":
+                return no % "Ask for at most 40 events, with kinds assistant, user or result."
+            if (now or D.datetime.now(NY)).astimezone(NY).strftime("%H:%M") < "15:30":
                 return no % "Their trades can be read from 15:30, when no call and no trade of today can follow them."
             peek = args["session_id"]
         else:
             return no % ("%s is not on the list." % tool)
-        t = (now or D.datetime.now(cost.NY)).astimezone(cost.NY)
+        t = (now or D.datetime.now(NY)).astimezone(NY)
         if (t.weekday() > 4 or not 9 <= t.hour < 19) and not NIGHT[0] <= t.strftime("%Y-%m-%dT%H:%M") < NIGHT[1]:
             return no % "It is outside 09:00 to 19:00 New York on a weekday."
-        used = cost.spent() if used is None else used
-        if used >= (MANAGER if boss else cost.TRADE if what == "look" else cost.WORK):
-            return no % ("Today's cost limit is reached (about $%.2f used). Close, report and save still work." % used)
         if peek:                                           # written down first: the manager sees when it looked
             record.add("peeks", window=peek)
         return None

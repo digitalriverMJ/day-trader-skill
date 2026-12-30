@@ -201,7 +201,7 @@ def board():
     checks = {r["idea"]: (r["ok"], r["why"]) for r in mine("verdicts")}
     ideas, res = record.read("ideas"), record.read("results")
     L = ["# The board", "", "**This board shows that the work was done. It can't show that a strategy is good.**", "",
-         "| Card | Where it stands | The number that decided | From how many trades | Trades on trial | Used that day before it (about) |", "|---|---|---|---|---|---|"]
+         "| Card | Where it stands | The number that decided | From how many trades | Trades on trial |", "|---|---|---|---|---|"]
     trial = {}
     for r in record.read("trades"):
         if r["what"] == "in" and r.get("book") == "trial":
@@ -213,9 +213,9 @@ def board():
         r = next((x for x in reversed(res) if x["idea"] == n and "per_dollar" in x), None)
         number = tests.ending(n) or ("won %s for each 1 lost, chance of luck %s" % (r["per_dollar"], r.get("luck")) if r else "no test yet")
         where = "BLOCKED" if tests.stage(n, checks) == "blocked" else tests.stage(n, checks)
-        L.append("| %d %s | %s | %s | %s | %d | %s |" % (n, i["name"], where, number, r.get("trades", "?") if r else 0, trial.get(n, 0), "$%.2f" % i["used"] if i.get("used") is not None else "not known"))
+        L.append("| %d %s | %s | %s | %s | %d |" % (n, i["name"], where, number, r.get("trades", "?") if r else 0, trial.get(n, 0)))
     if len(L) == 6:
-        L.append("| none yet | | | | | |")
+        L.append("| none yet | | | | |")
     stuck = tests.stopped()
     L += ["", "**Blocked**", ""] + (["- %s: missing %s; tried %s; needed: %s" % ("idea %d" % n if n else "AI4", r["missing"], r["tried"], r["needs"]) for n, r in stuck.items()] or ["- nothing"])
     waiting = [i for i in ideas if not tests.yardstick(i) and tests.stage(i["n"], checks) == "owner decides"]

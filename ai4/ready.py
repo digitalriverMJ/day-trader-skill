@@ -10,17 +10,15 @@ import tempfile
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "trader-desk")]
-import cost  # noqa: E402
 import lock  # noqa: E402
 import record  # noqa: E402
 import save  # noqa: E402
 
-LEFT = dict(ai4=1.5, manager=1.0)                          # dollars that must be left to begin a lesson
 FULL = 240                                                 # whole days in a year of old prices; 2026 is open until June only
 AI4 = ("chart.py QQQ", "lesson.py learned 'a b'", "lesson.py used 1 QQQ 'a b'", "lesson.py answer 'a b'", "lesson.py note 'a b'", "practice.py", "practice.py say up 60 'a b' 'c d'",
-       "practice.py say wait 50 'a b' 'c d'", "practice.py learned 'a b'", "practice.py scores", "exam.py", "exam.py answer 1 'a b'", "exam.py scores", "facts.py 'a b'", "cost.py", "save.py")
+       "practice.py say wait 50 'a b' 'c d'", "practice.py learned 'a b'", "practice.py scores", "exam.py", "exam.py answer 1 'a b'", "exam.py scores", "facts.py 'a b'", "save.py")
 MANAGER = ("coach.py check", "coach.py counts", "coach.py answers", "coach.py tell", "coach.py note 'a b'", "check.py get", "exam.py answers", "exam.py mark 1 right 'a b'", "exam.py done",
-           "exam.py ask 1 'a b?'", "exam.py reply 1 understood 'a b'", "exam.py scores", "cost.py", "save.py")
+           "exam.py ask 1 'a b?'", "exam.py reply 1 understood 'a b'", "exam.py scores", "save.py")
 ROOM, SCHOOL = 500, 60                                     # megabytes that must be free; minutes the clock must still watch
 
 
@@ -87,14 +85,8 @@ def broker(who):
     need(n == account_lock.AI4_ACCOUNT, "the broker gives %s account" % ("no" if not n else "the wrong"))
 
 
-def money(who):
-    left = (lock.MANAGER if who == "manager" else cost.WORK) - cost.spent()
-    need(left >= LEFT[who], "only $%.2f is left today, a lesson needs $%.2f" % (max(0, left), LEFT[who]))
-    return "$%.2f left now" % left
-
-
 def locked(who):
-    """Every command and message of the evening goes through the real lock, at this hour and with today's cost."""
+    """Every command and message of the evening goes through the real lock, at this hour."""
     call = lambda tool, **a: lock.refuse(dict(tool_name=tool, tool_input=a, cwd=record.PROJECT), who=who)
     W = lock.listed("windows")
     no = [(c, call("Bash", command="python3 ai4/" + c)) for c in (MANAGER if who == "manager" else AI4)]
@@ -173,7 +165,7 @@ def closed_box(who):
 
 
 STEPS = (("the programs", programs), ("the package that draws", drawing), ("the private record, reading and saving", private), ("the record is unbroken", unbroken),
-         ("the clock", clock), ("the broker's account", broker), ("money for a lesson, mine only", money), ("room where the record is written", space), ("the consultant's clock", watched), ("the lock lets every step through", locked),
+         ("the clock", clock), ("the broker's account", broker), ("room where the record is written", space), ("the consultant's clock", watched), ("the lock lets every step through", locked),
          ("the lesson and its tests", tests_there))
 ONLY_AI4 = (("the old prices", prices), ("today's chart", picture), ("the closed box for ideas", closed_box))
 

@@ -259,17 +259,8 @@ def idea(path, name, guess, base):
         week = lambda t: t.isocalendar()[:2]
         if not copied and sum(week(D.datetime.fromisoformat(r["t"])) == week(D.datetime.now(D.timezone.utc)) and not yardstick(r) for r in rows) >= WEEK:
             raise SystemExit("REFUSED: one new idea a week. This week has its idea. Learn from what you have.")
-    r = record.add("ideas", room, name=name, guess=guess, base=base, unlike=unlike, code=code, source=source, used=used(), **said)
+    r = record.add("ideas", room, name=name, guess=guess, base=base, unlike=unlike, code=code, source=source, **said)
     print("idea %d saved. Ideas since day one: %d" % (r["n"], r["n"]))
-
-
-def used():
-    """What this window has cost today up to now: the board shows what each idea took. An estimate."""
-    import cost
-    try:
-        return round(cost.spent(), 2)
-    except RuntimeError:
-        return None
 
 
 def yardstick(r):

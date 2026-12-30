@@ -19,7 +19,7 @@ sys.path.insert(0, HERE)
 import exam  # noqa: E402
 import record  # noqa: E402
 import save  # noqa: E402
-from cost import NY  # noqa: E402
+from lock import NY  # noqa: E402
 
 PRIVATE = os.environ.get("AI4_PRIVATE") or save.PRIVATE
 BRANCH = {"ai4": "ai4-record", "manager": "ai4-manager", "consultant": "main"}

@@ -31,7 +31,6 @@ import urllib.request
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "trader-desk")]
 import account_lock  # noqa: E402
-import cost  # noqa: E402
 import record  # noqa: E402
 import save  # noqa: E402
 from calls import when  # noqa: E402
@@ -226,8 +225,6 @@ def enter(sym, side, stop, take, idea, why):
     bad = facts.blocked()
     if bad:
         no("no new trades today: %s." % bad)
-    if cost.spent() >= cost.TRADE:
-        no("today's cost limit is reached. No new trades.")
     left = minutes_left()
     if left is None or left <= LAST or now().astimezone(NY).strftime("%H:%M") < "09:50":
         no("new trades run from 09:50 until 30 minutes before the close.")
@@ -548,17 +545,12 @@ def daily():
     if not n and words and words[-1] == "start":           # it trades every market day (the owner, 29 Dec 2026)
         reason = [r["why"] for r in ours(record.read("notrade"))]
         wrong.append("no trade today: %s" % (reason[-1] if reason else "and no reason written"))
-    try:
-        used = round(cost.spent(), 2)
-    except RuntimeError as e:
-        used = 0
-        wrong.append(str(e))
     import facts
     if facts.blocked():
         wrong.append(facts.blocked())
-    r = record.add("daily", day=today, trades=n, dollars=round(gain, 2), calls=len(ours(record.read("calls"))), cost=used, wrong=wrong,
+    r = record.add("daily", day=today, trades=n, dollars=round(gain, 2), calls=len(ours(record.read("calls"))), wrong=wrong,
                    at_take=ends.count("take"), at_stop=ends.count("stop"), by_hand=hand, prices="paper fills: a real order can get a worse price")
-    print("%s: %d trades, %d calls, used about $%.2f" % (today, n, r["calls"], r["cost"]))
+    print("%s: %d trades, %d calls" % (today, n, r["calls"]))
     print("ended at the take %d, at the stop %d, closed early by me %d, other %d" % (ends.count("take"), ends.count("stop"), hand, len(ends) - ends.count("take") - ends.count("stop") - hand))
     print("Paper fills: a real order can get a worse price. This is no live result.")
     print("Dollars today: %.2f. Whether a strategy works is read in risks won per trade and in the luck test, not in dollars." % r["dollars"])

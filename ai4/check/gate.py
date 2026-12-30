@@ -55,12 +55,12 @@ def api(m,path,body=None):
     if path.startswith("/orders?"): return list(B.orders.values())
     if "FILL" in path: return B.fills
     raise Exception(path)
-G.api=api; G.time.sleep=lambda s:None; guard=[True]; G.guarding=lambda:guard[0]; G.account_lock.refuse=lambda *a,**k:None; money=[0]; G.cost.spent=lambda *a:money[0]
+G.api=api; G.time.sleep=lambda s:None; guard=[True]; G.guarding=lambda:guard[0]; G.account_lock.refuse=lambda *a,**k:None
 clock=[D.datetime(2026,12,30,16,0,tzinfo=D.timezone.utc)]; G.now=lambda:clock[0]; class_=R.D
 class F(D.datetime):
     @classmethod
     def now(c,tz=None): return clock[0]
-R.D=type("M",(),dict(datetime=F,timezone=D.timezone)); G.cost.D=D
+R.D=type("M",(),dict(datetime=F,timezone=D.timezone))
 W="price holds above the average and buyers keep coming back at this level"
 def t(name,f,*a):
     out=io.StringIO()
@@ -79,7 +79,7 @@ t("owner types Start.",say,"Start."); t("guard off",lambda:(guard.__setitem__(0,
 t("idea that is not there",IN,"QQQ","up",".3",".6","7",W); t("SPY",IN,"SPY","up",".3",".6","0",W); t("no reason",IN,"QQQ","up",".3",".6","0","feels good"); t("no stop",IN,"QQQ","up","0",".6","0",W)
 look("QQQ",6000.); t("risk 120 dollars",IN,"QQQ","up","2","6","0",W); t("stop 2.1 percent",IN,"QQQ","up","2.1","6","0",W); look()
 B.left=30; t("30 min left",IN); B.left=None; t("market shut",IN); B.left=120
-money[0]=8.5; t("cost 8.50",IN); money[0]=0; B.eq=99701; t("day -299",IN); B.eq=100000
+B.eq=99701; t("day -299",IN); B.eq=100000
 clock[0]+=D.timedelta(minutes=6); t("old picture",IN); look(); t("wrong account",lambda:(setattr(G.account_lock,"refuse",lambda *a,**k:"ACCOUNT LOCK: other"),IN())); G.account_lock.refuse=lambda *a,**k:None
 for k in (1,2,3,4): t("trade %d up"%k,IN)
 t("down against its call",IN,"QQQ","down",".3",".6","0",W); say_call("down"); t("other way",IN,"QQQ","down",".3",".6","0",W); look("TQQQ",80.); t("4th up on TQQQ",IN,"TQQQ","up",".9","1.8","0",W); t("TQQQ stop too close",IN,"TQQQ","up",".89","1.8","0",W); say_call("down"); t("TQQQ down",IN,"TQQQ","down",".9","1.8","0",W); say_call()

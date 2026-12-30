@@ -21,9 +21,9 @@ class Now(D.datetime):
     @classmethod
     def now(c, tz=None): return clock[0].astimezone(tz) if tz else clock[0].replace(tzinfo=None)
 FAKE = type("M", (), dict(datetime=Now, timezone=D.timezone, timedelta=D.timedelta, date=D.date))
-import cost, quiz as K, mirror as M
+import quiz as K, mirror as M
 for m in (R, F, C, Q, T, K): m.D = FAKE
-G.now = lambda: clock[0]; left = [240]; G.minutes_left = lambda: left[0]; cost.spent = lambda *a: 1.
+G.now = lambda: clock[0]; left = [240]; G.minutes_left = lambda: left[0]
 # real candles stand in for the live ones: one day of the price file, moved to the made-up date
 day = T.days(T.PRACTICE[-2:-1])[40]
 def cand(sym, date):

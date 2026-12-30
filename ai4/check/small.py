@@ -1,7 +1,7 @@
-"""Small ones: no session files, a call without candles, a crashed test, a lesson, setuid in the box."""
+"""Small ones: a call without candles, a crashed test, a lesson, setuid in the box."""
 import os,sys,shutil,io,contextlib,datetime as D
 rec=os.environ["AI4_RECORD"]; shutil.rmtree(os.path.dirname(rec),ignore_errors=True); os.makedirs(os.path.dirname(rec)+"/ideas")
-sys.path.insert(0,"ai4"); import cost,calls as C,record as R,lock as L,box,importlib.util as U
+sys.path.insert(0,"ai4"); import calls as C,record as R,lock as L,box,importlib.util as U
 sp=U.spec_from_file_location("runner","ai4/tests.py"); T=U.module_from_spec(sp); sp.loader.exec_module(T)
 def ok(n,x): print("%-58s %s"%(n,"ok" if x else "WRONG"))
 def said(f,*a):
@@ -10,7 +10,6 @@ def said(f,*a):
         try: f(*a)
         except SystemExit as e: print(e)
     return o.getvalue()
-F=cost.FILES; cost.FILES="/nowhere/*.jsonl"; ok("no session files: a look is refused",L.refuse(dict(tool_name="Bash",tool_input=dict(command="python3 ai4/chart.py QQQ"),cwd=L.PROJECT),now=D.datetime(2026,12,30,11,tzinfo=cost.NY)) is not None); cost.FILES=F; ok("with them: counted",cost.spent()>0)
 class Old(D.datetime):
     @classmethod
     def now(c,tz=None): return D.datetime.now(tz)-D.timedelta(hours=back)

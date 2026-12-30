@@ -55,6 +55,6 @@ ok("9 of 40 right: the owner is told", "FOR THE OWNER" in "\n".join(P.table(set(
 B = lambda x, who="ai4": L.command(x) in (L.WORK if who == "ai4" else L.CHECKS)
 ok("the lock lets AI4 practise", all(map(B, ("python3 ai4/practice.py", "python3 ai4/practice.py say wait 50 'a b' 'c d'", "python3 ai4/practice.py learned 'a b'", "python3 ai4/practice.py scores"))))
 ok("... and not peek", not any(map(B, ("python3 ai4/practice.py draw", "python3 ai4/record.py show practice 2", "python3 ai4/practice.py say up 95 'a' 'b'"))) or "not in the record" in said(R.show, "practice", "2") and not B("python3 ai4/practice.py draw"))
-C = dict(cwd=L.PROJECT); rd = lambda p: L.refuse(dict(C, tool_name="Read", tool_input=dict(file_path=p)), None, 0)
+C = dict(cwd=L.PROJECT); rd = lambda p: L.refuse(dict(C, tool_name="Read", tool_input=dict(file_path=p)))
 ok("the lock refuses the prices, the record and the sealed days", all(map(rd, (os.path.dirname(L.PROJECT) + "/ai4-prices/QQQ-1min-2025.json", L.MINE + "/record/practice.jsonl", L.VIEWS + "/exams/sealed.json"))))
 print("\n".join(P.table(E.scored()))); print("ALL OK" if not bad else "WRONG: %s" % bad)

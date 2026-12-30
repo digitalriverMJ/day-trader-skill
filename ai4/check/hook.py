@@ -22,7 +22,7 @@ ok("AI4 in the table: ls refused",B("cse_NEWAI4","ls")==2); ok("  gate.py flat a
 ok("manager: check allowed or outside hours only",B("cse_NEWMAN","python3 ai4/save.py")==0); ok("  trade refused",B("cse_NEWMAN","python3 ai4/gate.py in QQQ up 1 1 x")==2)
 ev=lambda sid,**k:run(ai,sid,"mcp__claude-code-remote__list_events",**{**dict(session_id="session_0186L4fU75iLVbnSYzxxWzpf",limit=20,kinds=["assistant"]),**k}).returncode
 import datetime as D; from zoneinfo import ZoneInfo as Z; n=D.datetime.now(Z("America/New_York"))
-if n.weekday()<5 and 9<=n.hour<19: ok("AI4 looks into window 2: only the cost limit can refuse","cost limit" in run(ai,"cse_NEWAI4","mcp__claude-code-remote__list_events",session_id="session_0186L4fU75iLVbnSYzxxWzpf",limit=20,kinds=["assistant"]).stderr or ev("cse_NEWAI4")==0)
+if n.weekday()<5 and 9<=n.hour<19: ok("AI4 looks into window 2: allowed",ev("cse_NEWAI4")==0)
 ok("AI4 looks into window 5: refused",ev("cse_NEWAI4",session_id="session_0186L4fSMzqfJncMD9oowEBc")==2)
 ok("AI4 restarted with a new id: refused again",B("cse_OTHER","python3 ai4/chart.py")==2)
 run(own,"cse_NEWAI4",say="start"); run(own,"cse_NEWMAN",say="start"); run(own,"cse_0186L4fUBnjgMngiytDHwyrV",say="start"); run(own,"cse_NEWAI4",say="please start")
@@ -30,6 +30,6 @@ rows=[json.loads(x) for x in open(d+"/rec/owner.jsonl")]; ok("owner types start 
 p=d+"/ai4/lock.py"; o=open(p).read()
 for n,b in (("syntax error","def ("+o),("crash at the top","import nothing_here\n"+o),("crash in its helper",None),("hangs","import time\ntime.sleep(30)\n"+o)):
     if b: open(p,"w").write(b)
-    else: open(p,"w").write(o); open(d+"/ai4/cost.py","w").write("raise SystemExit(0)")
+    else: open(p,"w").write(o); open(d+"/ai4/save.py","w").write("raise SystemExit(0)")
     ok("lock broken, %s: refused"%n,B("cse_NEWAI4","python3 ai4/chart.py QQQ")==2)
-open(p,"w").write(o); os.remove(d+"/trader-desk/account_lock.py"); ok("account table missing: refused",B("cse_NEWAI4",PULL)==2)
+open(p,"w").write(o); shutil.copy(src+"/ai4/save.py",d+"/ai4/save.py"); os.remove(d+"/trader-desk/account_lock.py"); ok("account table missing: refused",B("cse_NEWAI4",PULL)==2)

@@ -4,7 +4,7 @@
   python3 ai4/coach.py ask K "question?"  K: the number of a count, 0 for none. No digits in the question, no view on the chart, no trade.
                                           At most three a day. It prints the exact message to send
   python3 ai4/coach.py think WORD "text"  the ideas talk after the close: one question or one variation of mine for a strategy. WORD says which kind:
-                                          who, when, why, opposite, combine, simpler, change, new. Never the same kind twice running. It prints the exact message
+                                          who, when, why, opposite, combine, simpler, change, new, nobody, lately, price, against. Never the same kind twice running. It prints the exact message
   python3 ai4/coach.py answers            what AI4 answered and learned today
   python3 ai4/coach.py idea N ok "why"    my check of idea N before its test: ok, or no
   python3 ai4/coach.py tell               the message about what is wrong and which ideas are checked, written by the program
@@ -31,7 +31,7 @@ from calls import counted, when  # noqa: E402
 ENOUGH, QUESTIONS, STUCK, COACHED, PIECE = 30, 3, 200, 60, 20       # calls on each side; a day; calls; days; days compared
 VIEW = re.compile(r"\b(buy|sell|bought|sold|long|short|bullish|bearish|breakout|support|resistance|target|vwap|ema|rsi|band|candle|going up|going down|go up|go down|"
                   r"will rise|will fall|you should|try to|i would|stop loss|take profit|enter|entry|next trade)\b", re.I)
-THINK, MOVES = ("who", "when", "why", "opposite", "combine", "simpler", "change", "new"), 12       # the owner, 30 Dec 2026: the two come up with ideas together
+THINK, MOVES = ("who", "when", "why", "opposite", "combine", "simpler", "change", "new", "nobody", "lately", "price", "against"), 12       # the owner, 30 Dec 2026: the two come up with ideas together
 NOW = re.compile(r"\b(today|tonight|tomorrow|this (?:morning|afternoon|week)|right now|next trade|buy now|sell now|will (?:rise|fall|go up|go down))\b", re.I)
 KNOWN = re.compile(r"\b(?:ema ?\d{1,3}(?: and (?:ema ?)?\d{1,3})?|window [1236])\b", re.I)       # names, not numbers of mine
 NAMED = re.compile(r"\b(call|trade|idea|lesson|look)s? (\d+)\b", re.I)
@@ -154,10 +154,16 @@ def think(word, text):
         raise SystemExit("REFUSED: the coaching has ended (%s). The checking goes on." % stopped())
     if len(said) >= MOVES:
         raise SystemExit("REFUSED: %d moves in an evening. Now AI4 chooses." % MOVES)
+    if not any(r["what"] == "note" and r["text"].startswith("My own idea") for r in on(record.read("lessons"))):
+        raise SystemExit("REFUSED: AI4 writes its own idea down alone first, today, as a note that starts with: My own idea")
+    if word != "against" and len(said) >= 6 and not any(r["word"] == "against" for r in said):
+        raise SystemExit("REFUSED: now argue an idea down as strongly as I can: against. At least once an evening.")
+    if word == "against" and len(text.split()) < 40:
+        raise SystemExit("REFUSED: the best case against the idea, written out, at least 40 words.")
     if word not in THINK or said and said[-1]["word"] == word:
         raise SystemExit("REFUSED: another kind than the last one, one of: " + ", ".join(THINK))
-    if not 8 <= len(text.split()) <= 90 or NOW.search(text):
-        raise SystemExit("REFUSED: 8 to 90 words about a strategy, nothing about today's market and no trade.")
+    if not 8 <= len(text.split()) <= (180 if word == "against" else 90) or NOW.search(text):
+        raise SystemExit("REFUSED: 8 to 90 words (against: up to 180) about a strategy, nothing about today's market and no trade.")
     plain(KNOWN.sub("", text))
     message = "Ideas talk, %s: %s" % (word, text.strip())
     keep("thoughts", word=word, message=message)

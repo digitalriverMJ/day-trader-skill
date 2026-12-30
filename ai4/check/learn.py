@@ -66,12 +66,14 @@ ok("review: wrong label refused", "REFUSED" in said(Q.review, "1", "right", "60"
 said(Q.learned, "when price is far above the average line I say sixty and not seventy")
 # ideas
 RULE = "def decide(b, p, y):\n    n = len(b)\n    if n == 30%s:\n        return {'side': 1 if b[-1][3] > b[0][0] else -1, 'stop': .5%s, 'take': 1.5} # my guess\n    return None\n"
-def save(src, base="own", guess="it follows the first half hour because early buyers often come back later"):
+def save(src, base="own", guess="it follows the first half hour because early buyers often come back later. New in it: it waits until the first half hour is over. From my manager: nothing"):
     p = W + "/ideas/i.py"; os.makedirs(W + "/ideas", exist_ok=True); open(p, "w").write(src); return said(T.idea, p, "early", guess, base)
 ok("a rule with a number without a mark: refused with its line", "REFUSED: these lines" in save(RULE % ("", "")) and "3" in save(RULE % ("", "")))
 G1 = "def decide(b, p, y):\n    if len(b) == 30:  # my guess\n        return {'side': 1 if b[-1][3] > b[0][0] else -1, 'stop': .5, 'take': 1.5}  # my guess\n    return None\n"
 ok("a mark with a lesson that isn't there: refused", "REFUSED" in save(G1.replace("# my guess\n        ", "# lesson 99\n        ")))
 ok("a number in a remark: refused", "REFUSED" in save(G1.replace("    return None", "    # won 70 of 90\n    return None")))
+ok("a card that doesn't say what is new: refused", "New in it" in save(G1, guess="it follows the first half hour because early buyers often come back later"))
+ok("only a word or two about what is new: refused", "New in it" in save(G1, guess="it follows the first half hour of the day. New in it: a number. From my manager: nothing"))
 NORMAL, T.ORDERED = T.ORDERED, (None, 0)
 ok("the idea is saved", "saved" in save(G1)); ok("a second one in the same week: refused", "no more new ideas this week" in save("def decide(b, p, y):\n    return None\n"))
 real = R.read; T.ORDERED = (T.D.datetime.now(D.timezone.utc).isocalendar()[:2], NORMAL[1]); add, R.add = R.add, lambda book, room=None, **k: (room and room(R.read(book)), dict(n=0))[1]

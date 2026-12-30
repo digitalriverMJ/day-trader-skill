@@ -245,6 +245,10 @@ def idea(path, name, guess, base):
         bare = unmarked(source)
         if bare:
             raise SystemExit('REFUSED: these lines hold a number without a mark. End each with "# lesson N" or "# my guess": ' + ", ".join(map(str, bare)))
+        new = re.search(r"New in it: (.*?)(?=From my manager: |$)", guess, re.S)
+        if not new or len(new[1].split()) < 8 or not re.search(r"From my manager: \w+", guess):
+            raise SystemExit('REFUSED: the guess also says "New in it: " what this card sees that the rule it comes from did not, at least 8 words '
+                             '(a changed number is nothing new), and "From my manager: " what came from my manager, or nothing.')
         said = facts.checked("%s. %s. %s" % (guess, base.partition(": ")[2], unlike.partition(": ")[2]), "idea")
         kin = [r for r in dead() if alike(r["source"], source) >= ALIKE or first and family(int(first[1])) == family(r["n"])]
         want = re.match(r"([\d, and]+): ", unlike)

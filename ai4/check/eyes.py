@@ -167,4 +167,8 @@ real_hold = os.path.join(os.path.dirname(R.hold("x").name), "eyes"); clock[0] = 
 keep_ = R.read; R.read = lambda n: {"ends": [dict(shape=k, won=2. if k % 2 else -1.) for k in range(1, 21)], "passes": [dict(shape=k, rule=8 if k < 21 else 3, why="it is the same slide as before") for k in range(1, 22)]}.get(n) or keep_(n)
 o_ = said(E.same_bet); ok("passed as the same bet: counted, and the mark written before is read out", "20 that reached" in o_ and "+0.50" in o_ and "the owner decides" in o_); R.read = keep_
 ok("nobody watches: the alarm rings after four minutes", "eyes have been shut" in said(E.alarm) and 63 <= k() <= 66); ok("  it is in the record", R.read("wakes")[-1]["why"] == "nobody")
+look()
+R.add("markets", kind="down"); ok("a plan against its own reading without a reason: refused", "I read the market as down and this plan goes up" in say("5", "QQQ", "up", "100.40", "99.50"))
+BASE = EYE + ". Against my reading: the low held three times and the last push down had no volume at all"; ok("  with a reason it comes past that point", "I read the market" not in say("5", "QQQ", "up", "100.40", "99.50")); BASE = EYE
+R.add("markets", kind="choppy"); ok("  and a choppy market forbids no side", "I read the market" not in say("5", "QQQ", "up", "100.40", "99.50"))
 print("ALL OK" if not bad else "WRONG: %d" % len(bad)); sys.exit(bool(bad))

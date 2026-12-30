@@ -16,7 +16,9 @@ def api(m,path,body=None):
     if m=="PATCH":
         if not B.patch: raise RuntimeError("the broker refused: cannot replace")
         k='limit_price' if 'limit_price' in body else 'stop_price'
-        old=B.orders[path[8:]]; old["status"]="replaced"; B.n+=1; o=dict(old,id="o%d"%B.n,status="new",**{k:body[k]}); B.orders[o["id"]]=o
+        old=B.orders[path[8:]]; st_=[float(l['stop_price']) for l in stops(old['symbol']) if l.get('stop_price')]
+        if k=='limit_price' and st_ and len(st_)==1 and ((float(body[k])<=st_[0]) if old['side']=='sell' else (float(body[k])>=st_[0])): raise RuntimeError('the broker refused: take beyond the stop')
+        old["status"]="replaced"; B.n+=1; o=dict(old,id="o%d"%B.n,status="new",**{k:body[k]}); B.orders[o["id"]]=o
         par=next(x for x in B.orders.values() if any(l["id"]==old["id"] for l in (x.get("legs") or [])+x.get("kids",[]))); par["kids"]=par.get("kids",[])+[o]
         if B.nest: par["legs"].append(o)
         if k=="stop_price" or not (float(body[k])<=B.price if o["side"]=="sell" else float(body[k])>=B.price): return o

@@ -478,6 +478,15 @@ def used():
              ("trades that say what the 1m chart did", "%d of %d" % (sum(bool(re.search(r"(?i)\b1[- ]?m", r["why"])) for r in R["trades"] if r["what"] == "in"), sum(r["what"] == "in" for r in R["trades"])), True)]
     turned, out = [r for r in R["trades"] if r["what"] == "in" and r.get("turned")], {r["trade"] for r in R["trades"] if r["what"] == "out"}
     rows += [("CLOSED AND TURNED ROUND", "%d times%s. Counted apart from fresh trades" % (len(turned), ": " + ", ".join("trade %d after trade %d%s" % (r["n"], r["turned"], "" if r["n"] in out else ", open") for r in turned) if turned else ""), True)]
+    rules_ = [r["rule"] for r in R["passes"]]
+    twice = {k: rules_.count(k) for k in set(rules_) if rules_.count(k) > 1}
+    rows += [("ALARM: LEFT TWICE BY THE SAME RULE", "none" if not twice else "; ".join("rule %d, %d times" % x for x in sorted(twice.items())) + ". Tell the consultant this minute. Nobody calls it working as built", not twice)]
+    for a in (r for r in R["trades"] if r["what"] == "in" and r["n"] in gate.running()):
+        left_ = [p for p in R["passes"] if p["t"] > a["t"] and next((s["side"] for s in S_ if s["n"] == p["shape"]), None) == a["side"]]
+        rows += [("trade %d is open" % a["n"], "for %d minutes, and %d plans the same way were left since" % ((gate.now() - when(a)).total_seconds() / 60, len(left_)), not left_)]
+    rows += [("plans against its own reading", "%d of %d, each with its reason" % (sum(bool(r.get("against")) for r in S_), len(S_)), True)]
+    far = [abs(r["go"] / (r.get("price") or r["go"]) - 1) * 100 for r in S_]
+    rows += [("how far the go price stood when named", "own ones %s, after me %s percent" % tuple("%.2f" % (sum(x) / len(x)) if x else "none" for x in ([f for f, r in zip(far, S_) if r not in mine_], [f for f, r in zip(far, S_) if r in mine_])), True)]      # plans made for me and not for the chart cluster near the price (our partner, 30 Dec 2026)
     after = [r for r in R["waits"] if not S_ or r["t"] > S_[-1]["t"]]
     seen = [r["price"] for r in R["looks"] if after and r["t"] >= after[0]["t"][:16]]
     rows += [("NOTHINGS in a row since the last plan", "%d%s" % (len(after), ", while price moved over %.2f percent" % ((max(seen) / min(seen) - 1) * 100) if seen else ""), len(after) < 5)]

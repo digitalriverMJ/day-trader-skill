@@ -18,7 +18,7 @@
   python3 ai4/eyes.py pass N RULE "why"  what I named reached its go price and a rule forbids the trade. The program checks that it is true:
                                          1 the time of day, 2 three trades open the same way, 3 open the other way, 4 the money of the day,
                                          5 it is dead, or price is back before the go price, 6 price has run more than half of the way, 7 new trades are stopped,
-                                         8 it is the same bet as a trade that I hold
+                                         8 is gone since 30 December 2026: each plan is its own trade
   python3 ai4/eyes.py market KIND FACT,FACT 1,4 "why, which lesson, and what does not fit"
                                          what type of market it is now: up, down, sideways or choppy, with the two facts that make it true (the program checks them),
                                          and the setups that fit it, or 0 for none. My manager has saved theirs before and shows it to me afterwards
@@ -32,6 +32,7 @@
 A turn: the price has come back DISTANCE percent from its last high or low. The program draws the turns and joins them. It never says what shape it is."""
 import datetime as D
 import os
+import re
 import subprocess
 import sys
 import time
@@ -291,6 +292,12 @@ def name(k, sym, side, go, dead, stop, take, eye):
         no("which line? Draw it, eyes.py line, or say that there is none, eyes.py noline. Both count, but one of them comes before the plan.")
     if not gate.FLOOR[sym] <= stop <= gate.WIDEST[sym] or not stop - 1e-9 <= take <= 10:
         no("on %s the stop must be %.2f to %d percent away, and the take at least as far." % (sym, gate.FLOOR[sym], gate.WIDEST[sym]))
+    read = today("markets")
+    against = bool(read) and read[-1]["kind"] in ("up", "down") and read[-1]["kind"] != side      # the owner, 30 Dec 2026: it read a falling day and planned mostly up
+    if against:
+        m = re.search(r"against my reading:\s*(.+)", eye, re.I | re.S)
+        if not m or len(m[1].split()) < 8:
+            no("I read the market as %s and this plan goes %s. Is my reading still true? If not, save the new one first: eyes.py market. If it is, end the sentence with \"Against my reading: \" and at least 8 words on why this plan is worth it all the same." % (read[-1]["kind"], side))
     old = owed(sym, states(sym, M))
     if old:
         no("number %d reached its go price and has no answer yet. Trade it, or name the rule: python3 ai4/eyes.py pass %d RULE \"why\"" % (old[0].r["n"], old[0].r["n"]))
@@ -307,7 +314,7 @@ def name(k, sym, side, go, dead, stop, take, eye):
         front = ahead(dict(side=side, go=go, stop=stop), sym, M)
     except Exception as e:                                 # a count never stops a plan
         front = dict(place=None, enough=None, fault=type(e).__name__)
-    r = record.add("shapes", ahead=front, tiny=tiny, kind=k, symbol=sym, side=side, go=go, dead=dead, stop=stop, take=take, eye=eye, look=look["n"], price=p, **facts.checked(eye, "shape"))
+    r = record.add("shapes", against=against, ahead=front, tiny=tiny, kind=k, symbol=sym, side=side, go=go, dead=dead, stop=stop, take=take, eye=eye, look=look["n"], price=p, **facts.checked(eye, "shape"))
     print("Now the place I aim at: eyes.py aim %d PRICE \"place\", or none. It is only counted" % r["n"])
     print("number %d: %s, %s. Go %.2f, dead %.2f, stop %.2f%%, take %.2f%%. My eyes now stand on both prices" % (r["n"], SETUPS[k], side, go, dead, stop, take))
     if tiny:

@@ -44,15 +44,13 @@ s=[s for s in E.states("QQQ") if s.r["n"]==n][0]; ok("the price falls through th
 o=IN(W); print("  ",o[:220])
 fresh=C.when(sorted(R_("calls")+R_("changes"),key=C.when)[-1])>stamp-D.timedelta(minutes=60)
 if not fresh: ok("an old view: refused, and it says so","less than an hour old" in o)
-if not fresh: R.add("changes",kind="change",symbol="QQQ",side="down",pct=.25,sure=60,why="test",market="test",uses=[1],against=1,look=r["n"],price=p,hour=0,left=200,facts=[],opinions=1)
+if not fresh or sorted(R_("calls")+R_("changes"),key=C.when)[-1]["side"]!="down": R.add("changes",kind="change",symbol="QQQ",side="down",pct=.25,sure=60,why="test",market="test",uses=[1],against=1,look=r["n"],price=p,hour=0,left=200,facts=[],opinions=1)
 held=[k for k,t_ in G.running().items() if t_["side"]=="down"]; print("   open the same way in this record:",held)
 if held:
-    ok("its open trade: the same bet again is refused, and rule 8 is named", "ule 8" in IN(W)); ok("rule 8 is true then",E.true(8,s))
-    G.SECOND="reason"; ok("with \"reason\": without a different idea refused","Different idea" in IN(W)); ok("nothing went out so far",not sent)
-    o=IN(W+". Different idea: the first was a break of the morning low, this one is a failed bounce at the slow average"); ok("with what makes it different: IN","trade" in o and len(sent)==1); print("  ",o)
-    sent.clear(); [R.add("trades",what="out",trade=k,price=p,why="test") for k in list(G.running())]; G.SECOND="stop"
-    add.clear(); E.noline("QQQ","still no line that holds here"); 
-    o=said(E.name,"6","QQQ","down","%.2f"%(p-.15),"%.2f"%(p+1.5),"0.40","0.80","price stands %s and once more a push up fails quickly"%where); add.append(type(t)(nb+[p,p,p-.2,p-.2]+list(t[5:])))
+    ok("its open trade: a new plan the same way is its own trade, nothing stands in its way", G.same_bet(held[:1],W) is None and not E.true(8,s))
+other=[k for k,t_ in G.running().items() if t_["side"]=="up"]
+if other: ok("a trade the other way is open: close that one first","Close that one first" in IN(W) and not sent); [R.add("trades",what="out",trade=k,price=p,why="test") for k in other]
 o=IN(W); ok("A REAL CALL, ALL THE WAY: THE ORDER GOES OUT",len(sent)==1 and "trade" in o); print("  ",o); print("  ",sent)
+ok("the day's limit is the owner's 300 and three may stand one way", (G.DAY,G.SAME,G.SECOND)==(300,3,"free"))
 ok("one share, with its stop and its take at the broker",sent and sent[0]["qty"]=="1" and sent[0]["stop_loss"] and sent[0]["take_profit"] and sent[0]["side"]=="sell")
 print("ALL OK" if not bad else "WRONG: %d"%len(bad)); sys.exit(bool(bad))

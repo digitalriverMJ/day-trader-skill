@@ -419,6 +419,15 @@ def filled(oid):
         time.sleep(.5)
 
 
+def past(p, stop, up):
+    """The price that closes a trade at once through its take: beyond the price, but never beyond its own stop, or the broker
+    refuses it and the stop has to be cancelled first (AI4's find at its first turn round, 30 Dec 2026)."""
+    q = max(p * .99, stop + .05) if up else min(p * 1.01, stop - .05)
+    if (p - q) * (1 if up else -1) < .02:
+        raise RuntimeError("price stands too near the stop to move the take")
+    return round(q, 2)
+
+
 def leave(n, why):
     """Close one trade. The broker keeps the stop until the trade is closed: the take is moved to where it fills at once,
     and the broker then drops the stop by itself. Only if that fails are both cancelled and the trade closed at market."""
@@ -433,7 +442,7 @@ def leave(n, why):
     if o["status"] == "filled" and take:
         try:
             p = float(next(x for x in api("GET", "/positions") if x["symbol"] == t["symbol"])["current_price"])
-            c = api("PATCH", "/orders/" + take["id"], dict(limit_price="%.2f" % (p * (.99 if up else 1.01))))
+            c = api("PATCH", "/orders/" + take["id"], dict(limit_price="%.2f" % past(p, t["stop"], up)))
             record.add("trades", what="moved", trade=n, legs=[c["id"]])
             c = filled(c["id"])
             if c:

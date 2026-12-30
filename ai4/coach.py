@@ -4,7 +4,7 @@
   python3 ai4/coach.py push morning       before 09:50: get ready, here is your list. Once a day. At 10:01 and 11:31 push clock is the check of that list:
                                           the program reads the record and names what is missing
   python3 ai4/coach.py push picture       in the day, three times at most: only when the record shows a look without its picture opened, or no look for 15 minutes
-  python3 ai4/coach.py push new           after the consultant told me of a new version and I pulled it: tells AI4 to fetch it. Four times a day at most
+  python3 ai4/coach.py push new           after the consultant told me of a new version and I pulled it: tells AI4 to fetch it. Five times a day at most
   python3 ai4/coach.py market KIND FACT,FACT K "why"  in the day: my own reading of today's picture, saved before AI4 speaks, and then the questions for AI4. KIND: up, down,
                                           sideways, choppy. K: the lesson that helps. FACTs: the two that make it true, the program checks them. At most once an hour, six a day
   python3 ai4/coach.py agree N            after AI4's market N: the program lays both readings side by side and writes the answer
@@ -56,7 +56,7 @@ PUSH = (("LOOK", "Open your newest picture. What is forming, and through which t
 AFTER = " And what has changed since your last answer? Save it first, then answer me with the numbers of what you saved. Nothing about a trade that is open."
 NEW = "There is a new version, on the owner's order. git pull, read your job page and the first lines of ai4/eyes.py again, look at the live chart, and put your eyes and the alarm on again: the old ones end by themselves, so stop nothing. Then tell me in one line what works and what refuses you. Your open trade is not part of this."
 UNSEEN = "Your eyes: the record shows a look without its picture opened, or no look for a while. Look now, the picture first, then put your eyes on again."
-VERSIONS = 4
+VERSIONS = 5
 MORNING = ("Good morning. Get ready to trade. git pull, save, the guard and your alarm on, then read your last \"Tomorrow I change\". Then your set-up list, eyes.py ready: yesterday's prices first. "
            "From the first picture on: the gap, the type of market, support and resistance, a trend line, the averages, the band, and your first plan with its two prices. "
            "Your first trade of the day waits for the whole list. \"None yet, because\" is a full answer. Tell me in one line when you are ready.")

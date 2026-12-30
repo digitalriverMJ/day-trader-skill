@@ -57,6 +57,7 @@ def api(m,path,body=None):
     if path.startswith("/orders?"): return list(B.orders.values())
     if "FILL" in path: return B.fills
     raise Exception(path)
+LIVE=(G.PRACTICE,G.DAYS); G.PRACTICE,G.DAYS=20,10      # the old start phase, for the tests written for it; the live numbers have their own at the end
 G.api=api; G.time.sleep=lambda s:None; guard=[True]; G.guarding=lambda:guard[0]; G.account_lock.refuse=lambda *a,**k:None
 import eyes; eyes.SINCE=D.date(2099,1,1); G.SECOND="free"; eyes.under=lambda *a:None; OPEN=[True]; G.chart.opened=lambda r:OPEN[0]; FIT=eyes.fit; eyes.fit=lambda *a:(dict(n=1),"break")      # the shapes have their own test, eyes.py
 clock=[D.datetime(2026,12,30,16,0,tzinfo=D.timezone.utc)]; G.now=lambda:clock[0]; class_=R.D
@@ -202,3 +203,8 @@ V.role=lambda:None; n=len(R.read("owner")); say("start"); print("another window 
 # close and turn round: the up plan at once after the short, and it is marked as such
 reset(); look(); say_call("down"); t("TURN: short in",IN,"QQQ","down",".3",".6","0",W); say_call(); t("TURN: up while short",IN); G.leave(max(G.running()),"by hand: "+W); t("TURN: up at once",IN)
 a=[r for r in R.read("trades") if r["what"]=="in"]; print("TURN marked:", "OK" if a[-1].get("turned")==a[-2]["n"] and not a[-2].get("turned") else "WRONG"); reset()
+# the size since 30 December 2026, "Full size today": one share, and after one clean close the normal size
+shutil.rmtree(R.FOLDER,ignore_errors=True); os.makedirs(R.FOLDER+"/pictures"); G.PRACTICE,G.DAYS=LIVE; B.price=600.; B.pos={}; B.eq=B.best=100000; B.left=120
+import lock as L_; L_.listed=(lambda f:lambda k:[] if k=="repaired" else f(k))(L_.listed); V.role=lambda:"ai4"; say("start"); look(); t("SIZE first trade",IN); G.leave(max(G.running()),"by hand: "+W); look(); t("SIZE second trade",IN)
+a=[r for r in R.read("trades") if r["what"]=="in"]; G.fault(a[-1]["n"],"test"); G.leave(max(G.running()),"by hand: "+W); look(); t("SIZE after a fault",IN)
+a=[r for r in R.read("trades") if r["what"]=="in"]; print("SIZE", "OK" if LIVE==(1,1) and [r["qty"] for r in a][0]==1 and a[1]["qty"]==27 and 45<=a[1]["risk"]<=50 and a[2]["qty"]==1 else "WRONG %s"%[(r["qty"],r["risk"]) for r in a])

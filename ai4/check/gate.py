@@ -204,4 +204,4 @@ V.role=lambda:None; n=len(R.read("owner")); say("start"); print("another window 
 shutil.rmtree(R.FOLDER,ignore_errors=True); os.makedirs(R.FOLDER+"/pictures"); G.PRACTICE,G.DAYS=LIVE; B.price=600.; B.pos={}; B.eq=B.best=100000; B.left=120
 import lock as L_; L_.listed=(lambda f:lambda k:[] if k=="repaired" else f(k))(L_.listed); V.role=lambda:"ai4"; say("start"); look(); t("SIZE first trade",IN); G.leave(max(G.running()),"by hand: "+W); look(); t("SIZE second trade",IN)
 a=[r for r in R.read("trades") if r["what"]=="in"]; G.fault(a[-1]["n"],"test"); G.leave(max(G.running()),"by hand: "+W); look(); t("SIZE after a fault",IN)
-a=[r for r in R.read("trades") if r["what"]=="in"]; print("SIZE", "OK" if LIVE==(1,1) and [r["qty"] for r in a][0]==1 and a[1]["qty"]==52 and 90<=a[1]["risk"]<=95 and a[2]["qty"]==1 else "WRONG %s"%[(r["qty"],r["risk"]) for r in a])
+a=[r for r in R.read("trades") if r["what"]=="in"]; print("SIZE", "OK" if LIVE==(1,1) and [r["qty"] for r in a][0]==1 and a[1]["qty"]==47 and 80<=a[1]["risk"]<=85 and a[2]["qty"]==1 else "WRONG %s"%[(r["qty"],r["risk"]) for r in a])

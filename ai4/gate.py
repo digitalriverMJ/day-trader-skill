@@ -16,7 +16,7 @@ trial: one share, one such idea at a time, 20 trades at most, and never when an 
 The owner's typed "approve N", "retry N" or "skip N" counts only for an idea that passed.
 The size is the program's, never mine: one share until the first trade was opened and closed without a fault
 of the machinery (the owner, 30 Dec 2026: "Full size today"), then as many
-as lose about $95 at the stop, so that a worse fill stays under $100. A fault puts it back to one share until the desk has fixed it.
+as lose about $85 at the stop, so that a worse fill stays under $100. A fault puts it back to one share until the desk has fixed it.
 The day's $300 (it was $100 for a part of 30 Dec 2026) count from the best point the account stood at today, open trades included (the owner, 30 Dec 2026).
 The stop is at least 0.30% away (TQQQ 0.90%), the take at least as far as the stop. A trade needs my own call the same way,
 less than an hour old, the picture opened, and a shape or setup that I named beforehand (eyes.py name). The stop and the take are held by the broker, so they work when this window sleeps."""
@@ -39,7 +39,7 @@ from calls import when  # noqa: E402
 import chart  # noqa: E402
 from chart import NY, SYMBOLS  # noqa: E402
 
-PRACTICE, DAYS, MONEY = 1, 1, 95                           # trades with one share, on at least so many different days; after them, dollars lost at the stop. It was 20 and 10 (the owner, 30 Dec 2026: "Full size today")
+PRACTICE, DAYS, MONEY = 1, 1, 85                           # trades with one share, on at least so many different days; after them, dollars lost at the stop. It was 20 and 10 (the owner, 30 Dec 2026: "Full size today")
 FLOOR = dict(QQQ=.30, TQQQ=.90)                            # percent: closer than this, chance and costs decide the trade
 WIDEST = dict(QQQ=2, TQQQ=3)                               # percent: the widest stop. On QQQ the same as in tests.py
 SECOND = "free"                                            # each plan is its own trade, also beside an open one the same way, up to SAME (the owner, 30 Dec 2026: "If it finds a new trade, it must be able to take a new trade"). "reason": only a different idea. "stop": none at all

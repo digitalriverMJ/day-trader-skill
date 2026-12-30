@@ -52,7 +52,7 @@ PUSH = (("LOOK", "Open your newest picture. What is forming, and through which t
 AFTER = " And what has changed since your last answer? Save it first, then answer me with the numbers of what you saved. Nothing about a trade that is open."
 NEW = "There is a new version, on the owner's order. git pull, read your job page and the first lines of ai4/eyes.py again, look at the live chart, and put your eyes and the alarm on again. Then tell me in one line what works and what refuses you. Your open trade is not part of this."
 UNSEEN = "Your eyes: the record shows a look without its picture opened, or no look for a while. Look now, the picture first, then put your eyes on again."
-VERSIONS = 6
+VERSIONS = 7                                               # today only, on the owner's order ("The fix comes in now"); 5 from tomorrow
 EXTRA, IDLE, FOLLOW = 3, 15, 15                            # extra questions a day; minutes without a look; minutes after a question in which a trade counts as pushed
 TRIED = (("trend", "Which type of market is it by now, and is it still the one you saved? What would be the first sign that it changes, and is that sign there?"),
          ("averages", "Have you watched the fast and the slow average on one, three and five minutes? Do they come together, cross or drift apart? If they are about to cross, which plan would it make, before they do?"),

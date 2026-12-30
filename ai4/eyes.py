@@ -304,7 +304,7 @@ def true(rule, s):
     if rule == 3:
         return any(r["symbol"] == sym and r["side"] != side for r in held)
     if rule == 4:
-        return bool(gate.over_day(gate.api("GET", "/account"), last_price(sym) * s.r["stop"] / 100))
+        return bool(gate.over_day(gate.api("GET", "/account"), max(1, 1 if gate.not_ready() else int(gate.MONEY / (last_price(sym) * s.r["stop"] / 100))) * last_price(sym) * s.r["stop"] / 100))
     if rule == 5:
         return s.now == "dead" or (last_price(sym) - s.r["go"]) * s.s < 0
     if rule == 6:

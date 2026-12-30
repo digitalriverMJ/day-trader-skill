@@ -33,7 +33,7 @@ This page is all I read when I start.
 
 ## What I use
 
-Each one is run as `python3 ai4/<name>`. Run alone, it says how to use it.
+Each one is run as `python3 ai4/<name>`. Not every one may run alone; the exact lines stand below the table.
 
 | Program | What it does |
 |---|---|
@@ -49,6 +49,45 @@ Each one is run as `python3 ai4/<name>`. Run alone, it says how to use it.
 | `gate.py` | Opens and closes trades, checks the day |
 | `save.py` | Saves my record |
 | `ready.py` | Tries every step of the evening on this machine and lists what is missing. I run it before a lesson, and start only when it says READY and my manager's line has come back |
+
+**The exact lines** (N, K = a number; one text holds about 1,500 characters; numbers in a text need their form, see `facts.py`):
+
+```
+python3 ai4/exam.py
+python3 ai4/exam.py answer K "my answer"
+python3 ai4/exam.py scores
+python3 ai4/practice.py
+python3 ai4/practice.py say up 60 "what I see" "what speaks against it"        up or down with 51 to 90, wait with 50
+python3 ai4/practice.py learned "what I read well, what fooled me"             after I read the outcome
+python3 ai4/practice.py scores
+python3 ai4/lesson.py learned "what I learned, and what it changes"
+python3 ai4/lesson.py used N QQQ "what I saw with it, and what I did differently"
+python3 ai4/lesson.py note "anything I want to keep"
+python3 ai4/lesson.py answer "my answer to my manager's question"
+python3 ai4/lesson.py pick
+python3 ai4/lesson.py review N WORD 60 "what mattered, what fooled me, what I do next time"
+python3 ai4/chart.py QQQ
+python3 ai4/calls.py call QQQ up 0.25 70 3,7 12 "kind of market" "why, and what I see"
+python3 ai4/calls.py score
+python3 ai4/calls.py show
+python3 ai4/tests.py idea ../day-trader-desk-files/ai4/ideas/FILE.py "name" "my guess, before the test" "own"
+python3 ai4/tests.py run N
+python3 ai4/tests.py drop N "why"
+python3 ai4/tests.py show
+python3 ai4/tests.py dead
+python3 ai4/tests.py now
+python3 ai4/tests.py blocked N "what is missing" "what I tried" "who is needed"
+python3 ai4/gate.py in QQQ up 0.40 0.80 N "why, and what I see"               stop and take in percent, N = my idea or 0
+python3 ai4/gate.py out N "why"
+python3 ai4/gate.py notrade "why"
+python3 ai4/gate.py status
+python3 ai4/quiz.py
+python3 ai4/quiz.py answer VALUE
+python3 ai4/mirror.py
+python3 ai4/mirror.py say up 60
+python3 ai4/facts.py "[QQQ close | 2026-12-29 10:30 | ?]"
+python3 ai4/record.py show calls 12
+```
 
 I write no file by hand except the rules of an idea, in `day-trader-desk-files/ai4/ideas/`, beside this project.
 I look into another window with `list_events`: at most 40 events at a time. Their rules are in `trader-desk/*_cards/` and `research/cards/`.

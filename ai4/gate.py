@@ -45,6 +45,7 @@ FLOOR = dict(QQQ=.30, TQQQ=.90)                            # percent: closer tha
 WIDEST = dict(QQQ=2, TQQQ=3)                               # percent: the widest stop. On QQQ the same as in tests.py
 SECOND = "free"                                            # each plan is its own trade, also beside an open one the same way, up to SAME (the owner, 30 Dec 2026: "If it finds a new trade, it must be able to take a new trade"). "reason": only a different idea. "stop": none at all
 RULES = ("set-up first", "the place before the percent", "full size after one clean close", "each plan its own trade", "close and turn round is marked", "no plan ended by a candle's tip", "three charts for a plan")      # in force at a trade; a new version with another rule changes this line
+TURN = 0                                                   # minutes without a trade the other way after I closed one by hand. 0: off. 30 waits for the owner's yes
 RISK, DAY, SAME, LAST, FLAT = 100, 300, 3, 30, 6           # dollars, dollars, trades one way, minutes before the close
 
 
@@ -342,6 +343,9 @@ def enter(sym, side, stop, take, idea, why):
             no("%s is open the other way. Close that one first." % sym)
     T = record.read("trades")                              # closed by hand and turned round within ten minutes: no fresh trade, counted apart (our partner, 30 Dec 2026)
     other = {r["n"] for r in T if r["what"] == "in" and r["symbol"] == sym and r["side"] != side}
+    left_ = [r for r in T if r["what"] == "leaving" and r["trade"] in other and now() - when(r) < D.timedelta(minutes=TURN)]
+    if left_:
+        no("I closed trade %d by hand less than %d minutes ago. Closing and turning at once lost money in every year that was tested. I look, I name plans, and I wait." % (left_[-1]["trade"], TURN))
     turned = next((r["trade"] for r in reversed(T) if r["what"] == "leaving" and r["trade"] in other and now() - when(r) <= D.timedelta(minutes=10)), None)
     n = record.add("trades", last, what="in", **machine(), rules=RULES, aimed=any(r["shape"] == shape["n"] for r in record.read("aims")), turned=turned, symbol=sym, side=side, stop=round(price * (1 - s * stop / 100), 2),
                    practice=bool(small), tiny=bool(shape.get("tiny")), qty=qty, **{said[-1].get("kind", "call"): said[-1]["n"]}, take=round(price * (1 + s * take / 100), 2), away=[stop, take], risk=round(risk, 2), price=price, idea=idea, book=book, shape=shape["n"], entry=entry, line=on_line, why=why, look=look[-1]["n"], **words)

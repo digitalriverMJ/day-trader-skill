@@ -205,6 +205,7 @@ V.role=lambda:None; n=len(R.read("owner")); say("start"); print("another window 
 # close and turn round: the up plan at once after the short, and it is marked as such
 reset(); look(); say_call("down"); t("TURN: short in",IN,"QQQ","down",".3",".6","0",W); say_call(); t("TURN: up while short",IN); G.leave(max(G.running()),"by hand: "+W); t("TURN: up at once",IN)
 a=[r for r in R.read("trades") if r["what"]=="in"]; print("TURN marked:", "OK" if a[-1].get("turned")==a[-2]["n"] and not a[-2].get("turned") else "WRONG"); reset()
+G.TURN=30; reset(); look(); say_call("down"); IN("QQQ","down",".3",".6","0",W); say_call(); G.leave(max(G.running()),"by hand: "+W); n_=len(R.read("trades")); t("TURN with a wait: refused",IN); print("TURN waits:","OK" if len(R.read("trades"))==n_ else "WRONG"); clock[0]+=D.timedelta(minutes=31); look(); say_call(); t("  half an hour later",IN); print("TURN after the wait:","OK" if len(R.read("trades"))>n_ else "WRONG"); clock[0]-=D.timedelta(minutes=31); G.TURN=0; reset()
 # the size since 30 December 2026, "Full size today": one share, and after one clean close the normal size
 shutil.rmtree(R.FOLDER,ignore_errors=True); os.makedirs(R.FOLDER+"/pictures"); G.PRACTICE,G.DAYS=LIVE; B.price=600.; B.pos={}; B.eq=B.best=100000; B.left=120
 import lock as L_; L_.listed=(lambda f:lambda k:[] if k=="repaired" else f(k))(L_.listed); V.role=lambda:"ai4"; say("start"); look(); t("SIZE first trade",IN); G.leave(max(G.running()),"by hand: "+W); look(); t("SIZE second trade",IN)

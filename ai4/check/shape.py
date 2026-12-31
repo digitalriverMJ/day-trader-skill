@@ -2,6 +2,7 @@
 import base64, io, contextlib, json, os, random, shutil, sys, tempfile, zlib
 REC = os.environ["AI4_RECORD"]; shutil.rmtree(REC, ignore_errors=True); os.makedirs(REC + "/pictures"); sys.path[:0] = ["ai4", "trader-desk"]
 import record as R, exam as E, ground as Y, shape as H
+import again; again.read_again = lambda since: None      # the page before a whole day has its own check, again.py
 FILES, bad = {}, []; E.of_manager = lambda p, b=False: FILES.get(p); Y.shut_now = None
 def ok(n, x): print("%-96s %s" % (n, "ok" if x else "WRONG")); x or bad.append(n)
 def said(f, *a):

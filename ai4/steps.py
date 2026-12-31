@@ -14,6 +14,7 @@ import sys
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)
+import again  # noqa: E402
 import record  # noqa: E402
 
 DECK, STEPS, EVERY, SOON = ("M", "M", "W", "W", "none", "none"), 5, 5, 10      # SOON: a shape named while its second peak still grows is right when it stands within so many minutes
@@ -89,6 +90,7 @@ def file(d, s):
 
 def show():
     closed()
+    again.read_first()
     d, s, R = now()
     if not d:
         if s >= len(DECK):
@@ -141,6 +143,7 @@ def numbers():
 
 def answer(kind, go, dead, text):
     closed()
+    again.read_first()
     if on_ground():
         import ground
         return ground.answer(kind, go, dead, text)

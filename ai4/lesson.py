@@ -17,6 +17,7 @@ import sys
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)
+import again  # noqa: E402
 import facts  # noqa: E402
 import record  # noqa: E402
 from calls import when  # noqa: E402
@@ -32,6 +33,7 @@ def long_enough(text):
 def learned(text):
     if len(text.split()) < 10:
         raise SystemExit("REFUSED: say what you learned and what it changes, at least 10 words.")
+    again.before_text()
     print("lesson %d saved. Now use it on a chart today." % record.add("lessons", what="learned", text=text, **facts.checked(text, "lesson"))["n"])
 
 
@@ -89,6 +91,7 @@ def review(n, word, sure, text):
 
 
 def write(what, text):
+    again.before_text()
     if what == "answer":
         long_enough(text)
     more, got = {}, facts.checked(text, what)

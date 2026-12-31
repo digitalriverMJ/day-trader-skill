@@ -62,6 +62,18 @@
           }
         ]
       }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 30,
+            "command": ": the same ids as WINDOWS in trader-desk/account_lock.py; case \"$CLAUDE_CODE_REMOTE_SESSION_ID\" in *0186L4fUBnjgMngiytDHwyrV|*0186L4fU75iLVbnSYzxxWzpf|*0186L4fQn3esXSjAx9jbRDZZ|*0186L4fSMzqfJncMD9oowEBc|*0186L4fQZiycQpeDhujFyXMY|*0186L4fPuBkCeaJ7GiFTUTxR|*0186L4fPvZ69oyd1PB5PkzMN|*0186L4fQRNCDMwiKnDbBJGnL|*0186L4fSVH9BA9tfqTXG6A9J) ;; *) python3 \"$CLAUDE_PROJECT_DIR\"/ai4/again.py shortened || echo \"The shortening was NOT recorded. Read your job page and ai4/MY_LESSONS.md whole, then go on.\";; esac"
+          }
+        ]
+      }
     ]
   }
 }

@@ -1,7 +1,7 @@
 """After the platform has shortened AI4's memory: what happened when, from the record and not from memory (31 Dec 2026).
 The platform calls `again.py shortened` by itself (.claude/settings.json); nobody types it, and the lock doesn't allow it.
 It writes one line, tells AI4 to read its pages, and shows its own last answers. Then two things wait until MY_LESSONS.md was
-opened whole: the next practice chart and the next practice answer (steps.py). The first text about itself waits once, until
+opened whole: the next practice chart and the next practice answer (steps.py). A whole old day waits for the page every time. The first text about itself waits once, until
 the times were shown (lesson.py). Trades, exits, limits and the guard know nothing of this file."""
 import datetime as D
 import json
@@ -75,6 +75,12 @@ def read_first():
     s, p = last()
     if s and not p:
         raise SystemExit("NOT YET: my memory was shortened at %s, and I have not opened ai4/%s whole since then. I read it from the first line to the last, then I go on here." % (clock(when(s)), PAGE))
+
+
+def read_again(since):
+    """Before a whole old day begins: the page was opened whole after the last practice answer (`since`), not only after a shortening."""
+    if not any(r["page"] == PAGE and r["whole"] and (not since or when(r) >= when(since)) for r in record.read("pages")):
+        raise SystemExit("NOT YET: a new day begins. First I read ai4/%s from the first line to the last, then I go on here." % PAGE)
 
 
 def before_text():

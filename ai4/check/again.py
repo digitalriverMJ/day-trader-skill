@@ -34,6 +34,15 @@ t = py("print(again.times())")[1]; ok("the three times in order, from the record
 time.sleep(1.1); go(hook, source="compact"); ok("shortened again: it all counts anew", "NOT YET" in py("again.read_first()")[2] and "NOT SAVED" in py("again.before_text()")[2])
 ok("AI4 can't call it by hand", go(lock, tool_name="Bash", tool_input=dict(command="python3 ai4/again.py shortened"), cwd=d)[0] == 2)
 open(d + "/block", "w").write("x"); r = go(hook, rec=d + "/block/rec", source="compact"); ok("the record can't be written: a plain word, no stop", r[0] == 0 and "NOT recorded" in r[1])
+time.sleep(1.1); T = d + "/when.py"; open(T, "w").write("""import sys; sys.path[:0] = ["ai4", "trader-desk"]
+import ground, record
+try: ground.page_first(dict(n=9, **({"steps": 67} if sys.argv[1] == "day" else {})), int(sys.argv[2])); print("free")
+except SystemExit as e: print(e)
+if sys.argv[3:]: record.add("steps", what="ground said", chart=9, step=1, text="x")
+"""); w = lambda *a: go("%s %s %s" % (PY, T, " ".join(a)))[1]
+w("day", "1", "said"); time.sleep(1.1)
+ok("a whole day begins: the page comes first, every time", "NOT YET: a new day" in w("day", "0")); ok("  not in the middle of the day, and not for a short chart", w("day", "5").strip() == w("chart", "0").strip() == "free")
+go(lock, tool_name="Read", tool_input=dict(file_path=page), cwd=d); ok("  the page opened whole: the day begins", w("day", "0").strip() == "free")
 import re; G = {f: open(d + "/ai4/" + f).read() for f in ("gate.py", "switch.py", "eyes.py", "calls.py", "lock.py", "save.py")}
 ok("no word of it in the gate, the switch, the eyes, the calls, the lock, the save", not any(re.search(r"\bagain\.(?:read_first|before_text|times|own|last|shortened)|import again|\"shortened\"", x) for x in G.values()))
 print("ALL OK" if not bad else "WRONG: %d" % len(bad)); sys.exit(bool(bad))

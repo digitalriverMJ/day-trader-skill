@@ -185,6 +185,26 @@ def results(A):
         print("  " + ("my trade %s: %s%s%s" % (t["side"], out["end"], "" if out["r"] is None else ", %+.2f risks after costs" % out["r"], ". My stop stood inside the shape" if out["inside"] else "") if t else "I took no trade"))
 
 
+def page_first(c, k):
+    """A whole old day begins with my lessons, every time."""
+    if "steps" in c and k == 0:
+        import again
+        again.read_again(next((r for r in reversed(rows()) if r["what"] == "ground said"), None))
+
+
+def deals(A):
+    """Every trade of this pack whose result is known, one line each: where, which way, what came of it, and my reason word for word."""
+    R, out = rows(), []
+    for c in A["charts"]:
+        S = [r for r in R if r["what"] == "ground said" and r["chart"] == c["n"] and r["side"]]
+        x = next((r for r in R if r["what"] in ("ground result", "ground day") and r["chart"] == c["n"]), None)
+        for r in S if x else []:
+            y = next(t for t in x["trades"] if t["step"] == r["step"]) if x["what"] == "ground day" else x
+            out.append("chart %d, look %d, %s: %s%s. My reason: %s" % (c["n"], r["step"], r["side"], y["end"], "" if y["r"] is None else ", %+.2f risks" % y["r"], " ".join(r["text"].split())))
+    if out:
+        print("My trades, with the reasons I gave before:\n" + "\n".join(out))
+
+
 def show(closed, draw):
     A = pack()
     if not A:
@@ -193,7 +213,9 @@ def show(closed, draw):
     c, k = now(A)
     if not c:
         scores()
+        deals(A)
         return True
+    page_first(c, k)
     path = os.path.join(record.FOLDER, "pictures", file(c, k))
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if not os.path.exists(path):
@@ -208,6 +230,8 @@ def show(closed, draw):
 
 def answer(kind, go, dead, text):
     c, k = now()
+    if c:
+        page_first(c, k)
     if not c or not any(r["picture"] == file(c, k) for r in record.read("views")):
         raise SystemExit("REFUSED: open the picture of this step first. python3 ai4/steps.py says which.")
     t, h, wait = TRADE.search(text), HELPED.search(text), "I wait." in text

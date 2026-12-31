@@ -48,7 +48,7 @@ FORMS = {("gate.py", "in"): (SYM, SIDE, PCT, PCT, NUM, WORDS), ("gate.py", "out"
          ("exam.py", "reply"): (NUM, "understood|not", WORDS), ("coach.py", "ask"): (NUM, WORDS), ("coach.py", "think"): (r"[a-z]{3,8}", WORDS), ("coach.py", "idea"): (NUM, "ok|no", WORDS), ("coach.py", "note"): (WORDS,), ("coach.py", "thinking"): (WORDS,), ("coach.py", "push"): ("clock|picture|new|morning|empty",), ("coach.py", "market"): ("up|down|sideways|choppy", r"[a-z]{4,8},[a-z]{4,8}", r"\d{1,2}", WORDS), ("coach.py", "agree"): (NUM,), ("coach.py", "back"): (WORDS,), ("eyes.py", "market"): ("up|down|sideways|choppy", r"[a-z]{4,8},[a-z]{4,8}", r"0|[1-6](?:,[1-6]){0,5}", WORDS), ("coach.py", "shapes"): (r"\d{1,2}",)}     # what may follow; else nothing may
 CHECKED = {("coach.py", "push"), ("coach.py", "back"), ("coach.py", "agree"), ("save.py", ""), ("coach.py", "check"), ("coach.py", "note"), ("facts.py", ""), ("ready.py", "")}
 COPY, VIEWS = os.path.join(os.path.dirname(PROJECT), "ai4-copy"), os.path.join(os.path.dirname(MINE), "manager")
-NIGHT = ("2026-12-29T21:00", "2026-12-30T09:00")           # one night only, New York time: "you do all the learning tonight" (the owner, 29 Dec 2026)
+NIGHT = ("2026-12-30T21:30", "2026-12-31T03:00")           # this night only, New York time, AI4 only, and only the old charts, steps.py: "No, we start now. Now." (the owner, 30 Dec 2026)
 EVENTS = "mcp__claude-code-remote__list_events"
 PULL = "git pull origin claude/tender-ride-ld9ud0"
 INSTALL = "python3 -m pip install matplotlib==3.11.2"        # the charts are drawn with it; this one line and no other
@@ -126,7 +126,7 @@ def refuse(call, now=None, who="ai4"):
             return None
         if tool == ATTACH and args == dict(owner="digitalriverMJ", repo="day-trader-desk-files", access="push"):
             return None                                    # the private repository its record is saved in; no other one
-        peek = None
+        peek = want = None
         if tool == "Bash":
             if args["command"] in (PULL, INSTALL) and os.path.realpath(call["cwd"]) == PROJECT:
                 return None
@@ -179,7 +179,7 @@ def refuse(call, now=None, who="ai4"):
         else:
             return no % ("%s is not on the list." % tool)
         t = (now or D.datetime.now(NY)).astimezone(NY)
-        if (t.weekday() > 4 or not 9 <= t.hour < 19) and not NIGHT[0] <= t.strftime("%Y-%m-%dT%H:%M") < NIGHT[1]:
+        if (t.weekday() > 4 or not 9 <= t.hour < 19) and not (not boss and want and want[0] == "steps.py" and NIGHT[0] <= t.strftime("%Y-%m-%dT%H:%M") < NIGHT[1]):
             return no % "It is outside 09:00 to 19:00 New York on a weekday."
         if peek:                                           # written down first: the manager sees when it looked
             record.add("peeks", window=peek)

@@ -1,6 +1,6 @@
 # AI4's job
 
-This page is all I read when I start.
+This page and my lessons on one page, `ai4/MY_LESSONS.md`, are all I read when I start. **After my memory was shortened,** when a summary stands where our talk was, I read both again from the first line to the last, before anything else. An open trade doesn't wait: first I look at it, then I read. A summary is not the page.
 
 ## The hard page
 
@@ -54,7 +54,7 @@ The owner, 30 December 2026: "there's no better way to learn to swim than jumpin
 
 ## My day
 
-- **Start:** `save.py`, then `switch.py on` in the background, with the longest time limit: it puts the guard and my alarm on. It rings by ending, so after each ring I run it again. After the close `switch.py off`. Then yesterday's lesson.
+- **Start:** `save.py`, then `switch.py on` in the background, with the longest time limit: it puts the guard and my alarm on. It rings by ending, so after each ring I run it again. After the close `switch.py off`. Before the first chart I read `ai4/MY_LESSONS.md` with Read, from the first line to the last.
 - **Then I get ready, before I trade.** The owner, 30 December 2026, 12:10: "Yes, set-up first." My list is `eyes.py ready`, in the order of my lessons 4, 8, 9, 10, 12 and 15:
   1. Before the open: yesterday's high, low and close.
   2. From 09:36, on the first picture (until 09:46 its candles come from one exchange: good enough to read, a cent or two off; no order goes out before 09:50): the gap, filled or still open; the type of market with two facts; support and resistance; a trend line, or none; where price stands to VWAP and the averages; the band.

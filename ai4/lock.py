@@ -201,6 +201,13 @@ if __name__ == "__main__":
             NO = "AI4 LOCK: refused. This window is not in the account table. It may only run: " + PULL
     except BaseException as e:
         NO = "AI4 LOCK: refused. The lock is broken (%s). Tell the owner." % type(e).__name__
+    # A RECORD, NOT A RULE. The decision above is already made; this can neither refuse nor allow anything. It writes down
+    # which lesson page AI4 opened, and whether it asked for the whole page (the owner, 30 December 2026: "both yes").
+    try:
+        if not NO and WHO == "ai4" and CALL["tool_name"] == "Read" and re.fullmatch(r"(MY_LESSONS|lesson_\d+)\.md", os.path.basename(CALL["tool_input"]["file_path"])):
+            record.add("pages", page=os.path.basename(CALL["tool_input"]["file_path"]), whole=not (CALL["tool_input"].get("offset") or CALL["tool_input"].get("limit")))
+    except BaseException:
+        pass
     if NO:
         print(NO, file=sys.stderr)
     sys.exit(2 if NO else 0)

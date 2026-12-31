@@ -13,10 +13,13 @@ import record
 
 STEPS, EVERY, SOON, CLOSE, COST = 4, 5, 10, 5, .02         # steps; minutes between two; a growing shape counts when it stands so many minutes later; percent of the height; percent for in and out
 LAST_IN, FLAT = 360, 384                                   # 15:30 and 15:54, as live
-HELP = ("VWAP", "averages", "band", "RSI", "volume", "support", "resistance", "nothing")
+HELP = ("VWAP", "averages", "band", "RSI", "MACD", "volume", "support", "resistance", "nothing")
 TRADE = re.compile(r"\bTrade (up|down)\. Stop (\d\.\d{1,2})\. Take (\d{1,2}\.\d{1,2})\.")
+PLAN = re.compile(r"\bGo (\d{1,4}\.\d{1,2})\. Dead (\d{1,4}\.\d{1,2})\.")         # a trade without a shape says both prices too, as live
 HELPED = re.compile(r"\bHelped: (%s)\." % "|".join(HELP))
-FORM = ('The sentence: what I see, in at least 5 words. Then "I wait." or "Trade down. Stop 0.40. Take 0.80." (percent, as live). Then "Helped: X." with one of %s. "none" means no shape stands on the chart; a shape that still stands I name again at every step.' % ", ".join(HELP))
+CHOICE = re.compile(r"\b(Take|Leave) it: ([^.]{8,}(?:\.\d[^.]*)*)\.")
+CHOOSE = ' For every shape I name I choose, with one reason: "Take it: REASON." and then my trade, or "Leave it: REASON." and then "I wait." A shape I have traded already I name again with "Take it: REASON." and "I wait."'
+FORM = ('The sentence: what I see, in at least 5 words. Then "I wait." or "Trade down. Stop 0.40. Take 0.80." (percent, as live). Then "Helped: X." with one of %s. "none" means no shape stands on the chart; a shape that still stands I name again at every step. A trade with "none" needs its plan first: "Go 100.20. Dead 99.80." before "Trade up.", the price where I go in and the price where I am wrong, with price between them now.' % ", ".join(HELP))
 BARE = "Fifty charts alone prove nothing. They show me what to look at next."
 
 
@@ -52,23 +55,21 @@ def walk(M):
     return list(eyes.path(M)), eyes.turns("QQQ", M).all
 
 
-def shapes(M, upto):
-    """(open now, standing within SOON minutes with a middle that is made already): [(kind, go, dead)]. The big book and the small one."""
-    import eyes
-    now, soon = [], []
-    for share in (1, eyes.SMALL):
-        P, T = list(eyes.path(M[:upto])), eyes.turns("QQQ", M[:upto], share).all
-        D, mids = eyes.drawn(T, P), {t[2] for t in T}
-        now += [x for x in D if x[4] == "open"]
-        P2, T2 = list(eyes.path(M[:upto + SOON])), eyes.turns("QQQ", M[:upto + SOON], share).all
-        soon += [x for x in eyes.drawn(T2, P2) if x[1] > P[-1][0] and x[2] in mids and x[:4] not in {y[:4] for y in D}]
-    name = lambda L: [("M" if x[0] == 1 else "W", x[2], x[3]) for x in L]
-    return name(now), name(soon)
+def shapes(M, upto, d=None):
+    """(open now, standing within SOON minutes with a middle that is made already): [(name, go, dead)], by the definition d. Without one: M and W."""
+    import shape
+    d = d or shape.load("mw")
+    return d.found(M[:upto]), d.growing(M[:upto], M[:upto + SOON]) if hasattr(d, "growing") else []
 
 
-def mark(M, r, first):
+def steps(c):
+    """How often I look at this chart. A whole day that is replayed says it itself; a chart of the fifty has four."""
+    return c.get("steps", STEPS)
+
+
+def mark(M, r, first, d=None):
     upto = first + (r["step"] - 1) * EVERY
-    now, soon = shapes(M, upto)
+    now, soon = shapes(M, upto, d)
     if r["kind"] == "none":
         return "missed" if now else "right"
     fits = lambda x, both: x[0] == r["kind"] and abs(x[1] - r["go"]) <= abs(x[1] - x[2]) * CLOSE / 100 and (not both or abs(x[2] - r["dead"]) <= abs(x[1] - x[2]) * CLOSE / 100)
@@ -89,9 +90,9 @@ def play(M, r, first, take=None):
                 return dict(end="never broke", r=None)
             if go is None:
                 paid = o
-            elif (best - go) * s > 0:
+            elif (best - go) * s >= 0:                     # the live rule: a touch is enough
                 paid = max(o * s, go * s) * s
-            elif (r["dead"] - worst) * s > 0:
+            elif (r["dead"] - M[m][4]) * s >= 0:           # the live rule: a finished minute at the dead price ends the plan, its tip does not
                 return dict(end="died before it broke", r=None)
             else:
                 continue
@@ -102,6 +103,30 @@ def play(M, r, first, take=None):
         if (best - paid) * s >= paid * take / 100:
             return dict(end="take", r=round((take - COST) / stop, 2))
     return dict(end="flat at the end", r=round(((M[-1][4] - paid) * s / paid * 100 - COST) / stop, 2)) if paid else dict(end="never broke", r=None)
+
+
+def decided(M, S, first):
+    """Every shape I named, once: taken or left. Both are played the same way, in at the go price, the stop at the dead price (0.30 percent at least),
+    the take as far as the stop: only the choice is compared, not my stops (fixed before the first run, 30 Dec 2026)."""
+    X = []
+    for r in S:
+        if r["kind"] == "none":
+            continue
+        x = next((x for x in X if same(x, r)), None)
+        if not x:
+            X.append(x := dict(kind=r["kind"], go=r["go"], dead=r["dead"], step=r["step"], took=False))
+        if r["side"] and not x["took"]:                    # it counts from the look at which I took it
+            x.update(go=r["go"], dead=r["dead"], step=r["step"], took=True)
+        x["side"] = r["way"]
+    for x in X:
+        x["stop"] = x["take"] = max(.3, abs(x["dead"] / x["go"] - 1) * 100)
+        x.update(play(M, x, first))
+    return X
+
+
+def same(a, b):
+    """The same shape at two looks: its go price has not moved by more than the marks allow."""
+    return a["kind"] == b["kind"] and abs(a["go"] - b["go"]) <= abs(a["go"] - a["dead"]) * CLOSE / 100
 
 
 # ---- my side
@@ -117,7 +142,7 @@ def now(A=None):
     said = [r for r in rows() if r["what"] == "ground said"]
     for c in A["charts"]:
         k = sum(r["chart"] == c["n"] for r in said)
-        if k < STEPS:
+        if k < steps(c):
             return c, k
     return None, len(A["charts"])
 
@@ -137,14 +162,20 @@ def file(c, k):
 
 def results(A):
     """Opens every finished chart whose key has come, marks it once, and tells me."""
+    import shape
     K, R = pack("keys") or {}, rows()
     for c in A["charts"]:
         S = [r for r in R if r["what"] == "ground said" and r["chart"] == c["n"]]
-        if len(S) < STEPS or str(c["n"]) not in K or any(r["what"] == "ground result" and r["chart"] == c["n"] for r in R):
+        if len(S) < steps(c) or str(c["n"]) not in K or any(r["what"] in ("ground result", "ground day") and r["chart"] == c["n"] for r in R):
             continue
         x = opened(c["rest"], bytes.fromhex(K[str(c["n"])]))
         M = [tuple(b) for b in x["candles"]]
-        marks, t = [mark(M, r, c["first"]) for r in S], next((r for r in S if r["side"]), None)
+        marks, t = [mark(M, r, c["first"], shape.of(c)) for r in S], next((r for r in S if r["side"]), None)
+        if "steps" in c:                                   # a replayed day: several trades, each played by itself
+            T = [dict(step=r["step"], side=r["side"], helped=r["helped"], **play(M, r, c["first"])) for r in S if r["side"]]
+            record.add("steps", what="ground day", chart=c["n"], day_kind=x["day_kind"], marks=marks, trades=T, **(dict(decided=decided(M, S, c["first"])) if c.get("decide") else {}))
+            print("RESULT of the replayed day %d, a %s day: %d of %d looks right. Trades: %s" % (c["n"], x["day_kind"], sum(m.startswith("right") for m in marks), len(marks), "; ".join("%s %s%s" % (y["side"], y["end"], "" if y["r"] is None else ", %+.2f risks" % y["r"]) for y in T) or "none"))
+            continue
         out = play(M, t, c["first"]) if t else dict(end="no trade", r=None)
         if t:
             out["inside"] = bool(t["go"]) and t["stop"] < abs(t["go"] - t["dead"]) / t["go"] * 100 - .02
@@ -169,9 +200,9 @@ def show(closed, draw):
         M = seen_of(c, k)
         P, T = walk(M)
         draw(path, "OLD CHART", M, "2001-01-03", line=[(t[3], t[2]) for t in T] + [P[-1]])
-    print("training ground, chart %d of %d (%s), step %d of %d. Open it with Read: %s" % (c["n"], len(A["charts"]), c["level"], k + 1, STEPS, path))
+    print("training ground, chart %d of %d (%s), step %d of %d. Open it with Read: %s" % (c["n"], len(A["charts"]), c["level"], k + 1, steps(c), path))
     if k == 0:
-        print(FORM)
+        print(FORM + (CHOOSE if c.get("decide") else ""))
     return True
 
 
@@ -180,20 +211,44 @@ def answer(kind, go, dead, text):
     if not c or not any(r["picture"] == file(c, k) for r in record.read("views")):
         raise SystemExit("REFUSED: open the picture of this step first. python3 ai4/steps.py says which.")
     t, h, wait = TRADE.search(text), HELPED.search(text), "I wait." in text
-    words = HELPED.sub("", TRADE.sub("", text)).replace("I wait.", "").split()
+    plan = PLAN.search(text)
+    choice = CHOICE.findall(text) if c.get("decide") else []
+    words = HELPED.sub("", TRADE.sub("", PLAN.sub("", CHOICE.sub("", text) if c.get("decide") else text))).replace("I wait.", "").split()
     if len(words) < 5 or bool(t) == wait or not h:
         raise SystemExit("REFUSED: " + FORM)
     side, stop, take = (t[1], float(t[2]), float(t[3])) if t else (None, None, None)
-    if t and any(r["what"] == "ground said" and r["chart"] == c["n"] and r["side"] for r in rows()):
-        raise SystemExit("REFUSED: one trade a chart, and I have it. Name what I see and write I wait.")
+    if t and sum(r["what"] == "ground said" and r["chart"] == c["n"] and bool(r["side"]) for r in rows()) >= c.get("trades", 1):
+        raise SystemExit("REFUSED: %s. Name what I see and write I wait." % ("one trade a chart, and I have it" if "steps" not in c else "I have all the trades this day allows"))
     if t and not (.3 <= stop <= 2 and take >= stop):
         raise SystemExit("REFUSED: as live: the stop 0.30 to 2 percent away, the take at least as far.")
-    if t and kind != "none" and side != dict(M="down", W="up")[kind]:
-        raise SystemExit("REFUSED: an M is traded down at its break, a W up. For the other way: none, with the reason.")
-    if kind != "none" and (dead - go) * (1 if kind == "M" else -1) <= 0:
-        raise SystemExit("REFUSED: an M is dead above its break, a W below.")
-    record.add("steps", what="ground said", chart=c["n"], step=k + 1, kind=kind, go=go, dead=dead, side=side, stop=stop, take=take, helped=h[1], text=text)
-    print("saved. Next step: python3 ai4/steps.py" if k + 1 < STEPS else
+    import shape
+    ways = shape.of(c).NAMES
+    if kind != "none" and kind not in ways:
+        raise SystemExit("REFUSED: on this chart I look for %s, or none." % " and ".join(ways))
+    if t and kind != "none" and side != ways[kind]:
+        raise SystemExit("REFUSED: %s. For the other way: none, with the reason." % ", ".join("%s is traded %s" % x for x in ways.items()))
+    if c.get("decide"):
+        if len(choice) != (kind != "none"):
+            raise SystemExit("REFUSED:" + CHOOSE + ' With "none" there is no such sentence.')
+        had = choice and [r for r in rows() if r["what"] == "ground said" and r["chart"] == c["n"] and r["side"] and same(r, dict(kind=kind, go=go, dead=dead))]
+        if choice and (choice[0][0] == "Take") != bool(t) and not (choice[0][0] == "Take" and had):
+            raise SystemExit("REFUSED: \"Take it\" means that I trade it, \"Leave it\" means that I wait.")
+    if kind != "none" and (dead - go) * (1 if ways[kind] == "down" else -1) <= 0:
+        raise SystemExit("REFUSED: a shape for the way down is dead above its go price, one for the way up below.")
+    if t:                                                  # the live rule of eyes.name and eyes.fit: no trade without a plan that was named before the move (our partner, 30 Dec 2026)
+        if kind == "none" and not plan:
+            record.add("steps", what="ground refused", chart=c["n"], step=k + 1, why="no plan", side=side)      # counted: what I tried to do is a habit of mine, too
+            raise SystemExit("REFUSED: a trade without a named plan, as live. Before \"Trade %s.\" I write \"Go PRICE. Dead PRICE.\", or I wait." % side)
+        if kind == "none":
+            go, dead = float(plan[1]), float(plan[2])
+        p, s = seen_of(c, k)[-1][4], 1 if side == "up" else -1
+        if not (go - p) * s > 0 or not (p - dead) * s > 0:
+            record.add("steps", what="ground refused", chart=c["n"], step=k + 1, why="price is not between", side=side)
+            raise SystemExit("REFUSED: price is at %.2f. It must stand between the dead price and the go price: named before the move, not after it, as live." % p)
+    elif plan:
+        raise SystemExit("REFUSED: Go and Dead belong to a trade with \"none\". Without a trade I name the shape or I wait.")
+    record.add("steps", what="ground said", chart=c["n"], step=k + 1, kind=kind, go=go, dead=dead, side=side, stop=stop, take=take, helped=h[1], text=text, **(dict(choice=choice[0][0].lower() if choice else None, reason=choice[0][1] if choice else None, way=ways.get(kind)) if c.get("decide") else {}))
+    print("saved. Next step: python3 ai4/steps.py" if k + 1 < steps(c) else
           "This chart is done. Save it: python3 ai4/save.py. Then the next: python3 ai4/steps.py. The result comes with one of the next charts.")
 
 

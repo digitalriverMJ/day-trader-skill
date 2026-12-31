@@ -632,7 +632,9 @@ def panel(sym, M):
          "volume of the last 5 minutes is about %.1f times the day's usual, a guess from one exchange" % (sum(b[5] for b in five) / len(five) / usual if usual else 0)]
     for size in (5, 3, 1):
         m = measures(M, size)
-        F.append("%d min EMA 9 %.2f, EMA 21 %.2f: %s" % (size, m["e9"][-1], m["e21"][-1], "9 above 21" if m["e9"][-1] > m["e21"][-1] else "9 below 21"))
+        n = len(m["B"])                                    # no number before it has its candles (our partner, 30 Dec 2026)
+        F.append("%d min EMA 9 %.2f, EMA 21 %.2f: %s" % (size, m["e9"][-1], m["e21"][-1], "9 above 21" if m["e9"][-1] > m["e21"][-1] else "9 below 21") if n > 20 else
+                 "%d min EMA 9 %.2f, EMA 21 not ready" % (size, m["e9"][-1]) if n > 8 else "%d min EMA not ready" % size)
         F.append("%d min bands %.2f to %.2f" % ((size,) + m["band"][-1]) if m["band"][-1] else "%d min bands not ready" % size)
         F.append("%d min RSI %.0f" % (size, m["rsi"][-1]) if m["rsi"][-1] is not None else "%d min RSI not ready" % size)
     return F, round(move(back(60)[4]), 4)

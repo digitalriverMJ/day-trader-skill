@@ -189,7 +189,7 @@ def helpers():
             print("THE GUARD IS OFF AND DOES NOT START. Tell my manager now")
         p = record.hold_path("alarm")
         if not os.path.exists(p) or time.time() - os.path.getmtime(p) > 120:
-            print("MY ALARM IS OFF. Start it now, in the background: python3 ai4/eyes.py alarm")
+            print("MY ALARM IS OFF. Start it now, in the background: python3 ai4/switch.py on")
     except (Exception, SystemExit) as e:                   # a helper never stops a look
         print("the helpers could not be asked (%s)" % type(e).__name__)
 

@@ -54,7 +54,7 @@ The owner, 30 December 2026: "there's no better way to learn to swim than jumpin
 
 ## My day
 
-- **Start:** `save.py`, then `gate.py guard` and `eyes.py alarm` in the background, then yesterday's lesson.
+- **Start:** `save.py`, then `switch.py on` in the background, with the longest time limit: it puts the guard and my alarm on. It rings by ending, so after each ring I run it again. After the close `switch.py off`. Then yesterday's lesson.
 - **Then I get ready, before I trade.** The owner, 30 December 2026, 12:10: "Yes, set-up first." My list is `eyes.py ready`, in the order of my lessons 4, 8, 9, 10, 12 and 15:
   1. Before the open: yesterday's high, low and close.
   2. From 09:36, on the first picture (until 09:46 its candles come from one exchange: good enough to read, a cent or two off; no order goes out before 09:50): the gap, filled or still open; the type of market with two facts; support and resistance; a trend line, or none; where price stands to VWAP and the averages; the band.
@@ -148,7 +148,11 @@ python3 ai4/gate.py notrade "why"
 python3 ai4/chart.py numbers
 python3 ai4/eyes.py on QQQ                         in the background, all day, also with a trade open
 python3 ai4/eyes.py watch QQQ 674.95 677.92        the same, and also when the price leaves these two
-python3 ai4/eyes.py alarm                          in the background: wakes me when my eyes are shut
+python3 ai4/switch.py on                           in the background: guard and alarm in one. After each ring again
+python3 ai4/switch.py off                          after the close
+python3 ai4/eyes.py ready                          my set-up list: what is done, what is missing
+python3 ai4/eyes.py ready gap "my own words"       or "none yet, because ...". yesterday, gap, morning, market, levels, line, averages, band, plan
+python3 ai4/eyes.py aim N 674.95 "which place"     right after naming number N, or: aim N none "why the distance is what it is"
 python3 ai4/eyes.py line QQQ falling 09:45 10:20   or rising, support, resistance: two turns of the 5 minute candles
 python3 ai4/eyes.py noline QQQ "why"
 python3 ai4/eyes.py name K QQQ down GO DEAD 0.40 0.80 "what only the picture shows"      K: 1 M, 2 W, 3 edge of a range, 4 averages crossing, 5 a price of the day, 6 my own card

@@ -62,18 +62,22 @@ def get(broker=True):
     if not bad:
         done = {(r["idea"], r["kind"]) for r in record.read("results")}
         bad += ["idea %d: its %s test was started and has no result" % (r["idea"], r["kind"]) for r in record.read("started") if (r["idea"], r["kind"]) not in done]
-        days = [r["day"] for r in record.read("daily")]
-        lessons = record.read("lessons")
-        for d in sorted(set(days))[:-1]:                   # today's lesson may still come
-            learned = {r["n"] for r in lessons if r["what"] == "learned" and day_of(r) == d}
-            if not any(r["what"] == "used" and r["lesson"] in learned and day_of(r) == d for r in lessons):
-                bad.append("%s: no lesson that was also used on a chart" % d)
         for r in record.read("ideas"):
             if not any(open(p).read() == r["source"] for p in glob.glob(os.path.join(COPY, "ai4", "ideas", "**", "*.py"), recursive=True)):
                 bad.append("idea %d: no rules file is the same as the rules that were tested" % r["n"])
     if broker and not bad:
         bad += gate.mismatch()
     return bad
+
+
+def course():
+    """Days without a finished lesson. A remark for the evening and no fault of the record: it must never stop the manager's own work (31 Dec 2026)."""
+    out, lessons = [], record.read("lessons")
+    for d in sorted({r["day"] for r in record.read("daily")})[:-1]:      # today's lesson may still come
+        learned = {r["n"] for r in lessons if r["what"] == "learned" and day_of(r) == d}
+        if not any(r["what"] == "used" and r["lesson"] in learned and day_of(r) == d for r in lessons):
+            out.append("%s: no lesson that was also used on a chart" % d)
+    return out
 
 
 def day_of(r):

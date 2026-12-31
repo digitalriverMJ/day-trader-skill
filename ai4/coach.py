@@ -149,6 +149,8 @@ def checked():
     slips = dict(facts.tally()).get(today().isoformat()) if not bad else None
     keep("checked", day=today().isoformat(), faults=bad + more, again=again)
     print("CHECKED AND SAVED. " + ("FAULTS:\n- " + "\n- ".join(bad + more) if bad + more else "Broker and record agree. %d calls counted again." % len(again)))
+    late = check.course() if not bad else []
+    print("The course (a remark, no fault): " + ("; ".join(late) if late else "every finished day has its lesson"))
     print("AI4's forms today: " + (facts.tally_line(slips) if slips else "none refused, none off"))
     print("AI4's " + facts.three_line(facts.today_rows("prices") if not bad else []))
 

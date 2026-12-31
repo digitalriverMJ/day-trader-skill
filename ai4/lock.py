@@ -49,6 +49,11 @@ FORMS = {("gate.py", "in"): (SYM, SIDE, PCT, PCT, NUM, WORDS), ("gate.py", "out"
 CHECKED = {("coach.py", "push"), ("coach.py", "back"), ("coach.py", "agree"), ("save.py", ""), ("coach.py", "check"), ("coach.py", "note"), ("facts.py", ""), ("ready.py", "")}
 COPY, VIEWS = os.path.join(os.path.dirname(PROJECT), "ai4-copy"), os.path.join(os.path.dirname(MINE), "manager")
 NIGHT = ("2026-12-30T21:30", "2026-12-31T03:00")           # this night only, New York time, AI4 only, and only the old charts, steps.py: "No, we start now. Now." (the owner, 30 Dec 2026)
+# Training days, Saturday 2 and Sunday 3 January 2027 only, 09:00 to 19:00 New York (the owner, 31 Dec 2026, 16:36: "Lift the lock under the idea of testing and lessons. Not real trading").
+# Only these words are added to what a weekend already allows. No word here can open a trade; gate.py in stays refused.
+TRAINING = ("2027-01-02", "2027-01-03")
+TRAIN = {"ai4": {("steps.py", ""), ("steps.py", "numbers"), ("steps.py", "say"), ("steps.py", "none"), ("steps.py", "scores"), ("lesson.py", "answer")},
+         "manager": {("coach.py", "ask"), ("coach.py", "answers"), ("check.py", "get"), ("check.py", "show")}}
 EVENTS = "mcp__claude-code-remote__list_events"
 PULL = "git pull origin claude/tender-ride-ld9ud0"
 INSTALL = "python3 -m pip install matplotlib==3.11.2"        # the charts are drawn with it; this one line and no other
@@ -179,7 +184,8 @@ def refuse(call, now=None, who="ai4"):
         else:
             return no % ("%s is not on the list." % tool)
         t = (now or D.datetime.now(NY)).astimezone(NY)
-        if (t.weekday() > 4 or not 9 <= t.hour < 19) and not (not boss and want and want[0] == "steps.py" and NIGHT[0] <= t.strftime("%Y-%m-%dT%H:%M") < NIGHT[1]):
+        if (t.weekday() > 4 or not 9 <= t.hour < 19) and not (not boss and want and want[0] == "steps.py" and NIGHT[0] <= t.strftime("%Y-%m-%dT%H:%M") < NIGHT[1]) and not (
+                t.date().isoformat() in TRAINING and 9 <= t.hour < 19 and want in TRAIN[who]):
             return no % "It is outside 09:00 to 19:00 New York on a weekday."
         if peek:                                           # written down first: the manager sees when it looked
             record.add("peeks", window=peek)

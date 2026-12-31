@@ -37,3 +37,20 @@ WHO="ai4"; IDS["passed"]["1"]=["easy","medium"]; print("easy and medium passed: 
 print("easy, medium, hard passed: lesson 2 opens", c("Read",file_path="ai4/lesson_2.md"), "| lesson 3 stays shut", not c("Read",file_path="ai4/lesson_3.md"))
 del IDS["passed"]
 print("list missing: shut", not c("Read",file_path="ai4/lesson_1.md"))
+
+# the training days, all commands of both windows, every hour of ten days: only the ten words, only on two dates, only 09:00 to 19:00
+import itertools; IDS["passed"] = {}; X = {"NUM": "3"}
+def one(p, w):
+    f = {("steps.py", "say"): 'm 600.10 601.20 "it grows"', ("steps.py", "none"): '"nothing yet"', ("lesson.py", "answer"): '"because it broke"', ("coach.py", "ask"): '3 "why there"', ("check.py", "show"): "3", ("gate.py", "in"): 'QQQ up 0.40 0.40 3 "now"', ("gate.py", "out"): '3 "out"', ("gate.py", "notrade"): '"none"'}
+    return "python3 ai4/%s %s %s" % (p, w, f.get((p, w), "")) if w else "python3 ai4/" + p
+old, both = L.TRAINING, {}
+ALL = sorted(L.ALWAYS | L.LOOKS | L.WORK | L.CHECKS | L.CHECKED)
+for days in ((), old):
+    L.TRAINING = days
+    both[bool(days)] = {(who, w, d, h) for who in ("ai4", "manager") for w in ALL for d in range(10) for h in range(24)
+        if L.refuse(dict(tool_name="Bash", tool_input=dict(command=one(*w).strip()), cwd=L.PROJECT), D.datetime(2026, 12, 31, h, 30, tzinfo=NY) + D.timedelta(days=d), who) is None}
+new = both[True] - both[False]
+print("nothing is taken away:", not both[False] - both[True], "| added words:", {x[:2] for x in new} == {(who, w) for who in L.TRAIN for w in L.TRAIN[who]}, "| only on", sorted({(D.date(2026, 12, 31) + D.timedelta(days=x[2])).isoformat() for x in new}), "| only the hours", min(x[3] for x in new), "to", max(x[3] for x in new))
+print("a trade can't be opened on a weekend at any hour:", not [x for x in both[True] if x[1] == ("gate.py", "in") and x[2] in (2, 3, 9)], "| a way out is never shut:", all(("ai4", ("gate.py", w), d, h) in both[True] for w in ("flat",) for d in range(10) for h in range(24)))
+B_ = lambda x: L.refuse(dict(tool_name="Bash", tool_input=dict(command=x), cwd=L.PROJECT), D.datetime(2027, 1, 2, 11, tzinfo=NY), "ai4") is None
+print("on a training day still refused:", not any(B_(x) for x in ("python3 ai4/gate.py in QQQ up 0.40 0.40 3 'now'", "python3 ai4/eyes.py on QQQ", "python3 ai4/switch.py on", "python3 ai4/calls.py score", "python3 ai4/steps.py; ls", "curl https://paper-api.alpaca.markets/v2/orders", "python3 -c 1")) and L.refuse(dict(tool_name="mcp__Alpaca_Paper__place_stock_order", tool_input=dict(symbol="QQQ"), cwd=L.PROJECT), D.datetime(2027, 1, 2, 11, tzinfo=NY), "ai4") is not None)

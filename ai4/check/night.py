@@ -6,9 +6,9 @@ import tempfile
 os.environ.setdefault("AI4_RECORD", os.path.join(tempfile.mkdtemp(), "record"))
 src = open(os.path.join(os.path.dirname(os.path.realpath(__file__)), "lock.py")).read()
 exec(src[:src.index("yes=[REPO()")])
-at = lambda d, h, m: D.datetime(2026, 12, d, h, m, tzinfo=NY)
-OPEN = [at(30, 21, 30), at(30, 22, 0), at(31, 2, 59)]
-SHUT = [at(30, 19, 0), at(30, 21, 29), at(31, 3, 0), at(31, 8, 59), at(31, 21, 45)]
+at = lambda d, h, m: D.datetime(2026, 12, 31, h, m, tzinfo=NY) + D.timedelta(days=d - 31)
+OPEN = [at(31, 19, 0), at(31, 22, 0), at(32, 0, 0), at(32, 1, 59)]
+SHUT = [at(30, 22, 0), at(31, 8, 59), at(32, 2, 0), at(32, 8, 59), at(32, 19, 0), at(32, 22, 0)]
 TRAIN = ["", " numbers", " scores", " none 'Choppy, no shape I can name. I wait. Helped: nothing.'",
          " say m 312.45 315.10 'The second peak is lower and volume fades. Trade down. Stop 0.60. Take 0.60. Helped: volume.'"]
 TOOLS = ["mcp__Alpaca_Paper__" + x for x in (
@@ -32,6 +32,8 @@ for t in OPEN + SHUT:
     for who in ("ai4", "manager"):
         for x in TRAIN:
             see(who, t, "Bash", dict(command="python3 ai4/steps.py" + x), who == "ai4" and t in OPEN)
+        for x, w in ((" coach.py think new 'After everything you did up to this evening: what have you learned?'", "manager"), (" lesson.py answer 'my answer to it in a few words'", "ai4"), (" check.py get", "manager")):
+            see(who, t, "Bash", dict(command="python3 ai4/" + x.strip()), who == w and t in OPEN)
         for x in ORDERS:
             see(who, t, "Bash", dict(command="python3 ai4/" + x), False)
         for x in EXITS:

@@ -48,12 +48,13 @@ FORMS = {("gate.py", "in"): (SYM, SIDE, PCT, PCT, NUM, WORDS), ("gate.py", "out"
          ("exam.py", "reply"): (NUM, "understood|not", WORDS), ("coach.py", "ask"): (NUM, WORDS), ("coach.py", "think"): (r"[a-z]{3,8}", WORDS), ("coach.py", "idea"): (NUM, "ok|no", WORDS), ("coach.py", "note"): (WORDS,), ("coach.py", "thinking"): (WORDS,), ("coach.py", "push"): ("clock|picture|new|morning|empty",), ("coach.py", "market"): ("up|down|sideways|choppy", r"[a-z]{4,8},[a-z]{4,8}", r"\d{1,2}", WORDS), ("coach.py", "agree"): (NUM,), ("coach.py", "back"): (WORDS,), ("eyes.py", "market"): ("up|down|sideways|choppy", r"[a-z]{4,8},[a-z]{4,8}", r"0|[1-6](?:,[1-6]){0,5}", WORDS), ("coach.py", "shapes"): (r"\d{1,2}",)}     # what may follow; else nothing may
 CHECKED = {("coach.py", "push"), ("coach.py", "back"), ("coach.py", "agree"), ("save.py", ""), ("coach.py", "check"), ("coach.py", "note"), ("facts.py", ""), ("ready.py", "")}
 COPY, VIEWS = os.path.join(os.path.dirname(PROJECT), "ai4-copy"), os.path.join(os.path.dirname(MINE), "manager")
-NIGHT = ("2026-12-30T21:30", "2026-12-31T03:00")           # this night only, New York time, AI4 only, and only the old charts, steps.py: "No, we start now. Now." (the owner, 30 Dec 2026)
+NIGHT = ("2026-12-31T19:00", "2027-01-01T02:00")           # this one night only, New York time: old charts and the learning round after them, no trading. NOT LIVE without the owner's yes
 # Training days, Saturday 2 and Sunday 3 January 2027 only, 09:00 to 19:00 New York (the owner, 31 Dec 2026, 16:36: "Lift the lock under the idea of testing and lessons. Not real trading").
 # Only these words are added to what a weekend already allows. No word here can open a trade; gate.py in stays refused.
 TRAINING = ("2027-01-02", "2027-01-03")
 TRAIN = {"ai4": {("steps.py", ""), ("steps.py", "numbers"), ("steps.py", "say"), ("steps.py", "none"), ("steps.py", "scores"), ("lesson.py", "answer")},
          "manager": {("coach.py", "ask"), ("coach.py", "answers"), ("check.py", "get"), ("check.py", "show")}}
+TONIGHT = {"ai4": TRAIN["ai4"], "manager": TRAIN["manager"] | {("coach.py", "think")}}      # the weekend's words, and the manager's one question after the block
 EVENTS = "mcp__claude-code-remote__list_events"
 PULL = "git pull origin claude/tender-ride-ld9ud0"
 INSTALL = "python3 -m pip install matplotlib==3.11.2"        # the charts are drawn with it; this one line and no other
@@ -184,7 +185,7 @@ def refuse(call, now=None, who="ai4"):
         else:
             return no % ("%s is not on the list." % tool)
         t = (now or D.datetime.now(NY)).astimezone(NY)
-        if (t.weekday() > 4 or not 9 <= t.hour < 19) and not (not boss and want and want[0] == "steps.py" and NIGHT[0] <= t.strftime("%Y-%m-%dT%H:%M") < NIGHT[1]) and not (
+        if (t.weekday() > 4 or not 9 <= t.hour < 19) and not (want in TONIGHT[who] and NIGHT[0] <= t.strftime("%Y-%m-%dT%H:%M") < NIGHT[1]) and not (
                 t.date().isoformat() in TRAINING and 9 <= t.hour < 19 and want in TRAIN[who]):
             return no % "It is outside 09:00 to 19:00 New York on a weekday."
         if peek:                                           # written down first: the manager sees when it looked

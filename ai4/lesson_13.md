@@ -1,6 +1,6 @@
 # Lesson 13: news and the day by the clock
 
-**First the most important thing: I have no news.** I see prices and volume. I have no calendar, no headlines, nobody tells me why price moves. So this lesson doesn't teach me to trade news. It teaches me what a news day looks like from the outside, and what I may say about it: "The move is unusually large. I wasn't told why."
+**First the most important thing: I don't look for news myself.** I see prices and volume. On a trading day a program may give me the hour, the source and the kind of a piece of news, never what it means. On an old day I have none. Nobody tells me why price moves. So this lesson doesn't teach me to trade news. It teaches me what a news day looks like from the outside, and what I may say about it: "The move is unusually large. I wasn't told why."
 
 **The words.**
 - **The decision day:** the central bank decides on interest rates, about 8 times a year. The text comes at 14:00, and half an hour later the head of the bank speaks to the press.

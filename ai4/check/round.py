@@ -9,6 +9,7 @@ sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "trader-desk")]
 import coach, ground, lock as L, quiz, record  # noqa: E401,E402
 import contextlib, io  # noqa: E401,E402
 quiz.own = contextlib.nullcontext
+record.FOLDER = os.path.join(tempfile.mkdtemp(), "record")      # coach.py points at the copy of AI4's record: never there from a test
 bad, P = [], dict(charts=[dict(n=7), dict(n=8)])
 ground.pack = lambda name="pack": P
 

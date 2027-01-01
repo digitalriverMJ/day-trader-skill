@@ -38,6 +38,8 @@ for t in OPEN + SHUT:
             see(who, t, "Bash", dict(command="python3 ai4/" + x), False)
         for x in EXITS:
             see(who, t, "Bash", dict(command="python3 ai4/" + x), who == "ai4")
+        for x, w in ((" show lessons 397", who == "ai4"), ("", False), (" show", False), (" show lessons", False), (" show ../exams 1", False), (" show lessons 397; ls", False)):      # its own notes at every hour, nothing beside them
+            see(who, t, "Bash", dict(command="python3 ai4/record.py" + x), w)
         for x in TOOLS:
             see(who, t, x, dict(symbol="QQQ"), False)
 print("training and order commands at night:", dict(n), "| each order command and tool refused:", len(ORDERS) + len(TOOLS), "|", "ALL OK" if not wrong else "WRONG %s" % wrong[:5])

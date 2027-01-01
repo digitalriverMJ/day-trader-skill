@@ -651,7 +651,7 @@ def newest_pack():
 def round_asked():
     """The learning round's one fixed question: once for every finished block of practice, on any day, and nothing else can be asked through here (31 Dec 2026)."""
     import ground
-    A, R = newest_pack(), [r for r in record.read("steps") if r["what"] in ("ground result", "ground day")]
+    A, R = newest_pack(), [r for r in record.read("steps") if r["what"] in ("ground result", "ground day")] + record.read("answers")      # a set with its own question: its list of answers was shown
     block = [c["n"] for c in (A or dict(charts=[]))["charts"]]
     if not block or not set(block) <= {r["chart"] for r in R}:
         raise SystemExit("REFUSED: the block of practice is not finished, or AI4 has not opened its results yet.")

@@ -239,12 +239,42 @@ def unseen(A):
         print("Shapes I named that did not come to stand with these prices, and what the chart did next:\n" + "\n".join(out))
 
 
+TOP = "These are the answers by the rule of this set, beside mine. They say nothing about whether a trade would have earned."
+
+
+def answers():
+    """Sets with a question of their own (the owner, 1 Jan 2027, 00:18: "That's the gold. That it starts creating its own lessons"): the right answer of every look
+    beside mine, once. Only when no set is open and every look of every listed chart is saved. No total, no mark, and nothing goes into my record of shapes."""
+    L = pack("answers") or {}
+    had = {r["chart"] for r in record.read("answers")}
+    new = [(int(n), x) for n, x in sorted(L.items(), key=lambda y: int(y[0])) if int(n) not in had]
+    R, out = [r for r in rows() if r["what"] == "ground said"], []
+    for n, right in new:
+        S = sorted((r for r in R if r["chart"] == n), key=lambda r: r["step"])
+        mine = [re.match(r"\w+: (.+?)\.(?:\s|$)", r["text"]) for r in S]
+        if len(S) != len(right):
+            raise SystemExit("REFUSED: chart %d is on the list and not finished. Tell the consultant." % n)
+        out.append((n, right, [m[1] if m else r["text"][:40] for m, r in zip(mine, S)]))
+    if not out:
+        return False
+    print(TOP)
+    for n, right, mine in out:
+        print("Chart %d. Right by the rule: %s. I said: %s." % (n, ", ".join(right), ", ".join(mine)))
+        record.add("answers", chart=n, right=right, said=mine)
+    return True
+
+
 def show(closed, draw):
     A = pack()
     if not A:
         return False
-    results(A)
+    if "rule" not in A:                                    # a set with its own question has no M and W to mark
+        results(A)
     c, k = now(A)
+    if not c and "rule" in A:
+        if not answers():
+            print("Every look of this set is saved. Its answers %s." % ("were shown already: python3 ai4/record.py show answers NUMBER" if {x["n"] for x in A["charts"]} <= {r["chart"] for r in record.read("answers")} else "come later"))
+        return True
     if not c:
         scores()
         deals(A)
@@ -254,6 +284,8 @@ def show(closed, draw):
     import again
     R = [r for r in rows() if r["what"] == "ground said"]
     again.my_notes(not {r["chart"] for r in R} & {x["n"] for x in A["charts"]}, R[-1] if R else None)
+    if A.get("rule"):
+        again.the_rule(A["rule"], "the rule of the set that ends with chart %d" % A["charts"][-1]["n"])
     path = os.path.join(record.FOLDER, "pictures", file(c, k))
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if not os.path.exists(path):

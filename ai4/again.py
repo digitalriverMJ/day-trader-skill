@@ -103,6 +103,14 @@ def my_notes(new, since):
         record.add("pages", page=NOTES, whole=True, line=N[-1]["n"], by="program")
 
 
+def the_rule(text, name):
+    """A set's own question and rule, whole: at its first look and again after every shortening (1 Jan 2027: a shortening had taken the words in the middle of a test)."""
+    s, seen = last()[0], [r for r in record.read("pages") if r["page"] == name]
+    if not seen or s and when(s) >= when(seen[-1]):
+        print("THE QUESTION AND THE RULE OF THIS SET:\n%s\n" % text)
+        record.add("pages", page=name, whole=True, by="program")
+
+
 def before_text():
     """Once after every shortening: the times stand in front of me before I write about myself."""
     s, _ = last()

@@ -13,6 +13,7 @@ sys.path.insert(0, HERE)
 import record  # noqa: E402
 
 PAGE = "MY_LESSONS.md"
+SOON = 300                                                 # seconds: a memory can't fill up twice within them
 DID = (("looks", "a look at a chart"), ("calls", "a call"), ("trades", "a trade"), ("steps", "a practice answer"), ("lessons", "a text"))
 
 
@@ -62,6 +63,11 @@ def own():
 def shortened():
     import save
     if save.role() != "ai4" or json.load(sys.stdin).get("source") != "compact":
+        return
+    s, p = last()
+    if s and p and 0 <= (D.datetime.now(D.timezone.utc) - when(s)).total_seconds() < SOON:
+        record.add("shortened", what="again", of=s["n"])      # the platform called twice for one shortening (31 Dec 2026, 19:49 and 19:50): kept, and it counts once
+        print("From a program: the platform called a second time, minutes after the last shortening. The page was opened whole since then. Nothing to do anew, I go on.")
         return
     record.add("shortened", what="shortened")
     print("From a program: the platform has just shortened my memory. What I think I remember from before is a summary and not the record.\n"

@@ -205,6 +205,40 @@ def deals(A):
         print("My trades, with the reasons I gave before:\n" + "\n".join(out))
 
 
+def fate(M, upto, go, dead, first):
+    """What the chart did after this look, in plain words: the go price or the dead price, whichever came first."""
+    down = go < dead
+    for i, b in enumerate(M[upto:], upto):
+        if b[2] >= dead if down else b[3] <= dead:
+            return "the dead price came first, by look %d" % ((i - first) // EVERY + 2)
+        if b[3] < go if down else b[2] > go:
+            return "the go price came first, by look %d" % ((i - first) // EVERY + 2)
+    return "neither price came until the close"
+
+
+def unseen(A):
+    """Whole days only: every shape I named that never stood as I named it, one line each, and what the chart did next. No mark, no advice."""
+    K, R, out = pack("keys") or {}, rows(), []
+    for c in A["charts"]:
+        x = next((r for r in R if r["what"] == "ground day" and r["chart"] == c["n"]), None)
+        if "steps" not in c or not x or str(c["n"]) not in K:
+            continue
+        M, U = [tuple(b) for b in opened(c["rest"], bytes.fromhex(K[str(c["n"])]))["candles"]], []
+        for r, m in zip([r for r in R if r["what"] == "ground said" and r["chart"] == c["n"]], x["marks"]):
+            if r["kind"] == "none":
+                continue
+            u = next((u for u in U if same(u, r) and abs(u["dead"] - r["dead"]) <= abs(u["go"] - u["dead"]) * CLOSE / 100), None)
+            if not u:
+                U.append(u := dict(kind=r["kind"], go=r["go"], dead=r["dead"], looks=[], stood=False))
+            u["looks"].append(r["step"])
+            u["stood"] |= m.startswith("right")
+        for u in U:
+            if not u["stood"]:
+                out.append("day %d, look%s: I named %s, go %.2f, dead %.2f. After that %s." % (c["n"], " %d" % u["looks"][0] if len(u["looks"]) == 1 else "s %d to %d, %d times" % (u["looks"][0], u["looks"][-1], len(u["looks"])), u["kind"].upper(), u["go"], u["dead"], fate(M, c["first"] + (u["looks"][0] - 1) * EVERY, u["go"], u["dead"], c["first"])))
+    if out:
+        print("Shapes I named that did not come to stand with these prices, and what the chart did next:\n" + "\n".join(out))
+
+
 def show(closed, draw):
     A = pack()
     if not A:
@@ -214,6 +248,7 @@ def show(closed, draw):
     if not c:
         scores()
         deals(A)
+        unseen(A)
         return True
     page_first(c, k)
     path = os.path.join(record.FOLDER, "pictures", file(c, k))

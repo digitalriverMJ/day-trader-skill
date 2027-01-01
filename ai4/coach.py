@@ -634,10 +634,27 @@ def ask(k, text):
     print("Saved. Send exactly this:\n" + message)
 
 
+ROUND = "After everything you did up to this evening: what have you learned?"
+
+
+def round_asked():
+    """The learning round's one fixed question: once for every finished block of practice, on any day, and nothing else can be asked through here (31 Dec 2026)."""
+    import ground
+    A, R = ground.pack(), [r for r in record.read("steps") if r["what"] in ("ground result", "ground day")]
+    block = [c["n"] for c in (A or dict(charts=[]))["charts"]]
+    if not block or not set(block) <= {r["chart"] for r in R}:
+        raise SystemExit("REFUSED: the block of practice is not finished, or AI4 has not opened its results yet.")
+    if any(r["word"] == "round" and r["block"] == block[-1] for r in mine("thoughts")):
+        raise SystemExit("REFUSED: this block has had its question.")
+    message = "The learning round: " + ROUND
+    keep("thoughts", word="round", block=block[-1], message=message)
+    print("Saved. Send exactly this:\n" + message)
+
+
 def think(word, text):
     """One move of the ideas talk. The manager may ask and may suggest; AI4 chooses and writes the card. Talk is free, a test is counted."""
     ready()
-    said = on(mine("thoughts"))
+    said = [r for r in on(mine("thoughts")) if r["word"] != "round"]
     if stopped():
         raise SystemExit("REFUSED: the coaching has ended (%s). The checking goes on." % stopped())
     if len(said) >= MOVES:
@@ -898,7 +915,7 @@ def week():
 if __name__ == "__main__":
     a = sys.argv[1:]
     todo = dict(check=(checked, 0), counts=(lambda: print("\n".join("%d  %s" % x for x in enumerate(counts(), 1)) or "not enough calls yet: %d on each side are needed" % ENOUGH), 0),
-                ask=(ask, 2), think=(think, 2), answers=(answers, 0), idea=(idea, 3), tell=(tell, 0), note=(note, 1), week=(week, 0), loop=(loop, 0), push=(push, 1), used=(used, 0), bell=(bell, 0), chart=(chart_, 0), thinking=(thinking, 1), market=(market, 4), agree=(agree, 1), back=(back, 1), shapes=(shapes, 1))
+                ask=(ask, 2), think=(think, 2), round=(round_asked, 0), answers=(answers, 0), idea=(idea, 3), tell=(tell, 0), note=(note, 1), week=(week, 0), loop=(loop, 0), push=(push, 1), used=(used, 0), bell=(bell, 0), chart=(chart_, 0), thinking=(thinking, 1), market=(market, 4), agree=(agree, 1), back=(back, 1), shapes=(shapes, 1))
     if not a or a[0] not in todo or len(a) != 1 + todo[a[0]][1] or a[0] in ("ask", "idea", "shapes") and not a[1].isdigit() or a[0] == "push" and a[1] not in ("clock", "picture", "new", "morning", "empty"):
         sys.exit(__doc__)
     try:

@@ -32,7 +32,7 @@ RULES_OF_OTHERS = [os.path.join(PROJECT, x) for x in (
 RUNNERS = [os.path.join(PROJECT, "research", x) for x in ("free_shadow_live.py", "gated_free_shadow_live.py", "original_cards_live.py", "ema_cards_live.py")]
 LEVELS = ("easy", "medium", "hard")
 CHECKS = {("check.py", "get"), ("check.py", "test"), ("check.py", "show"), ("quiz.py", ""), ("quiz.py", "answer")} | {
-    ("coach.py", x) for x in ("loop", "counts", "ask", "think", "answers", "idea", "tell", "week", "used", "shapes", "market", "chart", "thinking", "bell")} | {("switch.py", "on"), ("switch.py", "off")} | {("exam.py", x) for x in ("answers", "mark", "done", "ask", "reply", "scores")}
+    ("coach.py", x) for x in ("loop", "counts", "ask", "think", "round", "answers", "idea", "tell", "week", "used", "shapes", "market", "chart", "thinking", "bell")} | {("switch.py", "on"), ("switch.py", "off")} | {("exam.py", x) for x in ("answers", "mark", "done", "ask", "reply", "scores")}
 NUM, WORDS, SYM, SIDE = r"\d{1,4}", r"[^-/\s][^\0]{0,1500}", r"QQQ|TQQQ", r"up|down"
 PRICE, TIME = r"\d{2,4}\.\d{1,2}", r"(?:09|1[0-5]):[0-5][05]"
 PCT, RULES, SURE = r"\d{0,2}\.?\d{1,4}", r"[\w./-]{1,200}\.py", r"[5-9]\d"
@@ -53,7 +53,7 @@ NIGHT = ("2026-12-31T19:00", "2026-12-31T23:00")           # this one night only
 # Only these words are added to what a weekend already allows. No word here can open a trade; gate.py in stays refused.
 TRAINING = ("2027-01-02", "2027-01-03")
 TRAIN = {"ai4": {("steps.py", ""), ("steps.py", "numbers"), ("steps.py", "say"), ("steps.py", "none"), ("steps.py", "scores"), ("lesson.py", "answer")},
-         "manager": {("coach.py", "ask"), ("coach.py", "answers"), ("check.py", "get"), ("check.py", "show")}}
+         "manager": {("coach.py", "ask"), ("coach.py", "answers"), ("coach.py", "round"), ("check.py", "get"), ("check.py", "show")}}
 TONIGHT = {"ai4": TRAIN["ai4"], "manager": TRAIN["manager"] | {("coach.py", "think")}}      # the weekend's words, and the manager's one question after the block
 EVENTS = "mcp__claude-code-remote__list_events"
 PULL = "git pull origin claude/tender-ride-ld9ud0"

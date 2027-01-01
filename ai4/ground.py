@@ -251,6 +251,9 @@ def show(closed, draw):
         unseen(A)
         return True
     page_first(c, k)
+    import again
+    R = [r for r in rows() if r["what"] == "ground said"]
+    again.my_notes(not {r["chart"] for r in R} & {x["n"] for x in A["charts"]}, R[-1] if R else None)
     path = os.path.join(record.FOLDER, "pictures", file(c, k))
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if not os.path.exists(path):

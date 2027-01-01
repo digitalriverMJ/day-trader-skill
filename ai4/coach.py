@@ -31,9 +31,11 @@
   python3 ai4/coach.py week               the board and the weekly report, for the consultant and the owner
 After each of them save.py."""
 import hashlib
+import json
 import os
 import random
 import re
+import subprocess
 import time
 import sys
 
@@ -637,10 +639,19 @@ def ask(k, text):
 ROUND = "After everything you did up to this evening: what have you learned?"
 
 
+def newest_pack():
+    """The set of charts as it stands on the manager's branch now, never an older copy in this folder (31 Dec 2026: twice the block before was checked)."""
+    try:
+        save.git(save.PRIVATE, "fetch", "--quiet", "origin", "refs/heads/" + save.OWN["manager"][0])
+        return json.loads(save.git(save.PRIVATE, "show", "FETCH_HEAD:manager/ground/pack.json"))
+    except (save.Stop, OSError, ValueError, subprocess.TimeoutExpired) as e:
+        raise SystemExit("REFUSED: I can't see which block is the newest (%s). Tell the consultant." % str(e)[:120])
+
+
 def round_asked():
     """The learning round's one fixed question: once for every finished block of practice, on any day, and nothing else can be asked through here (31 Dec 2026)."""
     import ground
-    A, R = ground.pack(), [r for r in record.read("steps") if r["what"] in ("ground result", "ground day")]
+    A, R = newest_pack(), [r for r in record.read("steps") if r["what"] in ("ground result", "ground day")]
     block = [c["n"] for c in (A or dict(charts=[]))["charts"]]
     if not block or not set(block) <= {r["chart"] for r in R}:
         raise SystemExit("REFUSED: the block of practice is not finished, or AI4 has not opened its results yet.")
@@ -648,13 +659,14 @@ def round_asked():
         raise SystemExit("REFUSED: this block has had its question.")
     message = "The learning round: " + ROUND
     keep("thoughts", word="round", block=block[-1], message=message)
-    print("Saved. Send exactly this:\n" + message)
+    print("Saved for the block that ends with chart %d. Send exactly this:\n" % block[-1] + message)
 
 
 def think(word, text):
     """One move of the ideas talk. The manager may ask and may suggest; AI4 chooses and writes the card. Talk is free, a test is counted."""
     ready()
-    said = [r for r in on(mine("thoughts")) if r["word"] != "round"]
+    every = on(mine("thoughts"))
+    said = [r for r in every if r["word"] != "round"]
     if stopped():
         raise SystemExit("REFUSED: the coaching has ended (%s). The checking goes on." % stopped())
     if len(said) >= MOVES:
@@ -665,7 +677,7 @@ def think(word, text):
         raise SystemExit("REFUSED: now argue an idea down as strongly as I can: against. At least once an evening.")
     if word == "against" and len(text.split()) < 40:
         raise SystemExit("REFUSED: the best case against the idea, written out, at least 40 words.")
-    if word not in THINK or said and said[-1]["word"] == word:
+    if word not in THINK or every and every[-1]["word"] == word:
         raise SystemExit("REFUSED: another kind than the last one, one of: " + ", ".join(THINK))
     if not 8 <= len(text.split()) <= (180 if word == "against" else 90) or NOW.search(text):
         raise SystemExit("REFUSED: 8 to 90 words (against: up to 180) about a strategy, nothing about today's market and no trade.")

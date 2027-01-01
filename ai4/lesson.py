@@ -91,6 +91,8 @@ def review(n, word, sure, text):
 
 
 def write(what, text):
+    if text.strip().startswith("My lines"):                # a word about a line, with the line in front of me
+        again.read_first()
     again.before_text()
     if what == "answer":
         long_enough(text)

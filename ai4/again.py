@@ -13,6 +13,7 @@ sys.path.insert(0, HERE)
 import record  # noqa: E402
 
 PAGE = "MY_LESSONS.md"
+NOTES = "My notes for the test"
 SOON = 300                                                 # seconds: a memory can't fill up twice within them
 DID = (("looks", "a look at a chart"), ("calls", "a call"), ("trades", "a trade"), ("steps", "a practice answer"), ("lessons", "a text"))
 
@@ -87,6 +88,19 @@ def read_again(since):
     """Before a whole old day begins: the page was opened whole after the last practice answer (`since`), not only after a shortening."""
     if not any(r["page"] == PAGE and r["whole"] and (not since or when(r) >= when(since)) for r in record.read("pages")):
         raise SystemExit("NOT YET: a new day begins. First I read ai4/%s from the first line to the last, then I go on here." % PAGE)
+
+
+def my_notes(new, since):
+    """Practice and tests: my own notes stand in front of me by themselves, at the first look of a new set and again after every shortening (the owner, 31 Dec 2026,
+    22:36: "Everything now"). The newest version, whole. Written down as shown by the program: that is no proof that I would have opened them myself."""
+    N = [r for r in record.read("lessons") if r["what"] == "note" and r["text"].startswith(NOTES)]
+    if not N:
+        return
+    s, seen = last()[0], [r for r in record.read("pages") if r["page"] == NOTES]
+    was = when(seen[-1]) if seen else None
+    if new and (not was or since and was <= when(since)) or s and when(s) >= (was or when(N[-1])):
+        print("MY OWN NOTES, line %d, before I look at a chart:\n%s\n" % (N[-1]["n"], N[-1]["text"]))
+        record.add("pages", page=NOTES, whole=True, line=N[-1]["n"], by="program")
 
 
 def before_text():

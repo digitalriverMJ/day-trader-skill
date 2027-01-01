@@ -46,6 +46,17 @@ if sys.argv[3:]: record.add("steps", what="ground said", chart=9, step=1, text="
 w("day", "1", "said"); time.sleep(1.1)
 ok("a whole day begins: the page comes first, every time", "NOT YET: a new day" in w("day", "0")); ok("  not in the middle of the day, and not for a short chart", w("day", "5").strip() == w("chart", "0").strip() == "free")
 go(lock, tool_name="Read", tool_input=dict(file_path=page), cwd=d); ok("  the page opened whole: the day begins", w("day", "0").strip() == "free")
+N = lambda new, since="None": py("import datetime as D\nS = %s\nagain.my_notes(%s, S)" % (since, new))[1]
+ok("no notes for the test yet: nothing is shown", N("True") == "")
+py("record.add(\"lessons\", what=\"note\", text=\"My notes for the test. FIRST the old sheet.\"); record.add(\"lessons\", what=\"note\", text=\"My notes for the test. FIRST the new sheet.\"); record.add(\"lessons\", what=\"note\", text=\"Another note.\")")
+time.sleep(1.1); x = N("True"); ok("a new set begins: its newest notes stand there whole, by themselves", "FIRST the new sheet." in x and "old sheet" not in x and rows("pages")[-1]["by"] == "program")
+ok("  the same set again, and the middle of a set: not once more", N("True") == N("False") == "")
+time.sleep(1.1); py("record.add(\"steps\", what=\"ground said\", chart=9, step=2, text=\"x\")"); LAST = "[r for r in record.read(\"steps\")][-1]"
+time.sleep(1.1); ok("  the next set: shown again", "new sheet" in N("True", LAST)); ok("  once", N("True", LAST) == "")
+time.sleep(1.1); go(hook, source="compact"); time.sleep(1.1); ok("shortened in the middle of a set: shown again, and once", "new sheet" in N("False", LAST) and N("False", LAST) == "")
+W = lambda t: go("%s ai4/lesson.py note '%s'" % (PY, t)); t_ = "My lines, a word for each of them: KEEP, for the reasons that I gave before in my notes."
+ok("a word about its lines before the page was read again: refused", "NOT YET" in W(t_)[2])
+go(lock, tool_name="Read", tool_input=dict(file_path=page), cwd=d); ok("  with the page read: no longer", "NOT YET: my memory" not in "".join(W(t_)[1:]))
 import re; G = {f: open(d + "/ai4/" + f).read() for f in ("gate.py", "switch.py", "eyes.py", "calls.py", "lock.py", "save.py")}
 ok("no word of it in the gate, the switch, the eyes, the calls, the lock, the save", not any(re.search(r"\bagain\.(?:read_first|before_text|times|own|last|shortened)|import again|\"shortened\"", x) for x in G.values()))
 print("ALL OK" if not bad else "WRONG: %d" % len(bad)); sys.exit(bool(bad))
